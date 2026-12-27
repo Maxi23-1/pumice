@@ -52,7 +52,8 @@ impl Ready {
         if msg.contains("Reloading ResourceManager") {
             // Mod loaders load everything twice. What came before was not the end.
             *self = Self::new(self.silent);
-        } else if msg.contains("Sound engine started") {
+        } else if msg.contains("Sound engine started") || msg.contains("Error starting SoundSystem") {
+            // The second one comes from computers that have nothing to play sound with.
             (self.sound, self.engine) = (true, true);
             self.last = Some(t);
         } else if msg.contains("OpenAL initialized") {
@@ -181,5 +182,15 @@ mod tests {
         assert_eq!(run(false, &[(1000, "Reloading ResourceManager: vanilla"), (2000, "Sound engine started")]), None, "no atlas, no menu");
         assert_eq!(run(false, &[]), None);
         assert_eq!(run(true, &[]), None);
+    }
+
+    #[test]
+    fn a_computer_without_sound() {
+        let log = [
+            (9000, "Error starting SoundSystem. Turning off sounds & music"),
+            (9100, "Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas"),
+            (9300, "Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas"),
+        ];
+        assert_eq!(run(false, &log).map(|(at, _)| at), Some(9300));
     }
 }
