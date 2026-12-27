@@ -181,6 +181,16 @@
     font-size: var(--p-text-s);
     overflow-wrap: anywhere;
   }
+  .sv-lists {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    font-size: var(--p-text-s);
+    color: var(--p-ink-3);
+    /* The whole card is a button; this only explains itself. */
+    position: relative;
+  }
   .sv-title {
     display: block;
     font-size: var(--p-text-l);

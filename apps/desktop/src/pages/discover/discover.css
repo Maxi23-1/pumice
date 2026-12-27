@@ -365,6 +365,9 @@
     white-space: nowrap;
   }
   .disc-twin {
+    display: inline-flex;
+    flex: none;
+    gap: 5px;
     align-self: center;
     color: var(--p-ink-3);
   }

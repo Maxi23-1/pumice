@@ -7,13 +7,15 @@ import { ago, compact, language, num, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { query, setQuery } from "../../lib/router";
 import { instances } from "../../lib/state";
-import { Badge, Button, Dialog, Empty, ErrorNote, Icon, Popover, SearchField, Select, Skeleton, Switch } from "../../ui/kit";
+import { Badge, Button, Dialog, Empty, ErrorNote, Icon, Popover, SearchField, Select, Skeleton, Spinner, Switch, tooltip } from "../../ui/kit";
 import { compareVersions, openDialog, pretty } from "../worlds/shared";
 import { addServer, chooseInstance, copyAddress, type JoinInfo } from "./dialogs";
 import { Latency, MotdView, ping, publicAddress, statusOf } from "./shared";
 
 // The core fills every field; only the shape for requests is partial.
 type Listed = Required<ListedServer>;
+/** Every address in one spelling, to notice the same server in a later page. */
+const addressesOf = (s: Listed) => [s.address, ...s.aliases].map((a) => a.toLowerCase().replace(/\.?(:25565)?$/, ""));
 const REGIONS: ServerRegion[] = ["us_east", "us_west", "south_america", "europe", "russia", "middle_east", "asia", "australia"];
 const LANGS = ["en", "es", "pt", "fr", "de", "it", "pl", "nl", "ru", "uk", "tr", "ar", "zh", "ja", "ko", "vi", "id", "cs", "sv"];
 const SORTS: ServerSort[] = ["relevance", "players", "popular", "newest"];
@@ -71,15 +73,30 @@ export default function Find() {
     setBusy(true);
     try {
       page = more ? page + 1 : 0;
-      const r = await call("serverlist.search", { ...q(), page });
-      if (mine !== ticket) return;
-      setError();
-      setLast(r);
-      setFound((old) => {
-        const before = more ? (old ?? []) : [];
-        const ids = new Set(before.map((s) => s.address));
-        return [...before, ...(r.servers as Listed[]).filter((s) => !ids.has(s.address))];
-      });
+      const before = more ? (found() ?? []) : [];
+      const seen = new Set(before.flatMap(addressesOf));
+      const ask = { ...q(), page };
+      let shown: string[] = [];
+      let have: string[] = [];
+      // Each list is shown as soon as it answers, joined with the ones that came before.
+      for (;;) {
+        const r = await call("serverlist.search", { ...ask, have });
+        if (mine !== ticket) return;
+        setError();
+        setLast(r);
+        const fresh = (r.servers as Listed[]).filter((s) => !addressesOf(s).some((a) => seen.has(a)));
+        if (fresh.length || !r.pending.length) {
+          // What people may already be reading keeps its place. An order by numbers stays an order.
+          if (ask.sort === "relevance" || ask.sort === "newest") {
+            const place = (s: Listed) => (shown.includes(s.id) ? shown.indexOf(s.id) : shown.length);
+            fresh.sort((a, b) => place(a) - place(b));
+          }
+          shown = fresh.map((s) => s.id);
+          setFound([...before, ...fresh]);
+        }
+        if (!r.pending.length) break;
+        have = r.sources.map((s) => s.source);
+      }
     } catch (e) {
       if (mine === ticket) setError(e);
     } finally {
@@ -215,8 +232,14 @@ export default function Find() {
         }
       >
         <div class="sv-grid" data-old={busy() ? "" : undefined}>
-          <For each={found()}>{(s) => <Card server={s} source={sourceName(s.source)} />}</For>
+          <For each={found()}>{(s) => <Card server={s} name={sourceName} />}</For>
         </div>
+        <Show when={busy() && last()?.pending.length}>
+          <p class="hint row gap-s" role="status">
+            <Spinner size={15} />
+            {t("servers.stillAsking", { names: last()!.pending.map(sourceName).join(", ") })}
+          </p>
+        </Show>
         <Show when={!found()!.length && !busy() && !error()}>
           <Empty
             icon="search"
@@ -253,7 +276,9 @@ export default function Find() {
 }
 
 const join = (s: Listed): JoinInfo => ({ name: s.name, address: s.address, versions: s.versions, versionName: s.versionName, recommended: s.recommendedVersion, modded: s.modded, pack: s.pack });
-const place = (s: Listed) => (s.region && REGIONS.includes(s.region as ServerRegion) ? t(`servers.region_${s.region}`) : s.country && s.country.length > 2 ? s.country : "");
+/** Some lists know the continent and nothing more. */
+const PLACES = [...REGIONS, "north_america", "africa"] as string[];
+const place = (s: Listed) => (s.region && PLACES.includes(s.region) ? t(`servers.region_${s.region}`) : s.country && s.country.length > 2 ? s.country : "");
 
 function RemoteLogo(props: { server: Listed; size: number }) {
   const [bad, setBad] = createSignal(false);
@@ -266,11 +291,12 @@ function RemoteLogo(props: { server: Listed; size: number }) {
   );
 }
 
-function Card(props: { server: Listed; source: string }) {
+function Card(props: { server: Listed; name: (id: string) => string }) {
   const s = props.server;
+  const onLists = () => t("servers.onLists", { names: [s.source, ...s.alsoOn].map(props.name).join(", ") });
   return (
     <article class="card sv-card" data-part="server-card">
-      <button type="button" class="wl-open" aria-label={s.name} onClick={() => openDialog((close) => <Details server={s} source={props.source} close={close} />)} />
+      <button type="button" class="wl-open" aria-label={s.name} onClick={() => openDialog((close) => <Details server={s} name={props.name} close={close} />)} />
       <div class="row">
         <RemoteLogo server={s} size={48} />
         <div class="grow">
@@ -283,6 +309,12 @@ function Card(props: { server: Listed; source: string }) {
             {place(s) ? ` · ${place(s)}` : ""}
           </span>
         </div>
+        <Show when={s.alsoOn.length}>
+          <span class="sv-lists" role="img" aria-label={onLists()} ref={(el) => tooltip(el, onLists)}>
+            <Icon name="layers" size={14} />
+            {s.alsoOn.length + 1}
+          </span>
+        </Show>
       </div>
       <p class="clamp-2 soft">{s.description || s.motd || publicAddress(s.address)}</p>
       <div class="sv-foot">
@@ -302,7 +334,7 @@ function Card(props: { server: Listed; source: string }) {
   );
 }
 
-function Details(props: { server: Listed; source: string; close: () => void }) {
+function Details(props: { server: Listed; name: (id: string) => string; close: () => void }) {
   const s = props.server;
   ping(s.address);
   const status = () => statusOf(s.address);
@@ -313,6 +345,8 @@ function Details(props: { server: Listed; source: string; close: () => void }) {
       [t("servers.region"), place(s)],
       [t("servers.language"), s.languages.map(langName).join(", ")],
       [t("servers.players"), s.players == null ? "" : t("servers.playersOf", { n: num(status()?.players?.online ?? s.players), max: num(status()?.players?.max ?? s.maxPlayers ?? 0) })],
+      [t("servers.otherAddresses"), s.aliases.slice(0, 4).map(publicAddress).join(", ")],
+      [t("servers.listedOn"), s.alsoOn.length ? [s.source, ...s.alsoOn].map(props.name).join(", ") : ""],
       [t("servers.checked"), s.checkedAt ? ago(s.checkedAt) : ""],
     ].filter((f) => f[1]);
   return (
@@ -369,7 +403,7 @@ function Details(props: { server: Listed; source: string; close: () => void }) {
         </div>
         <div class="row wrap gap-s">
           <Button size="s" tone="ghost" icon="external-link" onClick={() => openExternal(s.sourceUrl)}>
-            {t("servers.seeOn", { name: props.source })}
+            {t("servers.seeOn", { name: props.name(s.source) })}
           </Button>
           <Show when={s.website}>
             <Button size="s" tone="ghost" icon="globe" onClick={() => openExternal(s.website!)}>

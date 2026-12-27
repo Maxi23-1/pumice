@@ -133,13 +133,35 @@ export type ContentKind =
    * Server plugin (Paper, Spigot, Velocity).
    */
   | "plugin"
-export type BodyFormat =
-  | "markdown"
-  /**
-   * Must be sanitised before it is shown.
-   */
-  | "html"
+export type Side = "both" | "client" | "server"
 export type Channel = "release" | "beta" | "alpha"
+export type StepReason = "requested" | "dependency"
+export type PlanProblemKind =
+  | "incompatible"
+  /**
+   * No version for this game version and loader.
+   */
+  | "no_version"
+  /**
+   * The instance has no mod loader.
+   */
+  | "no_loader"
+  /**
+   * The author only allows downloads from the website.
+   */
+  | "blocked"
+  /**
+   * A dependency that is hosted somewhere else.
+   */
+  | "external"
+  /**
+   * The project does not exist any more.
+   */
+  | "gone"
+  /**
+   * Made for another game version; will probably work.
+   */
+  | "other_version"
 /**
  * Where a piece of content is meant to run.
  */
@@ -160,14 +182,6 @@ export type Environment =
    * Needed on the client and on the server.
    */
   | "both"
-export type DepKind =
-  | "required"
-  | "optional"
-  | "incompatible"
-  /**
-   * Already inside the file; nothing to install.
-   */
-  | "embedded"
 /**
  * What a mod or shader does to the frame rate, as far as its category or our table can tell.
  */
@@ -179,6 +193,20 @@ export type PerformanceImpact =
    * Makes the game faster.
    */
   | "improves"
+export type BodyFormat =
+  | "markdown"
+  /**
+   * Must be sanitised before it is shown.
+   */
+  | "html"
+export type DepKind =
+  | "required"
+  | "optional"
+  | "incompatible"
+  /**
+   * Already inside the file; nothing to install.
+   */
+  | "embedded"
 export type NodeKind =
   | "mod"
   /**
@@ -193,7 +221,6 @@ export type NodeKind =
    * Needed or suggested, but not here.
    */
   | "missing"
-export type Side = "both" | "client" | "server"
 export type EdgeKind =
   | "depends"
   | "recommends"
@@ -232,33 +259,6 @@ export type Severity =
    * The game will not start, or will crash.
    */
   | "error"
-export type StepReason = "requested" | "dependency"
-export type PlanProblemKind =
-  | "incompatible"
-  /**
-   * No version for this game version and loader.
-   */
-  | "no_version"
-  /**
-   * The instance has no mod loader.
-   */
-  | "no_loader"
-  /**
-   * The author only allows downloads from the website.
-   */
-  | "blocked"
-  /**
-   * A dependency that is hosted somewhere else.
-   */
-  | "external"
-  /**
-   * The project does not exist any more.
-   */
-  | "gone"
-  /**
-   * Made for another game version; will probably work.
-   */
-  | "other_version"
 export type FileOutcome =
   | "installed"
   | "failed"
@@ -775,6 +775,15 @@ export type TagKind =
   | "end"
 export type NbtChangeKind = "added" | "removed" | "changed"
 export type Compression = "none" | "gzip" | "zlib"
+export type BlockReason =
+  /**
+   * The author only allows downloads from the website.
+   */
+  | "author_forbids"
+  /**
+   * The catalogue does not have it any more.
+   */
+  | "gone"
 export type ExportFormat =
   /**
    * Modrinth `.mrpack`, readable by most launchers.
@@ -852,15 +861,6 @@ export type PackFormat =
    * A plain zip of a game folder.
    */
   | "folder"
-export type BlockReason =
-  /**
-   * The author only allows downloads from the website.
-   */
-  | "author_forbids"
-  /**
-   * The catalogue does not have it any more.
-   */
-  | "gone"
 export type Keep =
   /**
    * Keep the file as the player has it.
@@ -1932,6 +1932,23 @@ export interface Methods {
     result: Favorite[];
   };
   /**
+   * Wait for files that a person downloads in the browser, and install with them once they are there.
+   *
+   * Runs as a background task.
+   */
+  "content.awaitDownload": {
+    params: AwaitDownloadParams;
+    result: TaskInfo;
+    yields: InstallOutcome;
+  };
+  /**
+   * Short descriptions of several projects of one catalogue.
+   */
+  "content.cards": {
+    params: CardsParams;
+    result: SearchHit[];
+  };
+  /**
    * Categories to filter a search with.
    */
   "content.categories": {
@@ -2016,6 +2033,13 @@ export interface Methods {
     result: ContentEntry[];
   };
   /**
+   * Look up what installing something will need, so that it starts at once.
+   */
+  "content.prepare": {
+    params: PrepareParams;
+    result: InstallPlan;
+  };
+  /**
    * Everything about one project.
    */
   "content.project": {
@@ -2051,6 +2075,13 @@ export interface Methods {
   "content.shaderSupport": {
     params: ShaderParams;
     result: ShaderSupport;
+  };
+  /**
+   * Where a project can be had, and which file of each store suits an instance.
+   */
+  "content.stores": {
+    params: StoresParams;
+    result: StoreList;
   };
   /**
    * Change an installed project to another of its versions.
@@ -2776,6 +2807,16 @@ export interface Methods {
     result: NbtBackup;
   };
   /**
+   * Wait for the files that have to be downloaded by hand, and add each one as it arrives.
+   *
+   * Runs as a background task.
+   */
+  "packs.awaitManual": {
+    params: ResolveManualParams;
+    result: TaskInfo;
+    yields: ManualResult;
+  };
+  /**
    * Look for a newer version of the pack of an instance.
    */
   "packs.checkUpdate": {
@@ -3127,7 +3168,7 @@ export interface Methods {
     result: ScreenshotTag[];
   };
   /**
-   * Search public servers in every enabled list. Duplicates are merged by address.
+   * Search public servers in every enabled list. A server that several of them list comes once.
    */
   "serverlist.search": {
     params: ServerQuery;
@@ -3379,7 +3420,7 @@ export interface Methods {
     result: SourceInfo[];
   };
   /**
-   * Save your own CurseForge API key in the system keychain.
+   * Use your own CurseForge API key instead of the public mirror. It is kept in the system keychain.
    */
   "sources.setCurseforgeKey": {
     params: CurseforgeKeyParams;
@@ -4461,6 +4502,265 @@ export interface Favorite {
   author?: string;
   addedAt?: number;
 }
+export interface AwaitDownloadParams {
+  instance: string;
+  /**
+   * What to install once the files are there, as for `content.install`.
+   */
+  items: InstallItem[];
+  /**
+   * The versions that have to come through the browser.
+   */
+  files: Pick[];
+  /**
+   * Folder to look in. Defaults to the Downloads folder.
+   */
+  folder?: string | null;
+}
+export interface InstallItem {
+  provider: string;
+  /**
+   * Id or slug.
+   */
+  projectId: string;
+  /**
+   * Leave out to get the best version for the instance.
+   */
+  versionId?: string | null;
+  /**
+   * For projects that ship as several kinds, such as a mod and a data pack.
+   */
+  kind?: ContentKind | null;
+}
+/**
+ * One exact version of a project.
+ */
+export interface Pick {
+  provider: string;
+  projectId: string;
+  versionId: string;
+}
+export interface InstallOutcome {
+  installed: ContentEntry[];
+  plan: InstallPlan;
+}
+export interface ContentEntry {
+  /**
+   * Forward-slash path relative to the game folder, without the `.disabled` suffix.
+   */
+  path: string;
+  kind: ContentKind;
+  enabled: boolean;
+  name: string;
+  version?: string;
+  size: number;
+  sha1: string;
+  sha512?: string | null;
+  origin?: Origin | null;
+  /**
+   * Loader ids such as `sodium`, read from the file itself.
+   */
+  modIds?: string[];
+  authors?: string[];
+  icon?: string | null;
+  side?: Side;
+  /**
+   * Never touched by bulk updates.
+   */
+  pinned?: boolean;
+  /**
+   * Installed only because something else needs it.
+   */
+  dependency?: boolean;
+  /**
+   * Managed by the modpack the instance came from.
+   */
+  fromPack?: boolean;
+  addedAt?: number;
+}
+/**
+ * Where a file was downloaded from.
+ */
+export interface Origin {
+  /**
+   * `modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin.
+   */
+  provider: string;
+  projectId: string;
+  versionId: string;
+  slug?: string | null;
+  /**
+   * Direct download, when the provider allows storing it.
+   */
+  url?: string | null;
+}
+export interface InstallPlan {
+  steps: PlanStep[];
+  /**
+   * Installed dependencies that are switched off and will be switched on.
+   */
+  enable: string[];
+  /**
+   * Paths of installed files that already cover something needed.
+   */
+  satisfied: string[];
+  optional: OptionalStep[];
+  problems: PlanProblem[];
+  downloadSize: number;
+}
+export interface PlanStep {
+  provider: string;
+  projectId: string;
+  versionId: string;
+  title: string;
+  version: string;
+  channel: Channel;
+  kind: ContentKind;
+  fileName: string;
+  size: number;
+  iconUrl?: string | null;
+  reason: StepReason;
+  /**
+   * Titles of the projects that need it.
+   */
+  requiredBy: string[];
+  /**
+   * Path of the installed file it replaces.
+   */
+  replaces?: string | null;
+}
+export interface OptionalStep {
+  provider: string;
+  projectId: string;
+  title: string;
+  iconUrl?: string | null;
+  /**
+   * Title of the project that suggests it.
+   */
+  suggestedBy: string;
+}
+export interface PlanProblem {
+  kind: PlanProblemKind;
+  message: Text;
+  /**
+   * Title of the project it is about.
+   */
+  subject: string;
+  /**
+   * Page where the user can solve it.
+   */
+  url?: string | null;
+  /**
+   * Stops the install unless `force` is set.
+   */
+  serious: boolean;
+  /**
+   * For a blocked file: the version to pass to `content.awaitDownload` once its page is open.
+   */
+  manual?: Pick | null;
+  /**
+   * For a blocked file: another store that has the project and lets it be downloaded.
+   */
+  instead?: Pick | null;
+}
+export interface CardsParams {
+  provider: string;
+  /**
+   * At most a hundred are useful at once.
+   */
+  projectIds: string[];
+}
+export interface SearchHit {
+  provider: string;
+  projectId: string;
+  slug: string;
+  kind: ContentKind;
+  /**
+   * Every kind this project ships as; a mod can also be a data pack.
+   */
+  kinds: ContentKind[];
+  title: string;
+  description: string;
+  author: string;
+  /**
+   * Remote address. Show it through `/remote-icon?u=`.
+   */
+  iconUrl?: string | null;
+  /**
+   * A wide picture for cards, when the project has one.
+   */
+  bannerUrl?: string | null;
+  /**
+   * `#rrggbb` taken from the icon.
+   */
+  color?: string | null;
+  categories: string[];
+  loaders: string[];
+  gameVersions: string[];
+  downloads: number;
+  follows: number;
+  createdAt: number;
+  updatedAt: number;
+  /**
+   * SPDX id, or the provider's own name for it.
+   */
+  license?: string | null;
+  openSource?: boolean | null;
+  environment?: Environment | null;
+  performance?: PerformanceImpact | null;
+  /**
+   * The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest.
+   */
+  performanceMax?: PerformanceImpact | null;
+  /**
+   * Page on the provider's website.
+   */
+  url?: string | null;
+  /**
+   * Where its code lives, when the answer says so. Tells the same project on two catalogues.
+   */
+  sourceUrl?: string | null;
+  /**
+   * False when the author forbids downloads outside the provider's own site.
+   */
+  downloadable: boolean;
+  /**
+   * Newest version of the project, whatever game version it is for.
+   */
+  latestVersion?: string | null;
+  /**
+   * Size of the newest file, when known.
+   */
+  size?: number | null;
+  /**
+   * Required dependencies of the newest file, when known.
+   */
+  requiredDependencies?: string[] | null;
+  /**
+   * The same project on other catalogues.
+   */
+  alsoOn: Twin[];
+  installed?: Installed | null;
+}
+/**
+ * The same project on another catalogue.
+ */
+export interface Twin {
+  provider: string;
+  projectId: string;
+  slug: string;
+  url?: string | null;
+  downloads: number;
+}
+/**
+ * The copy of a search hit that is already in the instance.
+ */
+export interface Installed {
+  path: string;
+  version: string;
+  versionId?: string | null;
+  enabled: boolean;
+}
 export interface CategoriesParams {
   kind: ContentKind;
   /**
@@ -4585,93 +4885,6 @@ export interface FavoriteItem {
    */
   hit?: SearchHit | null;
 }
-export interface SearchHit {
-  provider: string;
-  projectId: string;
-  slug: string;
-  kind: ContentKind;
-  /**
-   * Every kind this project ships as; a mod can also be a data pack.
-   */
-  kinds: ContentKind[];
-  title: string;
-  description: string;
-  author: string;
-  /**
-   * Remote address. Show it through `/remote-icon?u=`.
-   */
-  iconUrl?: string | null;
-  /**
-   * A wide picture for cards, when the project has one.
-   */
-  bannerUrl?: string | null;
-  /**
-   * `#rrggbb` taken from the icon.
-   */
-  color?: string | null;
-  categories: string[];
-  loaders: string[];
-  gameVersions: string[];
-  downloads: number;
-  follows: number;
-  createdAt: number;
-  updatedAt: number;
-  /**
-   * SPDX id, or the provider's own name for it.
-   */
-  license?: string | null;
-  openSource?: boolean | null;
-  environment?: Environment | null;
-  performance?: PerformanceImpact | null;
-  /**
-   * The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest.
-   */
-  performanceMax?: PerformanceImpact | null;
-  /**
-   * Page on the provider's website.
-   */
-  url?: string | null;
-  /**
-   * False when the author forbids downloads outside the provider's own site.
-   */
-  downloadable: boolean;
-  /**
-   * Newest version of the project, whatever game version it is for.
-   */
-  latestVersion?: string | null;
-  /**
-   * Size of the newest file, when known.
-   */
-  size?: number | null;
-  /**
-   * Required dependencies of the newest file, when known.
-   */
-  requiredDependencies?: string[] | null;
-  /**
-   * The same project on other catalogues.
-   */
-  alsoOn: Twin[];
-  installed?: Installed | null;
-}
-/**
- * The same project on another catalogue.
- */
-export interface Twin {
-  provider: string;
-  projectId: string;
-  slug: string;
-  url?: string | null;
-  downloads: number;
-}
-/**
- * The copy of a search hit that is already in the instance.
- */
-export interface Installed {
-  path: string;
-  version: string;
-  versionId?: string | null;
-  enabled: boolean;
-}
 export interface GraphParams {
   instance: string;
   /**
@@ -4754,56 +4967,6 @@ export interface IdentifyResult {
    */
   errors: Error[];
 }
-export interface ContentEntry {
-  /**
-   * Forward-slash path relative to the game folder, without the `.disabled` suffix.
-   */
-  path: string;
-  kind: ContentKind;
-  enabled: boolean;
-  name: string;
-  version?: string;
-  size: number;
-  sha1: string;
-  sha512?: string | null;
-  origin?: Origin | null;
-  /**
-   * Loader ids such as `sodium`, read from the file itself.
-   */
-  modIds?: string[];
-  authors?: string[];
-  icon?: string | null;
-  side?: Side;
-  /**
-   * Never touched by bulk updates.
-   */
-  pinned?: boolean;
-  /**
-   * Installed only because something else needs it.
-   */
-  dependency?: boolean;
-  /**
-   * Managed by the modpack the instance came from.
-   */
-  fromPack?: boolean;
-  addedAt?: number;
-}
-/**
- * Where a file was downloaded from.
- */
-export interface Origin {
-  /**
-   * `modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin.
-   */
-  provider: string;
-  projectId: string;
-  versionId: string;
-  slug?: string | null;
-  /**
-   * Direct download, when the provider allows storing it.
-   */
-  url?: string | null;
-}
 export interface InstallParams {
   instance: string;
   items: InstallItem[];
@@ -4820,21 +4983,6 @@ export interface InstallParams {
    */
   skipDependencies?: boolean;
 }
-export interface InstallItem {
-  provider: string;
-  /**
-   * Id or slug.
-   */
-  projectId: string;
-  /**
-   * Leave out to get the best version for the instance.
-   */
-  versionId?: string | null;
-  /**
-   * For projects that ship as several kinds, such as a mod and a data pack.
-   */
-  kind?: ContentKind | null;
-}
 export interface InstallResponse {
   /**
    * With `dryRun`.
@@ -4844,71 +4992,6 @@ export interface InstallResponse {
    * Without it. The result of the task is an `InstallOutcome`.
    */
   task?: TaskInfo | null;
-}
-export interface InstallPlan {
-  steps: PlanStep[];
-  /**
-   * Installed dependencies that are switched off and will be switched on.
-   */
-  enable: string[];
-  /**
-   * Paths of installed files that already cover something needed.
-   */
-  satisfied: string[];
-  optional: OptionalStep[];
-  problems: PlanProblem[];
-  downloadSize: number;
-}
-export interface PlanStep {
-  provider: string;
-  projectId: string;
-  versionId: string;
-  title: string;
-  version: string;
-  channel: Channel;
-  kind: ContentKind;
-  fileName: string;
-  size: number;
-  iconUrl?: string | null;
-  reason: StepReason;
-  /**
-   * Titles of the projects that need it.
-   */
-  requiredBy: string[];
-  /**
-   * Path of the installed file it replaces.
-   */
-  replaces?: string | null;
-}
-export interface OptionalStep {
-  provider: string;
-  projectId: string;
-  title: string;
-  iconUrl?: string | null;
-  /**
-   * Title of the project that suggests it.
-   */
-  suggestedBy: string;
-}
-export interface PlanProblem {
-  kind: PlanProblemKind;
-  message: Text;
-  /**
-   * Title of the project it is about.
-   */
-  subject: string;
-  /**
-   * Page where the user can solve it.
-   */
-  url?: string | null;
-  /**
-   * Stops the install unless `force` is set.
-   */
-  serious: boolean;
-}
-export interface InstallOutcome {
-  installed: ContentEntry[];
-  plan: InstallPlan;
 }
 export interface InstallFilesParams {
   instance: string;
@@ -5074,6 +5157,10 @@ export interface PinParams {
   instance: string;
   paths: string[];
   pinned: boolean;
+}
+export interface PrepareParams {
+  instance: string;
+  items: InstallItem[];
 }
 export interface ProjectParams {
   provider: string;
@@ -5310,6 +5397,78 @@ export interface ShaderSuggestion {
   versionId?: string | null;
   version?: string | null;
   installed: boolean;
+}
+export interface StoresParams {
+  provider: string;
+  /**
+   * Id or slug.
+   */
+  projectId: string;
+  /**
+   * Compare the files for this instance. Without it, the newest of each store.
+   */
+  instance?: string | null;
+  kind?: ContentKind | null;
+  /**
+   * Other stores that are known to have it, `alsoOn` of a search result.
+   */
+  alsoOn?: StoreRef[];
+  /**
+   * Look for the project in the stores that are not named.
+   */
+  look?: boolean;
+}
+export interface StoreRef {
+  provider: string;
+  projectId: string;
+}
+export interface StoreList {
+  /**
+   * Best first.
+   */
+  options: StoreOption[];
+  /**
+   * The store the user always wants. Null to ask.
+   */
+  always?: string | null;
+  /**
+   * More than one store has a file that can be downloaded, and the user wants to be asked.
+   */
+  ask: boolean;
+}
+export interface StoreOption {
+  provider: string;
+  name: string;
+  projectId: string;
+  slug: string;
+  title: string;
+  author: string;
+  iconUrl?: string | null;
+  url?: string | null;
+  /**
+   * Of the whole project.
+   */
+  downloads: number;
+  /**
+   * The file to take. Null when the store has none that suits.
+   */
+  version?: Version | null;
+  /**
+   * False when the file has to be downloaded on the website.
+   */
+  downloadable: boolean;
+  /**
+   * The one to preselect.
+   */
+  recommended: boolean;
+  /**
+   * Exactly the file of the recommended one.
+   */
+  sameFile: boolean;
+  /**
+   * The store did not answer.
+   */
+  error?: Error | null;
 }
 export interface SwitchVersionParams {
   instance: string;
@@ -5937,7 +6096,7 @@ export interface InstallContentParams {
 }
 export interface ServerPick {
   /**
-   * `modrinth` or `hangar`.
+   * A content source, for example `modrinth`, `hangar` or `spigot`.
    */
   provider: string;
   projectId: string;
@@ -7420,6 +7579,43 @@ export interface NbtUndoParams {
    */
   force?: boolean;
 }
+export interface ResolveManualParams {
+  instance?: string;
+  /**
+   * Folder to look in. Defaults to the Downloads folder.
+   */
+  folder?: string | null;
+}
+export interface ManualResult {
+  /**
+   * Paths that were found and added.
+   */
+  resolved: string[];
+  remaining: ManualFile[];
+  /**
+   * Where we looked.
+   */
+  folder: string;
+}
+/**
+ * A file the player has to fetch by hand.
+ */
+export interface ManualFile {
+  /**
+   * Where it goes. Empty when even the name is unknown.
+   */
+  path: string;
+  name: string;
+  reason: BlockReason;
+  /**
+   * Page to download it from.
+   */
+  pageUrl?: string | null;
+  size?: number | null;
+  sha1?: string | null;
+  origin?: Origin | null;
+  keys?: string[];
+}
 export interface InstanceParams2 {
   instance: string;
 }
@@ -7605,25 +7801,6 @@ export interface PackFileInfo {
   provider?: string | null;
 }
 /**
- * A file the player has to fetch by hand.
- */
-export interface ManualFile {
-  /**
-   * Where it goes. Empty when even the name is unknown.
-   */
-  path: string;
-  name: string;
-  reason: BlockReason;
-  /**
-   * Page to download it from.
-   */
-  pageUrl?: string | null;
-  size?: number | null;
-  sha1?: string | null;
-  origin?: Origin | null;
-  keys?: string[];
-}
-/**
  * Where a pack comes from. Fill in exactly one of `path`, `url`, `code` or `provider` + `project`.
  */
 export interface InstallPackParams {
@@ -7692,32 +7869,6 @@ export interface PackOverrides {
    * Added after the arguments the pack brings.
    */
   extraJvmArgs?: string[];
-}
-/**
- * One exact version of a project.
- */
-export interface Pick {
-  provider: string;
-  projectId: string;
-  versionId: string;
-}
-export interface ResolveManualParams {
-  instance?: string;
-  /**
-   * Folder to look in. Defaults to the Downloads folder.
-   */
-  folder?: string | null;
-}
-export interface ManualResult {
-  /**
-   * Paths that were found and added.
-   */
-  resolved: string[];
-  remaining: ManualFile[];
-  /**
-   * Where we looked.
-   */
-  folder: string;
 }
 export interface PackStatus {
   link?: PackLink | null;
@@ -9066,6 +9217,11 @@ export interface ServerQuery {
    * Per source, at most 25. Defaults to 20.
    */
   limit?: number | null;
+  /**
+   * Do not wait for every source: answer as soon as one that is not in this list has. Ask again
+   * with the sources received so far while `pending` is not empty. Null waits for all.
+   */
+  have?: string[] | null;
 }
 export interface ServerSearch {
   servers: ListedServer[];
@@ -9073,6 +9229,10 @@ export interface ServerSearch {
    * One entry per source asked. A failing source does not stop the others.
    */
   sources: SourceReport[];
+  /**
+   * Sources that have not answered yet. Only with `have`.
+   */
+  pending: string[];
   /**
    * Some source has another page.
    */
@@ -9085,6 +9245,10 @@ export interface ListedServer {
   id?: string;
   name?: string;
   address?: string;
+  /**
+   * Other addresses of the same server.
+   */
+  aliases?: string[];
   description?: string;
   /**
    * Game versions the owner declares.
@@ -9131,7 +9295,7 @@ export interface ListedServer {
    */
   checkedAt?: number | null;
   /**
-   * Source id. The first one wins when several list the same address.
+   * Source id. The first one wins when several list the same server.
    */
   source?: string;
   /**
@@ -9139,7 +9303,7 @@ export interface ListedServer {
    */
   sourceUrl?: string;
   /**
-   * Other sources that list the same address.
+   * Other sources that list the same server.
    */
   alsoOn?: string[];
 }
@@ -9853,6 +10017,14 @@ export interface SourceInfo {
    * Why it needs a key or cannot be integrated.
    */
   reason?: Text | null;
+  /**
+   * False when the user switched it off: it is then left out unless it is asked for by name.
+   */
+  enabled?: boolean;
+  /**
+   * Whether the user's own API key is in use. Null for sources that have none.
+   */
+  ownKey?: boolean | null;
   /**
    * Added by a launcher plugin.
    */

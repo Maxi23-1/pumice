@@ -1,15 +1,15 @@
 // What a file, a code or a link contains, before anything is installed.
 import { createEffect, createSignal, For, on, Show } from "solid-js";
 import { type ApiError, callRaw } from "../../../api/client";
-import type { Instance, TaskInfo } from "../../../api/types";
-import { copyText, openExternal } from "../../../lib/files";
+import type { Instance, ManualFile, TaskInfo } from "../../../api/types";
 import { bytes, t, tx } from "../../../lib/i18n";
 import { useRaw } from "../../../lib/query";
 import { navigate } from "../../../lib/router";
 import { instances, waitTask } from "../../../lib/state";
 import { LOADERS, loaderName } from "../../../shell/loaders";
-import { Badge, Button, Callout, Checkbox, ErrorNote, Icon, Progress, Select, Skeleton, TextField, toast, toastError } from "../../../ui/kit";
-import { isMissing, type ManualFile, type ManualResult, type PackInfo, type PackSource, raw } from "../api";
+import { Badge, Button, Callout, Checkbox, ErrorNote, Progress, Select, Skeleton, TextField, toast, toastError } from "../../../ui/kit";
+import { isMissing, type PackInfo, type PackSource } from "../api";
+import { ByHand } from "../../discover/ByHand";
 import { ToolHead } from "../parts";
 
 export function Preview(props: { source: PackSource }) {
@@ -202,45 +202,14 @@ const Fact = (props: { label: string; value: string }) => (
 
 /** Files whose authors only allow downloads from their own page. */
 function Manual(props: { instance: string; files: ManualFile[] }) {
-  const [files, setFiles] = createSignal(props.files);
-  const look = async () => {
-    const r = await raw<ManualResult>("packs.resolveManual", { instance: props.instance });
-    setFiles(r.remaining);
-    if (!r.remaining.length) {
-      toast({ tone: "ok", title: t("tools.import.manualDone") });
-      navigate(`/instance/${encodeURIComponent(props.instance)}`);
-    } else toast({ tone: "info", title: t("tools.import.manualFound", { count: r.resolved.length }), body: t("tools.import.manualLeft", { count: r.remaining.length, folder: r.folder }) });
-  };
+  const open = () => navigate(`/instance/${encodeURIComponent(props.instance)}`);
   return (
     <>
-      <ToolHead back={`/instance/${encodeURIComponent(props.instance)}`} title={t("tools.import.manual", { count: files().length })} hint={t("tools.import.manualSteps")} />
-      <div class="list">
-        <For each={files()}>
-          {(f) => (
-            <div class="list-row ti-row">
-              <span class="ti-text">
-                <b class="truncate">{f.name}</b>
-                <span class="muted">{[f.reason === "gone" ? t("tools.import.gone") : t("tools.import.forbids"), f.size ? bytes(f.size) : ""].filter(Boolean).join(" · ")}</span>
-              </span>
-              <Show when={f.pageUrl} fallback={<Button size="s" icon="copy" onClick={() => copyText(f.name)}>{t("tools.import.copyName")}</Button>}>
-                {(u) => (
-                  <Button size="s" iconEnd="external-link" onClick={() => openExternal(u())}>
-                    {t("tools.import.openPage")}
-                  </Button>
-                )}
-              </Show>
-            </div>
-          )}
-        </For>
-      </div>
+      <ToolHead back={`/instance/${encodeURIComponent(props.instance)}`} title={t("stores.handTitle", { count: props.files.length })} hint={t("stores.handBody")} />
+      <ByHand instance={props.instance} files={props.files} done={open} />
       <div class="ti-bar">
-        <span class="grow muted">
-          <Icon name="folder" /> {t("tools.import.manualWhere")}
-        </span>
-        <Button onClick={() => navigate(`/instance/${encodeURIComponent(props.instance)}`)}>{t("tools.import.later")}</Button>
-        <Button tone="primary" onClick={look}>
-          {t("tools.import.lookAgain")}
-        </Button>
+        <span class="grow" />
+        <Button onClick={open}>{t("stores.later")}</Button>
       </div>
     </>
   );

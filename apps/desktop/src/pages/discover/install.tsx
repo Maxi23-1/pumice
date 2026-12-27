@@ -3,20 +3,27 @@ import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js"
 import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { call, callRaw } from "../../api/client";
-import type { ContentEntry, ContentItem, ContentKind, InstallItem, InstallPlan, Instance, OptionalStep, SearchHit, ShaderSupport, TaskInfo, Version } from "../../api/types";
+import type { ContentEntry, ContentItem, ContentKind, InstallItem, InstallPlan, Instance, OptionalStep, PlanProblem, SearchHit, ShaderSupport, TaskInfo, Version } from "../../api/types";
 import { openExternal } from "../../lib/files";
 import { bytes, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate, query } from "../../lib/router";
-import { instanceById, instances, tasks, waitTask } from "../../lib/state";
+import { instanceById, instances, runTask, tasks, waitTask } from "../../lib/state";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
 import { InstanceIcon, RemoteIcon } from "../../ui/art";
 import { Badge, Button, Callout, Checkbox, Dialog, ErrorNote, Icon, Popover, SearchField, Skeleton, Spinner, toast, toastError } from "../../ui/kit";
+import { ByHandHost, askByHand } from "./ByHand";
 import { type Fit, fits, goesInside, keyOf } from "./model";
+import { fromStore, preparedPlan, StoreHost } from "./stores";
+import { StoreMark, storeName } from "./store-mark";
 
 /** What the cards, the project page and the basket have in common. */
-export type Item = Pick<SearchHit, "provider" | "projectId" | "kind" | "title" | "iconUrl" | "gameVersions" | "loaders"> & { versionId?: string };
+export type Item = Pick<SearchHit, "provider" | "projectId" | "kind" | "title" | "iconUrl" | "gameVersions" | "loaders"> & {
+  versionId?: string;
+  /** The same project in other stores. */
+  alsoOn?: { provider: string; projectId: string }[];
+};
 
 interface Outcome {
   installed: ContentEntry[];
@@ -75,7 +82,8 @@ export function progressOf(instance: string | undefined, i: { provider: string; 
 }
 
 async function during<T>(instance: string, items: Item[], run: (started: (id: string) => void) => Promise<T>): Promise<T> {
-  const slots = items.map((i) => slot(instance, i));
+  // On the card it was started from too, when it comes from another store.
+  const slots = items.flatMap((i) => [i, ...(i.alsoOn ?? [])]).map((i) => slot(instance, i));
   const mark = (v: string) => setWorking(produce((w) => slots.forEach((s) => (w[s] = v))));
   mark("");
   try {
@@ -88,6 +96,8 @@ async function during<T>(instance: string, items: Item[], run: (started: (id: st
 const wants = (items: Item[]): InstallItem[] => items.map((i) => ({ provider: i.provider, projectId: i.projectId, versionId: i.versionId ?? null, kind: i.kind }));
 
 export async function planFor(instance: string, items: Item[]): Promise<InstallPlan> {
+  const early = await preparedPlan(instance, items)?.catch(() => undefined);
+  if (early) return early;
   return (await call("content.install", { instance, items: wants(items), dryRun: true })).plan!;
 }
 
@@ -137,6 +147,11 @@ function announce(instance: string, out: Outcome) {
 export async function add(instance: string | undefined, items: Item[], opts: { review?: boolean; done?: () => void } = {}) {
   if (!instance) return void setAsk({ items, done: opts.done });
   try {
+    if (items.length === 1) {
+      const one = await during(instance, items, () => fromStore(items[0]!, instance));
+      if (!one) return;
+      items = [one];
+    }
     if (opts.review) return void setAsk({ instance, items, done: opts.done });
     const [plan, shaders] = await during(instance, items, () =>
       Promise.all([planFor(instance, items), items.some((i) => i.kind === "shaderpack") ? shaderSupport(instance) : undefined]),
@@ -172,6 +187,9 @@ const bestPack = (list: Version[]) => list.find((v) => v.channel === "release") 
 
 export async function createFromPack(pack: Item) {
   try {
+    const chosen = await during("", [pack], () => fromStore(pack));
+    if (!chosen) return;
+    pack = chosen;
     const i = await during("", [pack], async (started) => {
       const version = pack.versionId ?? bestPack((await call("content.versions", { provider: pack.provider, projectId: pack.projectId })).versions)?.id;
       if (!version) throw new Error(t("discover.noVersions"));
@@ -179,6 +197,8 @@ export async function createFromPack(pack: Item) {
       started(task.id);
       return (await waitTask(task)).result as Instance;
     });
+    const left = i?.id ? (await call("packs.status", { instance: i.id }).catch(() => undefined))?.needsManual : undefined;
+    if (left?.length) askByHand(i.id, left);
     toast({ tone: "ok", title: t("discover.packReady", { name: i?.name ?? pack.title }), action: i?.id ? { label: t("common.open"), run: () => navigate(`/instance/${encodeURIComponent(i.id)}`) } : undefined });
   } catch (e) {
     toastError(e);
@@ -293,9 +313,13 @@ const [ask, setAsk] = createSignal<Ask>();
 
 /** Rendered once by each page. */
 export const InstallHost = () => (
-  <Show when={ask()} keyed>
-    {(a) => <PlanDialog ask={a} close={() => setAsk()} />}
-  </Show>
+  <>
+    <Show when={ask()} keyed>
+      {(a) => <PlanDialog ask={a} close={() => setAsk()} />}
+    </Show>
+    <StoreHost />
+    <ByHandHost />
+  </>
 );
 
 function PlanDialog(props: { ask: Ask; close: () => void }) {
@@ -347,6 +371,12 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
     ),
   );
 
+  const pickInstance = (id: string) => {
+    // One thing goes the same way as from a page that already knows the instance.
+    if (props.ask.items.length > 1) return change(id);
+    props.close();
+    void add(id, props.ask.items, { done: props.ask.done });
+  };
   const change = (id: string | undefined) => {
     setOffers([]);
     setExtra([]);
@@ -368,6 +398,33 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
       announce(id, out);
       props.ask.done?.();
     }, toastError);
+  };
+  /** Take a file that this store does not give out from another one. */
+  const swap = (p: PlanProblem) => {
+    const to = p.instead!;
+    const from = (i: Item) => (p.manual ? keyOf(i) === keyOf(p.manual) : i.title === p.subject);
+    const other = (i: Item): Item => ({ ...i, ...to, alsoOn: [{ provider: i.provider, projectId: i.projectId }] });
+    if (asked().some(from)) setAsked((l) => l.map((i) => (from(i) ? other(i) : i)));
+    else if (extra().some(from)) setExtra((l) => l.map((i) => (from(i) ? other(i) : i)));
+    else setExtra((l) => [...l, { ...to, title: p.subject, kind: asked()[0]!.kind, iconUrl: null, gameVersions: [], loaders: [] }]);
+  };
+  // Files that only a browser may fetch. Pumice sees them arrive and installs everything together.
+  const [waiting, setWaiting] = createSignal(false);
+  const byHand = async (p: PlanProblem) => {
+    void openExternal(p.url!);
+    if (waiting()) return;
+    setWaiting(true);
+    const [id, items] = [instance()!, all()];
+    const files = plan()!.problems.flatMap((x) => (x.manual ? [x.manual] : []));
+    try {
+      const out = await runTask("content.awaitDownload", { instance: id, items: wants(items), files });
+      props.close();
+      announce(id, out as Outcome);
+      props.ask.done?.();
+    } catch (e) {
+      setWaiting(false);
+      if ((e as { code?: string }).code !== "cancelled") toastError(e);
+    }
   };
   const title = () => (props.ask.items.length > 1 ? t("discover.planTitleMany", { count: props.ask.items.length }) : t("discover.planTitle", { name: props.ask.items[0]!.title }));
 
@@ -394,7 +451,7 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
         fallback={
           <div class="col">
             <p class="soft">{t("discover.whichInstance")}</p>
-            <InstanceList items={asked()} onPick={change} close={props.close} />
+            <InstanceList items={asked()} onPick={pickInstance} close={props.close} />
           </div>
         }
       >
@@ -438,15 +495,31 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
                 tone={p.serious ? "danger" : "warn"}
                 title={tx(p.message)}
                 actions={
-                  <Show when={p.url}>
-                    <Button size="s" iconEnd="external-link" onClick={() => openExternal(p.url!)}>
-                      {t("discover.website")}
-                    </Button>
-                  </Show>
+                  <>
+                    <Show when={p.instead}>
+                      {(o) => (
+                        <Button size="s" tone="primary" onClick={() => swap(p)}>
+                          <StoreMark store={o().provider} size={16} />
+                          {t("stores.insteadOf", { store: storeName(o().provider) ?? o().provider })}
+                        </Button>
+                      )}
+                    </Show>
+                    <Show when={p.url}>
+                      <Button size="s" iconEnd="external-link" onClick={() => (p.manual ? void byHand(p) : openExternal(p.url!))}>
+                        {t(p.manual ? "stores.inBrowser" : "discover.website")}
+                      </Button>
+                    </Show>
+                  </>
                 }
               />
             )}
           </For>
+          <Show when={waiting()}>
+            <p class="store-hand" role="status">
+              <Spinner size={16} />
+              {t("stores.waiting")}
+            </p>
+          </Show>
           <Show when={plan()} fallback={<Show when={!error()}><div class="list"><For each={asked()}>{() => <div class="list-row"><Skeleton w="36px" h="36px" r="9px" /><Skeleton w="45%" /></div>}</For></div></Show>}>
             {(p) => (
               <>

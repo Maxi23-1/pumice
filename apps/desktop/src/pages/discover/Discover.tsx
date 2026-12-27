@@ -35,7 +35,7 @@ export default function Discover() {
 
   const sources = useQuery("sources.list", () => ({}), { on: ["settingsChanged"] });
   const usable = createMemo(() => (sources() ?? []).filter((s) => s.kinds.includes(kind())));
-  const ready = createMemo(() => usable().filter((s) => s.status === "ready").map((s) => s.id));
+  const ready = createMemo(() => usable().filter((s) => s.status === "ready" && s.enabled !== false).map((s) => s.id));
   const providers = createMemo(() => ready().filter((p) => !filters().providers.length || filters().providers.includes(p)), undefined, { equals: (a, b) => a.join() === b.join() });
   const categories = useQuery("content.categories", () => (ready().length ? { kind: kind() } : undefined));
 

@@ -9,13 +9,14 @@ import { navigate, query, segments, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { RemoteIcon } from "../../ui/art";
 import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, type IconName, MenuButton, Select, Skeleton, Spinner, Tabs, toast, tooltip, VirtualList } from "../../ui/kit";
-import { Card, type CardContext, sourceName } from "./cards";
+import { away, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { isFavorite, loadFavorites, toggleFavorite } from "./favorites";
 import { about, add, BasketBar, createFromPack, InstallHost, InstancePick, type Lookup, progressOf, removeFrom, useInstalled, Working } from "./install";
 import { categoryName, compareVersions, goesInside, loaderNames, modLoaders, rowHeight, shaderWeight, tagsOf, versionRange } from "./model";
 import { Notes } from "./Notes";
 import { Rich } from "./Rich";
 import { search } from "./search";
+import { ahead, StoreSwitch } from "./stores";
 import "./discover.css";
 
 export default function Page() {
@@ -59,6 +60,7 @@ function ProjectPage(props: { provider: string; id: string }) {
             <>
               <Hero project={p()} />
               <Actions hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />
+              <StoreSwitch hit={p().hit} instance={inst()?.id} onPick={(to) => navigate(projectPath(to, inst()?.id))} />
               <Show when={p().hit.kind === "shaderpack" || p().hit.kind === "mod"}>
                 <Notes kind={p().hit.kind} instance={inst()?.id} />
               </Show>
@@ -168,7 +170,6 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
   const mine = () => byId(props.versions(), props.versions()?.installed);
   const newer = () => (have() && best() && mine() && best()!.id !== mine()!.id && best()!.publishedAt > mine()!.publishedAt ? best() : undefined);
   const progress = () => progressOf(h().kind === "modpack" ? "" : i()?.id, h());
-  const away = () => !h().downloadable || h().kind === "world" || h().kind === "plugin";
   // A mod for another version crashes the game; a texture or a shader usually works.
   const misfit = () => h().kind === "mod" && i() && !have() && !props.versions.loading() && props.versions() && !best();
   const swap = (id: string | undefined) => setQuery({ instance: id ?? null, world: null });
@@ -176,7 +177,7 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
     <>
       <div class="proj-act" data-part="actions">
         <Switch>
-          <Match when={away()}>
+          <Match when={away(h())}>
             <Button size="l" tone="primary" iconEnd="external-link" onClick={() => h().url && openExternal(h().url!)}>
               {t("discover.getOn", { site: sourceName(h().provider) })}
             </Button>
@@ -203,7 +204,7 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
                   fallback={
                     <Show when={!misfit()}>
                       <div class="btn-group">
-                        <Button size="l" tone="primary" icon="plus" busy={progress() !== undefined} onClick={() => void add(inst().id, [h()])}>
+                        <Button ref={(el) => ahead(el, () => [inst().id, h()])} size="l" tone="primary" icon="plus" busy={progress() !== undefined} onClick={() => void add(inst().id, [h()])}>
                           {t("discover.addTo", { name: inst().name })}
                         </Button>
                         <InstancePick split value={inst().id} onChange={swap} items={[h()]} />

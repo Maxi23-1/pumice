@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.2",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",
@@ -289,6 +289,37 @@
       },
       "yields": null
     },
+    "content.awaitDownload": {
+      "doc": "Wait for files that a person downloads in the browser, and install with them once they are there.",
+      "scope": "system",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/AwaitDownloadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/InstallOutcome"
+      }
+    },
+    "content.cards": {
+      "doc": "Short descriptions of several projects of one catalogue.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/CardsParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/SearchHit"
+        }
+      },
+      "yields": null
+    },
     "content.categories": {
       "doc": "Categories to filter a search with.",
       "scope": "content:read",
@@ -453,6 +484,19 @@
       },
       "yields": null
     },
+    "content.prepare": {
+      "doc": "Look up what installing something will need, so that it starts at once.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PrepareParams"
+      },
+      "result": {
+        "$ref": "#/$defs/InstallPlan"
+      },
+      "yields": null
+    },
     "content.project": {
       "doc": "Everything about one project.",
       "scope": "content:read",
@@ -518,6 +562,19 @@
       },
       "result": {
         "$ref": "#/$defs/ShaderSupport"
+      },
+      "yields": null
+    },
+    "content.stores": {
+      "doc": "Where a project can be had, and which file of each store suits an instance.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StoresParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StoreList"
       },
       "yields": null
     },
@@ -1817,6 +1874,21 @@
       },
       "yields": null
     },
+    "packs.awaitManual": {
+      "doc": "Wait for the files that have to be downloaded by hand, and add each one as it arrives.",
+      "scope": "system",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/ResolveManualParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/ManualResult"
+      }
+    },
     "packs.checkUpdate": {
       "doc": "Look for a newer version of the pack of an instance.",
       "scope": "content:read",
@@ -2459,7 +2531,7 @@
       "yields": null
     },
     "serverlist.search": {
-      "doc": "Search public servers in every enabled list. Duplicates are merged by address.",
+      "doc": "Search public servers in every enabled list. A server that several of them list comes once.",
       "scope": "servers:read",
       "destructive": false,
       "task": false,
@@ -2943,7 +3015,7 @@
       "yields": null
     },
     "sources.setCurseforgeKey": {
-      "doc": "Save your own CurseForge API key in the system keychain.",
+      "doc": "Use your own CurseForge API key instead of the public mirror. It is kept in the system keychain.",
       "scope": "system",
       "destructive": false,
       "task": false,
@@ -5389,6 +5461,849 @@
         "kind"
       ]
     },
+    "AwaitDownloadParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstallItem"
+          },
+          "description": "What to install once the files are there, as for `content.install`."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pick"
+          },
+          "description": "The versions that have to come through the browser."
+        },
+        "folder": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Folder to look in. Defaults to the Downloads folder.",
+          "default": null
+        }
+      },
+      "required": [
+        "instance",
+        "items",
+        "files"
+      ]
+    },
+    "InstallItem": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Id or slug."
+        },
+        "versionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Leave out to get the best version for the instance.",
+          "default": null
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For projects that ship as several kinds, such as a mod and a data pack.",
+          "default": null
+        }
+      },
+      "required": [
+        "provider",
+        "projectId"
+      ]
+    },
+    "Pick": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "versionId"
+      ],
+      "description": "One exact version of a project."
+    },
+    "InstallOutcome": {
+      "type": "object",
+      "properties": {
+        "installed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentEntry"
+          }
+        },
+        "plan": {
+          "$ref": "#/$defs/InstallPlan"
+        }
+      },
+      "required": [
+        "installed",
+        "plan"
+      ]
+    },
+    "ContentEntry": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Forward-slash path relative to the game folder, without the `.disabled` suffix."
+        },
+        "kind": {
+          "$ref": "#/$defs/ContentKind"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "default": ""
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "sha1": {
+          "type": "string"
+        },
+        "sha512": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Loader ids such as `sodium`, read from the file itself.",
+          "default": []
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "side": {
+          "$ref": "#/$defs/Side",
+          "default": "both"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Never touched by bulk updates.",
+          "default": false
+        },
+        "dependency": {
+          "type": "boolean",
+          "description": "Installed only because something else needs it.",
+          "default": false
+        },
+        "fromPack": {
+          "type": "boolean",
+          "description": "Managed by the modpack the instance came from.",
+          "default": false
+        },
+        "addedAt": {
+          "type": "integer",
+          "format": "int64",
+          "default": 0
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "enabled",
+        "name",
+        "size",
+        "sha1"
+      ]
+    },
+    "Origin": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "`modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin."
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Direct download, when the provider allows storing it."
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "versionId"
+      ],
+      "description": "Where a file was downloaded from."
+    },
+    "Side": {
+      "type": "string",
+      "enum": [
+        "both",
+        "client",
+        "server"
+      ]
+    },
+    "InstallPlan": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanStep"
+          }
+        },
+        "enable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Installed dependencies that are switched off and will be switched on."
+        },
+        "satisfied": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths of installed files that already cover something needed."
+        },
+        "optional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptionalStep"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanProblem"
+          }
+        },
+        "downloadSize": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "steps",
+        "enable",
+        "satisfied",
+        "optional",
+        "problems",
+        "downloadSize"
+      ]
+    },
+    "PlanStep": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "channel": {
+          "$ref": "#/$defs/Channel"
+        },
+        "kind": {
+          "$ref": "#/$defs/ContentKind"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/StepReason"
+        },
+        "requiredBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Titles of the projects that need it."
+        },
+        "replaces": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Path of the installed file it replaces."
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "versionId",
+        "title",
+        "version",
+        "channel",
+        "kind",
+        "fileName",
+        "size",
+        "reason",
+        "requiredBy"
+      ]
+    },
+    "Channel": {
+      "type": "string",
+      "enum": [
+        "release",
+        "beta",
+        "alpha"
+      ]
+    },
+    "StepReason": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "dependency"
+      ]
+    },
+    "OptionalStep": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "suggestedBy": {
+          "type": "string",
+          "description": "Title of the project that suggests it."
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "title",
+        "suggestedBy"
+      ]
+    },
+    "PlanProblem": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PlanProblemKind"
+        },
+        "message": {
+          "$ref": "#/$defs/Text"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Title of the project it is about."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Page where the user can solve it."
+        },
+        "serious": {
+          "type": "boolean",
+          "description": "Stops the install unless `force` is set."
+        },
+        "manual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a blocked file: the version to pass to `content.awaitDownload` once its page is open."
+        },
+        "instead": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a blocked file: another store that has the project and lets it be downloaded."
+        }
+      },
+      "required": [
+        "kind",
+        "message",
+        "subject",
+        "serious"
+      ]
+    },
+    "PlanProblemKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "incompatible"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "no_version",
+          "description": "No version for this game version and loader."
+        },
+        {
+          "type": "string",
+          "const": "no_loader",
+          "description": "The instance has no mod loader."
+        },
+        {
+          "type": "string",
+          "const": "blocked",
+          "description": "The author only allows downloads from the website."
+        },
+        {
+          "type": "string",
+          "const": "external",
+          "description": "A dependency that is hosted somewhere else."
+        },
+        {
+          "type": "string",
+          "const": "gone",
+          "description": "The project does not exist any more."
+        },
+        {
+          "type": "string",
+          "const": "other_version",
+          "description": "Made for another game version; will probably work."
+        }
+      ]
+    },
+    "CardsParams": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "At most a hundred are useful at once."
+        }
+      },
+      "required": [
+        "provider",
+        "projectIds"
+      ]
+    },
+    "SearchHit": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ContentKind"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentKind"
+          },
+          "description": "Every kind this project ships as; a mod can also be a data pack."
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Remote address. Show it through `/remote-icon?u=`."
+        },
+        "bannerUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A wide picture for cards, when the project has one."
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`#rrggbb` taken from the icon."
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "loaders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gameVersions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "downloads": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "follows": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SPDX id, or the provider's own name for it."
+        },
+        "openSource": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Environment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "performance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerformanceImpact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "performanceMax": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerformanceImpact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Page on the provider's website."
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where its code lives, when the answer says so. Tells the same project on two catalogues."
+        },
+        "downloadable": {
+          "type": "boolean",
+          "description": "False when the author forbids downloads outside the provider's own site."
+        },
+        "latestVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Newest version of the project, whatever game version it is for."
+        },
+        "size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size of the newest file, when known."
+        },
+        "requiredDependencies": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Required dependencies of the newest file, when known."
+        },
+        "alsoOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Twin"
+          },
+          "description": "The same project on other catalogues."
+        },
+        "installed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Installed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "slug",
+        "kind",
+        "kinds",
+        "title",
+        "description",
+        "author",
+        "categories",
+        "loaders",
+        "gameVersions",
+        "downloads",
+        "follows",
+        "createdAt",
+        "updatedAt",
+        "downloadable",
+        "alsoOn"
+      ]
+    },
+    "Environment": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "client",
+          "description": "Useful on the client alone; servers do not need it."
+        },
+        {
+          "type": "string",
+          "const": "server",
+          "description": "Useful on the server alone; players do not need it."
+        },
+        {
+          "type": "string",
+          "const": "either",
+          "description": "Works on either side alone."
+        },
+        {
+          "type": "string",
+          "const": "both",
+          "description": "Needed on the client and on the server."
+        }
+      ],
+      "description": "Where a piece of content is meant to run."
+    },
+    "PerformanceImpact": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "improves",
+          "description": "Makes the game faster."
+        }
+      ],
+      "description": "What a mod or shader does to the frame rate, as far as its category or our table can tell."
+    },
+    "Twin": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "downloads": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "slug",
+        "downloads"
+      ],
+      "description": "The same project on another catalogue."
+    },
+    "Installed": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "version",
+        "enabled"
+      ],
+      "description": "The copy of a search hit that is already in the instance."
+    },
     "CategoriesParams": {
       "type": "object",
       "properties": {
@@ -5670,39 +6585,6 @@
         "dependencies"
       ]
     },
-    "Channel": {
-      "type": "string",
-      "enum": [
-        "release",
-        "beta",
-        "alpha"
-      ]
-    },
-    "Environment": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "client",
-          "description": "Useful on the client alone; servers do not need it."
-        },
-        {
-          "type": "string",
-          "const": "server",
-          "description": "Useful on the server alone; players do not need it."
-        },
-        {
-          "type": "string",
-          "const": "either",
-          "description": "Works on either side alone."
-        },
-        {
-          "type": "string",
-          "const": "both",
-          "description": "Needed on the client and on the server."
-        }
-      ],
-      "description": "Where a piece of content is meant to run."
-    },
     "VersionFile": {
       "type": "object",
       "properties": {
@@ -5837,289 +6719,6 @@
         "favorite"
       ]
     },
-    "SearchHit": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "slug": {
-          "type": "string"
-        },
-        "kind": {
-          "$ref": "#/$defs/ContentKind"
-        },
-        "kinds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ContentKind"
-          },
-          "description": "Every kind this project ships as; a mod can also be a data pack."
-        },
-        "title": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "author": {
-          "type": "string"
-        },
-        "iconUrl": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Remote address. Show it through `/remote-icon?u=`."
-        },
-        "bannerUrl": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A wide picture for cards, when the project has one."
-        },
-        "color": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`#rrggbb` taken from the icon."
-        },
-        "categories": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "loaders": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "gameVersions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "downloads": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "follows": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "createdAt": {
-          "type": "integer",
-          "format": "int64"
-        },
-        "updatedAt": {
-          "type": "integer",
-          "format": "int64"
-        },
-        "license": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "SPDX id, or the provider's own name for it."
-        },
-        "openSource": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "environment": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Environment"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "performance": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PerformanceImpact"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "performanceMax": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PerformanceImpact"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest."
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Page on the provider's website."
-        },
-        "downloadable": {
-          "type": "boolean",
-          "description": "False when the author forbids downloads outside the provider's own site."
-        },
-        "latestVersion": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Newest version of the project, whatever game version it is for."
-        },
-        "size": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "Size of the newest file, when known."
-        },
-        "requiredDependencies": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Required dependencies of the newest file, when known."
-        },
-        "alsoOn": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Twin"
-          },
-          "description": "The same project on other catalogues."
-        },
-        "installed": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Installed"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "slug",
-        "kind",
-        "kinds",
-        "title",
-        "description",
-        "author",
-        "categories",
-        "loaders",
-        "gameVersions",
-        "downloads",
-        "follows",
-        "createdAt",
-        "updatedAt",
-        "downloadable",
-        "alsoOn"
-      ]
-    },
-    "PerformanceImpact": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        {
-          "type": "string",
-          "const": "improves",
-          "description": "Makes the game faster."
-        }
-      ],
-      "description": "What a mod or shader does to the frame rate, as far as its category or our table can tell."
-    },
-    "Twin": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "slug": {
-          "type": "string"
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "downloads": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "slug",
-        "downloads"
-      ],
-      "description": "The same project on another catalogue."
-    },
-    "Installed": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string"
-        },
-        "versionId": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "enabled": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "path",
-        "version",
-        "enabled"
-      ],
-      "description": "The copy of a search hit that is already in the instance."
-    },
     "GraphParams": {
       "type": "object",
       "properties": {
@@ -6235,14 +6834,6 @@
           "const": "missing",
           "description": "Needed or suggested, but not here."
         }
-      ]
-    },
-    "Side": {
-      "type": "string",
-      "enum": [
-        "both",
-        "client",
-        "server"
       ]
     },
     "GraphEdge": {
@@ -6440,139 +7031,6 @@
         "errors"
       ]
     },
-    "ContentEntry": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string",
-          "description": "Forward-slash path relative to the game folder, without the `.disabled` suffix."
-        },
-        "kind": {
-          "$ref": "#/$defs/ContentKind"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "name": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string",
-          "default": ""
-        },
-        "size": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "sha1": {
-          "type": "string"
-        },
-        "sha512": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "origin": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Origin"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "modIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Loader ids such as `sodium`, read from the file itself.",
-          "default": []
-        },
-        "authors": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": []
-        },
-        "icon": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "side": {
-          "$ref": "#/$defs/Side",
-          "default": "both"
-        },
-        "pinned": {
-          "type": "boolean",
-          "description": "Never touched by bulk updates.",
-          "default": false
-        },
-        "dependency": {
-          "type": "boolean",
-          "description": "Installed only because something else needs it.",
-          "default": false
-        },
-        "fromPack": {
-          "type": "boolean",
-          "description": "Managed by the modpack the instance came from.",
-          "default": false
-        },
-        "addedAt": {
-          "type": "integer",
-          "format": "int64",
-          "default": 0
-        }
-      },
-      "required": [
-        "path",
-        "kind",
-        "enabled",
-        "name",
-        "size",
-        "sha1"
-      ]
-    },
-    "Origin": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string",
-          "description": "`modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin."
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "versionId": {
-          "type": "string"
-        },
-        "slug": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Direct download, when the provider allows storing it."
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "versionId"
-      ],
-      "description": "Where a file was downloaded from."
-    },
     "InstallParams": {
       "type": "object",
       "properties": {
@@ -6606,42 +7064,6 @@
         "items"
       ]
     },
-    "InstallItem": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string",
-          "description": "Id or slug."
-        },
-        "versionId": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Leave out to get the best version for the instance.",
-          "default": null
-        },
-        "kind": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentKind"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "For projects that ship as several kinds, such as a mod and a data pack.",
-          "default": null
-        }
-      },
-      "required": [
-        "provider",
-        "projectId"
-      ]
-    },
     "InstallResponse": {
       "type": "object",
       "properties": {
@@ -6668,253 +7090,6 @@
           "description": "Without it. The result of the task is an `InstallOutcome`."
         }
       }
-    },
-    "InstallPlan": {
-      "type": "object",
-      "properties": {
-        "steps": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/PlanStep"
-          }
-        },
-        "enable": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Installed dependencies that are switched off and will be switched on."
-        },
-        "satisfied": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Paths of installed files that already cover something needed."
-        },
-        "optional": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/OptionalStep"
-          }
-        },
-        "problems": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/PlanProblem"
-          }
-        },
-        "downloadSize": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "steps",
-        "enable",
-        "satisfied",
-        "optional",
-        "problems",
-        "downloadSize"
-      ]
-    },
-    "PlanStep": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "versionId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string"
-        },
-        "channel": {
-          "$ref": "#/$defs/Channel"
-        },
-        "kind": {
-          "$ref": "#/$defs/ContentKind"
-        },
-        "fileName": {
-          "type": "string"
-        },
-        "size": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "iconUrl": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "reason": {
-          "$ref": "#/$defs/StepReason"
-        },
-        "requiredBy": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Titles of the projects that need it."
-        },
-        "replaces": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Path of the installed file it replaces."
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "versionId",
-        "title",
-        "version",
-        "channel",
-        "kind",
-        "fileName",
-        "size",
-        "reason",
-        "requiredBy"
-      ]
-    },
-    "StepReason": {
-      "type": "string",
-      "enum": [
-        "requested",
-        "dependency"
-      ]
-    },
-    "OptionalStep": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "iconUrl": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "suggestedBy": {
-          "type": "string",
-          "description": "Title of the project that suggests it."
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "title",
-        "suggestedBy"
-      ]
-    },
-    "PlanProblem": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/PlanProblemKind"
-        },
-        "message": {
-          "$ref": "#/$defs/Text"
-        },
-        "subject": {
-          "type": "string",
-          "description": "Title of the project it is about."
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Page where the user can solve it."
-        },
-        "serious": {
-          "type": "boolean",
-          "description": "Stops the install unless `force` is set."
-        }
-      },
-      "required": [
-        "kind",
-        "message",
-        "subject",
-        "serious"
-      ]
-    },
-    "PlanProblemKind": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "incompatible"
-          ]
-        },
-        {
-          "type": "string",
-          "const": "no_version",
-          "description": "No version for this game version and loader."
-        },
-        {
-          "type": "string",
-          "const": "no_loader",
-          "description": "The instance has no mod loader."
-        },
-        {
-          "type": "string",
-          "const": "blocked",
-          "description": "The author only allows downloads from the website."
-        },
-        {
-          "type": "string",
-          "const": "external",
-          "description": "A dependency that is hosted somewhere else."
-        },
-        {
-          "type": "string",
-          "const": "gone",
-          "description": "The project does not exist any more."
-        },
-        {
-          "type": "string",
-          "const": "other_version",
-          "description": "Made for another game version; will probably work."
-        }
-      ]
-    },
-    "InstallOutcome": {
-      "type": "object",
-      "properties": {
-        "installed": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ContentEntry"
-          }
-        },
-        "plan": {
-          "$ref": "#/$defs/InstallPlan"
-        }
-      },
-      "required": [
-        "installed",
-        "plan"
-      ]
     },
     "InstallFilesParams": {
       "type": "object",
@@ -7453,6 +7628,24 @@
         "instance",
         "paths",
         "pinned"
+      ]
+    },
+    "PrepareParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstallItem"
+          }
+        }
+      },
+      "required": [
+        "instance",
+        "items"
       ]
     },
     "ProjectParams": {
@@ -8131,6 +8324,183 @@
         "slug",
         "name",
         "installed"
+      ]
+    },
+    "StoresParams": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Id or slug."
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Compare the files for this instance. Without it, the newest of each store.",
+          "default": null
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "alsoOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StoreRef"
+          },
+          "description": "Other stores that are known to have it, `alsoOn` of a search result.",
+          "default": []
+        },
+        "look": {
+          "type": "boolean",
+          "description": "Look for the project in the stores that are not named.",
+          "default": false
+        }
+      },
+      "required": [
+        "provider",
+        "projectId"
+      ]
+    },
+    "StoreRef": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "projectId"
+      ]
+    },
+    "StoreList": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StoreOption"
+          },
+          "description": "Best first."
+        },
+        "always": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The store the user always wants. Null to ask."
+        },
+        "ask": {
+          "type": "boolean",
+          "description": "More than one store has a file that can be downloaded, and the user wants to be asked."
+        }
+      },
+      "required": [
+        "options",
+        "ask"
+      ]
+    },
+    "StoreOption": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "downloads": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Of the whole project."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file to take. Null when the store has none that suits."
+        },
+        "downloadable": {
+          "type": "boolean",
+          "description": "False when the file has to be downloaded on the website."
+        },
+        "recommended": {
+          "type": "boolean",
+          "description": "The one to preselect."
+        },
+        "sameFile": {
+          "type": "boolean",
+          "description": "Exactly the file of the recommended one."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The store did not answer."
+        }
+      },
+      "required": [
+        "provider",
+        "name",
+        "projectId",
+        "slug",
+        "title",
+        "author",
+        "downloads",
+        "downloadable",
+        "recommended",
+        "sameFile"
       ]
     },
     "SwitchVersionParams": {
@@ -9962,7 +10332,7 @@
       "properties": {
         "provider": {
           "type": "string",
-          "description": "`modrinth` or `hangar`."
+          "description": "A content source, for example `modrinth`, `hangar` or `spigot`."
         },
         "projectId": {
           "type": "string"
@@ -14687,6 +15057,123 @@
       },
       "description": "What to open. Give `path`, or `world` alone (its level.dat), or `world` with `player` or `chunk`."
     },
+    "ResolveManualParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string",
+          "default": ""
+        },
+        "folder": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Folder to look in. Defaults to the Downloads folder.",
+          "default": null
+        }
+      }
+    },
+    "ManualResult": {
+      "type": "object",
+      "properties": {
+        "resolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths that were found and added."
+        },
+        "remaining": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ManualFile"
+          }
+        },
+        "folder": {
+          "type": "string",
+          "description": "Where we looked."
+        }
+      },
+      "required": [
+        "resolved",
+        "remaining",
+        "folder"
+      ]
+    },
+    "ManualFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Where it goes. Empty when even the name is unknown."
+        },
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/BlockReason"
+        },
+        "pageUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Page to download it from."
+        },
+        "size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "sha1": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "reason"
+      ],
+      "description": "A file the player has to fetch by hand."
+    },
+    "BlockReason": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "author_forbids",
+          "description": "The author only allows downloads from the website."
+        },
+        {
+          "type": "string",
+          "const": "gone",
+          "description": "The catalogue does not have it any more."
+        }
+      ]
+    },
     "InstanceParams2": {
       "type": "object",
       "properties": {
@@ -15317,79 +15804,6 @@
         "name"
       ]
     },
-    "ManualFile": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string",
-          "description": "Where it goes. Empty when even the name is unknown."
-        },
-        "name": {
-          "type": "string"
-        },
-        "reason": {
-          "$ref": "#/$defs/BlockReason"
-        },
-        "pageUrl": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Page to download it from."
-        },
-        "size": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0
-        },
-        "sha1": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "origin": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Origin"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "keys": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": []
-        }
-      },
-      "required": [
-        "path",
-        "name",
-        "reason"
-      ],
-      "description": "A file the player has to fetch by hand."
-    },
-    "BlockReason": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "author_forbids",
-          "description": "The author only allows downloads from the website."
-        },
-        {
-          "type": "string",
-          "const": "gone",
-          "description": "The catalogue does not have it any more."
-        }
-      ]
-    },
     "InstallPackParams": {
       "type": "object",
       "properties": {
@@ -15555,70 +15969,6 @@
         }
       },
       "description": "Your own changes to a pack. They are applied again after every update of it."
-    },
-    "Pick": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string"
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "versionId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "versionId"
-      ],
-      "description": "One exact version of a project."
-    },
-    "ResolveManualParams": {
-      "type": "object",
-      "properties": {
-        "instance": {
-          "type": "string",
-          "default": ""
-        },
-        "folder": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Folder to look in. Defaults to the Downloads folder.",
-          "default": null
-        }
-      }
-    },
-    "ManualResult": {
-      "type": "object",
-      "properties": {
-        "resolved": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Paths that were found and added."
-        },
-        "remaining": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ManualFile"
-          }
-        },
-        "folder": {
-          "type": "string",
-          "description": "Where we looked."
-        }
-      },
-      "required": [
-        "resolved",
-        "remaining",
-        "folder"
-      ]
     },
     "PackStatus": {
       "type": "object",
@@ -20264,6 +20614,16 @@
           "minimum": 0,
           "description": "Per source, at most 25. Defaults to 20.",
           "default": null
+        },
+        "have": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Do not wait for every source: answer as soon as one that is not in this list has. Ask again\nwith the sources received so far while `pending` is not empty. Null waits for all."
         }
       }
     },
@@ -20318,6 +20678,13 @@
           },
           "description": "One entry per source asked. A failing source does not stop the others."
         },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Sources that have not answered yet. Only with `have`."
+        },
         "more": {
           "type": "boolean",
           "description": "Some source has another page."
@@ -20326,6 +20693,7 @@
       "required": [
         "servers",
         "sources",
+        "pending",
         "more"
       ]
     },
@@ -20344,6 +20712,14 @@
         "address": {
           "type": "string",
           "default": ""
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other addresses of the same server.",
+          "default": []
         },
         "description": {
           "type": "string",
@@ -20511,7 +20887,7 @@
         },
         "source": {
           "type": "string",
-          "description": "Source id. The first one wins when several list the same address.",
+          "description": "Source id. The first one wins when several list the same server.",
           "default": ""
         },
         "sourceUrl": {
@@ -20524,7 +20900,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Other sources that list the same address.",
+          "description": "Other sources that list the same server.",
           "default": []
         }
       }
@@ -22356,6 +22732,19 @@
             }
           ],
           "description": "Why it needs a key or cannot be integrated."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "False when the user switched it off: it is then left out unless it is asked for by name.",
+          "default": true
+        },
+        "ownKey": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the user's own API key is in use. Null for sources that have none.",
+          "default": null
         },
         "plugin": {
           "type": "boolean",

@@ -1,7 +1,7 @@
 // Shapes of the `importers`, `packs`, `sync`, `timeline` and `java` methods used by the tools.
 // They mirror the crates and can be replaced by the generated types once those include them.
 import { ApiError, callRaw } from "../../api/client";
-import type { Loader, TaskInfo } from "../../api/types";
+import type { Loader, ManualFile, TaskInfo } from "../../api/types";
 import { waitTask } from "../../lib/state";
 
 export interface Text {
@@ -70,13 +70,6 @@ export interface PackSource {
   project?: string;
   version?: string;
 }
-export interface ManualFile {
-  path: string;
-  name: string;
-  reason: string;
-  pageUrl: string | null;
-  size: number | null;
-}
 export interface PackInfo {
   format: string;
   name: string;
@@ -92,11 +85,6 @@ export interface PackInfo {
   unknownHosts: string[];
   warnings: Text[];
   incomplete: { code: string; message: string; hint?: string; key?: string } | null;
-}
-export interface ManualResult {
-  resolved: string[];
-  remaining: ManualFile[];
-  folder: string;
 }
 
 // ---- shared settings ----------------------------------------------------------------------

@@ -631,11 +631,9 @@
   "skins.visibility.local": "Solo tú ves esta skin, solo en esta computadora y solo en las instancias elegidas. Es un paquete de recursos que reemplaza la skin incluida que el juego elige para este nombre.",
   "snapshot.reason.optifine": "Antes de agregar OptiFine",
   "snapshot.reason.version": "Antes de cambiar de {from} a {to}",
-  "source.curseforge.needsKey": "CurseForge solo responde a aplicaciones que tienen una clave de API.",
   "source.findmcserver.reason": "Sus términos no permiten que otras aplicaciones lean su lista.",
   "source.planetminecraft.reason": "No tiene una API pública y bloquea el acceso automático.",
   "source.shaderlabs.reason": "Es una wiki sobre shaders, no un lugar para descargarlos.",
-  "source.spigotmc.reason": "Su API oficial no tiene búsqueda ni descargas.",
   "sync.conflict.many": "{count} cosas cambiaron en dos instancias. Se dejaron los cambios más recientes.",
   "sync.conflict.one": "{title} cambió en {a} y en {b}. Se dejó el cambio más reciente.",
   "sync.conflict.title": "Sincronización de “{name}”",
@@ -950,5 +948,10 @@
   "worlds.health.levelLost": "No se puede leer level.dat y no hay una copia que sirva. Restaura un respaldo.",
   "worlds.health.levelRecoverable": "No se puede leer level.dat, pero sí la copia del guardado anterior.",
   "worlds.health.player": "No se pueden leer los datos del jugador {id}.",
-  "worlds.health.region": "Este archivo de región está cortado. Se perdieron todos sus chunks."
+  "worlds.health.region": "Este archivo de región está cortado. Se perdieron todos sus chunks.",
+  "task.content.await": "Esperando tu descarga",
+  "task.content.awaitFile": "Descarga {name} en el navegador",
+  "task.packs.await": "Esperando descargas para {name}",
+  "task.packs.awaitLeft": "Faltan {count} archivos por descargar",
+  "task.packs.manual": "Añadiendo a {name} los archivos descargados"
 }
