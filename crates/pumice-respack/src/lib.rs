@@ -6,9 +6,6 @@
 //!   file, following the rules of the game ([`merge`]) and keeping related files together
 //!   ([`resolve`]). [`build`] writes the result.
 
-// The size of the shared `Error` type is decided in `pumice-base`.
-#![allow(clippy::result_large_err)]
-
 pub mod build;
 mod cache;
 pub mod checks;

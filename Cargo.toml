@@ -3,14 +3,11 @@ resolver = "3"
 members = ["crates/*", "apps/desktop/src-tauri"]
 default-members = ["crates/*"]
 
-
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.90"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Maxi23-1/pumice"
-homepage = "https://github.com/Maxi23-1/pumice"
 
 [workspace.dependencies]
 # first-party crates

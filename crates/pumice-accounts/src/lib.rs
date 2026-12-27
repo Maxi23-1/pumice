@@ -3,9 +3,6 @@
 //! Tokens live in an encrypted file whose key is in the keychain ([`SecretStore`]). They are
 //! wrapped in [`Secret`] everywhere else, and leave this crate only through [`for_launch`].
 
-// The size comes from `pumice_base::Error`, which every crate returns.
-#![allow(clippy::result_large_err)]
-
 mod accounts;
 mod chain;
 mod http;

@@ -1,7 +1,5 @@
 //! NBT, worlds, data packs, multiplayer servers and screenshots.
 
-#![allow(clippy::result_large_err, reason = "the shared error type of pumice-base is 152 bytes")]
-
 pub mod nbt;
 pub mod region;
 mod running;

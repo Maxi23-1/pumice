@@ -25,7 +25,3 @@ zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-
-[lints.clippy]
-# The size of `pumice_base::Error` is decided there, not here.
-result_large_err = "allow"

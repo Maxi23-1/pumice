@@ -44,6 +44,7 @@ impl ErrorCode {
     }
 }
 
+/// Two fields are boxed to keep every `Result` small.
 #[derive(Debug, Clone, thiserror::Error, Serialize, Deserialize, JsonSchema)]
 #[error("{message}")]
 #[serde(rename_all = "camelCase")]
@@ -56,9 +57,9 @@ pub struct Error {
     pub key: Option<String>,
     /// What the user can do about it, in one sentence.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub hint: Option<String>,
+    pub hint: Option<Box<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub details: Option<Value>,
+    pub details: Option<Box<Value>>,
 }
 
 macro_rules! ctor {
@@ -91,7 +92,7 @@ impl Error {
     }
 
     pub fn hint(mut self, hint: impl Into<String>) -> Self {
-        self.hint = Some(hint.into());
+        self.hint = Some(hint.into().into());
         self
     }
 
@@ -101,7 +102,7 @@ impl Error {
     }
 
     pub fn details(mut self, details: Value) -> Self {
-        self.details = Some(details);
+        self.details = Some(Box::new(details));
         self
     }
 

@@ -3,9 +3,6 @@
 //! Everything is learnt from outside the game: the event bus, log files and what the JVM records
 //! about itself. Nothing is added to an instance.
 
-// The size is that of the shared `pumice_base::Error`; errors are rare and never on a hot path.
-#![allow(clippy::result_large_err)]
-
 use pumice_base::assets::AssetRegistry;
 use pumice_base::prelude::*;
 
