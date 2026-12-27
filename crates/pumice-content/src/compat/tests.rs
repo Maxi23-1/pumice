@@ -299,6 +299,11 @@ fn metadata_java_and_known_cases() {
     let r = t.check();
     assert_eq!(said(&r), [(FindingKind::Known, Certainty::WillCrash)]);
     assert!(r.findings[0].source.is_some());
+    // The same when one of them says it itself. No other version would help.
+    t.put("a.jar", Jar::default().fabric("sodium", "0.6.0", r#""breaks":{"vulkanmod":"*"}"#));
+    let r = t.check();
+    assert_eq!(said(&r), [(FindingKind::Declared, Certainty::WillCrash)]);
+    assert!(r.findings[0].fixes.iter().all(|x| x.kind == CompatFixKind::Disable));
 
     t.list.clear();
     t.put("s.jar", Jar::default().fabric("s", "1", r#""environment":"server""#));
