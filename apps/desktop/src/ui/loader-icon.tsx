@@ -25,9 +25,9 @@ const COLOURS: Record<string, string> = {
   iris: "#6fb7ff",
   discord: "#5865f2",
 };
-/** Our own drawing for Rust Edition: a sun of blocks over the edge of the world. Not the logo of the Horizon project. */
+/** Our own drawing for Rust Edition: a sun of blocks over the sea. Not the logo of the Horizon project. */
 const HORIZON =
-  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 7h8v2h2v5H6V9h2z"/><path d="M11 2h2v3h-2zM3 5h2v2H3zM19 5h2v2h-2zM1 11h3v2H1zM20 11h3v2h-3z" opacity=".7"/><path d="M1 16h22v2H1z"/><path d="M4 20h16v2H4z" opacity=".55"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5h6v2h2v2h1v6H6V9h1V7h2z"/><path d="M11 0h2v3h-2zM3 4h2v2H3zM19 4h2v2h-2zM0 11h3v2H0zM21 11h3v2h-3z" opacity=".75"/><path d="M0 17h24v2H0z"/><path d="M4 21h7v2H4zM14 21h6v2h-6z" opacity=".6"/></svg>';
 const mark = (name: string) => (name === "horizon" ? HORIZON : loaderIcons[name]);
 
 /** Things without a mark of their own. */

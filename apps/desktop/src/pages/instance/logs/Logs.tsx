@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import type { SessionItem } from "../../../api/types";
 import { ago, dateTime, duration, t } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
@@ -7,6 +8,8 @@ import { gameOf } from "../../../lib/state";
 import { play } from "../../../shell/actions";
 import { Button, Empty, Icon, type MenuEntry, MenuButton } from "../../../ui/kit";
 import { useInst } from "../data";
+import { RustCrash } from "../rust/Crash";
+import { isRust } from "../rust/tabs";
 import { Bisect } from "./Bisect";
 import { CrashView } from "./Crash";
 import { LogView } from "./LogView";
@@ -18,7 +21,7 @@ export default function Logs() {
   return (
     <Show when={segments()[3] !== "search"} fallback={<Bisect />}>
       <Show when={crash() ?? file()} keyed fallback={<Runs />}>
-        <CrashView session={crash() ?? undefined} file={file() ?? undefined} onClose={() => navigate(d.at("logs"))} />
+        <Dynamic component={isRust(d) ? RustCrash : CrashView} session={crash() ?? undefined} file={file() ?? undefined} onClose={() => navigate(d.at("logs"))} />
       </Show>
     </Show>
   );
@@ -72,9 +75,11 @@ function Runs() {
             {t("instance.otherRuns")}
           </MenuButton>
         </Show>
-        <Button size="s" tone="ghost" icon="scan-search" onClick={() => navigate(d.at("logs/search"))}>
-          {t("instance.findMod")}
-        </Button>
+        <Show when={!isRust(d)}>
+          <Button size="s" tone="ghost" icon="scan-search" onClick={() => navigate(d.at("logs/search"))}>
+            {t("instance.findMod")}
+          </Button>
+        </Show>
       </div>
       <Show
         when={session()}

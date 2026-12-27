@@ -133,6 +133,7 @@
     pointer-events: auto;
   }
   .rust-shot {
+    position: relative;
     display: grid;
     place-items: center;
     height: 124px;
@@ -170,8 +171,24 @@
     gap: 5px;
     white-space: nowrap;
   }
+  .rust-tile-foot > .rust-date {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .rust-maybe {
-    color: var(--p-warn);
+    position: absolute;
+    top: 5px;
+    inset-inline-start: 10px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: var(--p-text-xs);
+    font-weight: 560;
+    color: var(--p-ink-2);
+    background: var(--p-card);
+    pointer-events: auto;
   }
   .rust-have {
     display: inline-flex;
@@ -197,6 +214,7 @@
   }
   .rust-about h2 {
     font-size: var(--p-text-xl);
+    font-weight: var(--p-weight-strong);
   }
   .rust-about p {
     margin-top: 6px;
@@ -227,6 +245,14 @@
   .rust-problem summary {
     cursor: pointer;
     font-weight: var(--p-weight-strong);
+  }
+  .rust-report {
+    max-height: 340px;
+    margin: 12px 0;
+    overflow: auto;
+    font-size: var(--p-text-s);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .rust-more dl {
     margin-top: 12px;

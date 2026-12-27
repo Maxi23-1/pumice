@@ -122,6 +122,11 @@ function Tile(props: { hit: HorizonHit }) {
         <Show when={remoteImage(h().picture, 480)} fallback={<RemoteIcon url={h().icon} name={h().name} size={72} />}>
           {(p) => <img src={p()} alt="" loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
         </Show>
+        <Show when={h().fit === "checked"}>
+          <span class="rust-maybe" ref={(el) => tooltip(el, () => t("rust.maybeHint"))}>
+            {t("rust.maybe")}
+          </span>
+        </Show>
       </span>
       <span class="rust-tile-name">
         <Show when={h().picture}>
@@ -137,10 +142,8 @@ function Tile(props: { hit: HorizonHit }) {
         <span class="muted rust-small num" ref={(el) => tooltip(el, () => t("rust.downloads"))}>
           <Icon name="download" size={14} /> {compact(h().downloads)}
         </span>
-        <Show when={h().fit === "checked"} fallback={<span class="muted rust-small">{h().updated ? ago(dayOf(h().updated!)) : ""}</span>}>
-          <span class="rust-small rust-maybe" ref={(el) => tooltip(el, () => t("rust.maybeHint"))}>
-            {t("rust.maybe")}
-          </span>
+        <Show when={h().updated}>
+          <span class="muted rust-small rust-date">{ago(dayOf(h().updated!))}</span>
         </Show>
         <span class="grow" />
         <AddButton hit={h()} size="s" />

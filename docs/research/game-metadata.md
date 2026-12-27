@@ -864,7 +864,7 @@ VERIFIED on Windows x64 with the build of 2026-12-25, unless noted.
 - **Native build**: three mods took 298 s the first time, with the download of Rust 1.99.1 (1.7 GB on disk) and the mod tools (98 MB).
 - **Prepared files inside the tool's `versions` folder** are refused by the game ("isn't registered in run-leases", exit code 78) unless the tool put them there. Pumice keeps them outside and leaves a link for `native-build`.
 - **It reports "somebody is playing"** to a server by default. `HORIZON_TELEMETRY_URL=off` and `HORIZON_NO_HEARTBEAT=1` stop that; Pumice always sets both.
-- The log has the format of the Java Edition. Loading is over at `Horizon: resources loaded in`.
+- The log has the format of the Java Edition. The menu is there at `Horizon: first frame after`.
 
 Risks: the API can change without notice, there is no stable channel, and legal pressure could remove the project. Keep the code isolated so it can be removed.
 

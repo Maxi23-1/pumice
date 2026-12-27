@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { anonymous, reportUrl } from "./model";
+import { anonymous, reportUrl } from "./report";
 
 it("leaves the name of the person out of reports", () => {
   expect(anonymous(String.raw`error: C:\Users\Alex\AppData\x.rs /home/alex/y /Users/alex/z`)).toBe(String.raw`error: C:\Users\…\AppData\x.rs /home/…/y /Users/…/z`);

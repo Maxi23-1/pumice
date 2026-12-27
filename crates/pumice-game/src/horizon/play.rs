@@ -125,11 +125,8 @@ fn notice(ctx: &Ctx, level: LogLevel, title: Text, body: Option<Text>) {
 async fn tell(ctx: &Ctx, before: &Choice, now: &Choice) {
     if now.held.is_some() && now.held != before.held {
         let names = now.held.iter().flat_map(|h| h.because.clone()).collect::<Vec<_>>().join(", ");
-        let title = text!(
-            "horizon.notice.held",
-            "Rust Edition stays on the version you had, because {mods} does not work with the new one yet.",
-            mods = names
-        );
+        let title =
+            text!("horizon.notice.held", "Rust Edition stays on the version you had. Not ready for the new one yet: {mods}", mods = names);
         return notice(ctx, LogLevel::Info, title, None);
     }
     let (Some(old), Some(new)) = (&before.build, &now.build) else { return };

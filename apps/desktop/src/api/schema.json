@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.2",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",
@@ -739,44 +739,248 @@
       },
       "yields": null
     },
-    "horizon.install": {
-      "doc": "Download Horizon, check its signature and prepare the game files for it.",
-      "scope": "instances:write",
+    "horizon.add": {
+      "doc": "Add things from the catalogue with everything they need, switched on and ready for the next start.",
+      "scope": "content:write",
       "destructive": false,
       "task": true,
       "params": {
-        "$ref": "#/$defs/NoParams"
+        "$ref": "#/$defs/HorizonAddParams"
       },
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/HorizonContent"
+      }
     },
-    "horizon.status": {
-      "doc": "Whether Horizon works on this computer, what is installed and what is new.",
+    "horizon.builds": {
+      "doc": "Versions of Rust Edition: the ones that can be downloaded and the installed ones, newest first.",
       "scope": "basic",
       "destructive": false,
       "task": false,
       "params": {
-        "$ref": "#/$defs/HorizonStatusParams"
+        "$ref": "#/$defs/HorizonBuildsParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/HorizonBuild"
+        }
+      },
+      "yields": null
+    },
+    "horizon.choose": {
+      "doc": "Make an instance play a certain version, or follow the newest one. Its mods are built again.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/HorizonChooseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/HorizonState"
+      }
+    },
+    "horizon.createFromPack": {
+      "doc": "Make an instance from a modpack of the catalogue.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/HorizonPackParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/Instance"
+      }
+    },
+    "horizon.graphics": {
+      "doc": "How the game looks: the presets, and which one is set.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/InstanceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonGraphics"
+      },
+      "yields": null
+    },
+    "horizon.mods": {
+      "doc": "Mods, resource packs and shaders of a Rust Edition instance.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/InstanceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonContent"
+      },
+      "yields": null
+    },
+    "horizon.news": {
+      "doc": "What came with a version, in few words. `null` when nobody wrote it down.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonBuildParams"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/HorizonNews"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "yields": null
+    },
+    "horizon.project": {
+      "doc": "Everything about one mod, pack or shader.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonProjectParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonProject"
+      },
+      "yields": null
+    },
+    "horizon.rebuild": {
+      "doc": "Try again to build the mods that could not be built.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/InstanceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/HorizonContent"
+      }
+    },
+    "horizon.remove": {
+      "doc": "Remove a mod, resource pack or shader.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/HorizonFileParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/HorizonContent"
+      }
+    },
+    "horizon.search": {
+      "doc": "Search the mods, packs and shaders made for Rust Edition.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonSearch"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonPage"
+      },
+      "yields": null
+    },
+    "horizon.setGraphics": {
+      "doc": "Set a graphics preset.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonGraphicsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonGraphics"
+      },
+      "yields": null
+    },
+    "horizon.state": {
+      "doc": "The version an instance plays, and what could change.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/InstanceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonState"
+      },
+      "yields": null
+    },
+    "horizon.status": {
+      "doc": "Whether Rust Edition works on this computer.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
       },
       "result": {
         "$ref": "#/$defs/HorizonStatus"
       },
       "yields": null
     },
-    "horizon.update": {
-      "doc": "Install the newest Horizon build. The previous one is kept.",
-      "scope": "instances:write",
+    "horizon.toggle": {
+      "doc": "Switch a mod, resource pack or shader on or off.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonToggleParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HorizonContent"
+      },
+      "yields": null
+    },
+    "horizon.trust": {
+      "doc": "Allow or forbid mods that have full access to this computer. For a person who was told what it means.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/HorizonTrustParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "horizon.updateMods": {
+      "doc": "Take newer versions from the catalogue.",
+      "scope": "content:write",
       "destructive": false,
       "task": true,
       "params": {
-        "$ref": "#/$defs/NoParams"
+        "$ref": "#/$defs/HorizonUpdateParams"
       },
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/HorizonContent"
+      }
     },
     "hosting.acceptEula": {
       "doc": "Accept the Minecraft EULA for a server. Only after the user said so.",
@@ -8904,8 +9108,16 @@
         },
         "game": {
           "$ref": "#/$defs/GameKind",
-          "description": "`horizon` creates an experimental Horizon instance. The Minecraft version is then the one\nHorizon supports, whatever `mcVersion` says.",
+          "description": "`horizon` creates a Rust Edition instance. The Minecraft version is then the one its build\nplays, whatever `mcVersion` says.",
           "default": "java"
+        },
+        "build": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only for `horizon`: id of a build from `horizon.builds`. Without it, the instance follows the newest.",
+          "default": null
         }
       },
       "required": [
@@ -9313,22 +9525,1270 @@
         "path"
       ]
     },
-    "HorizonStatusParams": {
+    "HorizonAddParams": {
       "type": "object",
       "properties": {
-        "check": {
+        "instance": {
+          "type": "string"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the catalogue."
+        }
+      },
+      "required": [
+        "instance",
+        "ids"
+      ]
+    },
+    "HorizonContent": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonMod"
+          }
+        },
+        "needsBuild": {
           "type": "boolean",
-          "description": "Also ask GitHub for the newest build.",
+          "description": "The next start builds something first."
+        },
+        "trusted": {
+          "type": "boolean",
+          "description": "A person agreed to mods with full access on this computer."
+        }
+      },
+      "required": [
+        "items",
+        "needsBuild",
+        "trusted"
+      ]
+    },
+    "HorizonMod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/HorizonKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "File relative to the game folder."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/HorizonModState"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it does not run, for people. Only with `failed`."
+        },
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the tools said about it, for the author."
+        },
+        "fullAccess": {
+          "type": "boolean",
+          "description": "It is compiled on this computer and can do anything a program can do."
+        },
+        "dependency": {
+          "type": "boolean",
+          "description": "Something else needed it."
+        },
+        "listed": {
+          "type": "boolean",
+          "description": "It is in the catalogue, so it can be updated."
+        },
+        "update": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The newest version in the catalogue, when it is another one."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Page of the project, for reports to the author."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "summary",
+        "authors",
+        "version",
+        "file",
+        "enabled",
+        "state",
+        "fullAccess",
+        "dependency",
+        "listed"
+      ]
+    },
+    "HorizonKind": {
+      "type": "string",
+      "enum": [
+        "mod",
+        "resourcepack",
+        "shader",
+        "modpack"
+      ]
+    },
+    "HorizonModState": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "off"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "ready",
+          "description": "It runs with the next start of the game."
+        },
+        {
+          "type": "string",
+          "const": "waiting",
+          "description": "It has to be built for the current version of the game. The next start does it."
+        },
+        {
+          "type": "string",
+          "const": "failed",
+          "description": "It could not be built, or does not fit. The game runs without it."
+        }
+      ]
+    },
+    "HorizonBuildsParams": {
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "type": "boolean",
+          "description": "Ask the server again, although the list is only some minutes old.",
           "default": false
         }
       }
+    },
+    "HorizonBuild": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Give this to `horizon.choose` and `game.create`."
+        },
+        "number": {
+          "type": "string",
+          "description": "Short name that the project itself uses, for example `0342a42`."
+        },
+        "date": {
+          "type": "string",
+          "description": "Day it came out, as `2026-12-25`."
+        },
+        "minecraft": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Minecraft version it plays. Unknown for some old ones."
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean",
+          "description": "It can still be downloaded. The project deletes builds after about a week."
+        },
+        "latest": {
+          "type": "boolean",
+          "description": "The newest one."
+        },
+        "downloadSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes to download."
+        },
+        "usedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Instances that play it."
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "date",
+        "installed",
+        "available",
+        "latest",
+        "usedBy"
+      ],
+      "description": "One build, as shown to a person."
+    },
+    "HorizonChooseParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "build": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of a build. Leave it out to follow the newest one.",
+          "default": null
+        }
+      },
+      "required": [
+        "instance"
+      ]
+    },
+    "HorizonState": {
+      "type": "object",
+      "properties": {
+        "follows": {
+          "type": "boolean",
+          "description": "It follows the newest build."
+        },
+        "build": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HorizonBuild"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HorizonBuild"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The build before, to go back to."
+        },
+        "update": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HorizonBuild"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A newer build that the next start takes."
+        },
+        "heldBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of the mods that keep the instance on its build, because they do not work with the newer one."
+        },
+        "heldBuild": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HorizonBuild"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "follows",
+        "heldBy"
+      ],
+      "description": "What an instance plays, and what could change."
+    },
+    "HorizonPackParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of a modpack in the catalogue."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name of the new instance. The one of the modpack by default.",
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Instance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Folder name. Never changes after creation."
+        },
+        "name": {
+          "type": "string"
+        },
+        "game": {
+          "$ref": "#/$defs/GameKind",
+          "default": "java"
+        },
+        "mcVersion": {
+          "type": "string"
+        },
+        "loader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Loader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state": {
+          "$ref": "#/$defs/InstallState",
+          "default": "not_installed"
+        },
+        "java": {
+          "$ref": "#/$defs/JavaChoice",
+          "default": {
+            "mode": "auto"
+          }
+        },
+        "overrides": {
+          "$ref": "#/$defs/Overrides",
+          "default": {
+            "memory": null,
+            "jvmPreset": null,
+            "jvmArgs": null,
+            "gameArgs": null,
+            "env": {},
+            "width": null,
+            "height": null,
+            "fullscreen": null,
+            "recordPerformance": null,
+            "highPriority": null,
+            "preLaunch": null,
+            "wrapper": null,
+            "postExit": null,
+            "account": null
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/Look",
+          "default": {
+            "icon": null,
+            "color": null,
+            "banner": null
+          }
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "notes": {
+          "type": "string",
+          "description": "Markdown.",
+          "default": ""
+        },
+        "pinned": {
+          "type": "boolean",
+          "default": false
+        },
+        "pack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "lastPlayed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "default": null
+        },
+        "playTimeSecs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 0
+        },
+        "launches": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 0
+        },
+        "importedFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where it was imported from, when it was.",
+          "default": null
+        },
+        "ext": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Data of other crates and plugins, keyed by owner."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mcVersion",
+        "createdAt"
+      ]
+    },
+    "Loader": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/LoaderKind"
+        },
+        "version": {
+          "type": "string",
+          "description": "Exact loader version. Empty while an install has not resolved it yet.",
+          "default": ""
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "InstallState": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "not_installed",
+            "installing",
+            "ready"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "broken",
+          "description": "The last install failed or was interrupted. Launching repairs it."
+        }
+      ]
+    },
+    "JavaChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "auto"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "description": "The version the game asks for, downloaded when missing."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "path"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "path"
+          ],
+          "description": "A specific executable."
+        }
+      ]
+    },
+    "Overrides": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MemoryChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jvmPreset": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "jvmArgs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "gameArgs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "fullscreen": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "recordPerformance": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "highPriority": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "preLaunch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wrapper": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "postExit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Account id used for this instance instead of the active one.",
+          "default": null
+        }
+      },
+      "description": "Per-instance overrides. `None` means \"use the launcher default\"."
+    },
+    "MemoryChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "auto"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "description": "Sized from the RAM of the machine, the mod count and past sessions."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "fixed"
+            },
+            "min_mb": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "max_mb": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "mode",
+            "min_mb",
+            "max_mb"
+          ]
+        }
+      ]
+    },
+    "PackLink": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "`modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id."
+        },
+        "projectId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "versionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "followUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For followed instances: the manifest URL checked for updates."
+        }
+      },
+      "required": [
+        "provider",
+        "name"
+      ],
+      "description": "The modpack an instance was created from."
+    },
+    "InstanceParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string",
+          "description": "Id or exact name."
+        }
+      },
+      "required": [
+        "instance"
+      ],
+      "description": "Parameters of methods that only need an instance."
+    },
+    "HorizonGraphics": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HorizonPreset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` when the settings are the player's own mix."
+        },
+        "renderDistance": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Chunks."
+        }
+      }
+    },
+    "HorizonPreset": {
+      "type": "string",
+      "enum": [
+        "fastest",
+        "fast",
+        "balanced",
+        "quality",
+        "ultra"
+      ]
+    },
+    "HorizonBuildParams": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "build"
+      ]
+    },
+    "HorizonNews": {
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "fixed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "highlights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Some of the new things, in the project's own words."
+        }
+      },
+      "required": [
+        "added",
+        "fixed",
+        "highlights"
+      ],
+      "description": "What came with a build, in few words."
+    },
+    "HorizonProjectParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "HorizonProject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/HorizonKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "official": {
+          "type": "boolean",
+          "description": "Made by the Horizon project itself."
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Remote pictures. Show them through `/remote-icon?u=`."
+        },
+        "picture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "downloads": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "updated": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Day of the newest version, as `2026-12-25`."
+        },
+        "version": {
+          "type": "string"
+        },
+        "fullAccess": {
+          "type": "boolean",
+          "description": "It is compiled on this computer and can do anything a program can do."
+        },
+        "fit": {
+          "$ref": "#/$defs/HorizonFit"
+        },
+        "description": {
+          "type": "string",
+          "description": "Markdown."
+        },
+        "license": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "Source code and place for reports."
+        },
+        "page": {
+          "type": "string"
+        },
+        "screenshots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`client`, `server` or `both`."
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonVersion"
+          },
+          "description": "The newest ones."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "summary",
+        "authors",
+        "official",
+        "categories",
+        "downloads",
+        "version",
+        "fullAccess",
+        "fit",
+        "description",
+        "license",
+        "source",
+        "page",
+        "screenshots",
+        "tags",
+        "versions"
+      ]
+    },
+    "HorizonFit": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "works"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "checked",
+          "description": "Made for another build. Adding it checks whether it works here, and says so if not."
+        }
+      ],
+      "description": "Whether a project works with the build of the instance."
+    },
+    "HorizonVersion": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "published": {
+          "type": "string"
+        },
+        "changelog": {
+          "type": "string"
+        },
+        "game": {
+          "type": "string",
+          "description": "Minecraft version it was made for."
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "published",
+        "changelog",
+        "game",
+        "size"
+      ]
+    },
+    "HorizonFileParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "`file` of `horizon.mods`."
+        }
+      },
+      "required": [
+        "instance",
+        "file"
+      ]
+    },
+    "HorizonSearch": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "default": ""
+        },
+        "kind": {
+          "$ref": "#/$defs/HorizonKind",
+          "default": "mod"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "sort": {
+          "$ref": "#/$defs/HorizonSort",
+          "default": "popular"
+        },
+        "readyOnly": {
+          "type": "boolean",
+          "description": "Only what was made for the build of this instance, or works with every one.",
+          "default": false
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Instance to compare with.",
+          "default": null
+        },
+        "offset": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 0
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0,
+          "description": "40 by default, 500 at most.",
+          "default": null
+        }
+      }
+    },
+    "HorizonSort": {
+      "type": "string",
+      "enum": [
+        "popular",
+        "updated",
+        "name"
+      ]
+    },
+    "HorizonPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonHit"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonCategory"
+          },
+          "description": "Categories of this kind, the biggest first."
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "categories"
+      ]
+    },
+    "HorizonHit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/HorizonKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "official": {
+          "type": "boolean",
+          "description": "Made by the Horizon project itself."
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Remote pictures. Show them through `/remote-icon?u=`."
+        },
+        "picture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "downloads": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "updated": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Day of the newest version, as `2026-12-25`."
+        },
+        "version": {
+          "type": "string"
+        },
+        "fullAccess": {
+          "type": "boolean",
+          "description": "It is compiled on this computer and can do anything a program can do."
+        },
+        "fit": {
+          "$ref": "#/$defs/HorizonFit"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "summary",
+        "authors",
+        "official",
+        "categories",
+        "downloads",
+        "version",
+        "fullAccess",
+        "fit"
+      ]
+    },
+    "HorizonCategory": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "count"
+      ]
+    },
+    "HorizonGraphicsParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "preset": {
+          "$ref": "#/$defs/HorizonPreset"
+        }
+      },
+      "required": [
+        "instance",
+        "preset"
+      ]
     },
     "HorizonStatus": {
       "type": "object",
       "properties": {
         "supported": {
           "type": "boolean",
-          "description": "There is a build for this computer."
+          "description": "There is a version for this computer."
         },
         "reason": {
           "anyOf": [
@@ -9340,30 +10800,6 @@
             }
           ]
         },
-        "installed": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Build"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "prepared": {
-          "type": "boolean",
-          "description": "The game files were converted for the installed build."
-        },
-        "latest": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Checksum id of the newest build. `null` when it was not asked for or is unknown."
-        },
-        "updateAvailable": {
-          "type": "boolean"
-        },
         "source": {
           "type": "string"
         },
@@ -9373,63 +10809,59 @@
       },
       "required": [
         "supported",
-        "prepared",
-        "updateAvailable",
         "source",
         "notice"
       ]
     },
-    "Build": {
+    "HorizonToggleParams": {
       "type": "object",
       "properties": {
-        "id": {
+        "instance": {
           "type": "string"
         },
-        "version": {
-          "type": "string",
-          "description": "Version Horizon gives itself."
-        },
-        "minecraft": {
-          "type": "string",
-          "description": "The Minecraft version it plays. Nobody else can choose it."
-        },
-        "javaMajor": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "launchApi": {
+        "file": {
           "type": "string"
         },
-        "installedAt": {
-          "type": "integer",
-          "format": "int64"
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "instance",
+        "file",
+        "enabled"
+      ]
+    },
+    "HorizonTrustParams": {
+      "type": "object",
+      "properties": {
+        "trusted": {
+          "type": "boolean",
+          "description": "Whether mods with full access to the computer may be built and run."
+        }
+      },
+      "required": [
+        "trusted"
+      ]
+    },
+    "HorizonUpdateParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
         },
-        "options": {
+        "ids": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Options the game accepts. Any other one makes it refuse to start.",
-          "default": []
-        },
-        "prepareOptions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
+          "description": "Ids of the catalogue. Everything when empty.",
           "default": []
         }
       },
       "required": [
-        "id",
-        "version",
-        "minecraft",
-        "javaMajor",
-        "launchApi",
-        "installedAt"
-      ],
-      "description": "An installed build. The folder name is the start of the archive's checksum."
+        "instance"
+      ]
     },
     "AcceptEulaParams": {
       "type": "object",
@@ -9774,40 +11206,6 @@
         "createdAt"
       ],
       "description": "`server.json`."
-    },
-    "JavaChoice": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "const": "auto"
-            }
-          },
-          "required": [
-            "mode"
-          ],
-          "description": "The version the game asks for, downloaded when missing."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "const": "path"
-            },
-            "path": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "mode",
-            "path"
-          ],
-          "description": "A specific executable."
-        }
-      ]
     },
     "JvmPreset": {
       "oneOf": [
@@ -12041,64 +13439,6 @@
         "warnings"
       ]
     },
-    "Loader": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/LoaderKind"
-        },
-        "version": {
-          "type": "string",
-          "description": "Exact loader version. Empty while an install has not resolved it yet.",
-          "default": ""
-        }
-      },
-      "required": [
-        "kind"
-      ]
-    },
-    "PackLink": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string",
-          "description": "`modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id."
-        },
-        "projectId": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "versionId": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "name": {
-          "type": "string"
-        },
-        "version": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "followUrl": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "For followed instances: the manifest URL checked for updates."
-        }
-      },
-      "required": [
-        "provider",
-        "name"
-      ],
-      "description": "The modpack an instance was created from."
-    },
     "SettingsParams": {
       "type": "object",
       "properties": {
@@ -12266,325 +13606,6 @@
         "mcVersion"
       ],
       "description": "Create an empty instance record without installing anything. `game.create` is what users want."
-    },
-    "Instance": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Folder name. Never changes after creation."
-        },
-        "name": {
-          "type": "string"
-        },
-        "game": {
-          "$ref": "#/$defs/GameKind",
-          "default": "java"
-        },
-        "mcVersion": {
-          "type": "string"
-        },
-        "loader": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Loader"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "state": {
-          "$ref": "#/$defs/InstallState",
-          "default": "not_installed"
-        },
-        "java": {
-          "$ref": "#/$defs/JavaChoice",
-          "default": {
-            "mode": "auto"
-          }
-        },
-        "overrides": {
-          "$ref": "#/$defs/Overrides",
-          "default": {
-            "memory": null,
-            "jvmPreset": null,
-            "jvmArgs": null,
-            "gameArgs": null,
-            "env": {},
-            "width": null,
-            "height": null,
-            "fullscreen": null,
-            "recordPerformance": null,
-            "highPriority": null,
-            "preLaunch": null,
-            "wrapper": null,
-            "postExit": null,
-            "account": null
-          }
-        },
-        "look": {
-          "$ref": "#/$defs/Look",
-          "default": {
-            "icon": null,
-            "color": null,
-            "banner": null
-          }
-        },
-        "group": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": []
-        },
-        "notes": {
-          "type": "string",
-          "description": "Markdown.",
-          "default": ""
-        },
-        "pinned": {
-          "type": "boolean",
-          "default": false
-        },
-        "pack": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PackLink"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "createdAt": {
-          "type": "integer",
-          "format": "int64"
-        },
-        "lastPlayed": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "int64",
-          "default": null
-        },
-        "playTimeSecs": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0,
-          "default": 0
-        },
-        "launches": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "default": 0
-        },
-        "importedFrom": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Where it was imported from, when it was.",
-          "default": null
-        },
-        "ext": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "Data of other crates and plugins, keyed by owner."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "mcVersion",
-        "createdAt"
-      ]
-    },
-    "InstallState": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "not_installed",
-            "installing",
-            "ready"
-          ]
-        },
-        {
-          "type": "string",
-          "const": "broken",
-          "description": "The last install failed or was interrupted. Launching repairs it."
-        }
-      ]
-    },
-    "Overrides": {
-      "type": "object",
-      "properties": {
-        "memory": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/MemoryChoice"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "jvmPreset": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "jvmArgs": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "default": null
-        },
-        "gameArgs": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "default": null
-        },
-        "env": {
-          "type": "object",
-          "additionalProperties": true,
-          "default": {}
-        },
-        "width": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "default": null
-        },
-        "height": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "default": null
-        },
-        "fullscreen": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "default": null
-        },
-        "recordPerformance": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "default": null
-        },
-        "highPriority": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "default": null
-        },
-        "preLaunch": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "wrapper": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "postExit": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "account": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Account id used for this instance instead of the active one.",
-          "default": null
-        }
-      },
-      "description": "Per-instance overrides. `None` means \"use the launcher default\"."
-    },
-    "MemoryChoice": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "const": "auto"
-            }
-          },
-          "required": [
-            "mode"
-          ],
-          "description": "Sized from the RAM of the machine, the mod count and past sessions."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "const": "fixed"
-            },
-            "min_mb": {
-              "type": "integer",
-              "format": "uint32",
-              "minimum": 0
-            },
-            "max_mb": {
-              "type": "integer",
-              "format": "uint32",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "mode",
-            "min_mb",
-            "max_mb"
-          ]
-        }
-      ]
     },
     "InstanceDeleteParams": {
       "type": "object",
@@ -12830,19 +13851,6 @@
       "required": [
         "path"
       ]
-    },
-    "InstanceParams": {
-      "type": "object",
-      "properties": {
-        "instance": {
-          "type": "string",
-          "description": "Id or exact name."
-        }
-      },
-      "required": [
-        "instance"
-      ],
-      "description": "Parameters of methods that only need an instance."
     },
     "JavaRequirement": {
       "type": "object",

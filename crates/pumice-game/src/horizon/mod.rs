@@ -530,7 +530,7 @@ mod tests {
         println!("{:?}", builds::choice(&ctx.instances.get(&id).unwrap()));
         let g = crate::launch::launch_as(&ctx, LaunchRequest { instance: id.clone(), ..Default::default() }, Some(a)).await.unwrap();
         let s = ctx.ext::<crate::launch::session::Sessions>().get(&g.session).unwrap();
-        for _ in 0..240 {
+        for _ in 0..600 {
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             if s.state().phase != GamePhase::Starting {
                 break;

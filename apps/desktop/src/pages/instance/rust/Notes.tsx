@@ -78,7 +78,9 @@ export function Attention() {
 }
 
 export const WorldsNote = () => (
-  <Callout tone="info" icon="shield-check" title={t("rust.worldsTitle")}>
-    {t("rust.worldsBody")}
-  </Callout>
+  <div class="rust">
+    <Callout tone="info" icon="shield-check" title={t("rust.worldsTitle")}>
+      {t("rust.worldsBody")}
+    </Callout>
+  </div>
 );

@@ -12,7 +12,7 @@ use pumice_base::zipx;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MODS: &str = "horizon-mods.txt";
-const GRAPHICS: &str = "horizon-graphics.txt";
+pub(super) const GRAPHICS: &str = "horizon-graphics.txt";
 const OPTIONS: &str = "options.txt";
 const SHADER: &str = "pickedShaderPack";
 /// Mods that come as source. The older documentation puts them with the others.
@@ -527,6 +527,7 @@ pub(super) async fn remove(ctx: &Ctx, inst: &Instance, file: &str, task: &TaskCt
 }
 
 /// Why the tool did not install something, as an error for people.
+// i18n-texts
 fn refused(name: &str, e: Error) -> Error {
     if e.code != ErrorCode::External {
         return e;
