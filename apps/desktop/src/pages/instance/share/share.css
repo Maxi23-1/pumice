@@ -1,0 +1,413 @@
+@layer page {
+  .sh {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .sh h3 {
+    font-size: var(--p-text-l);
+    font-weight: var(--p-weight-strong);
+  }
+  .sh-ways {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sh-ways > button {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    text-align: start;
+  }
+  .sh-ways > button[aria-checked="true"] {
+    outline: 2px solid var(--p-accent-text);
+    outline-offset: -2px;
+  }
+  .sh-ways > button[aria-checked="true"]:focus-visible {
+    outline-offset: 2px;
+  }
+  .sh-ways b,
+  .sh-ways .soft {
+    display: block;
+  }
+  .sh-ways b {
+    font-size: var(--p-text-l);
+    margin-bottom: 3px;
+  }
+  .sh-way-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: var(--p-radius-m);
+    color: var(--p-accent-text);
+    background: var(--p-accent-soft);
+  }
+  .sh-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    align-items: start;
+    gap: 16px;
+  }
+  .sh-out {
+    position: sticky;
+    top: calc(var(--ins-bar) + 14px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+  }
+  .sh-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* ---- what goes in ---- */
+  .sh-what {
+    padding: 18px 22px 12px;
+  }
+  .sh-what > .setting {
+    gap: 14px;
+    padding-inline: 0;
+  }
+  .sh-what > .setting > .icon {
+    flex: none;
+    font-size: 20px;
+    color: var(--p-ink-2);
+  }
+  .sh-what > .setting > .text {
+    flex: 1;
+  }
+  .sh-what > .setting[data-off] {
+    color: var(--p-ink-3);
+  }
+  .sh-what > .callout {
+    margin: 4px 0 12px;
+  }
+  .sh-always {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--p-ok);
+    font-size: var(--p-text-s);
+    white-space: nowrap;
+  }
+  .sh-configs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-bg);
+  }
+  .sh-scroll {
+    max-height: 300px;
+    overflow: auto;
+  }
+  .sh-config,
+  .sh-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .sh-config[data-off],
+  .sh-item[data-off] {
+    color: var(--p-ink-3);
+    cursor: default;
+  }
+
+  /* ---- the result ---- */
+  .sh-code {
+    max-height: 124px;
+    overflow: auto;
+    padding: 12px 14px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-bg);
+    font-size: var(--p-text-s);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    user-select: all;
+    transition: opacity var(--p-fast);
+  }
+  .sh-code[data-stale],
+  .sh-tree[data-stale] {
+    opacity: 0.55;
+  }
+  .sh-pair > .btn {
+    flex: 1;
+  }
+  .sh-note {
+    display: flex;
+    gap: 9px;
+    font-size: var(--p-text-s);
+    color: var(--p-ink-2);
+    line-height: 1.45;
+  }
+  .sh-note > .icon {
+    flex: none;
+    margin-top: 1px;
+  }
+  .sh-note[data-tone="warn"] > .icon,
+  .sh-left > b > .icon {
+    color: var(--p-warn);
+  }
+  .sh-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-warn-soft);
+    font-size: var(--p-text-s);
+  }
+  .sh-left > b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sh-left ul {
+    margin-top: 3px;
+    padding-inline-start: 18px;
+    list-style: disc;
+    overflow-wrap: anywhere;
+  }
+  .sh-qr {
+    display: block;
+    width: 100%;
+    border-radius: var(--p-radius-m);
+    background: Canvas;
+    color-scheme: light;
+    fill: CanvasText;
+  }
+  .sh-scan-hint {
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  /* ---- a file ---- */
+  .sh-formats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sh-tree > header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+  }
+  .sh-tree > header .field {
+    width: 190px;
+  }
+  .sh-none {
+    padding: 8px 20px 22px;
+  }
+  .sh-group {
+    border-top: 1px solid var(--p-line);
+  }
+  .sh-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 20px;
+    cursor: pointer;
+  }
+  .sh-head:hover {
+    background: var(--p-hover);
+  }
+  .sh-head > button.grow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    text-align: start;
+  }
+  .sh-head > .muted,
+  .sh-size {
+    font-size: var(--p-text-s);
+    white-space: nowrap;
+  }
+  .sh-items {
+    padding: 0 20px 12px 52px;
+  }
+  [dir="rtl"] .sh-items {
+    padding: 0 52px 12px 20px;
+  }
+  .sh-warn {
+    display: flex;
+    gap: 11px;
+    padding: 12px 14px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-warn-soft);
+    font-size: var(--p-text-s);
+    line-height: 1.45;
+  }
+  .sh-warn > .icon {
+    flex: none;
+    margin-top: 1px;
+    color: var(--p-warn);
+  }
+  .sh-warn[data-tone="danger"] {
+    background: var(--p-danger-soft);
+  }
+  .sh-warn[data-tone="danger"] > .icon {
+    color: var(--p-danger);
+  }
+  .sh-warn > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sh-warn b {
+    display: block;
+  }
+  .sh-names {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 10px;
+  }
+
+  /* ---- follow ---- */
+  .sh-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    counter-reset: step;
+  }
+  .sh-steps > li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-inline-start: 38px;
+    counter-increment: step;
+  }
+  .sh-steps > li::before {
+    content: counter(step);
+    position: absolute;
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--p-radius-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-accent-text);
+    background: var(--p-accent-soft);
+  }
+  .sh-steps .field {
+    margin-top: 4px;
+  }
+  .sh-steps .soft {
+    font-size: var(--p-text-s);
+    line-height: 1.45;
+  }
+  .sh-other {
+    display: flex;
+    gap: 16px;
+    padding: 20px 22px;
+  }
+  .sh-other > .icon {
+    flex: none;
+    color: var(--p-ink-2);
+  }
+  .sh-other .row {
+    margin-top: 12px;
+  }
+
+  /* ---- comes from somewhere ---- */
+  .sh-linked {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+  }
+  .sh-linked > header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sh-missing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px 16px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-warn-soft);
+  }
+  .sh-missing ul {
+    align-self: stretch;
+  }
+  .sh-missing li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+  }
+  .sh-changes {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .sh-changes h4 > .ins-link {
+    font-size: var(--p-text-s);
+  }
+  .sh-changes h4 > .ins-link:first-of-type {
+    margin-inline-start: auto;
+  }
+  .sh-changes h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: var(--p-weight-strong);
+  }
+  .sh-changes ul {
+    margin-top: 4px;
+    max-height: 210px;
+    overflow: auto;
+    padding-inline-start: 25px;
+    color: var(--p-ink-2);
+  }
+  .sh-conflict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .sh-conflict b,
+  .sh-conflict .muted {
+    display: block;
+  }
+
+  @container ins (max-width: 940px) {
+    .sh-formats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container ins (max-width: 860px) {
+    .sh-two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sh-out {
+      position: static;
+    }
+    .sh-formats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container ins (max-width: 760px) {
+    .sh-ways > button {
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+    }
+  }
+}
