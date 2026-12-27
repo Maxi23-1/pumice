@@ -54,12 +54,16 @@ pub fn all() -> Vec<SoftwareInfo> {
 
 fn about(id: Software) -> (Text, &'static str) {
     match id {
-        Software::Paper => (text!("hosting.software.paper", "Fast, and takes plugins. Friends join with the normal game."), "https://papermc.io"),
+        Software::Paper => {
+            (text!("hosting.software.paper", "Fast, and takes plugins. Friends join with the normal game."), "https://papermc.io")
+        }
         Software::Purpur => (
             text!("hosting.software.purpur", "Paper with hundreds of extra settings for the rules of the game. Takes plugins."),
             "https://purpurmc.org",
         ),
-        Software::Leaf => (text!("hosting.software.leaf", "Paper tuned further for speed, close to the original rules."), "https://www.leafmc.one"),
+        Software::Leaf => {
+            (text!("hosting.software.leaf", "Paper tuned further for speed, close to the original rules."), "https://www.leafmc.one")
+        }
         Software::Pufferfish => {
             (text!("hosting.software.pufferfish", "A faster Paper for busy servers. New versions come late."), "https://pufferfish.host")
         }
@@ -75,37 +79,54 @@ fn about(id: Software) -> (Text, &'static str) {
             text!("hosting.software.folia", "Paper split over many processor cores, for very large servers. Takes few plugins."),
             "https://papermc.io/software/folia",
         ),
-        Software::Canvas => (text!("hosting.software.canvas", "Folia with more speed and fixes, for very large servers."), "https://canvasmc.io"),
-        Software::Spigot => (text!("hosting.software.spigot", "The older plugin server that Paper is based on."), "https://www.spigotmc.org"),
-        Software::SpongeVanilla => {
-            (text!("hosting.software.spongeVanilla", "The original game with Sponge plugins, a family of their own."), "https://spongepowered.org")
+        Software::Canvas => {
+            (text!("hosting.software.canvas", "Folia with more speed and fixes, for very large servers."), "https://canvasmc.io")
         }
-        Software::Fabric => {
-            (text!("hosting.software.fabric", "Runs Fabric mods. Friends need the same mods, except those that only change the server."), "https://fabricmc.net")
+        Software::Spigot => {
+            (text!("hosting.software.spigot", "The older plugin server that Paper is based on."), "https://www.spigotmc.org")
         }
-        Software::Quilt => (text!("hosting.software.quilt", "Runs Quilt and most Fabric mods. Friends need the same mods."), "https://quiltmc.org"),
-        Software::Neoforge => {
-            (text!("hosting.software.neoforge", "Runs NeoForge mods, for large mod packs. Friends need the same mods."), "https://neoforged.net")
+        Software::SpongeVanilla => (
+            text!("hosting.software.spongeVanilla", "The original game with Sponge plugins, a family of their own."),
+            "https://spongepowered.org",
+        ),
+        Software::Fabric => (
+            text!("hosting.software.fabric", "Runs Fabric mods. Friends need the same mods, except those that only change the server."),
+            "https://fabricmc.net",
+        ),
+        Software::Quilt => {
+            (text!("hosting.software.quilt", "Runs Quilt and most Fabric mods. Friends need the same mods."), "https://quiltmc.org")
         }
+        Software::Neoforge => (
+            text!("hosting.software.neoforge", "Runs NeoForge mods, for large mod packs. Friends need the same mods."),
+            "https://neoforged.net",
+        ),
         Software::Forge => (
             text!("hosting.software.forge", "Runs Forge mods, the classic choice for older mod packs. Friends need the same mods."),
             "https://files.minecraftforge.net",
         ),
-        Software::ArclightNeoforge => {
-            (text!("hosting.software.arclightNeoforge", "NeoForge mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
-        }
+        Software::ArclightNeoforge => (
+            text!("hosting.software.arclightNeoforge", "NeoForge mods together with Spigot plugins."),
+            "https://github.com/IzzelAliz/Arclight",
+        ),
         Software::ArclightForge => {
             (text!("hosting.software.arclightForge", "Forge mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
         }
         Software::ArclightFabric => {
             (text!("hosting.software.arclightFabric", "Fabric mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
         }
-        Software::Mohist => {
-            (text!("hosting.software.mohist", "Forge mods together with Spigot plugins, also for old versions such as 1.12.2."), "https://mohistmc.com/software/mohist")
+        Software::Mohist => (
+            text!("hosting.software.mohist", "Forge mods together with Spigot plugins, also for old versions such as 1.12.2."),
+            "https://mohistmc.com/software/mohist",
+        ),
+        Software::Youer => {
+            (text!("hosting.software.youer", "NeoForge mods together with Paper plugins."), "https://mohistmc.com/software/youer")
         }
-        Software::Youer => (text!("hosting.software.youer", "NeoForge mods together with Paper plugins."), "https://mohistmc.com/software/youer"),
-        Software::SpongeNeo => (text!("hosting.software.spongeNeo", "NeoForge mods together with Sponge plugins."), "https://spongepowered.org"),
-        Software::SpongeForge => (text!("hosting.software.spongeForge", "Forge mods together with Sponge plugins."), "https://spongepowered.org"),
+        Software::SpongeNeo => {
+            (text!("hosting.software.spongeNeo", "NeoForge mods together with Sponge plugins."), "https://spongepowered.org")
+        }
+        Software::SpongeForge => {
+            (text!("hosting.software.spongeForge", "Forge mods together with Sponge plugins."), "https://spongepowered.org")
+        }
         Software::Vanilla => (
             text!("hosting.software.vanilla", "The original server from Mojang, without plugins or mods."),
             "https://www.minecraft.net/download/server",
@@ -123,7 +144,10 @@ fn note(id: Software) -> Option<Text> {
             "Spigot may not be handed out as a finished file, so its official BuildTools make it on your computer. That takes about ten minutes and 2 GB. Paper runs the same plugins without the wait."
         ),
         Software::Forge => {
-            text!("loader.forge.support", "Forge is paid for by the ads on its download page. If you use it, consider supporting its authors.")
+            text!(
+                "loader.forge.support",
+                "Forge is paid for by the ads on its download page. If you use it, consider supporting its authors."
+            )
         }
         Software::SpongeVanilla => {
             text!("hosting.software.spongeNote", "Plugins for Paper or Spigot do not work here, only those made for Sponge.")
@@ -417,12 +441,7 @@ async fn sponge_on_loader(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: O
             fsx::trash_or_remove(&old.path())?;
         }
     }
-    Ok(Installed {
-        experimental: a.build.channel != BuildChannel::Stable,
-        build: Some(a.build.id),
-        launch_args,
-        ..Default::default()
-    })
+    Ok(Installed { experimental: a.build.channel != BuildChannel::Stable, build: Some(a.build.id), launch_args, ..Default::default() })
 }
 
 /// The new file replaces the old one only when it is complete.

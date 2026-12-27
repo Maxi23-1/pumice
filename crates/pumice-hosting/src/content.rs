@@ -103,9 +103,11 @@ pub async fn list(ctx: &Ctx, s: &Server) -> Result<Vec<ContentEntry>> {
     fsx::blocking(move || {
         let mut found = vec![];
         let dir = store::dir(&c, &s.id);
-        let files = s.software.content_folders().into_iter().flat_map(|f| {
-            std::fs::read_dir(dir.join(f)).into_iter().flatten().flatten().map(move |e| (f, e))
-        });
+        let files = s
+            .software
+            .content_folders()
+            .into_iter()
+            .flat_map(|f| std::fs::read_dir(dir.join(f)).into_iter().flatten().flatten().map(move |e| (f, e)));
         for (folder, e) in files {
             let Ok(name) = e.file_name().into_string() else { continue };
             let (base, enabled) = name.strip_suffix(DISABLED).map_or((name.as_str(), true), |n| (n, false));
@@ -118,10 +120,8 @@ pub async fn list(ctx: &Ctx, s: &Server) -> Result<Vec<ContentEntry>> {
                 Some(k) => ContentEntry { enabled, ..k.clone() },
                 None => {
                     // Wrong files are shown too, so that they can be removed.
-                    let kind = kind_of(s.software, &e.path()).map_or_else(
-                        |_| if folder == "plugins" { ContentKind::Plugin } else { s.software.content_kinds()[0] },
-                        |(k, _)| k,
-                    );
+                    let kind = kind_of(s.software, &e.path())
+                        .map_or_else(|_| if folder == "plugins" { ContentKind::Plugin } else { s.software.content_kinds()[0] }, |(k, _)| k);
                     ContentEntry { enabled, ..describe(&s, &path, kind, &e.path())? }
                 }
             };
@@ -248,7 +248,9 @@ fn choose(s: &Server, q: &VersionQuery, list: Vec<Version>) -> Option<Version> {
     let wanted = &q.loaders;
     let rank = |v: &Version| wanted.iter().position(|l| v.loaders.contains(l)).unwrap_or(usize::MAX);
     // For plugins the tags overlap and mean the same file; the newest one is what people want.
-    if s.software.extends() == Extends::Plugins || list.iter().all(|v| s.software.loader().is_none_or(|l| !v.loaders.iter().any(|x| x == l.as_str()))) {
+    if s.software.extends() == Extends::Plugins
+        || list.iter().all(|v| s.software.loader().is_none_or(|l| !v.loaders.iter().any(|x| x == l.as_str())))
+    {
         return source::best(list);
     }
     let first = list.iter().map(rank).min()?;
@@ -497,9 +499,11 @@ pub async fn toggle(ctx: &Ctx, s: &Server, paths: Vec<String>, enabled: bool) ->
         store::update(&c, &s.id, |r| {
             r.content.iter_mut().filter(|e| paths.contains(&e.path)).for_each(|e| e.enabled = enabled);
             // The user decided, so what Pumice thought does not matter any more.
+            // Taking the same mod out again would undo what they just did.
+            r.proving &= !(enabled && paths.iter().any(|p| r.taken_out.get(p).is_some_and(|t| t.by_start)));
             r.taken_out.retain(|p, _| !paths.contains(p));
         })
-            .map(|s| s.content)
+        .map(|s| s.content)
     })
     .await
 }
@@ -541,8 +545,7 @@ pub struct ServerContentUpdate {
 
 pub async fn check_updates(ctx: &Ctx, s: &Server) -> Result<Vec<ServerContentUpdate>> {
     // What Pumice took out does not come back through an update.
-    let all: Vec<ContentEntry> =
-        list(ctx, s).await?.into_iter().filter(|e| !e.pinned && !s.taken_out.contains_key(&e.path)).collect();
+    let all: Vec<ContentEntry> = list(ctx, s).await?.into_iter().filter(|e| !e.pinned && !s.taken_out.contains_key(&e.path)).collect();
     let mut out = vec![];
     for src in source::all(ctx) {
         let mine: Vec<&ContentEntry> = all.iter().filter(|e| e.origin.as_ref().is_some_and(|o| o.provider == src.id())).collect();
@@ -579,7 +582,12 @@ pub async fn update(ctx: &Ctx, server: &str, paths: Vec<String>) -> Result<TaskI
             .await?
             .into_iter()
             .filter(|u| paths.is_empty() || paths.contains(&u.path))
-            .map(|u| ServerPick { provider: u.version.provider, project_id: u.version.project_id, version_id: Some(u.version.id), kind: None })
+            .map(|u| ServerPick {
+                provider: u.version.provider,
+                project_id: u.version.project_id,
+                version_id: Some(u.version.id),
+                kind: None,
+            })
             .collect();
         if picks.is_empty() {
             return Ok(ServerContentChange::default());

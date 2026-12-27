@@ -33,7 +33,10 @@ async fn jars_from_this_computer() {
     // A hybrid takes both, each in its own folder.
     let hybrid = server(&ctx, "hybrid", Software::ArclightFabric);
     let both = d.path().join("both.jar");
-    jar(&both, &[("plugin.yml", "name: B\nversion: 1\nmain: a.B\n"), ("fabric.mod.json", r#"{"schemaVersion":1,"id":"both","version":"1.0"}"#)]);
+    jar(
+        &both,
+        &[("plugin.yml", "name: B\nversion: 1\nmain: a.B\n"), ("fabric.mod.json", r#"{"schemaVersion":1,"id":"both","version":"1.0"}"#)],
+    );
     for (file, want) in [("Plug.jar", "plugins/Plug.jar"), ("mod.jar", "mods/mod.jar"), ("both.jar", "mods/both.jar")] {
         assert_eq!(content::add_file(&ctx, &hybrid, d.path().join(file)).await.unwrap().path, want);
     }

@@ -72,7 +72,7 @@ fn every_schema_can_be_generated() {
     crate::register(&mut r);
     let api = r.export();
     let names: Vec<&String> = api["methods"].as_object().unwrap().keys().collect();
-    assert_eq!(names.iter().filter(|n| n.starts_with("hosting.")).count(), 41);
+    assert_eq!(names.iter().filter(|n| n.starts_with("hosting.")).count(), 44);
     assert_eq!(names.iter().filter(|n| n.starts_with("tunnels.")).count(), 7);
     for m in ["hosting.delete", "hosting.kill", "hosting.content.remove", "hosting.deleteBackup"] {
         assert_eq!(api["methods"][m]["destructive"], true, "{m}");

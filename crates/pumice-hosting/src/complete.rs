@@ -1,7 +1,7 @@
 //! Suggestions while typing a command.
 
-use pumice_base::instance::LoaderKind;
 use crate::model::{PluginApi, Server};
+use pumice_base::instance::LoaderKind;
 
 const COMMON: &[&str] = &[
     "advancement",

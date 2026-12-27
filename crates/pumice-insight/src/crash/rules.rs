@@ -8,13 +8,13 @@ use pumice_base::prelude::*;
 fn list(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| s.to_string()).collect()
 }
-fn line(p: &str) -> Cond {
+pub(super) fn line(p: &str) -> Cond {
     Cond::Line { pattern: p.into() }
 }
-fn ex(class: &str) -> Cond {
+pub(super) fn ex(class: &str) -> Cond {
     Cond::Exception { class: class.into(), message: None }
 }
-fn exm(class: &str, message: &str) -> Cond {
+pub(super) fn exm(class: &str, message: &str) -> Cond {
     Cond::Exception { class: class.into(), message: Some(message.into()) }
 }
 fn frame(p: &str) -> Cond {
@@ -26,13 +26,13 @@ fn code(codes: &[i32]) -> Cond {
 fn together(a: &[&str], b: &[&str]) -> Cond {
     Cond::Together { a: list(a), b: list(b) }
 }
-fn var(name: &str) -> SuspectFrom {
+pub(super) fn var(name: &str) -> SuspectFrom {
     SuspectFrom::Var { name: name.into() }
 }
 use SuspectFrom::{Reported, Stack};
 
 impl Rule {
-    fn new(id: &str, confidence: f32, title: Text, explanation: Text) -> Self {
+    pub(super) fn new(id: &str, confidence: f32, title: Text, explanation: Text) -> Self {
         Self {
             id: id.into(),
             confidence,
@@ -46,37 +46,37 @@ impl Rule {
             beats: vec![],
         }
     }
-    fn all(mut self, c: impl Into<Vec<Cond>>) -> Self {
+    pub(super) fn all(mut self, c: impl Into<Vec<Cond>>) -> Self {
         self.all = c.into();
         self
     }
-    fn any(mut self, c: impl Into<Vec<Cond>>) -> Self {
+    pub(super) fn any(mut self, c: impl Into<Vec<Cond>>) -> Self {
         self.any = c.into();
         self
     }
-    fn none(mut self, c: impl Into<Vec<Cond>>) -> Self {
+    pub(super) fn none(mut self, c: impl Into<Vec<Cond>>) -> Self {
         self.none = c.into();
         self
     }
-    fn suspects(mut self, s: impl Into<Vec<SuspectFrom>>) -> Self {
+    pub(super) fn suspects(mut self, s: impl Into<Vec<SuspectFrom>>) -> Self {
         self.suspects = s.into();
         self
     }
-    fn fix(mut self, f: FixTemplate) -> Self {
+    pub(super) fn fix(mut self, f: FixTemplate) -> Self {
         self.fixes.push(f);
         self
     }
-    fn beats(mut self, ids: &[&str]) -> Self {
+    pub(super) fn beats(mut self, ids: &[&str]) -> Self {
         self.beats = list(ids);
         self
     }
 }
 
-fn call(id: &str, method: &str, params: Value, label: Text, detail: Text) -> FixTemplate {
+pub(super) fn call(id: &str, method: &str, params: Value, label: Text, detail: Text) -> FixTemplate {
     let action = FixAction::Call { method: method.into(), params };
     FixTemplate { id: id.into(), label, detail, action, safe: true, auto: true, per_suspect: false }
 }
-fn manual(id: &str, label: Text, detail: Text) -> FixTemplate {
+pub(super) fn manual(id: &str, label: Text, detail: Text) -> FixTemplate {
     FixTemplate { id: id.into(), label, detail, action: FixAction::Manual, safe: true, auto: false, per_suspect: false }
 }
 fn link(id: &str, url: &str, label: Text, detail: Text) -> FixTemplate {
@@ -140,7 +140,7 @@ fn auto_memory() -> FixTemplate {
         text!("crash.fix.autoMemory.detail", "It looks at your computer and your mods to pick a good amount."),
     )
 }
-fn close_programs() -> FixTemplate {
+pub(super) fn close_programs() -> FixTemplate {
     manual(
         "close-programs",
         text!("crash.fix.closePrograms", "Close other programs"),

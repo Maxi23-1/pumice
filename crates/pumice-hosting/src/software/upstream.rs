@@ -100,9 +100,7 @@ pub async fn versions(ctx: &Ctx, s: Software) -> Result<Vec<String>> {
         Software::Divinemc => list(&json(ctx, DIVINE).await?["versions"]).iter().filter_map(text).collect(),
         Software::Leaf => all_of(leaf(&json(ctx, LEAF).await?)),
         Software::Canvas => all_of(canvas(&json(ctx, CANVAS).await?)),
-        Software::ArclightForge | Software::ArclightNeoforge | Software::ArclightFabric => {
-            all_of(arclight(&json(ctx, ARCLIGHT).await?, s))
-        }
+        Software::ArclightForge | Software::ArclightNeoforge | Software::ArclightFabric => all_of(arclight(&json(ctx, ARCLIGHT).await?, s)),
         Software::Pufferfish => all_of(pufferfish(ctx).await?),
         Software::Mohist | Software::Youer => {
             let v = json(ctx, &format!("{MOHIST}/{}/versions", project(s))).await?;
@@ -136,21 +134,15 @@ pub async fn artifacts(ctx: &Ctx, s: Software, mc: &str) -> Result<Vec<Artifact>
     let mc = checked(mc)?;
     let only = |v: Vec<(String, Artifact)>| v.into_iter().filter(|(m, _)| m == mc).map(|(_, a)| a).collect::<Vec<_>>();
     let mut out = match s {
-        Software::Paper | Software::Folia => {
-            fill(&json(ctx, &format!("{FILL}/{}/versions/{mc}/builds", fill_project(s))).await?)
-        }
+        Software::Paper | Software::Folia => fill(&json(ctx, &format!("{FILL}/{}/versions/{mc}/builds", fill_project(s))).await?),
         Software::Purpur => purpur(&json(ctx, &format!("{PURPUR}/{mc}?detailed=true")).await?, mc),
         Software::Leaves => leaves(&json(ctx, &format!("{LEAVES}/versions/{mc}/builds")).await?, mc),
         Software::Divinemc => divine(&json(ctx, &format!("{DIVINE}/versions/{mc}/builds/latest")).await?),
         Software::Leaf => only(leaf(&json(ctx, LEAF).await?)),
         Software::Canvas => only(canvas(&json(ctx, CANVAS).await?)),
-        Software::ArclightForge | Software::ArclightNeoforge | Software::ArclightFabric => {
-            only(arclight(&json(ctx, ARCLIGHT).await?, s))
-        }
+        Software::ArclightForge | Software::ArclightNeoforge | Software::ArclightFabric => only(arclight(&json(ctx, ARCLIGHT).await?, s)),
         Software::Pufferfish => only(pufferfish(ctx).await?),
-        Software::Mohist | Software::Youer => {
-            mohist(&json(ctx, &format!("{MOHIST}/{}/{mc}/builds", project(s))).await?, project(s), mc)
-        }
+        Software::Mohist | Software::Youer => mohist(&json(ctx, &format!("{MOHIST}/{}/{mc}/builds", project(s))).await?, project(s), mc),
         Software::SpongeVanilla | Software::SpongeForge | Software::SpongeNeo => {
             let url = format!("{SPONGE}/{}/versions?tags=minecraft:{mc}&limit={SPONGE_BUILDS}", project(s));
             sponge(&json(ctx, &url).await?, s, mc)
@@ -177,10 +169,8 @@ pub async fn find(ctx: &Ctx, s: Software, mc: &str, build: Option<&str>) -> Resu
     };
     if a.url.starts_with(SPONGE) {
         let v = json(ctx, &a.url).await?;
-        let f = list(&v["assets"])
-            .iter()
-            .find(|x| x["classifier"] == "universal" && x["extension"] == "jar")
-            .ok_or_else(|| no_build(s, mc))?;
+        let f =
+            list(&v["assets"]).iter().find(|x| x["classifier"] == "universal" && x["extension"] == "jar").ok_or_else(|| no_build(s, mc))?;
         a.url = text(&f["downloadUrl"]).ok_or_else(|| no_build(s, mc))?;
         a.hash = text(&f["sha1"]).map(Hash::Sha1);
     }
@@ -370,7 +360,10 @@ mod tests {
         let v = json!({"builds":{"all":[{"build":"1","result":"FAILURE","md5":null},
             {"build":"2537","result":"SUCCESS","timestamp":1765430737662i64,"metadata":{"type":"experimental"},"md5":"ab"}]}});
         let b = purpur(&v, "1.21.11");
-        assert_eq!((b.len(), b[0].build.channel, b[0].url.as_str()), (1, BuildChannel::Alpha, "https://api.purpurmc.org/v2/purpur/1.21.11/2537/download"));
+        assert_eq!(
+            (b.len(), b[0].build.channel, b[0].url.as_str()),
+            (1, BuildChannel::Alpha, "https://api.purpurmc.org/v2/purpur/1.21.11/2537/download")
+        );
 
         let release = |tag: &str, body: &str, file: &str| {
             json!({"tag_name":tag,"prerelease":false,"published_at":"2026-12-26T00:00:00Z","body":body,"assets":[
@@ -385,14 +378,20 @@ mod tests {
         assert_eq!((b[0].1.build.channel, b[1].1.build.channel), (BuildChannel::Beta, BuildChannel::Stable));
         assert!(b[0].1.hash.is_some());
 
-        let v = json!([release("a", "", "arclight-forge-1.20.1-1.0.6.jar"), release("b", "", "arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar"), release("c", "", "arclight-forge-1.16-1.0.19.jar")]);
+        let v = json!([
+            release("a", "", "arclight-forge-1.20.1-1.0.6.jar"),
+            release("b", "", "arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar"),
+            release("c", "", "arclight-forge-1.16-1.0.19.jar")
+        ]);
         let b = arclight(&v, Software::ArclightForge);
         assert_eq!((b.len(), b[0].0.as_str(), b[0].1.build.id.as_str()), (1, "1.20.1", "1.0.6"));
         let b = arclight(&v, Software::ArclightFabric);
         assert_eq!((b[0].1.build.id.as_str(), b[0].1.build.channel), ("1.1.0-SNAPSHOT-9e3febe", BuildChannel::Beta));
 
-        let b = canvas(&json!({"builds":[{"result":"SUCCESS","buildNumber":1070,"downloadUrl":"https://jenkins.canvasmc.io/c.jar","channelVersion":"26.3","timestamp":1,"isExperimental":false,"channelName":"stable"},
-            {"result":"ABORTED","buildNumber":1059,"downloadUrl":null,"channelVersion":"26.3"}]}));
+        let b = canvas(
+            &json!({"builds":[{"result":"SUCCESS","buildNumber":1070,"downloadUrl":"https://jenkins.canvasmc.io/c.jar","channelVersion":"26.3","timestamp":1,"isExperimental":false,"channelName":"stable"},
+            {"result":"ABORTED","buildNumber":1059,"downloadUrl":null,"channelVersion":"26.3"}]}),
+        );
         assert_eq!((b.len(), b[0].0.as_str(), b[0].1.build.id.as_str()), (1, "26.3", "1070"));
 
         let v = json!({"builds":[{"number":39,"result":"SUCCESS","timestamp":2,"artifacts":[{"fileName":"pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar","relativePath":"a/b.jar"}]},
@@ -401,14 +400,28 @@ mod tests {
         assert_eq!(b.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>(), ["1.21.10", "1.17.1"]);
         assert_eq!(b[0].1.url, "https://ci/job/x/39/artifact/a/b.jar");
 
-        let b = divine(&json!({"build":13,"channel":"stable","created_at":"2026-12-10T23:31:06.598Z","downloads":{"application":{"url":"https://files.bxteam.org/d.jar","size":9,"sha256":"c".repeat(64)}}}));
+        let b = divine(
+            &json!({"build":13,"channel":"stable","created_at":"2026-12-10T23:31:06.598Z","downloads":{"application":{"url":"https://files.bxteam.org/d.jar","size":9,"sha256":"c".repeat(64)}}}),
+        );
         assert!(b[0].hash.is_some() && divine(&Value::Null).is_empty());
 
-        let b = leaves(&json!({"builds":[{"build":152,"time":"2026-04-28T16:30:01.633Z","channel":"experimental","downloads":{"application":{"name":"leaves-1.21.11.jar","sha256":"d".repeat(64)}}}]}), "1.21.11");
-        assert!(b[0].url.ends_with("/versions/1.21.11/builds/152/downloads/leaves-1.21.11.jar") && b[0].build.channel == BuildChannel::Alpha);
+        let b = leaves(
+            &json!({"builds":[{"build":152,"time":"2026-04-28T16:30:01.633Z","channel":"experimental","downloads":{"application":{"name":"leaves-1.21.11.jar","sha256":"d".repeat(64)}}}]}),
+            "1.21.11",
+        );
+        assert!(
+            b[0].url.ends_with("/versions/1.21.11/builds/152/downloads/leaves-1.21.11.jar") && b[0].build.channel == BuildChannel::Alpha
+        );
 
-        let b = mohist(&json!([{"id":1064,"file_sha256":"e".repeat(64),"build_date":"2026-12-27T13:34:38Z","loader":{"neoforge_version":"21.1.269"}}]), "youer", "1.21.1");
-        assert_eq!((b[0].build.loader.as_deref(), b[0].url.as_str()), (Some("21.1.269"), "https://api.mohistmc.com/project/youer/1.21.1/builds/1064/download"));
+        let b = mohist(
+            &json!([{"id":1064,"file_sha256":"e".repeat(64),"build_date":"2026-12-27T13:34:38Z","loader":{"neoforge_version":"21.1.269"}}]),
+            "youer",
+            "1.21.1",
+        );
+        assert_eq!(
+            (b[0].build.loader.as_deref(), b[0].url.as_str()),
+            (Some("21.1.269"), "https://api.mohistmc.com/project/youer/1.21.1/builds/1064/download")
+        );
 
         let v = json!({"artifacts":{"26.4.1-26.4.1.0-beta-22.0.0-RC3052":{"recommended":false,"tagValues":{"api":"22.0.0","minecraft":"26.4.1"}}}});
         let b = sponge(&v, Software::SpongeNeo, "26.4.1");

@@ -98,13 +98,41 @@ pub fn read_answer(text: &str) -> Result<Answer> {
     }
 }
 
-async fn call(ctx: &Ctx, path: &str, body: Value) -> Result<Answer> {
+async fn call(ctx: &Ctx, path: &str, body: Value, key: Option<&str>) -> Result<Answer> {
+    let mut r = ctx.net.client().post(format!("{API}{path}")).json(&body).timeout(Duration::from_secs(20));
+    if let Some(k) = key {
+        r = r.header("Authorization", format!("Agent-Key {k}"));
+    }
     // Problems come with an error status and still explain themselves in the body.
-    let r = ctx.net.client().post(format!("{API}{path}")).json(&body).timeout(Duration::from_secs(20)).send().await?;
+    let r = r.send().await?;
     if r.status().as_u16() == 429 {
         return Ok(Answer::Fail("TooManyRequests".into()));
     }
     read_answer(&r.text().await?)
+}
+
+/// What the form on their page asks for, so that nobody has to fill it in.
+fn new_tunnel(port: u16) -> Value {
+    json!({
+        "name": "Minecraft (Pumice)",
+        "tunnel_type": "minecraft-java",
+        "port_type": "tcp",
+        "port_count": 1,
+        "origin": { "type": "default", "data": { "local_ip": "127.0.0.1", "local_port": port } },
+        "enabled": true,
+        "alloc": null,
+        "firewall_id": null,
+        "proxy_protocol": null,
+    })
+}
+
+/// Make the tunnel for a port. Without luck the user is shown how to do it on the page.
+async fn create_tunnel(ctx: &Ctx, key: &str, port: u16) {
+    match call(ctx, "/tunnels/create", new_tunnel(port), Some(key)).await {
+        Ok(Answer::Success(_)) => {}
+        Ok(Answer::Fail(why)) => tracing::info!("playit.gg did not make a tunnel: {why}"),
+        Err(e) => tracing::info!("playit.gg did not make a tunnel: {e}"),
+    }
 }
 
 /// Let the user tie an agent to their account in the browser, and receive its key.
@@ -122,7 +150,7 @@ async fn claim(ctx: &Ctx, active: &Active, task: &TaskCtx) -> Result<String> {
     let setup = json!({ "code": code, "agent_type": "self-managed", "version": format!("pumice {}", pumice_base::VERSION) });
     let wait = async {
         loop {
-            match call(ctx, "/claim/setup", setup.clone()).await {
+            match call(ctx, "/claim/setup", setup.clone(), None).await {
                 Ok(Answer::Success(v)) if v == "UserAccepted" => break,
                 Ok(Answer::Success(v)) if v == "UserRejected" => return Err(Error::denied("You did not approve Pumice on playit.gg")),
                 Ok(Answer::Fail(why)) if why.contains("CodeExpired") => return Err(Error::denied("The link expired").hint("Try again.")),
@@ -132,7 +160,7 @@ async fn claim(ctx: &Ctx, active: &Active, task: &TaskCtx) -> Result<String> {
             tokio::time::sleep(Duration::from_secs(2)).await;
         }
         loop {
-            match call(ctx, "/claim/exchange", json!({ "code": code })).await? {
+            match call(ctx, "/claim/exchange", json!({ "code": code }), None).await? {
                 Answer::Success(v) => {
                     return v["secret_key"].as_str().map(str::to_string).ok_or_else(|| Error::external("playit.gg did not send a key"));
                 }
@@ -305,6 +333,7 @@ async fn session(ctx: &Ctx, active: &Arc<Active>, program: &Path, key: &str, tas
         let mut lines = BufReader::new(child.stdout.take().ctx("The playit agent has no output")?).lines();
         input.write_all(b"{\"ipc_version\":3,\"request_id\":1,\"request\":{\"type\":\"subscribe\"}}\n").await?;
         task.stage(text!("tunnels.stage.connecting", "Connecting"));
+        let mut asked = false;
         let outcome = loop {
             let Some(line) = lines.next_line().await? else {
                 break Err(Error::external("The playit agent stopped unexpectedly")
@@ -319,6 +348,10 @@ async fn session(ctx: &Ctx, active: &Arc<Active>, program: &Path, key: &str, tas
                     Update::Running { tunnels, login } => {
                         // The agent holds the key in memory now.
                         let _ = tokio::fs::remove_file(&file).await;
+                        if !asked && !tunnels.iter().any(|t| t.port == Some(active.port)) {
+                            asked = true;
+                            create_tunnel(ctx, key, active.port).await;
+                        }
                         show(ctx, active, task, &tunnels, login);
                     }
                     Update::Traffic { received, sent, open } => active.traffic(ctx, received, sent, u64::from(open)),

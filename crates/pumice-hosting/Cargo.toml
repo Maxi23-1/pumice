@@ -33,6 +33,10 @@ toml.workspace = true
 walkdir.workspace = true
 # Port mappings on the home router. Brings only a small XML parser: hyper is already linked.
 igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
+# The relays of e4mc speak QUIC. All three are already linked by reqwest.
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "aws_lc_rs"] }
+rustls-platform-verifier = "0.7"
 # Sharing port 4445 with a running game needs an option that tokio does not expose. Already linked by tokio.
 socket2 = "0.6"
 

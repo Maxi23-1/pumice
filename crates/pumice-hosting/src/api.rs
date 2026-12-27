@@ -6,12 +6,12 @@ use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer
 use crate::live::{self, HostLogLine};
 use crate::model::*;
 use crate::players::{self, PlayerAction};
-use crate::properties::{self, Properties, PropertiesView};
 use crate::ports::PortsParams;
+use crate::properties::{self, Properties, PropertiesView};
 use crate::sides::PlannedMod;
 use crate::software;
 use crate::tunnels::{self, StartTunnelParams, TunnelKind, TunnelStatus, TunnelTarget};
-use crate::{complete, eula, flags, ports, process, store};
+use crate::{complete, crash, eula, flags, ports, process, quitting, store};
 use pumice_base::prelude::*;
 use pumice_game::tuning::hardware::Hardware;
 use std::collections::BTreeMap;
@@ -194,6 +194,11 @@ pub struct LabelBackupParams {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct QuittingParams {
+    pub choice: quitting::WhenQuitting,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct ForgetTunnelParams {
     pub kind: TunnelKind,
 }
@@ -331,6 +336,31 @@ pub fn register(r: &mut Registry) {
     });
     r.add("hosting.status", Hosting, "What a server is doing: players, speed, memory, addresses.", |c, p: ServerStatusParams| async move {
         process::status(&c, &p.server, p.measure).await
+    });
+
+    r.add(
+        "hosting.crash",
+        Hosting,
+        "Explain in plain words why a server stopped, or what is wrong while it runs, with fixes.",
+        |c, p: ServerParams| async move {
+            let s = store::find(&c, &p.server)?;
+            process::attach(&c, &s).await;
+            // The files in the folder count, not what was known about them.
+            content::list(&c, &s).await?;
+            let s = store::get(&c, &s.id)?;
+            fsx::blocking(move || crash::explain(&c, &s)).await
+        },
+    );
+
+    r.add(
+        "hosting.quitting",
+        Hosting,
+        "What ends for friends when Pumice closes, and what the user wants to happen then.",
+        |c, _: NoParams| async move { Ok(quitting::QuittingView { choice: quitting::choice(&c), hosted: quitting::hosted(&c) }) },
+    );
+    r.add("hosting.setQuitting", System, "Choose what happens to running servers when Pumice closes.", |c, p: QuittingParams| async move {
+        quitting::set_choice(&c, p.choice)?;
+        Ok(Ok_::Yes)
     });
 
     r.add("hosting.properties", Hosting, "Settings of server.properties as a form.", |c, p: ServerParams| async move {

@@ -101,7 +101,7 @@ impl Pumice {
 
     /// Something runs that ends with the launcher, such as a local server with friends on it.
     pub fn hosts_something(&self) -> bool {
-        pumice_hosting::live::all(&self.ctx).iter().any(|l| l.is_active())
+        !pumice_hosting::quitting::hosted(&self.ctx).is_empty()
     }
 
     /// Tasks that would leave something half done if the process ended now.

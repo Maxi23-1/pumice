@@ -185,8 +185,7 @@ pub fn look(path: &Path, loader: &str, meta: &ModFile) -> Shows {
         "quilt" => {
             let v = text("quilt.mod.json").and_then(|b| lenient::json(&b).ok()).unwrap_or_default();
             out.refuses_server = v["minecraft"]["environment"] == "client";
-            let starts: Vec<String> =
-                v["quilt_loader"]["entrypoints"].as_object().into_iter().flatten().map(|(k, _)| k.clone()).collect();
+            let starts: Vec<String> = v["quilt_loader"]["entrypoints"].as_object().into_iter().flatten().map(|(k, _)| k.clone()).collect();
             out.server_entry = starts.iter().any(|k| matches!(k.as_str(), "init" | "main" | "server_init"));
             out.only_client_code = starts.iter().any(|k| k == "client_init" || k == "client") && !out.server_entry;
         }
@@ -282,15 +281,17 @@ fn follow(all: &mut [Candidate], loader: &str) {
     for _ in 0..all.len() {
         let mut change: Option<(usize, ModVerdict, Text)> = None;
         for i in 0..all.len() {
-            let users: Vec<usize> = (0..all.len())
-                .filter(|u| *u != i && needs(&all[*u], loader).any(|id| offers(&all[i], loader).any(|o| o == id)))
-                .collect();
+            let users: Vec<usize> =
+                (0..all.len()).filter(|u| *u != i && needs(&all[*u], loader).any(|id| offers(&all[i], loader).any(|o| o == id))).collect();
             let staying = users.iter().find(|u| all[**u].verdict != ModVerdict::Client);
             let me = &all[i];
             if me.verdict == ModVerdict::Client {
                 // Only a guess, and something on the server asks for it.
                 if let Some(u) = staying
-                    && matches!(me.reason.key.as_str(), "hosting.mod.clientCatalogue" | "hosting.mod.clientCode" | "hosting.mod.noServerPart")
+                    && matches!(
+                        me.reason.key.as_str(),
+                        "hosting.mod.clientCatalogue" | "hosting.mod.clientCode" | "hosting.mod.noServerPart"
+                    )
                 {
                     let r = text!("hosting.mod.neededBy", "{name} needs it on the server.", name = all[*u].entry.name);
                     change = Some((i, ModVerdict::Server, r));
@@ -332,6 +333,10 @@ fn is_library(c: &Candidate) -> bool {
 pub async fn plan(ctx: &Ctx, inst: &Instance, software: Software) -> Result<(Vec<PlannedMod>, Vec<ContentEntry>)> {
     let Some(kind) = software.loader() else { return Ok((vec![], vec![])) };
     let loader = kind.as_str();
+    // Mods of another loader are of no use there.
+    if !inst.loader.as_ref().is_some_and(|l| modfile::accepts(loader).contains(&l.kind.as_str())) {
+        return Ok((vec![], vec![]));
+    }
     let lock = scan::scan(ctx, &inst.id).await?;
     let mods: Vec<ContentEntry> = lock.entries.into_iter().filter(|e| e.kind == ContentKind::Mod && e.enabled).collect();
     if mods.is_empty() {
@@ -396,10 +401,10 @@ async fn environments(ctx: &Ctx, game: &Path, mods: &[ContentEntry]) -> HashMap<
         tracing::warn!("Modrinth did not say which mods belong on a server: {e}");
         HashMap::new()
     });
-    let mut out: HashMap<String, Environment> =
-        found.iter().filter_map(|(h, v)| Some((h.to_ascii_lowercase(), v.environment?))).collect();
+    let mut out: HashMap<String, Environment> = found.iter().filter_map(|(h, v)| Some((h.to_ascii_lowercase(), v.environment?))).collect();
     // Older versions carry no answer of their own; their project does.
-    let silent: BTreeMap<&String, &String> = found.iter().filter(|(_, v)| v.environment.is_none()).map(|(h, v)| (h, &v.project_id)).collect();
+    let silent: BTreeMap<&String, &String> =
+        found.iter().filter(|(_, v)| v.environment.is_none()).map(|(h, v)| (h, &v.project_id)).collect();
     if !silent.is_empty() {
         let ids: HashSet<String> = silent.values().map(|p| p.to_string()).collect();
         if let Ok(cards) = modrinth::projects(ctx, &ids.into_iter().collect::<Vec<_>>()).await {
@@ -443,7 +448,10 @@ mod tests {
             "b.jar",
             "fabric",
             &[
-                ("fabric.mod.json", r#"{"schemaVersion":1,"id":"b","version":"1","entrypoints":{"client":["x.C"]},"mixins":["b.mixins.json"]}"#),
+                (
+                    "fabric.mod.json",
+                    r#"{"schemaVersion":1,"id":"b","version":"1","entrypoints":{"client":["x.C"]},"mixins":["b.mixins.json"]}"#,
+                ),
                 ("b.mixins.json", r#"{"package":"x","client":["M"]}"#),
             ],
         );
@@ -452,16 +460,25 @@ mod tests {
             "c.jar",
             "fabric",
             &[
-                ("fabric.mod.json", r#"{"schemaVersion":1,"id":"c","version":"1","entrypoints":{"client":["x.C"]},"mixins":["c.mixins.json"]}"#),
+                (
+                    "fabric.mod.json",
+                    r#"{"schemaVersion":1,"id":"c","version":"1","entrypoints":{"client":["x.C"]},"mixins":["c.mixins.json"]}"#,
+                ),
                 ("c.mixins.json", r#"{"package":"x","mixins":["M"],"client":["N"]}"#),
             ],
         );
         assert!(!s.only_client_code, "it patches servers too");
-        let s = shows("d.jar", "fabric", &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"d","version":"1","entrypoints":{"main":["x.M"],"client":["x.C"]}}"#)]);
+        let s = shows(
+            "d.jar",
+            "fabric",
+            &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"d","version":"1","entrypoints":{"main":["x.M"],"client":["x.C"]}}"#)],
+        );
         assert!(s.server_entry && !s.only_client_code);
 
         let toml = |extra: &str, dep: &str| {
-            format!("modLoader=\"javafml\"\nloaderVersion=\"[1,)\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"e\"\nversion=\"1\"\n{extra}\n[[dependencies.e]]\nmodId=\"minecraft\"\ntype=\"required\"\nversionRange=\"[1.21,)\"\nside=\"{dep}\"\n")
+            format!(
+                "modLoader=\"javafml\"\nloaderVersion=\"[1,)\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"e\"\nversion=\"1\"\n{extra}\n[[dependencies.e]]\nmodId=\"minecraft\"\ntype=\"required\"\nversionRange=\"[1.21,)\"\nside=\"{dep}\"\n"
+            )
         };
         let s = shows("e.jar", "neoforge", &[("META-INF/neoforge.mods.toml", &toml("", "CLIENT"))]);
         assert!(s.only_client_code);

@@ -3636,6 +3636,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "tracing",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3730,7 +3731,10 @@ dependencies = [
  "pumice-game",
  "pumice-insight",
  "pumice-worlds",
+ "quinn",
  "rustix",
+ "rustls",
+ "rustls-platform-verifier",
  "schemars 1.2.3",
  "serde",
  "serde_json",

@@ -4,6 +4,7 @@ pub mod engine;
 pub mod hserr;
 pub mod report;
 mod rules;
+pub mod server;
 
 use crate::logs::{self, Trace};
 use crate::mods::ModIndex;
@@ -126,7 +127,11 @@ pub fn console_file(ctx: &App, instance: &str, session: &str) -> PathBuf {
 }
 
 pub fn list(ctx: &App, instance: &str) -> Vec<CrashFile> {
-    let game = ctx.paths.game_dir(instance);
+    list_in(&ctx.paths.game_dir(instance))
+}
+
+/// The same for any folder that Minecraft runs in.
+pub fn list_in(game: &Path) -> Vec<CrashFile> {
     let mut out = Vec::new();
     let mut take = |dir: &str, kind: CrashFileKind, fits: fn(&str) -> bool| {
         for e in std::fs::read_dir(game.join(dir)).into_iter().flatten().flatten() {
@@ -312,11 +317,7 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
     for s in &files {
         read_source(&rules, &mut input, &mut facts, s)?;
     }
-    // The console repeats the log; the same error must not count as two.
-    let mut seen = std::collections::HashSet::new();
-    input
-        .traces
-        .retain(|t| seen.insert(t.trace.root().map(|r| (r.class.clone(), r.message.clone(), r.frames.first().map(|f| f.raw.clone())))));
+    distinct_traces(&mut input);
 
     let facts = key_facts(&input, facts, inst.as_deref());
     input.java = facts.java.as_deref().and_then(java_major);
@@ -342,10 +343,7 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
     }
     diagnoses.truncate(6);
 
-    let stack_trace = input
-        .main_trace()
-        .map(|t| trim_trace(&t.trace))
-        .unwrap_or_else(|| input.hs.as_ref().map(|h| h.frames.iter().take(20).cloned().collect::<Vec<_>>().join("\n")).unwrap_or_default());
+    let stack_trace = stack_of(&input);
     let mut a = CrashAnalysis {
         instance: inst.map(|i| i.id.clone()),
         session: row.map(|r| r.session),
@@ -357,6 +355,21 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
     };
     a.report = markdown(&a, &input);
     Ok(a)
+}
+
+/// The console repeats the log; the same error must not count as two.
+fn distinct_traces(input: &mut Input) {
+    let mut seen = std::collections::HashSet::new();
+    input
+        .traces
+        .retain(|t| seen.insert(t.trace.root().map(|r| (r.class.clone(), r.message.clone(), r.frames.first().map(|f| f.raw.clone())))));
+}
+
+fn stack_of(input: &Input) -> String {
+    input
+        .main_trace()
+        .map(|t| trim_trace(&t.trace))
+        .unwrap_or_else(|| input.hs.as_ref().map(|h| h.frames.iter().take(20).cloned().collect::<Vec<_>>().join("\n")).unwrap_or_default())
 }
 
 fn read_source(rules: &engine::RuleSet, input: &mut Input, facts: &mut LogFacts, s: &Source) -> Result<()> {
@@ -541,10 +554,8 @@ fn ended_well(input: &Input) -> Diagnosis {
     engine::finish_rule(&rule, input, vec![])
 }
 
-fn fallback(input: &Input, out: &mut Vec<Diagnosis>, inst: Option<&Instance>) {
-    if out.first().is_some_and(|d| d.confidence >= 0.5) {
-        return;
-    }
+/// Mods that the report or the main stack trace name.
+fn suspects_of(input: &Input) -> Vec<Suspect> {
     let mut suspects: Vec<Suspect> = engine::reported(input);
     if let Some(t) = input.main_trace() {
         for s in engine::from_stack(input, &t.trace) {
@@ -554,6 +565,14 @@ fn fallback(input: &Input, out: &mut Vec<Diagnosis>, inst: Option<&Instance>) {
         }
     }
     suspects.truncate(4);
+    suspects
+}
+
+fn fallback(input: &Input, out: &mut Vec<Diagnosis>, inst: Option<&Instance>) {
+    if out.first().is_some_and(|d| d.confidence >= 0.5) {
+        return;
+    }
+    let suspects = suspects_of(input);
     let known = !suspects.is_empty();
     let rule = engine::Rule {
         id: if known { "mod-in-trace" } else { "unknown" }.into(),
@@ -680,3 +699,6 @@ fn markdown(a: &CrashAnalysis, input: &Input) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod server_tests;

@@ -92,13 +92,13 @@ async fn nothing_leaves_without_consent() {
     let p = |kind, consent, port: Option<u16>| StartTunnelParams {
         server: port.is_none().then(|| "t".into()),
         port,
-        kind,
+        kind: Some(kind),
         consent,
         accept_risk: false,
         relay: None,
         relay_password: None,
     };
-    for kind in [TunnelKind::Direct, TunnelKind::Playit, TunnelKind::Bore] {
+    for kind in [TunnelKind::Direct, TunnelKind::Playit, TunnelKind::Bore, TunnelKind::E4mc] {
         let e = tunnels::start(&ctx, p(kind, false, None)).await.unwrap_err();
         assert_eq!((e.code, e.key.as_deref()), (ErrorCode::PermissionDenied, Some("error.tunnels.consent")));
         assert!(e.details.unwrap()["text"]["en"].as_str().unwrap().len() > 50);
@@ -107,8 +107,70 @@ async fn nothing_leaves_without_consent() {
         assert_eq!(tunnels::start(&ctx, p(kind, true, Some(super::free_port()))).await.unwrap_err().code, ErrorCode::NotFound);
         assert_eq!(tunnels::start(&ctx, p(kind, false, None)).await.unwrap_err().code, ErrorCode::PermissionDenied);
     }
-    assert_eq!(tunnels::start(&ctx, p(TunnelKind::E4mc, true, None)).await.unwrap_err().code, ErrorCode::Unsupported);
+    assert_eq!(tunnels::start(&ctx, p(TunnelKind::Tailscale, true, None)).await.unwrap_err().code, ErrorCode::Unsupported);
     assert!(tunnels::status(&ctx).is_empty());
     assert!(tunnels::stop(&ctx, &TunnelTarget { server: Some("t".into()), port: None }).await.is_err());
     assert!(store::get(&ctx, "t").is_ok());
+}
+
+/// The whole way of a friend, against the real relays: a program that only answers the server list,
+/// on this computer's own address, for a few seconds.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "uses the public relays"]
+async fn live_friends_can_join() {
+    let (_d, ctx) = app();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = l.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((mut s, _)) = l.accept().await {
+            tokio::spawn(async move {
+                let text = r#"{"version":{"name":"1.21.4","protocol":769},"players":{"max":5,"online":0},"description":"test"}"#;
+                let mut answer = vec![0, text.len() as u8];
+                answer.extend(text.as_bytes());
+                answer.insert(0, answer.len() as u8);
+                // Handshake, question, and a number to send back. All of them are short.
+                for step in 0..3 {
+                    let Ok(n) = s.read_u8().await else { return };
+                    let mut b = vec![0; n as usize];
+                    let _ = s.read_exact(&mut b).await;
+                    match step {
+                        1 => drop(s.write_all(&answer).await),
+                        2 => drop(s.write_all(&[&[n], &b[..]].concat()).await),
+                        _ => {}
+                    }
+                }
+            });
+        }
+    });
+    let target = TunnelTarget { server: None, port: Some(port) };
+    let mut addresses = vec![];
+    // The public relay of bore is often away, so its turns only count when it is there.
+    let bore = tokio::net::TcpStream::connect((tunnels::bore::PUBLIC_SERVER, tunnels::bore::CONTROL_PORT)).await.is_ok();
+    println!("bore.pub answers: {bore}");
+    let kinds = [None, Some(TunnelKind::Bore), Some(TunnelKind::Bore)];
+    for kind in kinds.into_iter().take(if bore { 3 } else { 1 }) {
+        let p = StartTunnelParams {
+            server: None,
+            port: Some(port),
+            kind,
+            consent: true,
+            accept_risk: false,
+            relay: None,
+            relay_password: None,
+        };
+        let t = tunnels::start(&ctx, p).await.unwrap();
+        let st = ctx.tasks.wait_ok(&t.id).await.unwrap();
+        println!("{} {}", st["kind"], st["address"]);
+        let r = tunnels::test(&ctx, &target).await.unwrap();
+        println!("reachable {} in {:?} ms", r.reachable, r.latency_ms);
+        assert!(r.reachable, "{}", r.explanation.en);
+        assert!(tunnels::status(&ctx)[0].latency_ms.is_some());
+        addresses.push(r.address);
+        tunnels::stop(&ctx, &target).await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+    assert!(addresses[0].ends_with(".e4mc.link"));
+    if bore {
+        assert_eq!(addresses[1], addresses[2], "the port is asked for again");
+    }
 }

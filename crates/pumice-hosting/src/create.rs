@@ -190,7 +190,14 @@ pub async fn create(ctx: &Ctx, p: CreateServerParams) -> Result<TaskInfo> {
     }))
 }
 
-async fn fill(ctx: &Ctx, s: &Server, inst: Option<&Instance>, wishes: &BTreeMap<String, bool>, world: Option<&World>, task: &TaskCtx) -> Result<CreatedServer> {
+async fn fill(
+    ctx: &Ctx,
+    s: &Server,
+    inst: Option<&Instance>,
+    wishes: &BTreeMap<String, bool>,
+    world: Option<&World>,
+    task: &TaskCtx,
+) -> Result<CreatedServer> {
     let dir = store::dir(ctx, &s.id);
     let mut out = CreatedServer { server: s.id.clone(), ..Default::default() };
     if let Some(w) = world {
@@ -303,8 +310,8 @@ pub async fn preview_mods(ctx: &Ctx, p: PreviewModsParams) -> Result<TaskInfo> {
         Some(s) => s,
         None => Software::of_loader(inst.loader.as_ref().map(|l| l.kind))?,
     };
-    let spec =
-        TaskSpec::new("hosting.previewMods", text!("hosting.task.preview", "Looking at the mods of {name}", name = inst.name)).subject(&inst.id);
+    let spec = TaskSpec::new("hosting.previewMods", text!("hosting.task.preview", "Looking at the mods of {name}", name = inst.name))
+        .subject(&inst.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, _| async move { Ok(sides::plan(&ctx, &inst, software).await?.0) }))
 }
 
@@ -436,7 +443,15 @@ pub async fn change_version(ctx: &Ctx, p: ChangeVersionParams) -> Result<TaskInf
         if has_world {
             backup::create(&ctx, &s, backup::HostBackupReason::BeforeUpdate, None, &t.phase(0.0, 0.3)).await?;
         }
-        let i = software::install(&ctx, &store::dir(&ctx, &s.id), software, &mc, p.build.as_deref(), &t.phase(0.3, 1.0)).await?;
+        let i = software::install(
+            &ctx,
+            &store::dir(&ctx, &s.id),
+            software,
+            &mc,
+            p.build.as_deref().filter(|b| !b.is_empty()),
+            &t.phase(0.3, 1.0),
+        )
+        .await?;
         store::update(&ctx, &s.id, |s| apply_install(s, software, i))
     }))
 }
