@@ -1,6 +1,7 @@
 //! `plugin.json`: reading, validation, and the permissions a plugin asks for.
 
 use crate::check::Check;
+use pumice_base::net::is_private_ip;
 use pumice_base::prelude::*;
 use serde_json::Map;
 use std::cmp::Ordering;
@@ -665,45 +666,6 @@ impl NetPattern {
             && matches!(u.scheme(), "http" | "https")
             && u.port_or_known_default() == Some(self.port)
             && if self.prefix { u.path().starts_with(&self.path) } else { u.path() == self.path }
-    }
-}
-
-/// Addresses that are not on the public internet.
-pub fn is_private_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(a) => is_private_v4(a),
-        IpAddr::V6(a) => is_private_v6(a),
-    }
-}
-
-fn is_private_v4(a: Ipv4Addr) -> bool {
-    let [x, y, z, _] = a.octets();
-    a.is_private()
-        || a.is_loopback()
-        || a.is_link_local()
-        || a.is_multicast()
-        || a.is_documentation()
-        || x == 0
-        || x >= 240
-        || (x == 100 && (64..128).contains(&y))
-        || (x == 192 && y == 0 && z == 0)
-        || (x == 198 && (y == 18 || y == 19))
-}
-
-fn is_private_v6(a: Ipv6Addr) -> bool {
-    let s = a.segments();
-    let embedded = |hi: u16, lo: u16| is_private_v4(Ipv4Addr::from(((hi as u32) << 16) | lo as u32));
-    if s[..5] == [0; 5] && (s[5] == 0xffff || s[5] == 0) {
-        // Mapped and the old "compatible" form; the latter includes :: and ::1.
-        return s[5] == 0 || embedded(s[6], s[7]);
-    }
-    match s[0] {
-        // NAT64 and 6to4 reach an IPv4 address.
-        0x0064 if s[1] == 0xff9b => s[2] != 0 || embedded(s[6], s[7]),
-        0x2002 => embedded(s[1], s[2]),
-        // Teredo hides the address, documentation has none.
-        0x2001 if s[1] == 0 || s[1] == 0xdb8 => true,
-        x => (x & 0xfe00) == 0xfc00 || (x & 0xffc0) == 0xfe80 || (x & 0xffc0) == 0xfec0 || (x & 0xff00) == 0xff00,
     }
 }
 

@@ -182,6 +182,7 @@ fn hit(p: &RawProject) -> SearchHit {
         license,
         environment: Some(Environment::Server),
         performance: None,
+        performance_max: None,
         url: Some(format!("https://hangar.papermc.io/{}/{}", p.namespace.owner, p.namespace.slug)),
         downloadable: true,
         latest_version: None,

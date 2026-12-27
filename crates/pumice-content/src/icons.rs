@@ -8,12 +8,13 @@ use image::{DynamicImage, ImageFormat, ImageReader, Limits, imageops::FilterType
 use parking_lot::Mutex;
 use pumice_base::assets::{Asset, AssetRegistry, AssetRequest};
 use pumice_base::content::ContentLock;
+use pumice_base::net::PublicDns;
 use pumice_base::prelude::*;
 use pumice_base::reqwest::{Client, header, redirect};
 use sha1::{Digest, Sha1};
 use std::collections::HashMap;
 use std::io::Cursor;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use url::Url;
 use url::form_urlencoded::byte_serialize;
@@ -136,12 +137,33 @@ fn allowed(ctx: &Ctx) -> Vec<String> {
     source::all(ctx).iter().flat_map(|s| s.image_hosts()).collect()
 }
 
+/// Old descriptions name pictures with http; nearly every host has them on https as well.
+fn https(url: &str) -> String {
+    match url.strip_prefix("http://") {
+        Some(rest) if !rest.starts_with("127.0.0.1") => format!("https://{rest}"),
+        _ => url.to_string(),
+    }
+}
+
+/// Descriptions show pictures from anywhere, so every public https site is fine. The request
+/// carries no cookies and no referrer, and `PublicDns` keeps it off the local network.
+fn may_load(url: &str, hosts: &[String]) -> bool {
+    source::host_allowed(url, hosts)
+        || Url::parse(url).is_ok_and(|u| {
+            u.scheme() == "https"
+                && u.username().is_empty()
+                && u.password().is_none()
+                && u.port().is_none()
+                && matches!(u.host(), Some(url::Host::Domain(d)) if d.contains('.') && !d.ends_with(".local"))
+        })
+}
+
 async fn remote(ctx: Ctx, r: AssetRequest) -> Result<Asset> {
-    let url = r.param("u").ctx("No picture address")?.to_string();
+    let url = https(r.param("u").ctx("No picture address")?);
     let w: u32 = r.param("w").and_then(|w| w.parse().ok()).unwrap_or(ICON_PX).clamp(16, 1920);
     let hosts = allowed(&ctx);
-    if !source::host_allowed(&url, &hosts) {
-        return Err(Error::denied("Pictures from this site are not loaded"));
+    if !may_load(&url, &hosts) {
+        return Err(Error::denied("Pictures from this address are not loaded"));
     }
     let store = !url.contains("forgecdn.net/");
     let key = hex::encode(Sha1::digest(format!("{w} {url}")));
@@ -191,6 +213,7 @@ async fn fetch(state: &Remote, url: &str, hosts: &[String]) -> Result<Vec<u8>> {
             let c = Client::builder()
                 .user_agent(pumice_base::USER_AGENT)
                 .redirect(redirect::Policy::none())
+                .dns_resolver(Arc::new(PublicDns))
                 .connect_timeout(Duration::from_secs(10))
                 .timeout(Duration::from_secs(30))
                 .build()?;
@@ -199,7 +222,7 @@ async fn fetch(state: &Remote, url: &str, hosts: &[String]) -> Result<Vec<u8>> {
     };
     let mut url = url.to_string();
     for _ in 0..4 {
-        if !source::host_allowed(&url, hosts) {
+        if !may_load(&url, hosts) {
             return Err(Error::denied("The picture moved to a site that is not allowed"));
         }
         let mut r = client.get(&url).send().await?;
@@ -275,15 +298,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn remote_is_limited_to_known_hosts() {
+    async fn remote_stays_off_the_local_network() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), None);
         let mut assets = AssetRegistry::default();
         register(&mut assets);
-        for bad in ["https://evil.example/x.png", "http://cdn.modrinth.com/x.png", "http://127.0.0.1:1/x", "file:///c:/x"] {
+        for bad in [
+            "https://192.168.0.1/x.png",
+            "https://[::1]/x.png",
+            "https://localhost/x.png",
+            "https://printer.local/x.png",
+            "https://user@example.com/x.png",
+            "https://example.com:8443/x.png",
+            "http://127.0.0.1:1/x",
+            "file:///c:/x",
+        ] {
             let e = assets.serve(&ctx, &remote_url(bad, 96)).await.unwrap_err();
             assert_eq!(e.code, ErrorCode::PermissionDenied, "{bad}");
         }
+        assert!(may_load("https://i.imgur.com/x.png", &[]));
+        assert_eq!(https("http://i.imgur.com/x.png"), "https://i.imgur.com/x.png");
     }
 
     #[test]

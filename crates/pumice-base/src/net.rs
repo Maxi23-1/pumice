@@ -11,6 +11,7 @@ use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde::{Serialize, de::DeserializeOwned};
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -520,6 +521,64 @@ async fn status_error(r: Response) -> Error {
 
 fn host(url: &str) -> String {
     url::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_owned)).unwrap_or_else(|| "the server".into())
+}
+
+/// Addresses that are not on the public internet.
+pub fn is_private_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => is_private_v4(a),
+        IpAddr::V6(a) => is_private_v6(a),
+    }
+}
+
+fn is_private_v4(a: Ipv4Addr) -> bool {
+    let [x, y, z, _] = a.octets();
+    a.is_private()
+        || a.is_loopback()
+        || a.is_link_local()
+        || a.is_multicast()
+        || a.is_documentation()
+        || x == 0
+        || x >= 240
+        || (x == 100 && (64..128).contains(&y))
+        || (x == 192 && y == 0 && z == 0)
+        || (x == 198 && (y == 18 || y == 19))
+}
+
+fn is_private_v6(a: Ipv6Addr) -> bool {
+    let s = a.segments();
+    let embedded = |hi: u16, lo: u16| is_private_v4(Ipv4Addr::from(((hi as u32) << 16) | lo as u32));
+    if s[..5] == [0; 5] && (s[5] == 0xffff || s[5] == 0) {
+        // Mapped and the old "compatible" form; the latter includes :: and ::1.
+        return s[5] == 0 || embedded(s[6], s[7]);
+    }
+    match s[0] {
+        // NAT64 and 6to4 reach an IPv4 address.
+        0x0064 if s[1] == 0xff9b => s[2] != 0 || embedded(s[6], s[7]),
+        0x2002 => embedded(s[1], s[2]),
+        // Teredo hides the address, documentation has none.
+        0x2001 if s[1] == 0 || s[1] == 0xdb8 => true,
+        x => (x & 0xfe00) == 0xfc00 || (x & 0xffc0) == 0xfe80 || (x & 0xffc0) == 0xfec0 || (x & 0xff00) == 0xff00,
+    }
+}
+
+/// Resolves names to public addresses only, so that an address somebody else wrote cannot reach
+/// the router or a service of this computer. Combine it with refusing IP addresses in the URL.
+pub struct PublicDns;
+
+impl reqwest::dns::Resolve for PublicDns {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        Box::pin(async move {
+            let found: Vec<SocketAddr> = tokio::net::lookup_host((name.as_str(), 0))
+                .await?
+                .filter(|a| !is_private_ip(a.ip()) && !is_private_ip(a.ip().to_canonical()))
+                .collect();
+            if found.is_empty() {
+                return Err("the name leads to an address of the local network".into());
+            }
+            Ok(Box::new(found.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
 }
 
 #[cfg(test)]

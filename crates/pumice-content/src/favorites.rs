@@ -22,6 +22,9 @@ pub struct Favorite {
     /// Shown while offline. Not kept for CurseForge, whose terms only allow storing ids.
     #[serde(default)]
     pub title: String,
+    /// Lists of projects come without their authors.
+    #[serde(default)]
+    pub author: String,
     #[serde(default)]
     pub added_at: i64,
 }
@@ -41,6 +44,8 @@ pub struct FavoriteParams {
     pub kind: ContentKind,
     #[serde(default)]
     pub title: String,
+    #[serde(default)]
+    pub author: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -68,8 +73,8 @@ async fn change(ctx: &Ctx, f: impl FnOnce(&mut Vec<Favorite>) + Send + 'static) 
 }
 
 pub async fn add(ctx: &Ctx, p: FavoriteParams) -> Result<Vec<Favorite>> {
-    let title = if p.provider == curseforge::ID { String::new() } else { p.title };
-    let new = Favorite { provider: p.provider, project_id: p.project_id, kind: p.kind, title, added_at: now_ms() };
+    let (title, author) = if p.provider == curseforge::ID { Default::default() } else { (p.title, p.author) };
+    let new = Favorite { provider: p.provider, project_id: p.project_id, kind: p.kind, title, author, added_at: now_ms() };
     change(ctx, move |list| {
         list.retain(|f| !(f.provider == new.provider && f.project_id == new.project_id));
         list.insert(0, new);
@@ -98,7 +103,11 @@ pub async fn list(ctx: &Ctx) -> Result<Vec<FavoriteItem>> {
         .into_iter()
         .map(|favorite| {
             let at = cards.iter().position(|c| c.provider == favorite.provider && c.project_id == favorite.project_id);
-            FavoriteItem { hit: at.map(|i| cards.swap_remove(i)), favorite }
+            let mut hit = at.map(|i| cards.swap_remove(i));
+            if let Some(h) = hit.as_mut().filter(|h| h.author.is_empty()) {
+                h.author = favorite.author.clone();
+            }
+            FavoriteItem { hit, favorite }
         })
         .collect())
 }
@@ -116,6 +125,7 @@ mod tests {
             project_id: id.into(),
             kind: ContentKind::Mod,
             title: "T".into(),
+            author: "A".into(),
         };
         add(&ctx, p("none", "a")).await.unwrap();
         add(&ctx, p("curseforge", "1")).await.unwrap();

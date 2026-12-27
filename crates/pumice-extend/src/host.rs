@@ -2,10 +2,11 @@
 //! what the user granted, and checks both on every single request. The plugin never says who it is.
 
 use crate::Dispatcher;
-use crate::manifest::{FsAccess, FsRoot, Grants, NetPattern, SettingDef, is_private_ip, split_fs};
+use crate::manifest::{FsAccess, FsRoot, Grants, NetPattern, SettingDef, split_fs};
 use base64::Engine as _;
 use parking_lot::{Mutex, RwLock};
 use pumice_base::events::{GamePhase, LogLevel, LogLine, NoticeAction};
+use pumice_base::net::is_private_ip;
 use pumice_base::prelude::*;
 use pumice_base::reqwest::{self, Method, header};
 use serde_json::Map;

@@ -58,8 +58,13 @@ pub struct SearchParams {
     pub author: Option<String>,
     #[serde(default)]
     pub min_downloads: u64,
+    /// Finds projects few people know about.
+    #[serde(default)]
+    pub max_downloads: Option<u64>,
     #[serde(default)]
     pub updated_within_days: Option<u32>,
+    #[serde(default)]
+    pub created_within_days: Option<u32>,
     /// Bytes, compared with the newest file.
     #[serde(default)]
     pub max_size: Option<u64>,
@@ -137,7 +142,9 @@ pub async fn search(ctx: &Ctx, p: SearchParams) -> Result<SearchResult> {
         environment: p.environment,
         author: p.author.map(|a| a.trim().to_string()).filter(|a| !a.is_empty()),
         min_downloads: p.min_downloads,
+        max_downloads: p.max_downloads,
         updated_after: p.updated_within_days.map(|d| now_ms() - d as i64 * 86_400_000),
+        created_after: p.created_within_days.map(|d| now_ms() - d as i64 * 86_400_000),
         max_size: p.max_size,
         shader_loaders: p.shader_loaders,
         performance: p.performance,
@@ -270,11 +277,13 @@ fn judge(q: &SearchQuery, h: &SearchHit, f: Filter) -> Option<bool> {
         },
         Filter::Author => q.author.as_ref().map(|a| h.author.eq_ignore_ascii_case(a)),
         Filter::MinDownloads => Some(h.downloads >= q.min_downloads),
+        Filter::MaxDownloads => Some(h.downloads <= q.max_downloads?),
+        Filter::CreatedWithin => (h.created_at > 0).then_some(h.created_at >= q.created_after?),
         Filter::UpdatedWithin => (h.updated_at > 0).then_some(h.updated_at >= q.updated_after?),
         Filter::MaxSize => Some(h.size? <= q.max_size?),
         Filter::Language => None,
         Filter::ShaderLoaders => any(&q.shader_loaders, &h.loaders),
-        Filter::Performance => h.performance.map(|p| q.performance.contains(&p)),
+        Filter::Performance => h.performance.map(|p| q.performance.iter().any(|w| (p..=h.performance_max.unwrap_or(p)).contains(w))),
         Filter::DependsOn => {
             let want = q.depends_on.as_ref()?;
             // Hits name their dependencies by id only.
@@ -606,6 +615,7 @@ pub mod tests {
             open_source: None,
             environment: None,
             performance: None,
+            performance_max: None,
             url: None,
             downloadable: true,
             latest_version: None,

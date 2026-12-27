@@ -46,18 +46,22 @@ pub fn impact(id: &str) -> Option<PerformanceImpact> {
     IMPACT.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
-/// From the tags of a catalogue, or the table when they say nothing.
-pub fn impact_of(slug: &str, categories: &[String]) -> Option<PerformanceImpact> {
+/// From the tags of a catalogue, or the table when they say nothing. Shader packs carry one tag per
+/// preset, so the answer is a range: the lightest, and the heaviest when it differs.
+pub fn impact_of(slug: &str, categories: &[String]) -> (Option<PerformanceImpact>, Option<PerformanceImpact>) {
     if let Some(i) = impact(slug) {
-        return Some(i);
+        return (Some(i), None);
     }
-    categories.iter().find_map(|c| match c.to_ascii_lowercase().as_str() {
+    let level = |c: &String| match c.to_ascii_lowercase().as_str() {
         "optimization" | "performance" => Some(Improves),
         "potato" | "low" => Some(Low),
         "medium" => Some(Medium),
         "high" | "screenshot" => Some(High),
         _ => None,
-    })
+    };
+    let min = categories.iter().filter_map(level).min();
+    let max = categories.iter().filter_map(level).max();
+    (min, max.filter(|m| min.is_some_and(|l| l != Improves && l != *m)))
 }
 
 /// Pairs that do not work together although neither says so in its metadata.
@@ -123,8 +127,9 @@ mod tests {
     #[test]
     fn tables() {
         assert_eq!(impact("Entity-Culling"), Some(Improves));
-        assert_eq!(impact_of("some-shader", &["potato".into()]), Some(Low));
-        assert_eq!(impact_of("x", &[]), None);
+        assert_eq!(impact_of("some-shader", &["potato".into()]), (Some(Low), None));
+        assert_eq!(impact_of("some-shader", &["high".into(), "medium".into(), "low".into()]), (Some(Low), Some(High)));
+        assert_eq!(impact_of("x", &[]), (None, None));
         assert_eq!(is_open_source("LGPL-3.0-only"), Some(true));
         assert_eq!(is_open_source("LicenseRef-All-Rights-Reserved"), Some(false));
         assert_eq!(is_open_source("custom"), None);

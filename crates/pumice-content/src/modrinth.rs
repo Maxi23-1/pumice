@@ -146,6 +146,12 @@ fn facets(q: &SearchQuery, depends_on: Option<&str>) -> Vec<Vec<String>> {
     if q.min_downloads > 0 {
         f.push(vec![format!("downloads>={}", q.min_downloads)]);
     }
+    if let Some(n) = q.max_downloads {
+        f.push(vec![format!("downloads<={n}")]);
+    }
+    if let Some(t) = q.created_after {
+        f.push(vec![format!("created_timestamp>={}", t / 1000)]);
+    }
     if let Some(t) = q.updated_after {
         f.push(vec![format!("modified_timestamp>={}", t / 1000)]);
     }
@@ -214,9 +220,11 @@ fn hit(h: RawHit, asked: ContentKind) -> SearchHit {
         kinds.extend(kind_of(&h.project_type));
     }
     let slug = if h.slug.is_empty() { h.project_id.clone() } else { h.slug };
+    let impact = curated::impact_of(&slug, &categories);
     SearchHit {
         provider: ID.into(),
-        performance: curated::impact_of(&slug, &categories),
+        performance: impact.0,
+        performance_max: impact.1,
         url: page_url(&h.project_type, &slug),
         kind: if kinds.contains(&asked) { asked } else { kinds.first().copied().unwrap_or(asked) },
         kinds,
@@ -250,6 +258,8 @@ fn hit(h: RawHit, asked: ContentKind) -> SearchHit {
 #[derive(Deserialize)]
 struct RawProject {
     id: String,
+    #[serde(default)]
+    organization: Option<String>,
     #[serde(default, deserialize_with = "nullable")]
     slug: String,
     #[serde(default)]
@@ -352,10 +362,12 @@ fn card(p: &RawProject) -> SearchHit {
     let mut categories = p.categories.clone();
     categories.extend(p.additional_categories.iter().cloned());
     let slug = if p.slug.is_empty() { p.id.clone() } else { p.slug.clone() };
+    let impact = curated::impact_of(&slug, &categories);
     SearchHit {
         provider: ID.into(),
         project_id: p.id.clone(),
-        performance: curated::impact_of(&slug, &categories),
+        performance: impact.0,
+        performance_max: impact.1,
         url: page_url(&p.project_type, &slug),
         slug,
         kind: kinds[0],
@@ -516,12 +528,18 @@ pub async fn project(ctx: &Ctx, id: &str) -> Result<Project> {
         })
         .collect();
     let mut hit = card(&p);
-    hit.author = members
-        .iter()
+    hit.author = match &p.organization {
+        Some(o) => ctx.net.get_json_cached::<Value>(&format!("https://api.modrinth.com/v3/organization/{}", seg(o)?), PROJECT_TTL).await.ok(),
+        None => None,
+    }
+    .and_then(|o| o["name"].as_str().map(str::to_string))
+    .or_else(|| {
+        members.iter()
         .find(|m| m["is_owner"] == true || m["role"] == "Owner")
         .and_then(|m| m["user"]["username"].as_str().map(str::to_string))
-        .or_else(|| team.first().map(|m| m.name.clone()))
-        .unwrap_or_default();
+    })
+    .or_else(|| team.first().map(|m| m.name.clone()))
+    .unwrap_or_default();
     let mut links = Vec::new();
     for (kind, label, link) in [
         ("source", "Source code", p.source_url),

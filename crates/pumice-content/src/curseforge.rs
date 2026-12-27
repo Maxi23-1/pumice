@@ -398,10 +398,12 @@ fn hit(m: &RawMod) -> SearchHit {
     }
     let newest = m.latest_files.iter().max_by_key(|f| parse_date(&f.file_date));
     let slug = if m.slug.is_empty() { m.id.to_string() } else { m.slug.clone() };
+    let impact = curated::impact_of(&slug, &categories);
     SearchHit {
         provider: ID.into(),
         project_id: m.id.to_string(),
-        performance: curated::impact_of(&slug, &categories),
+        performance: impact.0,
+        performance_max: impact.1,
         slug,
         kind,
         kinds: vec![kind],

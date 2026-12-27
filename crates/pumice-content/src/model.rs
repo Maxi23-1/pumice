@@ -46,7 +46,7 @@ impl Environment {
 }
 
 /// What a mod or shader does to the frame rate, as far as its category or our table can tell.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PerformanceImpact {
     /// Makes the game faster.
@@ -107,6 +107,8 @@ pub struct SearchHit {
     pub open_source: Option<bool>,
     pub environment: Option<Environment>,
     pub performance: Option<PerformanceImpact>,
+    /// The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest.
+    pub performance_max: Option<PerformanceImpact>,
     /// Page on the provider's website.
     pub url: Option<String>,
     /// False when the author forbids downloads outside the provider's own site.
