@@ -1083,6 +1083,22 @@
       },
       "yields": null
     },
+    "hosting.builds": {
+      "doc": "Builds or loader versions of a kind of server for one Minecraft version, newest first. Empty when there is nothing to choose.",
+      "scope": "hosting",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ServerBuildsParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/ServerBuild"
+        }
+      },
+      "yields": null
+    },
     "hosting.changeVersion": {
       "doc": "Update, switch or repair the server software, after a backup.",
       "scope": "hosting",
@@ -1247,6 +1263,19 @@
         "$ref": "#/$defs/ServerContentChange"
       }
     },
+    "hosting.crash": {
+      "doc": "Explain in plain words why a server stopped, or what is wrong while it runs, with fixes.",
+      "scope": "hosting",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ServerParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CrashAnalysis"
+      },
+      "yields": null
+    },
     "hosting.create": {
       "doc": "Create a server, also from an instance or with an existing world. Needs the user's explicit consent to the Minecraft EULA.",
       "scope": "hosting",
@@ -1302,22 +1331,6 @@
       "yields": {
         "$ref": "#/$defs/Server"
       }
-    },
-    "hosting.externalHosts": {
-      "doc": "Companies that run servers for others. Only links.",
-      "scope": "hosting",
-      "destructive": false,
-      "task": false,
-      "params": {
-        "$ref": "#/$defs/NoParams"
-      },
-      "result": {
-        "type": "array",
-        "items": {
-          "$ref": "#/$defs/ExternalHost"
-        }
-      },
-      "yields": null
     },
     "hosting.get": {
       "doc": "One server with its state.",
@@ -1439,6 +1452,37 @@
       },
       "yields": null
     },
+    "hosting.ports": {
+      "doc": "Free network ports to choose from.",
+      "scope": "hosting",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PortsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ports"
+      },
+      "yields": null
+    },
+    "hosting.previewMods": {
+      "doc": "Which mods of an instance belong on a server made from it, and why the others stay out.",
+      "scope": "hosting",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/PreviewModsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/PlannedMod"
+        }
+      }
+    },
     "hosting.properties": {
       "doc": "Settings of server.properties as a form.",
       "scope": "hosting",
@@ -1449,6 +1493,19 @@
       },
       "result": {
         "$ref": "#/$defs/PropertiesView"
+      },
+      "yields": null
+    },
+    "hosting.quitting": {
+      "doc": "What ends for friends when Pumice closes, and what the user wants to happen then.",
+      "scope": "hosting",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/QuittingView"
       },
       "yields": null
     },
@@ -1492,6 +1549,19 @@
       },
       "result": {
         "$ref": "#/$defs/PropertiesView"
+      },
+      "yields": null
+    },
+    "hosting.setQuitting": {
+      "doc": "Choose what happens to running servers when Pumice closes.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/QuittingParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
       },
       "yields": null
     },
@@ -11354,12 +11424,25 @@
       "enum": [
         "paper",
         "purpur",
+        "leaf",
+        "pufferfish",
+        "divinemc",
+        "leaves",
         "folia",
+        "canvas",
         "spigot",
+        "sponge_vanilla",
         "fabric",
         "quilt",
         "neoforge",
         "forge",
+        "arclight_neoforge",
+        "arclight_forge",
+        "arclight_fabric",
+        "mohist",
+        "youer",
+        "sponge_neo",
+        "sponge_forge",
         "vanilla"
       ]
     },
@@ -11373,6 +11456,72 @@
       },
       "required": [
         "server"
+      ]
+    },
+    "ServerBuildsParams": {
+      "type": "object",
+      "properties": {
+        "software": {
+          "$ref": "#/$defs/Software"
+        },
+        "mcVersion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "software",
+        "mcVersion"
+      ]
+    },
+    "ServerBuild": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Build number, or version of the loader. Pass it as `build`."
+        },
+        "releasedAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "channel": {
+          "$ref": "#/$defs/BuildChannel"
+        },
+        "recommended": {
+          "type": "boolean",
+          "description": "The newest finished one, or the newest at all while there is no finished one."
+        },
+        "loader": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version of Forge or NeoForge inside, for software that brings its own."
+        }
+      },
+      "required": [
+        "id",
+        "channel",
+        "recommended"
+      ]
+    },
+    "BuildChannel": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "stable",
+            "beta"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "alpha",
+          "description": "Only for trying out."
+        }
       ]
     },
     "ChangeVersionParams2": {
@@ -11564,6 +11713,19 @@
           },
           "description": "How long recent starts took, oldest first.",
           "default": []
+        },
+        "takenOut": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TakenOut"
+          },
+          "description": "Why mods are switched off that Pumice took out itself, by path.",
+          "default": {}
+        },
+        "proving": {
+          "type": "boolean",
+          "description": "Mods came from an instance and the server never started yet: when one keeps it from starting,\nPumice may take it out and try again.",
+          "default": false
         }
       },
       "required": [
@@ -11635,6 +11797,28 @@
         "at",
         "ms"
       ]
+    },
+    "TakenOut": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        },
+        "by_start": {
+          "type": "boolean",
+          "description": "Found out by a failed start, not before.",
+          "default": false
+        }
+      },
+      "required": [
+        "at",
+        "reason"
+      ],
+      "description": "A mod that Pumice switched off. The file stays next to the others."
     },
     "ServerCommandParams": {
       "type": "object",
@@ -11742,6 +11926,18 @@
           ],
           "description": "Left out: the newest one for this server.",
           "default": null
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`mod` or `plugin`, for servers that take both and projects that come as both.",
+          "default": null
         }
       },
       "required": [
@@ -11833,6 +12029,18 @@
         "query": {
           "type": "string",
           "default": ""
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`mod` or `plugin`, for servers that take both. Left out: the main one.",
+          "default": null
         },
         "categories": {
           "type": "array",
@@ -11972,6 +12180,14 @@
           "description": "Make a server that matches this instance: the same version, loader and server-side mods.",
           "default": null
         },
+        "mods": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "Changes to what `hosting.previewMods` proposes: path of a mod to whether it goes along.",
+          "default": {}
+        },
         "world": {
           "anyOf": [
             {
@@ -12028,7 +12244,7 @@
           "items": {
             "$ref": "#/$defs/CopiedMod"
           },
-          "description": "Left out because they only work in the game."
+          "description": "Switched off on the server because they only work in the game."
         },
         "unsure": {
           "type": "array",
@@ -12123,41 +12339,6 @@
       },
       "required": [
         "server"
-      ]
-    },
-    "ExternalHost": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "url": {
-          "type": "string"
-        },
-        "about": {
-          "$ref": "#/$defs/Text"
-        },
-        "notes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Text"
-          },
-          "description": "What to know before choosing it."
-        },
-        "free": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "url",
-        "about",
-        "notes",
-        "free"
       ]
     },
     "ServerView": {
@@ -12307,6 +12488,19 @@
           },
           "description": "How long recent starts took, oldest first.",
           "default": []
+        },
+        "takenOut": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TakenOut"
+          },
+          "description": "Why mods are switched off that Pumice took out itself, by path.",
+          "default": {}
+        },
+        "proving": {
+          "type": "boolean",
+          "description": "Mods came from an instance and the server never started yet: when one keeps it from starting,\nPumice may take it out and try again.",
+          "default": false
         },
         "status": {
           "$ref": "#/$defs/HostStatus"
@@ -12912,6 +13106,171 @@
         "name"
       ]
     },
+    "PortsParams": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Server the port is for. Its own port counts as free.",
+          "default": null
+        },
+        "check": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "Also say whether this one can be used.",
+          "default": null
+        }
+      }
+    },
+    "Ports": {
+      "type": "object",
+      "properties": {
+        "automatic": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "The one a new server gets when nothing is chosen."
+        },
+        "free": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "A few more that nobody uses right now."
+        },
+        "checked": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckedPort"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "automatic",
+        "free"
+      ]
+    },
+    "CheckedPort": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "free": {
+          "type": "boolean"
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Program or other server that has it, if known."
+        }
+      },
+      "required": [
+        "port",
+        "free"
+      ]
+    },
+    "PreviewModsParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string",
+          "description": "Id or exact name.",
+          "default": ""
+        },
+        "software": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Software"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Left out: the kind that matches the instance.",
+          "default": null
+        }
+      }
+    },
+    "PlannedMod": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "Asset path of its picture."
+        },
+        "verdict": {
+          "$ref": "#/$defs/ModVerdict"
+        },
+        "goes": {
+          "type": "boolean",
+          "description": "Whether it is copied to the server, unless the user decides otherwise."
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "version",
+        "iconUrl",
+        "verdict",
+        "goes",
+        "reason"
+      ],
+      "description": "One mod of an instance, and where it goes."
+    },
+    "ModVerdict": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "server",
+          "description": "Works on a server."
+        },
+        {
+          "type": "string",
+          "const": "client",
+          "description": "Only works in the game."
+        },
+        {
+          "type": "string",
+          "const": "unsure",
+          "description": "Nobody says, so it goes along."
+        }
+      ],
+      "description": "How sure the answer is. A hint gives way when another mod needs the file on the server."
+    },
     "PropertiesView": {
       "type": "object",
       "properties": {
@@ -13121,6 +13480,78 @@
         "value"
       ]
     },
+    "QuittingView": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "$ref": "#/$defs/WhenQuitting"
+        },
+        "hosted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hosted"
+          }
+        }
+      },
+      "required": [
+        "choice",
+        "hosted"
+      ]
+    },
+    "WhenQuitting": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ask"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "background",
+          "description": "Close the window and go on in the tray."
+        },
+        {
+          "type": "string",
+          "const": "stop",
+          "description": "Save and stop the servers, then quit."
+        }
+      ]
+    },
+    "Hosted": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null for a world that was opened from inside the game."
+        },
+        "name": {
+          "type": "string",
+          "description": "Empty for such a world."
+        },
+        "players": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "maxPlayers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "players"
+      ],
+      "description": "Something that friends use and that ends with the launcher."
+    },
     "BackupRef": {
       "type": "object",
       "properties": {
@@ -13174,6 +13605,17 @@
         "values"
       ]
     },
+    "QuittingParams": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "$ref": "#/$defs/WhenQuitting"
+        }
+      },
+      "required": [
+        "choice"
+      ]
+    },
     "SoftwareInfo": {
       "type": "object",
       "properties": {
@@ -13184,7 +13626,8 @@
           "type": "string"
         },
         "about": {
-          "$ref": "#/$defs/Text"
+          "$ref": "#/$defs/Text",
+          "description": "What it is for, in one line."
         },
         "extends": {
           "$ref": "#/$defs/Extends"
@@ -13234,6 +13677,11 @@
           "type": "string",
           "const": "mods",
           "description": "Players usually need the same mods."
+        },
+        {
+          "type": "string",
+          "const": "both",
+          "description": "Hybrids: mods and plugins side by side."
         }
       ],
       "description": "What a server can be extended with."
@@ -28054,9 +28502,9 @@
         {
           "type": "string",
           "enum": [
-            "playit",
-            "bore",
             "e4mc",
+            "bore",
+            "playit",
             "essential",
             "tailscale",
             "radmin"
@@ -28265,7 +28713,16 @@
           "default": null
         },
         "kind": {
-          "$ref": "#/$defs/TunnelKind"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TunnelKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Left out: the best relay that needs no account, and another one when it fails.",
+          "default": null
         },
         "consent": {
           "type": "boolean",
@@ -28293,10 +28750,7 @@
           "description": "bore only: password of the relay. Kept in the keychain. Empty removes it.",
           "default": null
         }
-      },
-      "required": [
-        "kind"
-      ]
+      }
     },
     "TunnelStatus": {
       "type": "object",
@@ -28355,7 +28809,7 @@
           ],
           "format": "uint32",
           "minimum": 0,
-          "description": "Milliseconds there and back, from the last test."
+          "description": "Milliseconds there and back through the tunnel, measured every few minutes."
         },
         "received": {
           "type": [

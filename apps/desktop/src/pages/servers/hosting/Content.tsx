@@ -3,14 +3,14 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { call } from "../../../api/client";
 import type { ContentEntry, SearchHit, ServerContentChange, ServerContentUpdate } from "../../../api/types";
 import { openExternal, pickFiles, useFileDrop } from "../../../lib/files";
-import { bytes, compact, t } from "../../../lib/i18n";
+import { bytes, compact, t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { toTrash } from "../../../lib/trash";
 import { navigate, query, setQuery } from "../../../lib/router";
 import { RemoteIcon } from "../../../ui/art";
 import { Badge, Button, Callout, confirm, Empty, ErrorNote, Icon, MenuButton, type MenuEntry, openMenu, SearchField, Segmented, Skeleton, Switch, toast, toastError, tooltip } from "../../../ui/kit";
 import type { TabProps } from "./Server";
-import { asError, fileTask, isActive, restartServer, run, softwareName, stopServer, takes } from "./shared";
+import { asError, fileTask, hasMods, isActive, restartServer, run, softwareName, stopServer, takes } from "./shared";
 import { changeVersion } from "./version";
 
 type View = "have" | "find";
@@ -47,12 +47,17 @@ export default function Content(props: TabProps) {
 
 function Inside(props: TabProps) {
   const id = props.server.id;
-  const mods = () => takes(props.server.software) === "mods";
+  const both = () => takes(props.server.software) === "both";
+  /** What is looked for, on servers that take both. */
+  const [kind, setKind] = createSignal<"mod" | "plugin">("mod");
+  const mods = () => (both() ? kind() === "mod" : hasMods(props.server.software));
   /** The word for what this server takes. */
   const w = (key: string, args?: Record<string, string | number>) => t(`hosting.${key}_${mods() ? "mods" : "plugins"}`, args);
   const list = useQuery("hosting.content.list", () => ({ server: id }), { on: (e) => e.type === "hostingChanged" && e.server === id });
   const [updates, setUpdates] = createSignal<ServerContentUpdate[]>();
   const [text, setText] = createSignal(query().get("q") ?? "");
+  // A fix of the crash page can send the user here with a search.
+  createEffect(() => query().get("q") && query().get("q") !== text() && setText(query().get("q")!));
   const view = (): View => (query().get("view") === "find" ? "find" : query().get("view") === "have" ? "have" : list() && !list()!.length ? "find" : "have");
   const active = () => isActive(props.server);
   const busy = () => !!fileTask(id);
@@ -113,6 +118,17 @@ function Inside(props: TabProps) {
             { value: "find", label: w("find") },
           ]}
         />
+        <Show when={both() && view() === "find"}>
+          <Segmented
+            label={t("hosting.kindOf")}
+            value={kind()}
+            onChange={setKind}
+            options={[
+              { value: "mod", label: t("hosting.tab_mods") },
+              { value: "plugin", label: t("hosting.tab_content") },
+            ]}
+          />
+        </Show>
         <span class="grow" />
         <Show when={view() === "have" && list()?.some((e) => e.origin)}>
           <Button icon="refresh-cw" onClick={check}>
@@ -135,7 +151,7 @@ function Inside(props: TabProps) {
           }
         />
       </Show>
-      <Show when={view() === "have"} fallback={<Find {...props} text={text()} setText={(v) => (setText(v), setQuery({ q: v, view: "find" }))} placeholder={w("search", { version: `${softwareName(props.server.software)} ${props.server.mcVersion}` })} have={list() ?? []} onDone={changed} />}>
+      <Show when={view() === "have"} fallback={<Find {...props} kind={both() ? kind() : undefined} text={text()} setText={(v) => (setText(v), setQuery({ q: v, view: "find" }))} placeholder={w("search", { version: `${softwareName(props.server.software)} ${props.server.mcVersion}` })} have={list() ?? []} onDone={changed} />}>
         <Show when={list.error()}>{(e) => <ErrorNote error={e()} retry={list.refetch} />}</Show>
         <Show when={list()} fallback={<Show when={!list.error()}><Skeleton h="240px" r="var(--p-radius-l)" /></Show>}>
           <Show
@@ -173,8 +189,9 @@ function Inside(props: TabProps) {
                     <span class="grow">
                       <b class="truncate">{e.name}</b>
                       <span class="muted truncate">
-                        {[e.version, e.dependency ? t("hosting.dependency") : "", bytes(e.size)].filter(Boolean).join(" · ")}
+                        {[both() ? t(e.kind === "plugin" ? "hosting.aPlugin" : "hosting.aMod") : "", e.version, e.dependency ? t("hosting.dependency") : "", bytes(e.size)].filter(Boolean).join(" · ")}
                       </span>
+                      <Show when={!e.enabled && props.server.takenOut?.[e.path]}>{(x) => <span class="hst-why">{tx(x().reason)}</span>}</Show>
                     </span>
                     <Show when={newer(e)}>
                       {(u) => (
@@ -201,13 +218,13 @@ function Inside(props: TabProps) {
   );
 }
 
-function Find(props: TabProps & { text: string; setText: (v: string) => void; placeholder: string; have: ContentEntry[]; onDone: (r: ServerContentChange) => void }) {
+function Find(props: TabProps & { kind?: "mod" | "plugin"; text: string; setText: (v: string) => void; placeholder: string; have: ContentEntry[]; onDone: (r: ServerContentChange) => void }) {
   const id = props.server.id;
   const [hits, setHits] = createSignal<SearchHit[]>();
   const [next, setNext] = createSignal<string | null>();
   const [more, setMore] = createSignal(false);
   const [working, setWorking] = createSignal<ReadonlySet<string>>(new Set());
-  const first = useQuery("hosting.content.search", () => ({ server: id, query: props.text.trim(), sort: props.text.trim() ? "relevance" : "downloads", limit: 20 }) as never, { debounce: 220 });
+  const first = useQuery("hosting.content.search", () => ({ server: id, query: props.text.trim(), sort: props.text.trim() ? "relevance" : "downloads", limit: 20, kind: props.kind }) as never, { debounce: 220 });
   createEffect(() => {
     const r = first();
     if (!r) return;
@@ -217,7 +234,7 @@ function Find(props: TabProps & { text: string; setText: (v: string) => void; pl
   const load = async () => {
     setMore(true);
     try {
-      const r = await call("hosting.content.search", { server: id, query: props.text.trim(), sort: props.text.trim() ? "relevance" : "downloads", limit: 20, cursor: next() });
+      const r = await call("hosting.content.search", { server: id, query: props.text.trim(), sort: props.text.trim() ? "relevance" : "downloads", limit: 20, kind: props.kind, cursor: next() });
       setHits((h) => [...(h ?? []), ...r.hits.filter((x) => !h?.some((y) => y.provider === x.provider && y.projectId === x.projectId))]);
       setNext(r.next);
     } catch (e) {
@@ -231,7 +248,7 @@ function Find(props: TabProps & { text: string; setText: (v: string) => void; pl
   const install = async (h: SearchHit) => {
     setWorking((s) => new Set(s).add(key(h)));
     try {
-      props.onDone(await run("hosting.content.install", { server: id, picks: [{ provider: h.provider, projectId: h.projectId }] }));
+      props.onDone(await run("hosting.content.install", { server: id, picks: [{ provider: h.provider, projectId: h.projectId, kind: props.kind }] }));
     } catch (e) {
       toastError(asError(e));
     } finally {

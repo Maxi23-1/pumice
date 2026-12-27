@@ -4,7 +4,7 @@ use crate::live::{self, Live, Remote, State};
 use crate::model::{FailureCode, HostStatus, Server, ServerPhase};
 use crate::properties::{self, Properties};
 use crate::restart::Decision;
-use crate::{backup, diagnose, eula, flags, job, ports, rcon, store, tunnels};
+use crate::{backup, crash, diagnose, eula, flags, job, ports, rcon, store, tunnels};
 use pumice_base::events::LogLevel;
 use pumice_base::instance::JavaChoice;
 use pumice_base::prelude::*;
@@ -112,7 +112,32 @@ fn claim(ctx: &App, live: &Live, s: &Server, by_user: bool) -> Result<()> {
     })
 }
 
+/// Start, and when mods that nobody tried on a server get in the way, take them out one by one.
 async fn run_start(ctx: &Ctx, live: &Arc<Live>, task: &TaskCtx) -> Result<HostStatus> {
+    for _ in 0..crash::MAX_TRIES {
+        let e = match start_once(ctx, live, task).await {
+            Ok(st) => {
+                if store::get(ctx, &live.id).is_ok_and(|s| s.proving) {
+                    store::update(ctx, &live.id, |s| s.proving = false)?;
+                }
+                return Ok(st);
+            }
+            Err(e) => e,
+        };
+        if e.is_cancelled()
+            || !crash::mend(ctx, live, task).await.unwrap_or_else(|e| {
+                tracing::warn!("the failed start could not be looked at: {e}");
+                false
+            })
+        {
+            return Err(e);
+        }
+        claim(ctx, live, &store::get(ctx, &live.id)?, true)?;
+    }
+    start_once(ctx, live, task).await
+}
+
+async fn start_once(ctx: &Ctx, live: &Arc<Live>, task: &TaskCtx) -> Result<HostStatus> {
     if let Err(e) = launch(ctx, live, task).await {
         live.set(ctx, |s| {
             s.phase = if s.failure.is_some() { ServerPhase::Crashed } else { ServerPhase::Stopped };
@@ -368,6 +393,8 @@ async fn ended(ctx: &Ctx, live: &Arc<Live>, code: Option<i32>) {
     };
     if let (Some(f), Some(r)) = (&failure, &record)
         && r.auto_restart
+        // Whoever waits for the first start decides what comes next.
+        && (was_ready || !r.proving)
     {
         let decision = live.state.lock().history.crashed(now_ms(), f.code, was_ready);
         match decision {
@@ -381,6 +408,7 @@ async fn ended(ctx: &Ctx, live: &Arc<Live>, code: Option<i32>) {
     let run = live.set(ctx, |s| {
         s.phase = if stopped { ServerPhase::Stopped } else { ServerPhase::Crashed };
         s.failure = failure.clone();
+        s.exit_code = code;
         s.pid = None;
         s.players.clear();
         s.ticks = None;
@@ -591,7 +619,8 @@ pub fn decorate(ctx: &App, s: &Server, mut st: HostStatus) -> HostStatus {
 }
 
 async fn ask_ticks(live: &Live, s: &Server) {
-    use crate::model::Software::*;
+    use crate::model::PluginApi;
+    use pumice_base::instance::LoaderKind;
     let now = now_ms();
     {
         let mut st = live.state.lock();
@@ -601,13 +630,13 @@ async fn ask_ticks(live: &Live, s: &Server) {
         st.measuring_until = now + 3000;
     }
     let vanilla: &[&str] = if crate::schema::older(&s.mc_version, "1.20.3") { &[] } else { &["tick query"] };
-    let commands: &[&str] = match s.software {
-        Paper | Purpur | Folia if !crate::schema::older(&s.mc_version, "1.16") => &["tps", "mspt"],
-        Paper | Purpur | Folia | Spigot => &["tps"],
-        Forge => &["forge tps"],
-        Neoforge if s.mc_version == "1.20.1" => &["forge tps"],
-        Neoforge => &["neoforge tps"],
-        Vanilla | Fabric | Quilt => vanilla,
+    let commands: &[&str] = match (s.software.plugin_api(), s.software.loader()) {
+        (_, Some(LoaderKind::Forge)) => &["forge tps"],
+        (_, Some(LoaderKind::Neoforge)) if s.mc_version == "1.20.1" => &["forge tps"],
+        (_, Some(LoaderKind::Neoforge)) => &["neoforge tps"],
+        (Some(PluginApi::Bukkit), None) if s.software.is_paper() && !crate::schema::older(&s.mc_version, "1.16") => &["tps", "mspt"],
+        (Some(PluginApi::Bukkit), _) => &["tps"],
+        _ => vanilla,
     };
     for c in commands {
         // The answers of a remote console do not pass through the log.

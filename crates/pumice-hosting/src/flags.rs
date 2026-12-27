@@ -48,7 +48,7 @@ pub fn max_mb(hw: &Hardware) -> u32 {
 /// half of what programs can use.
 pub fn suggested_mb(hw: &Hardware, software: Software, mods: u32) -> u32 {
     let want = match software.extends() {
-        Extends::Mods => 3072 + (mods * 16).min(5120),
+        Extends::Mods | Extends::Both => 3072 + (mods * 16).min(5120),
         _ => 2048,
     };
     let cap = (max_mb(hw) / 2).max(1024);
@@ -113,6 +113,9 @@ pub fn plan(s: &Server, hw: &Hardware) -> JvmPlan {
         }
     };
     args.extend(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8"].map(String::from));
+    // Fabric writes its errors in the language of the computer. Guides, helpers and the search for
+    // causes only know them in English.
+    args.extend(["-Duser.language=en", "-Duser.country=US"].map(String::from));
     args.extend(s.jvm_args.iter().map(|a| a.trim().to_string()).filter(|a| !a.is_empty()));
     JvmPlan { memory_mb: mb, args, why, warnings }
 }

@@ -13,7 +13,7 @@ import { MemoryField } from "./memory";
 import { MotdField } from "./motd";
 import type { TabProps } from "./Server";
 import { blockOf, isActive, restartServer, versionName } from "./shared";
-import { changeVersion } from "./version";
+import { changeVersion, PortSelect } from "./version";
 
 const CATEGORIES = ["basics", "gameplay", "world", "performance", "network", "resource_pack"] as const;
 
@@ -32,7 +32,7 @@ export default function Settings(props: TabProps) {
   const items = createMemo(() => new Map((view()?.items ?? []).map((p) => [p.key, p])));
   const keysOf = (cat: string) =>
     (view()?.items ?? [])
-      .filter((p) => p.category === cat && (words() ? hit(p.key, tx(p.name), tx(p.about)) : expert() || !p.advanced || p.changed))
+      .filter((p) => p.category === cat && p.key !== "server-port" && (words() ? hit(p.key, tx(p.name), tx(p.about)) : expert() || !p.advanced || p.changed))
       .map((p) => p.key);
   const set = async (key: string, value: string | null) => {
     try {
@@ -52,7 +52,7 @@ export default function Settings(props: TabProps) {
     }
   };
   const own = () =>
-    hit(t("hosting.name"), t("hosting.look"), t("hosting.software"), t("hosting.version"), t("hosting.memory"), t("hosting.autoRestart"), t("hosting.keepRunning"), "java jvm", t("hosting.javaTitle"));
+    hit(t("hosting.name"), t("hosting.look"), t("hosting.software"), t("hosting.version"), t("hosting.memory"), t("hosting.port"), "port", t("hosting.autoRestart"), t("hosting.keepRunning"), "java jvm", t("hosting.javaTitle"));
   const hidden = () => (view()?.items ?? []).filter((p) => p.advanced && !p.changed).length;
   const any = () => own() || CATEGORIES.some((c) => keysOf(c).length);
 
@@ -90,6 +90,9 @@ export default function Settings(props: TabProps) {
           <Setting title={t("hosting.software")} hint={t("hosting.softwareHint")}>
             <b class="truncate">{versionName(s())}</b>
             <Button onClick={() => changeVersion(s())}>{t("hosting.changeDots")}</Button>
+          </Setting>
+          <Setting title={t("hosting.port")} hint={isActive(s()) ? t("hosting.nextStart") : t("hosting.portHint")}>
+            <PortSelect value={s().port} server={s().id} onChange={(port) => port && port !== s().port && update({ port })} />
           </Setting>
           <Setting title={t("hosting.memory")} hint={isActive(s()) ? t("hosting.nextStart") : t("hosting.memoryAbout")} stack>
             <MemoryField value={s().memoryMb} software={s().software} mods={s().content?.filter((c) => c.enabled).length} onCommit={(memoryMb) => update({ memoryMb })} />
@@ -188,7 +191,7 @@ function Property(props: { p: PropertyView; server: TabProps["server"]; set: (v:
   return (
     <div class="hst-prop" data-changed={p().changed ? "" : undefined}>
       <Setting title={title()} hint={hint()} stack={p().key === "motd"}>
-        <Show when={p().changed && p().key !== "motd" && p().key !== "server-port"}>
+        <Show when={p().changed && p().key !== "motd"}>
           <button type="button" class="hst-reset" aria-label={t("hosting.reset")} ref={(el) => tooltip(el, () => t("hosting.resetTo", { value: shownDefault(p()) }))} onClick={() => props.set(null)}>
             <Icon name="rotate-ccw" size={15} />
           </button>

@@ -57,6 +57,8 @@ pub(crate) struct State {
     pub phase: ServerPhase,
     pub pid: Option<u32>,
     pub started_at: Option<i64>,
+    /// Of the last run.
+    pub exit_code: Option<i32>,
     pub ready_at: Option<i64>,
     pub startup_ms: Option<u32>,
     pub players: Vec<OnlinePlayer>,

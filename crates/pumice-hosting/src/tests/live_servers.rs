@@ -15,11 +15,20 @@ fn home(name: &str) -> Ctx {
     App::new(Paths::at(root.join(name))).unwrap()
 }
 
+/// One server at a time, however the tests are started: each takes a gigabyte or more.
+static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Settings of every server made here. Only this computer may connect, so that no firewall asks.
+fn at_home() -> std::collections::BTreeMap<String, Option<String>> {
+    [("view-distance", "4"), ("server-ip", "127.0.0.1")].map(|(k, v)| (k.to_string(), Some(v.to_string()))).into()
+}
+
 macro_rules! note {
     ($($t:tt)*) => { eprintln!($($t)*) };
 }
 
 async fn whole_life(ctx: &Ctx, kind: Software, project: &str) {
+    let _turn = TURN.lock().await;
     let versions = software::versions(ctx, kind).await.unwrap();
     let mc = versions.iter().find(|v| v.recommended).unwrap().id.clone();
     let t = Instant::now();
@@ -35,9 +44,7 @@ async fn whole_life(ctx: &Ctx, kind: Software, project: &str) {
     let made = ctx.tasks.wait_ok(&id).await.unwrap();
     let id = made["server"].as_str().unwrap().to_string();
     note!("{} {mc}: created in {:?}", kind.name(), t.elapsed());
-    crate::create::set_properties(ctx, &store::get(ctx, &id).unwrap(), [("view-distance".to_string(), Some("4".to_string()))].into())
-        .await
-        .unwrap();
+    crate::create::set_properties(ctx, &store::get(ctx, &id).unwrap(), at_home()).await.unwrap();
 
     let mut r = Registry::default();
     crate::register(&mut r);
@@ -179,4 +186,44 @@ async fn live_options() {
         note!("{:?} {:?} {}", o.kind, o.available, o.reason.map(|r| r.key).unwrap_or_default());
     }
     note!("{:?}", t.elapsed());
+}
+
+/// Each kind that runs mods or plugins next to others: does it install, start and answer?
+/// `PUMICE_KIND=leaf cargo test -p pumice-hosting -- --ignored live_kind`
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads and runs a real server"]
+async fn live_kind() {
+    let _turn = TURN.lock().await;
+    let kind = std::env::var("PUMICE_KIND").expect("set PUMICE_KIND");
+    let software: Software = serde_json::from_value(json!(kind)).unwrap();
+    let ctx = home(&format!("kind-{kind}"));
+    let mc = match std::env::var("PUMICE_MC") {
+        Ok(v) => v,
+        Err(_) => software::versions(&ctx, software).await.unwrap().iter().find(|v| v.recommended).unwrap().id.clone(),
+    };
+    let builds = software::builds(&ctx, software, &mc).await.unwrap();
+    note!("{} {mc}: {} builds, first {:?}", software.name(), builds.len(), builds.first());
+    let p = CreateServerParams {
+        name: kind.clone(),
+        software: Some(software),
+        mc_version: Some(mc),
+        memory_mb: Some(1536),
+        accept_eula: true,
+        ..Default::default()
+    };
+    let t = create::create(&ctx, p).await.unwrap();
+    let id = ctx.tasks.wait_ok(&t.id).await.unwrap()["server"].as_str().unwrap().to_string();
+    let s = store::get(&ctx, &id).unwrap();
+    create::set_properties(&ctx, &s, at_home()).await.unwrap();
+    let t = Instant::now();
+    let start = process::start(&ctx, &id).await.unwrap();
+    if let Err(e) = ctx.tasks.wait_ok(&start.id).await {
+        let a = crate::crash::explain(&ctx, &store::get(&ctx, &id).unwrap()).unwrap();
+        panic!("{e}\n{}\n{}", a.diagnoses[0].title.en, tail(&ctx, &id));
+    }
+    let ping = pumice_worlds::servers::ping::ping(&format!("127.0.0.1:{}", s.port), None).await.unwrap();
+    note!("ready in {:?}, says {:?}, build {:?}, java {}", t.elapsed(), ping.version, s.build, s.java_major);
+    crate::shutdown(&ctx).await;
+    assert!(ping.online);
+    assert_eq!(live::of(&ctx, &id).phase(), ServerPhase::Stopped);
 }

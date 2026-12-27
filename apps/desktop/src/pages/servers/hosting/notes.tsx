@@ -1,82 +1,18 @@
 // Cards above the tabs: what went wrong, what to do first, what came along from an instance.
-import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
-import { call, callRaw } from "../../../api/client";
-import type { CreatedServer, Failure, ServerView, TaskInfo } from "../../../api/types";
+import { createSignal, For, Show } from "solid-js";
+import { call } from "../../../api/client";
+import type { CreatedServer, ServerView } from "../../../api/types";
 import { openExternal } from "../../../lib/files";
 import { t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { tasks } from "../../../lib/state";
 import { Button, Checkbox, Dialog, errorText, Icon, type IconName, Progress, toast } from "../../../ui/kit";
-import { openDialog } from "../../worlds/shared";
-import { asError, deleteServer, done, fileTask, run, startServer, stopServer, type Tab, takes } from "./shared";
+import { asError, deleteServer, fileTask, hasMods, run, startServer, type Tab, takes } from "./shared";
 import { changeVersion } from "./version";
 
 const EULA = "https://aka.ms/MinecraftEULA";
 
-/** Why the server is down, and the click that helps. */
-export function FailureCard(props: { server: ServerView; failure: Failure }) {
-  const s = () => props.server;
-  const f = () => props.failure;
-  const [fixed, setFixed] = createSignal(false);
-  const [open, setOpen] = createSignal(false);
-  createEffect(on(createMemo(() => f().reason.key + s().status.startedAt), () => setFixed(false), { defer: true }));
-  const fix = async () => {
-    // Only the user can say yes to the licence, so this one is not a plain button.
-    if (f().code === "eula") return void openDialog((close) => <EulaDialog server={s()} close={close} onDone={() => setFixed(true)} />);
-    const r = (await callRaw(f().fix!.method, f().fix!.params)) as Partial<TaskInfo> | undefined;
-    if (r && r.id && r.kind && r.state) await done(r as TaskInfo);
-    setFixed(true);
-  };
-  const waiting = () => s().status.restartAt;
-  return (
-    <section class="hst-failure" data-part="hosting-failure" data-tone={fixed() ? "ok" : waiting() ? "warn" : "danger"} role="alert">
-      <Icon name={fixed() ? "circle-check" : waiting() ? "rotate-cw" : "life-buoy"} size={28} />
-      <div class="grow">
-        <h2>{fixed() ? t("hosting.fixedTitle") : tx(f().reason)}</h2>
-        <p>{fixed() ? t("hosting.fixedBody") : tx(f().advice)}</p>
-        <Show when={waiting() && !fixed()}>
-          <p>{t("hosting.restartsSoon")}</p>
-        </Show>
-        <Show when={open() && f().line}>
-          <pre class="mono selectable">{f().line}</pre>
-        </Show>
-        <div class="row wrap gap-s">
-          <Show
-            when={fixed() || !f().fix}
-            fallback={
-              <Button tone="primary" icon="wrench" onClick={fix}>
-                {tx(f().fix!.label)}
-              </Button>
-            }
-          >
-            <Show when={!waiting()}>
-              <Button tone="primary" icon="power" onClick={() => startServer(s())}>
-                {t("hosting.startAgain")}
-              </Button>
-            </Show>
-          </Show>
-          <Show when={waiting()}>
-            <Button icon="pause" onClick={async () => void (await stopServer(s()))}>
-              {t("hosting.dontRestart")}
-            </Button>
-          </Show>
-          <Show when={f().line && !fixed()}>
-            <Button tone="ghost" iconEnd={open() ? "chevron-up" : "chevron-down"} aria-expanded={open()} onClick={() => void setOpen(!open())}>
-              {t("hosting.showLine")}
-            </Button>
-          </Show>
-          <Show when={f().report && !fixed()}>
-            <Button tone="ghost" icon="folder-open" onClick={() => call("hosting.openFolder", { server: s().id })}>
-              {t("hosting.crashReport")}
-            </Button>
-          </Show>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function EulaDialog(props: { server: ServerView; close: () => void; onDone: () => void }) {
+export function EulaDialog(props: { server: ServerView; close: () => void; onDone: () => void }) {
   const [yes, setYes] = createSignal(false);
   const accept = async () => {
     await call("hosting.acceptEula", { server: props.server.id, accept: yes() });
@@ -166,6 +102,7 @@ export function NextSteps(props: { server: ServerView; go: (tab: Tab) => void })
     toast({ tone: "ok", title: t("hosting.nowOp", { name: me()!.name }) });
   };
   const kind = () => takes(props.server.software);
+  const modded = () => hasMods(props.server.software);
   const Step = (p: { n: number; icon: IconName; title: string; body: string; action?: string; ok?: boolean; primary?: boolean; run?: () => unknown }) => (
     <li data-done={p.ok ? "" : undefined}>
       <span class="hst-step-n">
@@ -197,9 +134,9 @@ export function NextSteps(props: { server: ServerView; go: (tab: Tab) => void })
           <Step
             n={me() ? 4 : 3}
             icon="puzzle"
-            title={t(kind() === "mods" ? "hosting.next_mods" : "hosting.next_plugins")}
-            body={t(kind() === "mods" ? "hosting.next_modsBody" : "hosting.next_pluginsBody")}
-            action={t(kind() === "mods" ? "hosting.next_modsAction" : "hosting.next_pluginsAction")}
+            title={t(modded() ? "hosting.next_mods" : "hosting.next_plugins")}
+            body={t(modded() ? "hosting.next_modsBody" : "hosting.next_pluginsBody")}
+            action={t(modded() ? "hosting.next_modsAction" : "hosting.next_pluginsAction")}
             run={() => props.go("content")}
           />
         </Show>

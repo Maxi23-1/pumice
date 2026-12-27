@@ -2,7 +2,7 @@
 //!
 //! * [`store`] keeps the records, [`software`] installs, [`create`] makes and changes servers.
 //! * [`process`] starts, watches and stops them; [`live`] holds their state and logs;
-//!   [`diagnose`] explains why one failed.
+//!   [`diagnose`] sees at once why one failed, and [`crash`] looks closer.
 //! * [`tunnels`] lets friends in.
 //!
 //! Events: topic `server:<id>` ([`live::HostEvent`]), `serverLog:<id>` ([`live::HostLogBatch`]) and
@@ -12,11 +12,11 @@ mod api;
 pub mod backup;
 pub mod complete;
 pub mod content;
+pub mod crash;
 pub mod create;
 pub mod diagnose;
 pub mod eula;
 pub mod flags;
-pub mod hosts;
 mod job;
 pub mod live;
 pub mod logline;
@@ -25,9 +25,11 @@ pub mod players;
 pub mod ports;
 pub mod process;
 pub mod properties;
+pub mod quitting;
 mod rcon;
 pub mod restart;
 pub mod schema;
+pub mod sides;
 pub mod software;
 pub mod store;
 pub mod tunnels;

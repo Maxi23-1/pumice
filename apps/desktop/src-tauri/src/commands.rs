@@ -1,10 +1,11 @@
 //! The few commands the webview can call. `rpc` is the door to everything else.
 
 use crate::events;
-use crate::window::Shell;
+use crate::window::{self, Shell, TrayWords};
 use pumice_core::Pumice;
 use pumice_core::base::events::Event;
 use pumice_core::base::{Error, Result};
+use pumice_core::hosting::quitting::{self, WhenQuitting};
 use serde_json::Value;
 use tauri::ipc::{Channel, InvokeResponseBody, Response};
 use tauri::{AppHandle, State};
@@ -34,6 +35,29 @@ pub fn ui_ready(app: AppHandle, shell: State<'_, Shell>) -> u64 {
 #[tauri::command]
 pub fn ui_rest(app: AppHandle) {
     crate::trim::rest(&app);
+}
+
+/// Answer of the user to the question what to do with running servers. Returns false when there is
+/// no tray to go to, and the window was only minimised.
+#[tauri::command]
+pub fn quit_choice(app: AppHandle, pumice: State<'_, Pumice>, choice: WhenQuitting, remember: bool) -> Result<bool> {
+    if remember {
+        quitting::set_choice(&pumice.ctx, choice)?;
+    }
+    match choice {
+        WhenQuitting::Ask => Ok(true),
+        WhenQuitting::Background => Ok(window::go_background(&app)),
+        WhenQuitting::Stop => {
+            app.exit(0);
+            Ok(true)
+        }
+    }
+}
+
+/// Words for the tray in the language of the interface, which may be gone when they are needed.
+#[tauri::command]
+pub fn tray_words(app: AppHandle, words: TrayWords) {
+    window::set_words(&app, words);
 }
 
 /// Open a web page in the default browser. Only https, so that a crafted project description can

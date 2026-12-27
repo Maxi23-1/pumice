@@ -459,6 +459,11 @@ Docs: <https://docs.papermc.io/misc/downloads-service/>. Base `https://fill.pape
 | NeoForge | List: `https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge`. Latest: `https://maven.neoforged.net/api/maven/latest/version/releases/net/neoforged/neoforge?filter=21.1.`. Installer: `https://maven.neoforged.net/releases/net/neoforged/neoforge/{v}/neoforge-{v}-installer.jar` | `[VERIFIED live]` |
 | Forge | `https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json` (`{mc}-latest`, `{mc}-recommended`); `https://maven.minecraftforge.net/net/minecraftforge/forge/{mc}-{f}/forge-{mc}-{f}-installer.jar` | `[VERIFIED live]` |
 
+Also offered since 2026-12-27, each from the download interface of its project: Leaf, Pufferfish, DivineMC, Leaves, Canvas, Arclight, Mohist, Youer and
+Sponge. The addresses are in `crates/pumice-hosting/src/software/upstream.rs`. Left out: Magma
+(marked as ended), CatServer (last release 2023), Banner (last build June 2025), MultiPaper (last release 2022), Ketting (only 1.20.1, like Mohist and
+Arclight), Silkard (hardly known), proxies such as Velocity (not a server to play on), and mcjars (offers copies of the files, no published terms).
+
 - Both Forge and NeoForge installers: `java -jar installer.jar --installServer <dir>`. NeoForge also has `--server-jar` (starter jar for hosts that only run `java -jar`). `[VERIFIED live]` from `--help`.
 - NeoForge creates `run.bat`, `run.sh` and `user_jvm_args.txt`. `[VERIFIED docs]` ([guide](https://docs.neoforged.net/user/docs/server/)) Read the java arguments from those files instead of running the scripts, so Pumice controls the process. `[UNVERIFIED]` recommendation.
 - NeoForge numbering: `21.1.x` for 1.21.1, `26.4.1.x` for 26.4.1 and `26.4.0.x` for 26.4. The newest 26.4.1 builds are `-beta`. `[VERIFIED live]`

@@ -160,7 +160,7 @@ impl Relay {
     }
 }
 
-async fn pump(
+pub async fn pump(
     from: &mut (impl tokio::io::AsyncRead + Unpin),
     to: &mut (impl tokio::io::AsyncWrite + Unpin),
     count: &AtomicU64,

@@ -2,15 +2,16 @@
 
 use crate::backup::{self, HostBackup, HostBackupReason, HostRestored};
 use crate::content::{self, ServerContentChange, ServerPick, ServerSearchParams};
-use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer, UpdateServerParams};
-use crate::hosts::ExternalHost;
+use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer, PreviewModsParams, UpdateServerParams};
 use crate::live::{self, HostLogLine};
 use crate::model::*;
 use crate::players::{self, PlayerAction};
+use crate::ports::PortsParams;
 use crate::properties::{self, Properties, PropertiesView};
+use crate::sides::PlannedMod;
 use crate::software;
 use crate::tunnels::{self, StartTunnelParams, TunnelKind, TunnelStatus, TunnelTarget};
-use crate::{complete, eula, flags, hosts, process, store};
+use crate::{complete, crash, eula, flags, ports, process, quitting, store};
 use pumice_base::prelude::*;
 use pumice_game::tuning::hardware::Hardware;
 use std::collections::BTreeMap;
@@ -27,6 +28,13 @@ pub struct ServerParams {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ServerVersionsParams {
     pub software: Software,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerBuildsParams {
+    pub software: Software,
+    pub mc_version: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -186,6 +194,11 @@ pub struct LabelBackupParams {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct QuittingParams {
+    pub choice: quitting::WhenQuitting,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct ForgetTunnelParams {
     pub kind: TunnelKind,
 }
@@ -206,9 +219,28 @@ pub fn register(r: &mut Registry) {
         "Minecraft versions a kind of server exists for, newest first.",
         |c, p: ServerVersionsParams| async move { software::versions(&c, p.software).await },
     );
-    r.add("hosting.externalHosts", Hosting, "Companies that run servers for others. Only links.", |_, _: NoParams| async {
-        Ok::<Vec<ExternalHost>, Error>(hosts::all())
+    r.add(
+        "hosting.builds",
+        Hosting,
+        "Builds or loader versions of a kind of server for one Minecraft version, newest first. Empty when there is nothing to choose.",
+        |c, p: ServerBuildsParams| async move { software::builds(&c, p.software, &p.mc_version).await },
+    );
+    r.add("hosting.ports", Hosting, "Free network ports to choose from.", |c, p: PortsParams| async move {
+        let own = p.server.as_deref().map(|s| store::find(&c, s)).transpose()?;
+        fsx::blocking(move || {
+            let others: Vec<(u16, String)> =
+                store::list(&c).into_iter().filter(|s| own.as_ref().is_none_or(|o| o.id != s.id)).map(|s| (s.port, s.name)).collect();
+            ports::offer(&others, own.map(|o| o.port), p.check)
+        })
+        .await
     });
+    r.add(
+        "hosting.previewMods",
+        Hosting,
+        "Which mods of an instance belong on a server made from it, and why the others stay out.",
+        |c, p: PreviewModsParams| async move { create::preview_mods(&c, p).await },
+    )
+    .yields::<Vec<PlannedMod>>();
 
     r.add(
         "hosting.create",
@@ -304,6 +336,31 @@ pub fn register(r: &mut Registry) {
     });
     r.add("hosting.status", Hosting, "What a server is doing: players, speed, memory, addresses.", |c, p: ServerStatusParams| async move {
         process::status(&c, &p.server, p.measure).await
+    });
+
+    r.add(
+        "hosting.crash",
+        Hosting,
+        "Explain in plain words why a server stopped, or what is wrong while it runs, with fixes.",
+        |c, p: ServerParams| async move {
+            let s = store::find(&c, &p.server)?;
+            process::attach(&c, &s).await;
+            // The files in the folder count, not what was known about them.
+            content::list(&c, &s).await?;
+            let s = store::get(&c, &s.id)?;
+            fsx::blocking(move || crash::explain(&c, &s)).await
+        },
+    );
+
+    r.add(
+        "hosting.quitting",
+        Hosting,
+        "What ends for friends when Pumice closes, and what the user wants to happen then.",
+        |c, _: NoParams| async move { Ok(quitting::QuittingView { choice: quitting::choice(&c), hosted: quitting::hosted(&c) }) },
+    );
+    r.add("hosting.setQuitting", System, "Choose what happens to running servers when Pumice closes.", |c, p: QuittingParams| async move {
+        quitting::set_choice(&c, p.choice)?;
+        Ok(Ok_::Yes)
     });
 
     r.add("hosting.properties", Hosting, "Settings of server.properties as a form.", |c, p: ServerParams| async move {

@@ -5,6 +5,7 @@ mod commands;
 mod events;
 mod leave;
 mod scheme;
+mod session;
 mod trim;
 mod updates;
 mod window;
@@ -73,6 +74,8 @@ pub fn run() {
             commands::ui_ready,
             commands::ui_rest,
             commands::open_url,
+            commands::quit_choice,
+            commands::tray_words,
             updates::update_check,
             updates::update_install,
         ])
@@ -80,9 +83,11 @@ pub fn run() {
             let handle = app.handle().clone();
             let link = std::env::args().find(|a| a.starts_with("pumice://"));
             window::open(&handle, link.as_deref().and_then(window::route_of_link))?;
+            session::watch(&handle);
             // The core starts while the webview loads; the two do not wait for each other.
             tauri::async_runtime::spawn(async move {
                 handle.state::<Pumice>().init();
+                tauri::async_runtime::spawn(window::follow_servers(handle.clone()));
                 window::follow_games(handle).await;
             });
             // Copies made for tests must not take the links away from the installed one.

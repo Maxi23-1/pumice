@@ -27,6 +27,24 @@ fn fake_server() {
             say("java.lang.OutOfMemoryError: Java heap space");
             std::process::exit(1);
         }
+        // Needs a library, and has a mod that only works in the game.
+        "mods" => {
+            let there = |f: &str| std::path::Path::new("mods").join(f).exists();
+            let fail = |t: &str| {
+                std::fs::create_dir_all("logs").unwrap();
+                std::fs::write("logs/latest.log", format!("[12:00:00] [main/ERROR]: {t}\n")).unwrap();
+                say(t);
+                std::process::exit(1);
+            };
+            if there("chests.jar") && !there("lib.jar") {
+                fail("Mod 'Chests' (chests) 1.0 requires any version of guesslib, which is missing!");
+            }
+            if there("hud.jar") {
+                fail(
+                    "Mixin apply for mod hud failed hud.mixins.json:ScreenMixin from mod hud -> net.minecraft.class_310: java.lang.RuntimeException Cannot load class net.minecraft.class_310 in environment type SERVER",
+                );
+            }
+        }
         "port" => {
             say("**** FAILED TO BIND TO PORT!");
             std::process::exit(0);
@@ -234,7 +252,7 @@ async fn nothing_starts_without_consent_or_a_port() {
     assert_eq!(std::fs::read_to_string(dir.join("eula.txt")).unwrap(), "eula=false\n");
     eula::accept(&dir).unwrap();
 
-    let taken = std::net::TcpListener::bind(("0.0.0.0", s.port)).unwrap();
+    let taken = std::net::TcpListener::bind(("127.0.0.1", s.port)).unwrap();
     let e = fail(&ctx).await;
     assert_eq!(e.details.unwrap()["failure"]["code"], "port_in_use");
     if cfg!(windows) {
@@ -353,4 +371,52 @@ async fn no_start_while_files_are_being_replaced() {
     wait_for(&live, "the server", |s| s.phase == ServerPhase::Running).await;
     process::stop_and_wait(&ctx, &live, Duration::from_secs(10)).await.unwrap();
     drop(s);
+}
+
+/// A new server from an instance starts by itself, whatever its mods are.
+#[tokio::test(flavor = "multi_thread")]
+async fn mods_that_get_in_the_way_are_taken_out() {
+    let (_d, ctx) = app();
+    server(&ctx, "m", Software::Fabric);
+    let dir = store::dir(&ctx, "m");
+    let modded = |file: &str, id: &str, needs: &str| {
+        let deps = if needs.is_empty() { String::new() } else { format!(r#""{needs}":"*""#) };
+        let meta = format!(r#"{{"schemaVersion":1,"id":"{id}","name":"{id}","version":"1","depends":{{{deps}}}}}"#);
+        super::jar(&dir.join("mods").join(file), &[("fabric.mod.json", &meta)]);
+    };
+    modded("chests.jar", "chests", "guesslib");
+    modded("hud.jar", "hud", "");
+    modded("hudaddon.jar", "hudaddon", "hud");
+    modded("lib.jar.disabled", "guesslib", "");
+    let s = store::get(&ctx, "m").unwrap();
+    crate::content::list(&ctx, &s).await.unwrap();
+    let guess = TakenOut { at: 1, reason: text!("hosting.mod.library", "x"), by_start: false };
+    store::update(&ctx, "m", |s| {
+        s.proving = true;
+        s.auto_restart = true;
+        s.taken_out.insert("mods/lib.jar".into(), guess);
+    })
+    .unwrap();
+    stand(&ctx, "mods");
+    let t = process::start(&ctx, "m").await.unwrap();
+    ctx.tasks.wait_ok(&t.id).await.unwrap();
+    let s = store::get(&ctx, "m").unwrap();
+    let said: Vec<String> = live::of(&ctx, "m").lines(0, 1000).0.into_iter().map(|l| l.msg).collect();
+    assert!(!s.proving);
+    let on: Vec<&str> = s.content.iter().filter(|e| e.enabled).map(|e| e.path.as_str()).collect();
+    assert_eq!(on, ["mods/chests.jar", "mods/lib.jar"], "{said:#?}");
+    let out: Vec<(&str, bool)> = s.taken_out.iter().map(|(p, t)| (p.as_str(), t.by_start)).collect();
+    assert_eq!(out, [("mods/hud.jar", true), ("mods/hudaddon.jar", true)]);
+    assert!(dir.join("mods/hud.jar.disabled").is_file(), "nothing is deleted");
+    let live = live::of(&ctx, "m");
+    process::stop_and_wait(&ctx, &live, Duration::from_secs(10)).await.unwrap();
+
+    // Undone by the user: it stays, and the failure is explained instead.
+    crate::content::toggle(&ctx, &s, vec!["mods/hud.jar".into()], true).await.unwrap();
+    let t = process::start(&ctx, "m").await.unwrap();
+    assert_eq!(ctx.tasks.wait(&t.id).await.unwrap().state, TaskState::Failed);
+    let s = store::get(&ctx, "m").unwrap();
+    let a = crate::crash::explain(&ctx, &s).unwrap();
+    assert_eq!(a.diagnoses[0].title.en, "hud only works in the game, not on a server");
+    process::stop_and_wait(&ctx, &live, Duration::from_secs(10)).await.unwrap();
 }

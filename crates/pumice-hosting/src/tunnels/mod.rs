@@ -2,6 +2,7 @@
 
 pub mod bore;
 pub mod direct;
+pub mod e4mc;
 pub mod lan;
 pub mod playit;
 
@@ -29,9 +30,9 @@ pub enum TunnelKind {
     Lan,
     /// A port opened on the home router.
     Direct,
-    Playit,
-    Bore,
     E4mc,
+    Bore,
+    Playit,
     Essential,
     Tailscale,
     Radmin,
@@ -106,7 +107,7 @@ pub struct TunnelStatus {
     pub address: Option<String>,
     pub action: Option<TunnelAction>,
     pub note: Option<Text>,
-    /// Milliseconds there and back, from the last test.
+    /// Milliseconds there and back through the tunnel, measured every few minutes.
     pub latency_ms: Option<u32>,
     /// Bytes from players to the server, when known.
     pub received: Option<u64>,
@@ -123,6 +124,8 @@ struct TunnelSettings {
     /// What the user agreed to, and when.
     consents: BTreeMap<String, i64>,
     bore_server: Option<String>,
+    /// Port the relay gave last time, by relay and server. Asked for again, to keep the address.
+    bore_ports: BTreeMap<String, u16>,
 }
 
 pub struct Active {
@@ -198,7 +201,8 @@ fn consent_key(kind: TunnelKind, relay: &str) -> String {
     match kind {
         TunnelKind::Direct => "direct".into(),
         TunnelKind::Playit => "playit".into(),
-        _ => format!("bore:{relay}"),
+        TunnelKind::Bore => format!("bore:{relay}"),
+        _ => "friends".into(),
     }
 }
 
@@ -261,8 +265,15 @@ fn direct_consent() -> Text {
 fn playit_consent() -> Text {
     text!(
         "tunnels.playit.consent",
-        "Pumice downloads the playit agent {version} (8 MB, open source, by Developed Methods LLC) from its official GitHub release and checks it. You need an account at playit.gg and accept its terms (playit.gg/terms). All traffic between players and your server passes through playit.gg, which sees the addresses of the players.",
+        "Pumice downloads the playit agent {version} (8 MB, open source, by Developed Methods LLC) from its official GitHub release and checks it. Then you sign in once on playit.gg, whose terms apply (playit.gg/terms). All traffic between players and your server passes through playit.gg, which sees the addresses of the players.",
         version = playit::VERSION
+    )
+}
+
+fn friends_consent() -> Text {
+    text!(
+        "tunnels.friends.consent",
+        "Friends reach your server through a free open-source relay: e4mc, and bore.pub when that one does not answer. The relay carries all traffic and sees the addresses of the players. Your home address stays hidden, and nobody promises that the relays always work. Everyone who has the address can try to join."
     )
 }
 
@@ -341,6 +352,29 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             recommended: false,
         },
         TunnelOption {
+            kind: TunnelKind::E4mc,
+            name: "e4mc".into(),
+            about: text!("tunnels.e4mc.about", "Gives your server an address that friends type into the normal game."),
+            pros: vec![
+                text!("tunnels.e4mc.pro", "No account, nothing to install, and it works behind every router."),
+                text!("tunnels.playit.pro.ip", "Friends do not learn your home address."),
+            ],
+            cons: vec![text!(
+                "tunnels.e4mc.con",
+                "The address is new each time. The service is meant for playing together for a while; for a server that is always open, playit.gg fits better."
+            )],
+            available: Unknown,
+            reason: None,
+            third_party: Some(text!("tunnels.e4mc.third", "The relays of e4mc carry all traffic and see the addresses of the players.")),
+            needs_account: false,
+            can_start: true,
+            consent: Some(friends_consent()),
+            consented: agreed("friends"),
+            url: Some("https://e4mc.link".into()),
+            address: None,
+            recommended: true,
+        },
+        TunnelOption {
             kind: TunnelKind::Direct,
             name: "UPnP".into(),
             about: text!(
@@ -367,7 +401,7 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             consented: agreed("direct"),
             url: None,
             address: None,
-            recommended: direct == Yes,
+            recommended: false,
         },
         TunnelOption {
             kind: TunnelKind::Playit,
@@ -378,7 +412,7 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
                 text!("tunnels.playit.pro.ip", "Friends do not learn your home address."),
             ],
             cons: vec![
-                text!("tunnels.playit.con.account", "Needs a free account and a few clicks in the browser the first time."),
+                text!("tunnels.playit.con.account", "Needs a free account: you sign in once in the browser."),
                 text!("tunnels.playit.con.detour", "The detour adds some delay."),
             ],
             available: if playit::supported() { Yes } else { No },
@@ -390,7 +424,7 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             consented: agreed("playit"),
             url: Some("https://playit.gg".into()),
             address: None,
-            recommended: direct != Yes && playit::supported(),
+            recommended: false,
         },
         TunnelOption {
             kind: TunnelKind::Bore,
@@ -419,16 +453,6 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             address: None,
             recommended: false,
         },
-        link(
-            TunnelKind::E4mc,
-            "e4mc",
-            "https://modrinth.com/mod/e4mc",
-            text!("tunnels.e4mc.about", "A mod that gives your singleplayer world an address for friends when you open it to the network."),
-            vec![text!("tunnels.e4mc.pro", "Only you need the mod.")],
-            vec![text!("tunnels.e4mc.con", "Only for Fabric, Quilt, Forge and NeoForge.")],
-            text!("tunnels.e4mc.third", "The relays of e4mc carry all traffic."),
-            false,
-        ),
         link(
             TunnelKind::Essential,
             "Essential",
@@ -473,7 +497,9 @@ pub struct StartTunnelParams {
     /// Port of a world that was opened to the network from inside the game.
     #[serde(default)]
     pub port: Option<u16>,
-    pub kind: TunnelKind,
+    /// Left out: the best relay that needs no account, and another one when it fails.
+    #[serde(default)]
+    pub kind: Option<TunnelKind>,
     /// The user read `consent` of the option and agrees. Remembered for the next time.
     #[serde(default)]
     pub consent: bool,
@@ -496,7 +522,8 @@ fn check_relay(r: &str) -> Result<String> {
 
 pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
     let (key, server, port) = resolve(ctx, &TunnelTarget { server: p.server.clone(), port: p.port })?;
-    if !matches!(p.kind, TunnelKind::Direct | TunnelKind::Playit | TunnelKind::Bore) {
+    let kind = p.kind.unwrap_or(TunnelKind::E4mc);
+    if !matches!(kind, TunnelKind::Direct | TunnelKind::Playit | TunnelKind::Bore | TunnelKind::E4mc) {
         return Err(Error::unsupported("Pumice cannot start this for you").hint("Open its page and follow the instructions there."));
     }
     let set = settings(ctx);
@@ -504,12 +531,13 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
         Some(r) => check_relay(r)?,
         None => set.bore_server.clone().unwrap_or_else(|| bore::PUBLIC_SERVER.into()),
     };
-    let agreement = consent_key(p.kind, &relay);
+    let agreement = consent_key(kind, &relay);
     if !p.consent && !set.consents.contains_key(&agreement) {
-        let what = match p.kind {
+        let what = match kind {
             TunnelKind::Direct => direct_consent(),
             TunnelKind::Playit => playit_consent(),
-            _ => bore_consent(&relay),
+            TunnelKind::Bore => bore_consent(&relay),
+            _ => friends_consent(),
         };
         return Err(Error::denied("This needs your agreement first")
             .key("error.tunnels.consent")
@@ -557,7 +585,7 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
     let active = Arc::new(Active {
         port,
         info: Mutex::new(TunnelStatus {
-            kind: p.kind,
+            kind,
             server: server.as_ref().map(|s| s.id.clone()),
             port,
             phase: TunnelPhase::Connecting,
@@ -581,7 +609,16 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
         if all.get(&key).is_some_and(|a| !matches!(a.info.lock().phase, TunnelPhase::Closed | TunnelPhase::Failed)) {
             return Err(Error::conflict("There already is a tunnel").hint("Close it first."));
         }
-        all.insert(key, active.clone());
+        all.insert(key.clone(), active.clone());
+    }
+    // Friends get in while one of these works.
+    let mut ways = vec![Way::E4mc(None), Way::E4mc(Some(e4mc::OTHERS[0])), Way::E4mc(Some(e4mc::OTHERS[1]))];
+    match p.kind {
+        Some(TunnelKind::Bore) => ways = vec![Way::Bore { host: relay, key }],
+        Some(_) => {}
+        // Somebody who runs a relay wants it to be used.
+        None if relay != bore::PUBLIC_SERVER => ways.insert(0, Way::Bore { host: relay, key }),
+        None => ways.push(Way::Bore { host: relay, key }),
     }
     let title = match &server {
         Some(s) => text!("tunnels.task.server", "Opening {name} to friends", name = s.name),
@@ -593,7 +630,7 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
     }
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, task| async move {
         let mut phase = active.phase.subscribe();
-        tokio::spawn(drive(ctx.clone(), active.clone(), p.kind, relay, task.clone()));
+        tokio::spawn(drive(ctx.clone(), active.clone(), kind, ways, task.clone()));
         let done = tokio::select! {
             r = phase.wait_for(|p| matches!(p, TunnelPhase::Online | TunnelPhase::Closed | TunnelPhase::Failed)) => r.map(|p| *p).unwrap_or(TunnelPhase::Closed),
             _ = task.cancelled() => {
@@ -611,7 +648,7 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
 }
 
 /// Run a tunnel until it is closed, whatever the kind, and note how it ended.
-async fn drive(ctx: Ctx, active: Arc<Active>, kind: TunnelKind, relay: String, task: TaskCtx) {
+async fn drive(ctx: Ctx, active: Arc<Active>, kind: TunnelKind, ways: Vec<Way>, task: TaskCtx) {
     let mut stop = active.stop.subscribe();
     let result = if kind == TunnelKind::Direct {
         // Has to close the port when it is told to stop, so it cannot just be dropped.
@@ -620,7 +657,7 @@ async fn drive(ctx: Ctx, active: Arc<Active>, kind: TunnelKind, relay: String, t
         let work = async {
             match kind {
                 TunnelKind::Playit => playit::run(&ctx, &active, &task).await,
-                _ => run_bore(&ctx, &active, relay, &task).await,
+                _ => run_relays(&ctx, &active, ways, &task).await,
             }
         };
         tokio::select! {
@@ -677,45 +714,188 @@ async fn run_direct(ctx: &Ctx, active: &Active, task: &TaskCtx, mut stop: watch:
     }
 }
 
-async fn run_bore(ctx: &Ctx, active: &Arc<Active>, host: String, task: &TaskCtx) -> Result<()> {
+/// A relay that needs no account.
+#[derive(Debug, Clone, PartialEq)]
+enum Way {
+    /// A certain relay of e4mc, or the nearest one.
+    E4mc(Option<&'static str>),
+    /// `key` tells the servers of this computer apart.
+    Bore { host: String, key: String },
+}
+
+/// An open connection to a relay.
+enum Carrier {
+    E4mc(e4mc::Session),
+    Bore(Arc<bore::Relay>, tokio::io::BufReader<tokio::net::TcpStream>),
+}
+
+impl Way {
+    fn kind(&self) -> TunnelKind {
+        match self {
+            Self::E4mc(_) => TunnelKind::E4mc,
+            Self::Bore { .. } => TunnelKind::Bore,
+        }
+    }
+
+    /// Connect, and say which address friends type.
+    async fn open(&self, ctx: &Ctx) -> Result<(Carrier, String)> {
+        match self {
+            Self::E4mc(host) => {
+                let at = match host {
+                    Some(h) => e4mc::Broker { host: h.to_string(), port: e4mc::PORT },
+                    None => e4mc::broker(ctx).await?,
+                };
+                let s = e4mc::connect(&at, e4mc::tls()?).await?;
+                let address = s.domain.clone();
+                Ok((Carrier::E4mc(s), address))
+            }
+            Self::Bore { host, key } => {
+                let secret = if host == bore::PUBLIC_SERVER {
+                    None
+                } else {
+                    pumice_accounts::secrets::get(ctx, BORE_SECRET).await?.map(|s| s.into_inner())
+                };
+                let relay = Arc::new(bore::Relay { host: host.clone(), control: bore::CONTROL_PORT, secret });
+                let name = format!("{host}/{key}");
+                let old = settings(ctx).bore_ports.get(&name).copied().unwrap_or(0);
+                // The old port first, so that the address stays the same.
+                let (stream, port) = match relay.hello(old).await {
+                    Err(e) if old != 0 && e.code == ErrorCode::External => relay.hello(0).await?,
+                    r => r?,
+                };
+                if port != old {
+                    let mut s = settings(ctx);
+                    s.bore_ports.insert(name, port);
+                    ctx.settings.set_module(MODULE, &s)?;
+                }
+                Ok((Carrier::Bore(relay, stream), ports::address(host, port)))
+            }
+        }
+    }
+}
+
+impl Carrier {
+    async fn serve(self, local: u16, traffic: Arc<bore::Traffic>) -> Error {
+        match self {
+            Self::E4mc(s) => s.serve(local, traffic).await,
+            Self::Bore(r, stream) => r.serve(stream, local, traffic).await,
+        }
+    }
+}
+
+/// Seconds between rounds of tries while no relay answers.
+const WAITS: [u64; 7] = [1, 3, 10, 20, 30, 60, 60];
+
+/// Stay reachable: use the first relay that works, go on to the next one when it stops working, and
+/// come back after the network was gone.
+async fn run_relays(ctx: &Ctx, active: &Arc<Active>, mut ways: Vec<Way>, task: &TaskCtx) -> Result<()> {
     task.stage(text!("tunnels.stage.connecting", "Connecting"));
-    let secret =
-        if host == bore::PUBLIC_SERVER { None } else { pumice_accounts::secrets::get(ctx, BORE_SECRET).await?.map(|s| s.into_inner()) };
-    let relay = Arc::new(bore::Relay { host: host.clone(), control: bore::CONTROL_PORT, secret });
     let traffic = Arc::new(bore::Traffic::default());
-    let (mut stream, mut port) = relay.hello(0).await?;
+    let mut last_address: Option<String> = None;
+    let mut round = 0;
     loop {
-        active.set(ctx, |i| {
-            i.phase = TunnelPhase::Online;
-            i.address = Some(ports::address(&host, port));
+        let mut problem = None;
+        let mut opened = None;
+        for (i, w) in ways.iter().enumerate() {
+            match w.open(ctx).await {
+                Ok(o) => {
+                    opened = Some((i, o));
+                    break;
+                }
+                Err(e) => {
+                    tracing::info!("{w:?} did not work: {e}");
+                    // The first one is the one people expect to work.
+                    problem.get_or_insert(e);
+                }
+            }
+        }
+        let Some((i, (carrier, address))) = opened else {
+            let e = problem.unwrap_or_else(|| Error::internal("There is no relay to use"));
+            // Right after the click a clear answer is worth more than patience.
+            if (last_address.is_none() && round > 0) || round >= WAITS.len() {
+                return Err(e);
+            }
+            tokio::time::sleep(Duration::from_secs(WAITS[round])).await;
+            round += 1;
+            continue;
+        };
+        let moved = last_address.as_ref().is_some_and(|a| *a != address);
+        active.set(ctx, |s| {
+            s.kind = ways[i].kind();
+            s.phase = TunnelPhase::Online;
+            s.address = Some(address.clone());
+            s.latency_ms = None;
+            s.note = moved
+                .then(|| text!("tunnels.moved", "The connection was lost and the address is a new one. Send it to your friends again."));
         });
-        let watch = async {
+        last_address = Some(address.clone());
+        let count = async {
             loop {
                 tokio::time::sleep(Duration::from_secs(1)).await;
                 let n = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
                 active.traffic(ctx, n(&traffic.received), n(&traffic.sent), n(&traffic.open));
             }
         };
-        let lost = tokio::select! {
-            e = relay.clone().serve(stream, active.port, traffic.clone()) => e,
-            () = watch => return Ok(()),
+        let since = std::time::Instant::now();
+        let (lost, broken) = tokio::select! {
+            e = carrier.serve(active.port, traffic.clone()) => (e, false),
+            e = keep_measuring(ctx, active, &address) => (e, true),
+            () = count => return Ok(()),
         };
         tracing::info!("the relay is gone: {lost}");
         active.set(ctx, |i| i.phase = TunnelPhase::Reconnecting);
-        let mut again = None;
-        for wait in [1, 3, 10, 30, 60] {
-            tokio::time::sleep(Duration::from_secs(wait)).await;
-            // The old port first, so that the address stays the same.
-            let r = match relay.hello(port).await {
-                Err(e) if e.code == ErrorCode::External => relay.hello(0).await,
-                r => r,
-            };
-            if let Ok(r) = r {
-                again = Some(r);
-                break;
+        if broken || since.elapsed() < Duration::from_secs(30) {
+            // Connected, but of no use. The others get their turn.
+            let w = ways.remove(i);
+            ways.push(w);
+            tokio::time::sleep(Duration::from_secs(WAITS[round.min(WAITS.len() - 1)])).await;
+            round += 1;
+            if round > WAITS.len() {
+                return Err(lost);
             }
+        } else {
+            round = 0;
         }
-        (stream, port) = again.ok_or(lost)?;
+    }
+}
+
+/// Ask through the public address the way a friend's game does, and compare the answer with the one
+/// on this computer: relays answer by themselves for a name they do not know.
+async fn knock(address: &str, port: u16) -> Result<(ping::ServerStatus, bool)> {
+    /// Relays refuse the number that stands for "any version".
+    const PROTOCOL: i32 = 769;
+    let local = format!("127.0.0.1:{port}");
+    let (outside, home) = tokio::join!(ping::ping(address, Some(PROTOCOL)), ping::ping(&local, Some(PROTOCOL)));
+    let (mut outside, at_home) = (outside?, home.ok().filter(|h| h.online));
+    outside.online &= at_home.as_ref().is_none_or(|h| h.version == outside.version);
+    Ok((outside, at_home.is_some()))
+}
+
+/// Join through the public address now and then, the way a friend would. Ends when that fails
+/// although the server answers on this computer.
+async fn keep_measuring(ctx: &Ctx, active: &Active, address: &str) -> Error {
+    const EVERY: Duration = Duration::from_secs(180);
+    const TRIES: u32 = 4;
+    let mut failed = 0;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    loop {
+        let wait = match knock(address, active.port).await {
+            Ok((p, true)) if p.online => {
+                failed = 0;
+                active.set(ctx, |i| i.latency_ms = p.latency_ms);
+                EVERY
+            }
+            // A server that still loads its world answers nobody.
+            Ok((_, false)) => Duration::from_secs(5),
+            _ => {
+                failed += 1;
+                if failed >= TRIES {
+                    return Error::external("The relay takes the address but passes nobody on");
+                }
+                Duration::from_secs(4)
+            }
+        };
+        tokio::time::sleep(wait).await;
     }
 }
 
@@ -775,8 +955,10 @@ pub async fn forget(ctx: &Ctx, kind: TunnelKind) -> Result<()> {
         TunnelKind::Bore => {
             s.consents.retain(|k, _| !k.starts_with("bore:"));
             s.bore_server = None;
+            s.bore_ports.clear();
             pumice_accounts::secrets::delete(ctx, BORE_SECRET).await?;
         }
+        TunnelKind::E4mc => drop(s.consents.remove("friends")),
         _ => return Ok(()),
     }
     ctx.settings.set_module(MODULE, &s)
@@ -809,11 +991,10 @@ pub async fn test(ctx: &Ctx, t: &TunnelTarget) -> Result<TunnelTest> {
     {
         return Err(Error::conflict("The server is not ready yet").hint("Wait until it has started."));
     }
-    let r = ping::ping(&address, None).await?;
+    let (r, at_home) = knock(&address, port).await?;
     if let (Some(a), Some(_)) = (&active, r.latency_ms) {
         a.set(ctx, |i| i.latency_ms = r.latency_ms);
     }
-    let at_home = if r.online { true } else { ping::ping(&format!("127.0.0.1:{port}"), None).await.is_ok_and(|p| p.online) };
     let explanation = explain(r.online, at_home, info.map(|i| i.kind), &address);
     Ok(TunnelTest {
         address,
@@ -850,16 +1031,17 @@ mod tests {
 
     #[test]
     fn options_follow_the_network() {
-        let set = TunnelSettings { consents: BTreeMap::from([("bore:bore.pub".into(), 1)]), bore_server: None };
+        let set = TunnelSettings { consents: BTreeMap::from([("bore:bore.pub".into(), 1)]), ..Default::default() };
         let find = |v: &[TunnelOption], k| v.iter().find(|o| o.kind == k).unwrap().clone();
         let v = list_options(&set, Reach::Open, Some("192.168.1.2".into()));
         assert_eq!(v[0].kind, TunnelKind::Lan);
-        assert!(find(&v, TunnelKind::Direct).recommended && !find(&v, TunnelKind::Playit).recommended);
+        // Never the one that shows the home address.
+        assert_eq!(v.iter().filter(|o| o.recommended).map(|o| o.kind).collect::<Vec<_>>(), [TunnelKind::E4mc]);
+        assert!(!find(&v, TunnelKind::E4mc).needs_account && find(&v, TunnelKind::E4mc).can_start);
         assert!(find(&v, TunnelKind::Bore).consented && !find(&v, TunnelKind::Playit).consented);
         let v = list_options(&set, Reach::Behind(Outside::Shared), None);
         assert_eq!(find(&v, TunnelKind::Direct).available, Availability::No);
         assert_eq!(find(&v, TunnelKind::Direct).reason.unwrap().key, "tunnels.direct.cgnat");
-        assert_eq!(v.iter().filter(|o| o.recommended).count(), usize::from(playit::supported()));
         // Whatever involves somebody else says who.
         assert!(v.iter().filter(|o| o.kind != TunnelKind::Lan).all(|o| o.third_party.is_some()));
         assert!(v.iter().filter(|o| o.can_start).all(|o| o.consent.is_some()));

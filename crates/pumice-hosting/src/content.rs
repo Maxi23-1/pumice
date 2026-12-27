@@ -1,7 +1,7 @@
 //! Plugins and mods of a server.
 
-use crate::model::{Extends, Server, Software};
-use crate::{live, process, software, store};
+use crate::model::{Extends, PluginApi, Server, Software};
+use crate::{live, process, store};
 use pumice_base::content::{ContentEntry, ContentKind, DISABLED, Origin};
 use pumice_base::prelude::*;
 use pumice_base::store::sha1_file;
@@ -11,12 +11,33 @@ use pumice_content::source::{self, SortBy, UpdateQuery, VersionQuery};
 use pumice_content::{scan, search};
 use std::collections::{HashSet, VecDeque};
 
-fn folder(s: &Server) -> Result<(&'static str, ContentKind)> {
-    s.software.content_folder().zip(software::content_kind(s.software)).ok_or_else(|| {
-        Error::unsupported("This server takes neither plugins nor mods")
-            .key("error.hosting.noContent")
-            .hint("Switch it to Paper for plugins, or to Fabric for mods. The world stays.")
-    })
+fn takes_something(s: &Server) -> Result<()> {
+    if !s.software.content_kinds().is_empty() {
+        return Ok(());
+    }
+    Err(Error::unsupported("This server takes neither plugins nor mods")
+        .key("error.hosting.noContent")
+        .hint("Switch it to Paper for plugins, or to Fabric for mods. The world stays."))
+}
+
+/// Loaders a jar was made for. Sponge names its plugins in a file of its own.
+fn loaders_of(path: &Path, m: &ModFile) -> Vec<String> {
+    let mut v = m.loaders();
+    let sponge = |p: &Path| {
+        let zip = pumice_base::zipx::open(p).ok()?;
+        zip.index_for_name("META-INF/sponge_plugins.json").or_else(|| zip.index_for_name("META-INF/plugins.json"))
+    };
+    if sponge(path).is_some() {
+        v.push("sponge".into());
+    }
+    v
+}
+
+/// Read a jar and say as what it runs here.
+fn kind_of(s: Software, path: &Path) -> Result<(ContentKind, ModFile)> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let m = modfile::inspect(path)?;
+    Ok((check_jar(s, &name, &loaders_of(path, &m))?, m))
 }
 
 fn disk_path(dir: &Path, e: &ContentEntry) -> Result<PathBuf> {
@@ -24,10 +45,11 @@ fn disk_path(dir: &Path, e: &ContentEntry) -> Result<PathBuf> {
 }
 
 /// Refuse a jar that cannot work here, and say what it is instead.
-pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
-    let loaders = m.loaders();
-    if loaders.iter().any(|l| s.reads(l)) {
-        return Ok(());
+pub fn check_jar(s: Software, file: &str, loaders: &[String]) -> Result<ContentKind> {
+    // A hybrid loads a jar for both sides as a mod.
+    let fits: Vec<ContentKind> = loaders.iter().filter_map(|l| s.reads(l)).collect();
+    if let Some(k) = s.content_kinds().iter().find(|k| fits.contains(k)) {
+        return Ok(*k);
     }
     let is = |names: &[&str]| loaders.iter().any(|l| names.contains(&l.as_str()));
     let name = |l: &str| match l {
@@ -41,10 +63,18 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
     if loaders.is_empty() {
         return e(format!("{file} is neither a plugin nor a mod"), "Pick a .jar file made for servers.");
     }
-    if is(&["bungeecord", "velocity"]) && !is(&["bukkit", "paper"]) {
+    if is(&["bungeecord", "velocity"]) && !is(&["bukkit", "paper", "sponge"]) {
         return e(format!("{file} is a plugin for proxies, which connect several servers"), "It does nothing on a single server.");
     }
-    let plugin = is(&["bukkit", "paper"]);
+    if s.plugin_api().is_some() && is(&["bukkit", "paper", "sponge"]) {
+        return if s.plugin_api() == Some(PluginApi::Sponge) || is(&["sponge"]) {
+            let made = if is(&["sponge"]) { "Sponge" } else { "Bukkit, Spigot or Paper" };
+            e(format!("{file} is a plugin for {made}, which {} does not run", s.name()), "Look for a plugin that does the same.")
+        } else {
+            e(format!("{file} only works on Paper"), "Switch the server to Paper. It runs Spigot plugins too.")
+        };
+    }
+    let plugin = is(&["bukkit", "paper", "sponge"]);
     match (s.extends(), plugin) {
         (Extends::Plugins, false) => e(
             format!("{file} is a {} mod, and {} takes plugins", name(&loaders[0]), s.name()),
@@ -53,12 +83,11 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
         (Extends::Mods, true) => {
             e(format!("{file} is a plugin, and {} takes mods", s.name()), "Look for a mod that does the same, or make a Paper server.")
         }
-        (Extends::Plugins, true) => e(format!("{file} only works on Paper"), "Switch the server to Paper. It runs Spigot plugins too."),
-        (Extends::Mods, false) => e(
+        (Extends::Mods | Extends::Both, _) => e(
             format!("{file} is made for {}, not for {}", loaders.iter().map(|l| name(l)).collect::<Vec<_>>().join(" and "), s.name()),
             "Download the version for this loader.",
         ),
-        (Extends::Nothing, _) => e(
+        (Extends::Nothing | Extends::Plugins, _) => e(
             "The original server takes neither plugins nor mods".into(),
             "Switch it to Paper for plugins, or to Fabric for mods. The world stays.",
         ),
@@ -67,11 +96,19 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
 
 /// What is really in the folder, with what we know about each file. The record is corrected.
 pub async fn list(ctx: &Ctx, s: &Server) -> Result<Vec<ContentEntry>> {
-    let Ok((folder, kind)) = folder(s) else { return Ok(vec![]) };
+    if s.software.content_kinds().is_empty() {
+        return Ok(vec![]);
+    }
     let (c, s) = (ctx.clone(), s.clone());
     fsx::blocking(move || {
         let mut found = vec![];
-        for e in std::fs::read_dir(store::dir(&c, &s.id).join(folder)).into_iter().flatten().flatten() {
+        let dir = store::dir(&c, &s.id);
+        let files = s
+            .software
+            .content_folders()
+            .into_iter()
+            .flat_map(|f| std::fs::read_dir(dir.join(f)).into_iter().flatten().flatten().map(move |e| (f, e)));
+        for (folder, e) in files {
             let Ok(name) = e.file_name().into_string() else { continue };
             let (base, enabled) = name.strip_suffix(DISABLED).map_or((name.as_str(), true), |n| (n, false));
             if !base.to_ascii_lowercase().ends_with(".jar") || !e.path().is_file() {
@@ -81,13 +118,21 @@ pub async fn list(ctx: &Ctx, s: &Server) -> Result<Vec<ContentEntry>> {
             let size = e.metadata()?.len();
             let entry = match s.content.iter().find(|k| k.path == path && k.size == size) {
                 Some(k) => ContentEntry { enabled, ..k.clone() },
-                None => ContentEntry { enabled, ..describe(&s, &path, kind, &e.path())? },
+                None => {
+                    // Wrong files are shown too, so that they can be removed.
+                    let kind = kind_of(s.software, &e.path())
+                        .map_or_else(|_| if folder == "plugins" { ContentKind::Plugin } else { s.software.content_kinds()[0] }, |(k, _)| k);
+                    ContentEntry { enabled, ..describe(&s, &path, kind, &e.path())? }
+                }
             };
             found.push(entry);
         }
         found.sort_by_key(|e| e.name.to_lowercase());
         if found != s.content {
-            store::update(&c, &s.id, |r| r.content = found.clone())?;
+            store::update(&c, &s.id, |r| {
+                r.taken_out.retain(|p, _| found.iter().any(|e| e.path == *p && !e.enabled));
+                r.content = found.clone();
+            })?;
         }
         Ok(found)
     })
@@ -96,7 +141,8 @@ pub async fn list(ctx: &Ctx, s: &Server) -> Result<Vec<ContentEntry>> {
 
 fn describe(s: &Server, path: &str, kind: ContentKind, disk: &Path) -> Result<ContentEntry> {
     let meta = modfile::inspect(disk).ok();
-    let mut e = scan::entry_from(path, kind, meta.as_ref(), s.software.loader().map(|l| l.as_str()));
+    let loader = s.software.loader().filter(|_| kind == ContentKind::Mod).map(|l| l.as_str());
+    let mut e = scan::entry_from(path, kind, meta.as_ref(), loader);
     (e.sha1, e.size) = sha1_file(disk)?;
     Ok(e)
 }
@@ -109,6 +155,9 @@ pub struct ServerSearchParams {
     pub server: String,
     #[serde(default)]
     pub query: String,
+    /// `mod` or `plugin`, for servers that take both. Left out: the main one.
+    #[serde(default)]
+    pub kind: Option<ContentKind>,
     /// All of these.
     #[serde(default)]
     pub categories: Vec<String>,
@@ -125,14 +174,16 @@ pub struct ServerSearchParams {
 /// Every catalogue the user did not switch off, only what runs on this server and version.
 pub async fn search(ctx: &Ctx, p: ServerSearchParams) -> Result<search::SearchResult> {
     let s = store::find(ctx, &p.server)?;
-    let (_, kind) = folder(&s)?;
+    takes_something(&s)?;
+    let kinds = s.software.content_kinds();
+    let kind = p.kind.filter(|k| kinds.contains(k)).unwrap_or(kinds[0]);
+    let bukkit = kind == ContentKind::Plugin && s.software.plugin_api() == Some(PluginApi::Bukkit);
     let mut q = json!({
-        "query": p.query, "kind": kind, "providers": ["modrinth", "hangar", "spigot", "curseforge"], "gameVersions": [s.mc_version],
-        "loaders": s.software.content_loaders(&s.mc_version), "categories": p.categories, "sort": p.sort,
+        "query": p.query, "kind": kind, "providers": if bukkit { json!(["modrinth", "hangar", "spigot", "curseforge"]) } else { json!(["modrinth", "curseforge"]) }, "gameVersions": [s.mc_version],
+        "loaders": s.software.content_loaders(&s.mc_version, kind), "categories": p.categories, "sort": p.sort,
         "cursor": p.cursor, "limit": p.limit.unwrap_or(20),
     });
     if kind == ContentKind::Mod {
-        q["providers"] = json!(["modrinth", "curseforge"]);
         q["environment"] = json!("server");
     }
     let on: Vec<String> = source::active(ctx).iter().map(|s| s.id().to_string()).collect();
@@ -157,6 +208,9 @@ pub struct ServerPick {
     /// Left out: the newest one for this server.
     #[serde(default)]
     pub version_id: Option<String>,
+    /// `mod` or `plugin`, for servers that take both and projects that come as both.
+    #[serde(default)]
+    pub kind: Option<ContentKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -187,16 +241,20 @@ struct Planned {
     replaces: Option<String>,
 }
 
-fn version_query(s: &Server) -> VersionQuery {
-    VersionQuery { game_versions: vec![s.mc_version.clone()], loaders: s.software.content_loaders(&s.mc_version) }
+fn version_query(s: &Server, kind: Option<ContentKind>) -> VersionQuery {
+    let kinds = s.software.content_kinds().iter().filter(|k| kind.is_none_or(|w| w == **k));
+    let loaders = kinds.flat_map(|k| s.software.content_loaders(&s.mc_version, *k)).collect();
+    VersionQuery { game_versions: vec![s.mc_version.clone()], loaders }
 }
 
 /// Best loader first, then the most finished, then the newest.
-fn choose(s: &Server, list: Vec<Version>) -> Option<Version> {
-    let wanted = s.software.content_loaders(&s.mc_version);
+fn choose(s: &Server, q: &VersionQuery, list: Vec<Version>) -> Option<Version> {
+    let wanted = &q.loaders;
     let rank = |v: &Version| wanted.iter().position(|l| v.loaders.contains(l)).unwrap_or(usize::MAX);
     // For plugins the tags overlap and mean the same file; the newest one is what people want.
-    if s.software.extends() == Extends::Plugins {
+    if s.software.extends() == Extends::Plugins
+        || list.iter().all(|v| s.software.loader().is_none_or(|l| !v.loaders.iter().any(|x| x == l.as_str())))
+    {
         return source::best(list);
     }
     let first = list.iter().map(rank).min()?;
@@ -210,7 +268,6 @@ async fn plan(
     picks: Vec<ServerPick>,
     task: &TaskCtx,
 ) -> Result<(Vec<Planned>, Vec<MissingDependency>)> {
-    let q = version_query(s);
     let mut queue: VecDeque<(ServerPick, Option<String>)> = picks.into_iter().map(|p| (p, None)).collect();
     let (mut out, mut missing): (Vec<Planned>, Vec<MissingDependency>) = (vec![], vec![]);
     let mut seen = HashSet::new();
@@ -220,9 +277,10 @@ async fn plan(
             continue;
         }
         let src = source::get(ctx, &p.provider)?;
+        let q = version_query(s, p.kind);
         let found = match &p.version_id {
             Some(v) => src.exact(ctx, &[(p.project_id.clone(), v.clone())]).await?.into_iter().next(),
-            None => choose(s, src.versions(ctx, &p.project_id, &q).await?),
+            None => choose(s, &q, src.versions(ctx, &p.project_id, &q).await?),
         };
         let title = match src.cards(ctx, std::slice::from_ref(&p.project_id)).await {
             Ok(c) if !p.project_id.is_empty() => c.into_iter().next().map(|c| c.title),
@@ -272,6 +330,8 @@ async fn plan(
                 provider: version.provider.clone(),
                 project_id: d.project_id.clone().unwrap_or_default(),
                 version_id: d.version_id.clone().filter(|_| d.project_id.is_none()),
+                // A plugin needs plugins, and a mod needs mods.
+                kind: p.kind,
             };
             queue.push_back((pick, Some(label.clone())));
         }
@@ -288,7 +348,7 @@ async fn plan(
 }
 
 async fn carry_out(ctx: &Ctx, s: &Server, picks: Vec<ServerPick>, task: &TaskCtx) -> Result<ServerContentChange> {
-    let (folder, kind) = folder(s)?;
+    takes_something(s)?;
     task.stage(text!("hosting.stage.plan", "Looking up versions and what they need"));
     let have = list(ctx, s).await?;
     let (plan, missing) = plan(ctx, s, &have, picks, task).await?;
@@ -299,18 +359,16 @@ async fn carry_out(ctx: &Ctx, s: &Server, picks: Vec<ServerPick>, task: &TaskCtx
             .hint("Stop the server and try again."));
     }
     let tmp = ctx.paths.tmp().join(format!("server-content-{}", uuid::Uuid::new_v4()));
-    let done = fetch_and_place(ctx, s, folder, kind, plan, &have, &tmp, task).await;
+    let done = fetch_and_place(ctx, s, plan, &have, &tmp, task).await;
     let _ = fsx::blocking(move || fsx::remove_all(&tmp)).await;
     let installed = done?;
     Ok(ServerContentChange { restart_needed: active && !installed.is_empty(), installed, missing })
 }
 
-#[allow(clippy::too_many_arguments, reason = "one step of the function above, split off to clean up after it")]
+/// One step of the function above, split off to clean up after it.
 async fn fetch_and_place(
     ctx: &Ctx,
     s: &Server,
-    folder: &str,
-    kind: ContentKind,
     plan: Vec<Planned>,
     have: &[ContentEntry],
     tmp: &Path,
@@ -337,17 +395,15 @@ async fn fetch_and_place(
     task.stage(text!("hosting.stage.downloadContent", "Downloading"));
     ctx.net.fetch_all(downloads.clone(), task).await?;
     task.check()?;
-    let (c, s, folder, have) = (ctx.clone(), s.clone(), folder.to_string(), have.to_vec());
+    let (c, s, have) = (ctx.clone(), s.clone(), have.to_vec());
     fsx::blocking(move || {
         let dir = store::dir(&c, &s.id);
-        std::fs::create_dir_all(dir.join(&folder))?;
         // Look into all of them before any is moved.
-        for d in &downloads {
-            let name = d.dest.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            check_jar(s.software, &name, &modfile::inspect(&d.dest)?)?;
-        }
+        let kinds = downloads.iter().map(|d| Ok(kind_of(s.software, &d.dest)?.0)).collect::<Result<Vec<_>>>()?;
         let mut out = vec![];
-        for (p, d) in plan.into_iter().zip(&downloads) {
+        for ((p, d), kind) in plan.into_iter().zip(&downloads).zip(kinds) {
+            let folder = s.software.content_folder(kind);
+            std::fs::create_dir_all(dir.join(folder))?;
             let old = p.replaces.as_ref().and_then(|r| have.iter().find(|e| e.path == *r));
             let name = d.dest.file_name().unwrap_or_default().to_string_lossy().into_owned();
             let taken = have.iter().any(|e| e.path == format!("{folder}/{name}") && Some(&e.path) != p.replaces.as_ref());
@@ -387,7 +443,7 @@ async fn fetch_and_place(
 
 pub async fn install(ctx: &Ctx, server: &str, picks: Vec<ServerPick>) -> Result<TaskInfo> {
     let s = store::find(ctx, server)?;
-    folder(&s)?;
+    takes_something(&s)?;
     process::attach(ctx, &s).await;
     process::ensure_free(ctx, &s)?;
     if picks.is_empty() {
@@ -399,7 +455,7 @@ pub async fn install(ctx: &Ctx, server: &str, picks: Vec<ServerPick>) -> Result<
 
 /// Add a jar from this computer.
 pub async fn add_file(ctx: &Ctx, s: &Server, file: PathBuf) -> Result<ContentEntry> {
-    let (folder, kind) = folder(s)?;
+    takes_something(s)?;
     process::ensure_free(ctx, s)?;
     list(ctx, s).await?;
     let (c, s) = (ctx.clone(), s.clone());
@@ -408,7 +464,7 @@ pub async fn add_file(ctx: &Ctx, s: &Server, file: PathBuf) -> Result<ContentEnt
         if !file.is_file() || !name.to_ascii_lowercase().ends_with(".jar") {
             return Err(Error::invalid(format!("{name} is not a .jar file")));
         }
-        check_jar(s.software, &name, &modfile::inspect(&file)?)?;
+        let folder = s.software.content_folder(kind_of(s.software, &file)?.0);
         let path = format!("{folder}/{name}");
         let to = fsx::safe_join(&store::dir(&c, &s.id), &path)?;
         if to.exists() || to.with_file_name(format!("{name}{DISABLED}")).exists() {
@@ -418,7 +474,7 @@ pub async fn add_file(ctx: &Ctx, s: &Server, file: PathBuf) -> Result<ContentEnt
             std::fs::create_dir_all(p)?;
         }
         fsx::copy_file(&file, &to)?;
-        let e = describe(&s, &path, kind, &to)?;
+        let e = describe(&s, &path, kind_of(s.software, &to)?.0, &to)?;
         store::update(&c, &s.id, |r| r.content.push(e.clone()))?;
         Ok(e)
     })
@@ -445,8 +501,14 @@ pub async fn toggle(ctx: &Ctx, s: &Server, paths: Vec<String>, enabled: bool) ->
                 fsx::rename_retry(&disk_path(&dir, e)?, &disk_path(&dir, &new)?)?;
             }
         }
-        store::update(&c, &s.id, |r| r.content.iter_mut().filter(|e| paths.contains(&e.path)).for_each(|e| e.enabled = enabled))
-            .map(|s| s.content)
+        store::update(&c, &s.id, |r| {
+            r.content.iter_mut().filter(|e| paths.contains(&e.path)).for_each(|e| e.enabled = enabled);
+            // The user decided, so what Pumice thought does not matter any more.
+            // Taking the same mod out again would undo what they just did.
+            r.proving &= !(enabled && paths.iter().any(|p| r.taken_out.get(p).is_some_and(|t| t.by_start)));
+            r.taken_out.retain(|p, _| !paths.contains(p));
+        })
+        .map(|s| s.content)
     })
     .await
 }
@@ -487,8 +549,8 @@ pub struct ServerContentUpdate {
 }
 
 pub async fn check_updates(ctx: &Ctx, s: &Server) -> Result<Vec<ServerContentUpdate>> {
-    let filter = version_query(s);
-    let all: Vec<ContentEntry> = list(ctx, s).await?.into_iter().filter(|e| !e.pinned).collect();
+    // What Pumice took out does not come back through an update.
+    let all: Vec<ContentEntry> = list(ctx, s).await?.into_iter().filter(|e| !e.pinned && !s.taken_out.contains_key(&e.path)).collect();
     let mut out = vec![];
     for src in source::all(ctx) {
         let mine: Vec<&ContentEntry> = all.iter().filter(|e| e.origin.as_ref().is_some_and(|o| o.provider == src.id())).collect();
@@ -501,7 +563,7 @@ pub async fn check_updates(ctx: &Ctx, s: &Server) -> Result<Vec<ServerContentUpd
                 sha1: e.sha1.clone(),
                 kind: e.kind,
                 origin: e.origin.as_ref().map(|o| (o.project_id.clone(), o.version_id.clone())),
-                filter: filter.clone(),
+                filter: version_query(s, Some(e.kind)),
             })
             .collect();
         for (e, v) in mine.into_iter().zip(src.updates(ctx, &asked).await?) {
@@ -525,7 +587,12 @@ pub async fn update(ctx: &Ctx, server: &str, paths: Vec<String>) -> Result<TaskI
             .await?
             .into_iter()
             .filter(|u| paths.is_empty() || paths.contains(&u.path))
-            .map(|u| ServerPick { provider: u.version.provider, project_id: u.version.project_id, version_id: Some(u.version.id) })
+            .map(|u| ServerPick {
+                provider: u.version.provider,
+                project_id: u.version.project_id,
+                version_id: Some(u.version.id),
+                kind: None,
+            })
             .collect();
         if picks.is_empty() {
             return Ok(ServerContentChange::default());

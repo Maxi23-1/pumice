@@ -33,11 +33,12 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | NewMinecraftServers, Lunar Client ServerMappings | Server directory | Public API; open data under MIT. Pumice pings the servers it shows from the second one |
 | CurseForge | Content | Asked through `api.curse.tools`, a public mirror run by third parties, unless you enter a key of your own. Files come from CurseForge itself. Authors can opt out of downloads by other programs, and that is respected. The terms of CurseForge do not foresee such mirrors, so this source may disappear |
 | Spiget | Plugins from SpigotMC | Public API, not run by SpigotMC. Free plugins only; paid ones are links |
-| Hangar, PaperMC, Purpur | Server software and plugins | Public APIs |
+| Hangar, PaperMC, Purpur, Leaf, Pufferfish, DivineMC, Leaves, Canvas, Sponge, Arclight, MohistMC | Server software and plugins | Public interfaces of each project; downloaded on your click, never bundled |
 | Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
 | Eclipse Adoptium, Azul | Java builds | |
 | Horizon (dl.playhorizon.dev, GitHub) | Rust Edition: the game, its mods and the tool that builds them | An unofficial project, LGPL-3.0. Only for accounts that own Minecraft: Java Edition, as the project asks. Its signal that somebody is playing is switched off |
-| playit.gg | Optional tunnel | You install their program and accept their terms |
+| e4mc, bore.pub | Relays that let friends reach your server or world | Only after you agree. Free services of open-source projects. They carry the traffic and see the addresses of the players |
+| playit.gg | Optional tunnel with an address that stays | Never bundled: their program comes from their own release after your click, you sign in to your own account, and [their terms](https://playit.gg/terms) apply |
 
 Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
 never from addresses of your own network. There is no telemetry: Pumice sends nothing about you to anybody.

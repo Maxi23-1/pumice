@@ -264,33 +264,6 @@
     align-items: flex-start;
     gap: 2px;
   }
-  .hst-hosts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    gap: var(--p-gap);
-  }
-  .hst-host {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 16px;
-  }
-  .hst-host b {
-    font-size: var(--p-text-l);
-  }
-  .hst-host ul {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin-bottom: 4px;
-    font-size: var(--p-text-s);
-    color: var(--p-ink-3);
-  }
-  .hst-host .btn {
-    align-self: flex-start;
-    margin-top: auto;
-  }
-
   /* ---- one server ---- */
   .hst-server {
     gap: 14px;
@@ -466,6 +439,40 @@
   }
   .hst-failure .row {
     margin-top: 12px;
+  }
+  .hst-fix {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+  }
+  .hst-fix > .icon {
+    color: var(--p-accent-text);
+  }
+  :is(.hst-fix, .hst-mods .row, .hst-mods-list > div) > .grow > * {
+    display: block;
+  }
+  .hst-suspects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .hst-other > :is(.hst-suspects, .list, p) {
+    margin-top: 8px;
+  }
+  .hst-other > b {
+    margin-inline-end: 8px;
+  }
+  .hst-report {
+    max-height: 420px;
+    padding: 12px 14px;
+    border-radius: var(--p-radius-m);
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--p-card);
   }
   .hst-setup {
     display: flex;
@@ -895,11 +902,6 @@
   .hst-way[data-flat] {
     align-items: center;
   }
-  .hst-way[data-main]:not([data-no]) {
-    box-shadow:
-      var(--p-elev-1),
-      inset 0 0 0 2px var(--p-accent-line);
-  }
   .hst-way[data-no] .hst-round {
     color: var(--p-ink-3);
     background: var(--p-raise);
@@ -935,6 +937,33 @@
   }
   .hst-points [data-good] .icon {
     color: var(--p-ok);
+  }
+  .hst-invite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 22px;
+  }
+  .hst-invite > .icon {
+    color: var(--p-accent-text);
+  }
+  .hst-invite > .grow {
+    min-width: 240px;
+  }
+  .hst-invite h3 {
+    font-size: var(--p-text-xl);
+    font-weight: var(--p-weight-strong);
+  }
+  .hst-fold > summary {
+    width: fit-content;
+    padding: 6px 0;
+    color: var(--p-ink-2);
+    font-weight: var(--p-weight-strong);
+    cursor: pointer;
+  }
+  .hst-fold > :not(summary) {
+    margin-top: 10px;
   }
   .hst-tools-grid {
     display: grid;
@@ -1106,13 +1135,88 @@
   .hst-blocks button[aria-checked="true"] {
     box-shadow: 0 0 0 2px var(--p-accent-text);
   }
-  .hst-more {
+  .hst-kind {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--p-radius-m);
+    text-align: start;
+    background: var(--p-field, var(--p-raise));
+  }
+  .hst-kind:hover {
+    background: var(--p-raise);
+  }
+  .hst-kind .grow > * {
+    display: block;
+  }
+  .hst-kind .grow > span {
+    font-size: var(--p-text-s);
+    color: var(--p-ink-2);
+  }
+  .hst-kinds {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px;
+    gap: 10px;
+    padding: 12px;
     border-radius: var(--p-radius-m);
     background: var(--p-bg);
+  }
+  .hst-kinds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 340px;
+    overflow: auto;
+  }
+  .hst-kinds-list h4 {
+    margin-top: 10px;
+    font-weight: var(--p-weight-strong);
+  }
+  .hst-kinds-list .hst-kind:not(:hover) {
+    background: none;
+  }
+  .hst-kinds-list .hst-kind[aria-checked="true"] {
+    background: var(--p-accent-soft);
+  }
+  .hst-mods {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-accent-soft);
+  }
+  .hst-mods-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 300px;
+    margin: 8px 0;
+    overflow: auto;
+  }
+  .hst-mods-list > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 4px;
+  }
+  .hst-mods-list > div[data-off] > :is(img, .icon, .grow) {
+    opacity: 0.75;
+  }
+  .hst-mods-list .muted,
+  .hst-why {
+    font-size: var(--p-text-s);
+  }
+  .hst-why {
+    display: block;
+    color: var(--p-ink);
+  }
+  .hst-card-kind {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .hst-two {
     display: grid;

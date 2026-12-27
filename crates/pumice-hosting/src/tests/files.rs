@@ -1,29 +1,10 @@
 use super::{app, jar, server};
 use crate::backup::{self, HostBackupReason};
 use crate::content;
-use crate::create::{self, ServerSide, UpdateServerParams, server_side};
+use crate::create::{self, UpdateServerParams};
 use crate::model::*;
 use crate::store;
-use pumice_base::content::Side;
 use pumice_base::prelude::*;
-use pumice_content::model::Environment;
-
-#[test]
-fn which_mods_go_to_the_server() {
-    use ServerSide::*;
-    for (own, env, want) in [
-        (Side::Client, None, No),
-        (Side::Client, Some(Environment::Both), No),
-        (Side::Both, Some(Environment::Client), No),
-        (Side::Both, Some(Environment::Both), Yes),
-        (Side::Both, Some(Environment::Either), Yes),
-        (Side::Server, None, Yes),
-        (Side::Both, Some(Environment::Server), Yes),
-        (Side::Both, None, Unsure),
-    ] {
-        assert_eq!(server_side(own, env), want, "{own:?} {env:?}");
-    }
-}
 
 #[tokio::test]
 async fn jars_from_this_computer() {
@@ -46,8 +27,30 @@ async fn jars_from_this_computer() {
     assert_eq!(no.message, "mod.jar is a Fabric mod, and Paper takes plugins");
     assert_eq!(content::add_file(&ctx, &fabric, plugin.clone()).await.unwrap_err().message, "Plug.jar is a plugin, and Fabric takes mods");
     assert!(content::add_file(&ctx, &paper, nothing).await.unwrap_err().message.contains("neither"));
-    assert_eq!(content::add_file(&ctx, &vanilla, plugin).await.unwrap_err().code, ErrorCode::Unsupported);
-    assert_eq!(content::add_file(&ctx, &fabric, modded).await.unwrap().path, "mods/mod.jar");
+    assert_eq!(content::add_file(&ctx, &vanilla, plugin.clone()).await.unwrap_err().code, ErrorCode::Unsupported);
+    assert_eq!(content::add_file(&ctx, &fabric, modded.clone()).await.unwrap().path, "mods/mod.jar");
+
+    // A hybrid takes both, each in its own folder.
+    let hybrid = server(&ctx, "hybrid", Software::ArclightFabric);
+    let both = d.path().join("both.jar");
+    jar(
+        &both,
+        &[("plugin.yml", "name: B\nversion: 1\nmain: a.B\n"), ("fabric.mod.json", r#"{"schemaVersion":1,"id":"both","version":"1.0"}"#)],
+    );
+    for (file, want) in [("Plug.jar", "plugins/Plug.jar"), ("mod.jar", "mods/mod.jar"), ("both.jar", "mods/both.jar")] {
+        assert_eq!(content::add_file(&ctx, &hybrid, d.path().join(file)).await.unwrap().path, want);
+    }
+    let hybrid = store::get(&ctx, "hybrid").unwrap();
+    assert_eq!(content::list(&ctx, &hybrid).await.unwrap().len(), 3);
+
+    // Plugins for Sponge are another family, and live with the mods.
+    let sponge = server(&ctx, "sponge", Software::SpongeVanilla);
+    let s_jar = d.path().join("s.jar");
+    jar(&s_jar, &[("META-INF/sponge_plugins.json", r#"{"plugins":[{"id":"s"}]}"#)]);
+    assert_eq!(content::add_file(&ctx, &sponge, s_jar.clone()).await.unwrap().path, "mods/s.jar");
+    let no = content::add_file(&ctx, &sponge, d.path().join("Plug.jar")).await.unwrap_err();
+    assert_eq!(no.message, "Plug.jar is a plugin for Bukkit, Spigot or Paper, which SpongeVanilla does not run");
+    assert_eq!(content::add_file(&ctx, &paper, s_jar).await.unwrap_err().message, "s.jar is a plugin for Sponge, which Paper does not run");
 
     // Off, on, changed by hand, and gone.
     let dir = store::dir(&ctx, "paper");

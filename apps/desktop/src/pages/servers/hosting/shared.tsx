@@ -22,21 +22,51 @@ export const serverPath = (id: string, tab?: Tab) => `${HOME}/${encodeURICompone
 const SOFTWARE: Record<Software, string> = {
   paper: "Paper",
   purpur: "Purpur",
+  leaf: "Leaf",
+  pufferfish: "Pufferfish",
+  divinemc: "DivineMC",
+  leaves: "Leaves",
   folia: "Folia",
+  canvas: "Canvas",
   spigot: "Spigot",
+  sponge_vanilla: "SpongeVanilla",
   fabric: "Fabric",
   quilt: "Quilt",
   neoforge: "NeoForge",
   forge: "Forge",
+  arclight_neoforge: "Arclight NeoForge",
+  arclight_forge: "Arclight Forge",
+  arclight_fabric: "Arclight Fabric",
+  mohist: "Mohist",
+  youer: "Youer",
+  sponge_neo: "SpongeNeo",
+  sponge_forge: "SpongeForge",
   vanilla: "Minecraft",
+};
+/** Name of the mark in `LoaderIcon`: the first word is the project. */
+export const softwareIcon = (s: Software) => s.split("_")[0]!;
+/** Whose mods it runs. */
+const LOADER: Partial<Record<Software, "Fabric" | "Quilt" | "NeoForge" | "Forge">> = {
+  fabric: "Fabric",
+  arclight_fabric: "Fabric",
+  quilt: "Quilt",
+  neoforge: "NeoForge",
+  arclight_neoforge: "NeoForge",
+  youer: "NeoForge",
+  sponge_neo: "NeoForge",
+  forge: "Forge",
+  arclight_forge: "Forge",
+  mohist: "Forge",
+  sponge_forge: "Forge",
 };
 export const softwareName = (s: Software) => SOFTWARE[s];
 export const versionName = (s: Pick<ServerView, "software" | "mcVersion">) => `${softwareName(s.software)} ${s.mcVersion}`;
 /** What somebody has to have to join: plugins stay on the server, mods do not. */
 export const playersNeed = (s: Pick<ServerView, "software" | "mcVersion">) =>
-  takes(s.software) === "mods" ? t("hosting.needMods", { version: s.mcVersion, loader: softwareName(s.software) }) : `Minecraft ${s.mcVersion}`;
-export const takes = (s: Software): "plugins" | "mods" | "nothing" =>
-  s === "vanilla" ? "nothing" : ["paper", "purpur", "folia", "spigot"].includes(s) ? "plugins" : "mods";
+  hasMods(s.software) ? t("hosting.needMods", { version: s.mcVersion, loader: LOADER[s.software]! }) : `Minecraft ${s.mcVersion}`;
+export const hasMods = (s: Software) => s in LOADER;
+export const takes = (s: Software): "plugins" | "mods" | "both" | "nothing" =>
+  s === "vanilla" ? "nothing" : !hasMods(s) ? "plugins" : ["fabric", "quilt", "neoforge", "forge"].includes(s) ? "mods" : "both";
 export const LOADER_SOFTWARE = ["fabric", "quilt", "neoforge", "forge"] as const satisfies readonly Software[];
 /** The kind of server that runs the mods of an instance. */
 export const softwareOf = (i: Instance | undefined): Software | undefined => LOADER_SOFTWARE.find((s) => s === i?.loader?.kind);
@@ -221,7 +251,7 @@ export async function deleteServer(s: ServerView) {
 
 /** Open the game on this server, from the computer it runs on. */
 export const joinServer = (s: ServerView) =>
-  chooseInstance({ name: s.name, address: s.port === 25565 ? "localhost" : `localhost:${s.port}`, versions: [s.mcVersion], recommended: s.mcVersion, modded: takes(s.software) === "mods" && !s.fromInstance, instances: s.fromInstance ? [s.fromInstance] : [] });
+  chooseInstance({ name: s.name, address: s.port === 25565 ? "localhost" : `localhost:${s.port}`, versions: [s.mcVersion], recommended: s.mcVersion, modded: hasMods(s.software) && !s.fromInstance, instances: s.fromInstance ? [s.fromInstance] : [] });
 
 export function serverMenu(s: ServerView, o: { open?: boolean } = {}): MenuEntry[] {
   const active = isActive(s);

@@ -8,7 +8,10 @@ import { navigate, segments } from "../../../lib/router";
 import { useCommands } from "../../../shell/CommandPalette";
 import { Button, Empty, ErrorNote, Icon, type IconName, MenuButton, openMenu, Progress, Skeleton, Tabs, tooltip } from "../../../ui/kit";
 import { Landscape } from "../../../ui/landscape";
-import { FailureCard, NextSteps, Setup, WhatCame } from "./notes";
+import { LoaderIcon } from "../../../ui/loader-icon";
+import { Crash } from "./Crash";
+import { TakenOut } from "./mods";
+import { NextSteps, Setup, WhatCame } from "./notes";
 import { changeVersion } from "./version";
 import {
   blockOf,
@@ -25,6 +28,7 @@ import {
   PowerButton,
   serverMenu,
   serverPath,
+  softwareIcon,
   startServer,
   startTask,
   stateOf,
@@ -52,7 +56,8 @@ export default function Server(props: { id: string }) {
   const server = useQuery("hosting.get", () => ({ server: props.id }), { on: (e) => e.type === "hostingChanged" && e.server === props.id });
   const tab = (): Tab => (TABS.includes(segments()[3] as Tab) ? (segments()[3] as Tab) : "console");
   const go = (v: Tab) => navigate(serverPath(props.id, v), { replace: true });
-  const label = (v: Tab) => t(v === "content" && server() && takes(server()!.software) === "mods" ? "hosting.tab_mods" : `hosting.tab_${v}`);
+  const label = (v: Tab) => t(v === "content" && server() && takes(server()!.software) === "both" ? "hosting.tab_both" : v === "content" && server() && takes(server()!.software) === "mods" ? "hosting.tab_mods" : `hosting.tab_${v}`);
+  const [checking, setChecking] = createSignal(false);
   const gone = () => server.error()?.code === "not_found";
   useCommands(() => {
     const s = server();
@@ -103,12 +108,16 @@ export default function Server(props: { id: string }) {
             />
             <div class="hst-body">
               <WhatCame server={s()} />
-              <Show when={s().status.phase === "crashed" && s().status.failure}>
-                {(f) => (
-                  <Show when={tab() === "console"}>
-                    <FailureCard server={s()} failure={f()} />
-                  </Show>
-                )}
+              <Show when={tab() === "console" || tab() === "content"}>
+                <TakenOut server={s()} />
+              </Show>
+              <Show when={tab() === "console" && ((s().status.phase === "crashed" && s().status.failure) || checking())}>
+                <Crash server={s()} onClose={checking() ? () => setChecking(false) : undefined} />
+              </Show>
+              <Show when={tab() === "console" && isRunning(s()) && !checking()}>
+                <Button size="s" tone="ghost" icon="scan-search" style={{ "align-self": "flex-end" }} onClick={() => void setChecking(true)}>
+                  {t("hosting.checkUp")}
+                </Button>
               </Show>
               <Suspense fallback={<Skeleton h="320px" r="var(--p-radius-l)" />}>
                 <Switch>
@@ -169,7 +178,7 @@ function Hero(props: { server: ServerView }) {
               <Show when={!work() && isRunning(s()) && s().status.startedAt}>{(at) => <span class="hst-dim">{t("hosting.since", { time: clock(at()) })}</span>}</Show>
             </span>
             <button type="button" onClick={() => changeVersion(s())} ref={(el) => tooltip(el, () => t("hosting.changeTitle"))}>
-              <Icon name="box" size={15} />
+              <LoaderIcon name={softwareIcon(s().software)} size={16} plain />
               {versionName(s())}
             </button>
             <Show when={!isActive(s())}>

@@ -13,8 +13,9 @@ import { Button, Callout, Checkbox, Dialog, Empty, ErrorNote, Icon, type IconNam
 import { cleanName, WorldIcon } from "../../worlds/shared";
 import type { Purpose } from "./create";
 import { MemoryField } from "./memory";
-import { serverPath, softwareName, softwareOf } from "./shared";
-import { SoftwareSelect, VersionSelect } from "./version";
+import { ModsPreview } from "./mods";
+import { hasMods, serverPath, softwareName, softwareOf } from "./shared";
+import { BuildSelect, PortSelect, SoftwareSelect, VersionSelect } from "./version";
 
 const EULA = "https://aka.ms/MinecraftEULA";
 const PURPOSES: [Purpose, IconName][] = [
@@ -37,9 +38,11 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
   const [version, setVersion] = createSignal<string>();
   const [mb, setMb] = createSignal<number>();
   const [mods, setMods] = createSignal(0);
-  const [port, setPort] = createSignal("");
-  const [build, setBuild] = createSignal("");
-  const [more, setMore] = createSignal(false);
+  const [port, setPort] = createSignal<number>();
+  const [badPort, setBadPort] = createSignal(false);
+  const [build, setBuild] = createSignal<string>();
+  /** What the user decided differently than Pumice about single mods. */
+  const [wishes, setWishes] = createSignal<Record<string, boolean>>({});
   const [eula, setEula] = createSignal(false);
   const [error, setError] = createSignal<unknown>();
 
@@ -51,7 +54,6 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
   /** An instance decides the version: other versions of the game cannot join with its mods. */
   const fixed = () => !!matching() && !chosen();
   const placeholder = () => (world() ? cleanName(world()!.name) : source() ? t("hosting.nameLike", { name: source()!.name }) : t("hosting.nameDefault"));
-  const badPort = () => !!port().trim() && !(/^\d+$/.test(port().trim()) && +port() > 0 && +port() < 65536);
 
   const pickPurpose = (p: Purpose) => {
     setPurpose(p);
@@ -61,6 +63,7 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
     setVersion();
     setMb();
     setMods(0);
+    setWishes({});
     setStep(p === "modded" || p === "world" ? "from" : "details");
   };
   const pickSource = (i: Instance | undefined, w?: WorldInfo) => {
@@ -68,6 +71,7 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
     setWorld(w);
     setVersion(w?.version && !softwareOf(i) ? w.version : i?.mcVersion);
     setMods(0);
+    setWishes({});
     if (softwareOf(i)) call("content.list", { instance: i!.id }).then((l) => source() === i && setMods(l.filter((e) => e.entry.kind === "mod" && e.entry.enabled).length), () => {});
     setStep("details");
   };
@@ -82,8 +86,9 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
         ...(world() ? { world: { instance: world()!.instance, world: world()!.folder } } : {}),
         ...(fixed() ? {} : { software: software(), mcVersion: version() }),
         ...(mb() ? { memoryMb: mb() } : {}),
-        ...(port().trim() ? { port: +port() } : {}),
-        ...(build().trim() ? { build: build().trim() } : {}),
+        ...(port() ? { port: port() } : {}),
+        ...(build() ? { build: build() } : {}),
+        ...(Object.keys(wishes()).length ? { mods: wishes() } : {}),
       });
       await call("hosting.update", { server: info.subject!, icon: `block:${block()}` });
       props.close();
@@ -93,8 +98,6 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
     }
   };
 
-  /** The first choice, when the mods of an instance come along. A function, because it is read in a click: an expression there would leave a computation behind. */
-  const kept = () => (matching() ? t("hosting.sameAs", { name: source()!.name }) : undefined);
   const title = () => (step() === "what" ? t("hosting.createTitle") : step() === "from" ? t(purpose() === "world" ? "hosting.whichWorld" : "hosting.whichInstance") : t("hosting.detailsTitle"));
   const back = () => setStep(steps()[steps().indexOf(step()) - 1]!);
   return (
@@ -167,6 +170,10 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
               }
             >
               <div class="label">
+                <span>{t("hosting.software")}</span>
+                <SoftwareSelect value={software()} onChange={(x) => setChosen(matching() && x === natural() ? "" : x)} />
+              </div>
+              <div class="label">
                 <span>{t("hosting.version")}</span>
                 <VersionSelect software={software()} value={version()} onChange={setVersion} />
                 <Show when={!world() && !source()}>
@@ -174,35 +181,29 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
                 </Show>
               </div>
             </Show>
+            <Show when={fixed()}>
+              <div class="label">
+                <span>{t("hosting.software")}</span>
+                <SoftwareSelect value={software()} note={t("hosting.sameAs", { name: source()!.name })} onChange={(x) => setChosen(x === natural() ? "" : x)} />
+              </div>
+            </Show>
+            <Show when={matching() && hasMods(software())}>
+              <ModsPreview instance={source()!.id} software={software()} wishes={wishes()} onChange={setWishes} />
+            </Show>
+            <div class="hst-two">
+              <div class="label">
+                <span>{t("hosting.build")}</span>
+                <BuildSelect software={software()} version={fixed() ? source()!.mcVersion : version()} value={build()} onChange={setBuild} />
+              </div>
+              <div class="label">
+                <span>{t("hosting.port")}</span>
+                <PortSelect value={port()} onChange={setPort} onBad={setBadPort} />
+              </div>
+            </div>
             <div class="label">
               <span>{t("hosting.memory")}</span>
               <MemoryField value={mb()} software={software()} mods={mods()} onInput={setMb} />
             </div>
-            <Show
-              when={more()}
-              fallback={
-                <Button size="s" tone="ghost" icon="chevron-down" style={{ "align-self": "flex-start" }} onClick={() => void setMore(true)}>
-                  {t("hosting.moreOptions")}
-                </Button>
-              }
-            >
-              <div class="hst-more">
-                <div class="label">
-                  <span>{t("hosting.software")}</span>
-                  <SoftwareSelect value={chosen() || (fixed() ? "" : software())} keep={kept()} onChange={setChosen} />
-                </div>
-                <div class="hst-two">
-                  <label class="label">
-                    <span>{t("hosting.build")}</span>
-                    <TextField value={build()} onInput={setBuild} placeholder={t("hosting.buildNewest")} />
-                  </label>
-                  <label class="label">
-                    <span>{t("hosting.port")}</span>
-                    <TextField value={port()} onInput={setPort} inputmode="numeric" placeholder={t("hosting.portAuto")} invalid={badPort()} />
-                  </label>
-                </div>
-              </div>
-            </Show>
             <div class="hst-eula" data-on={eula() ? "" : undefined}>
               <Checkbox checked={eula()} onChange={setEula} label={t("hosting.eulaAccept")} />
               <div class="grow">

@@ -47,15 +47,19 @@ pub struct ModIndex {
 }
 
 impl ModIndex {
-    /// Read `mods/` of an instance. Jars already seen come from the cache, so this costs one
-    /// directory listing plus one query on later calls.
+    /// Read `mods/` of an instance.
     pub fn load(ctx: &App, instance: &str) -> Result<Self> {
-        crate::store::ensure(ctx)?;
         let lock = ContentLock::load(ctx, instance).unwrap_or_default();
-        let dir = ctx.paths.game_dir(instance).join("mods");
+        Self::load_dir(ctx, &ctx.paths.game_dir(instance), &["mods"], &lock)
+    }
+
+    /// Read some folders of an instance or a server. Jars already seen come from the cache, so this
+    /// costs one directory listing plus one query on later calls.
+    pub fn load_dir(ctx: &App, root: &Path, folders: &[&str], lock: &ContentLock) -> Result<Self> {
+        crate::store::ensure(ctx)?;
         let mut mods = Vec::new();
-        let Ok(entries) = std::fs::read_dir(&dir) else { return Ok(Self::default()) };
-        for e in entries.flatten() {
+        let found = folders.iter().flat_map(|f| std::fs::read_dir(root.join(f)).into_iter().flatten().flatten().map(move |e| (f, e)));
+        for (folder, e) in found {
             let file = e.file_name().to_string_lossy().into_owned();
             let (clean, enabled) = match file.strip_suffix(DISABLED) {
                 Some(c) => (c.to_string(), false),
@@ -78,7 +82,7 @@ impl ModIndex {
                     i
                 }
             };
-            info.path = format!("mods/{clean}");
+            info.path = format!("{folder}/{clean}");
             info.enabled = enabled;
             if let Some(l) = lock.get(&info.path) {
                 if info.id.is_empty() {
@@ -281,6 +285,19 @@ fn inspect_archive<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> ModInf
             m.name = str_of(&e["name"]);
             m.version = str_of(&e["version"]);
         }
+    }
+    // Plugins of servers: `name: Shop`, one line each.
+    if m.id.is_empty()
+        && let Some(y) = ["paper-plugin.yml", "plugin.yml"].iter().find_map(|f| read_text(zip, f))
+    {
+        let get = |key: &str| {
+            let v = y.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':'));
+            v.unwrap_or_default().split(" #").next().unwrap_or_default().trim().trim_matches(['\'', '"']).to_string()
+        };
+        m.loaders.push("bukkit".into());
+        m.id = get("name");
+        m.name = m.id.clone();
+        m.version = get("version");
     }
     if depth < 2 {
         let inner = names.iter().filter(|n| n.ends_with(".jar") && (n.starts_with("META-INF/jars/") || n.starts_with("META-INF/jarjar/")));

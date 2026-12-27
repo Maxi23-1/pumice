@@ -1,6 +1,6 @@
 //! Why a server did not start, in plain words, with a way out.
 
-use crate::model::{Extends, Failure, FailureCode, Server};
+use crate::model::{Failure, FailureCode, Server};
 use crate::{flags, ports};
 use pumice_base::content::ContentEntry;
 use pumice_base::events::NoticeAction;
@@ -174,7 +174,7 @@ fn culprit<'a>(s: &'a Server, lines: &[String]) -> Option<&'a ContentEntry> {
 
 fn explain(code: FailureCode, s: &Server, hw: &Hardware, line: Option<&str>, context: &[String]) -> Failure {
     let id = &s.id;
-    let mods = s.software.extends() == Extends::Mods;
+    let mods = s.software.extends().mods();
     let switch_off = |e: &ContentEntry| {
         action(
             text!("hosting.fix.disable", "Switch off {name}", name = e.name),

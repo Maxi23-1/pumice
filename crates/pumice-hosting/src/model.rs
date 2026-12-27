@@ -1,22 +1,36 @@
 //! What a server is, on disk and in answers.
 
-use pumice_base::content::ContentEntry;
+use pumice_base::content::{ContentEntry, ContentKind};
 use pumice_base::events::NoticeAction;
 use pumice_base::instance::{JavaChoice, LoaderKind};
 use pumice_base::prelude::*;
 use pumice_content::modfile;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Software {
     Paper,
     Purpur,
+    Leaf,
+    Pufferfish,
+    Divinemc,
+    Leaves,
     Folia,
+    Canvas,
     Spigot,
+    SpongeVanilla,
     Fabric,
     Quilt,
     Neoforge,
     Forge,
+    ArclightNeoforge,
+    ArclightForge,
+    ArclightFabric,
+    Mohist,
+    Youer,
+    SpongeNeo,
+    SpongeForge,
     Vanilla,
 }
 
@@ -28,44 +42,118 @@ pub enum Extends {
     Plugins,
     /// Players usually need the same mods.
     Mods,
+    /// Hybrids: mods and plugins side by side.
+    Both,
     Nothing,
 }
 
+impl Extends {
+    pub fn plugins(self) -> bool {
+        matches!(self, Self::Plugins | Self::Both)
+    }
+    pub fn mods(self) -> bool {
+        matches!(self, Self::Mods | Self::Both)
+    }
+}
+
+/// The two families of plugins. A plugin of one does nothing on the other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PluginApi {
+    Bukkit,
+    Sponge,
+}
+
 impl Software {
-    /// In the order they are offered.
-    pub const ALL: [Self; 9] =
-        [Self::Paper, Self::Purpur, Self::Fabric, Self::Neoforge, Self::Forge, Self::Quilt, Self::Vanilla, Self::Folia, Self::Spigot];
+    /// In the order they are offered inside their group.
+    pub const ALL: [Self; 22] = [
+        Self::Paper,
+        Self::Purpur,
+        Self::Leaf,
+        Self::Pufferfish,
+        Self::Divinemc,
+        Self::Leaves,
+        Self::Folia,
+        Self::Canvas,
+        Self::Spigot,
+        Self::SpongeVanilla,
+        Self::Fabric,
+        Self::Neoforge,
+        Self::Forge,
+        Self::Quilt,
+        Self::ArclightNeoforge,
+        Self::ArclightForge,
+        Self::ArclightFabric,
+        Self::Mohist,
+        Self::Youer,
+        Self::SpongeNeo,
+        Self::SpongeForge,
+        Self::Vanilla,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Paper => "Paper",
             Self::Purpur => "Purpur",
+            Self::Leaf => "Leaf",
+            Self::Pufferfish => "Pufferfish",
+            Self::Divinemc => "DivineMC",
+            Self::Leaves => "Leaves",
             Self::Folia => "Folia",
+            Self::Canvas => "Canvas",
             Self::Spigot => "Spigot",
+            Self::SpongeVanilla => "SpongeVanilla",
             Self::Fabric => "Fabric",
             Self::Quilt => "Quilt",
             Self::Neoforge => "NeoForge",
             Self::Forge => "Forge",
+            Self::ArclightNeoforge => "Arclight NeoForge",
+            Self::ArclightForge => "Arclight Forge",
+            Self::ArclightFabric => "Arclight Fabric",
+            Self::Mohist => "Mohist",
+            Self::Youer => "Youer",
+            Self::SpongeNeo => "SpongeNeo",
+            Self::SpongeForge => "SpongeForge",
             Self::Vanilla => "Minecraft",
         }
     }
 
     pub fn extends(self) -> Extends {
-        match self {
-            Self::Paper | Self::Purpur | Self::Folia | Self::Spigot => Extends::Plugins,
-            Self::Fabric | Self::Quilt | Self::Neoforge | Self::Forge => Extends::Mods,
-            Self::Vanilla => Extends::Nothing,
+        match (self.loader().is_some(), self.plugin_api().is_some()) {
+            (true, true) => Extends::Both,
+            (true, false) => Extends::Mods,
+            (false, true) => Extends::Plugins,
+            (false, false) => Extends::Nothing,
         }
     }
 
+    /// Whose mods it runs.
     pub fn loader(self) -> Option<LoaderKind> {
         Some(match self {
-            Self::Fabric => LoaderKind::Fabric,
+            Self::Fabric | Self::ArclightFabric => LoaderKind::Fabric,
             Self::Quilt => LoaderKind::Quilt,
-            Self::Neoforge => LoaderKind::Neoforge,
-            Self::Forge => LoaderKind::Forge,
+            Self::Neoforge | Self::ArclightNeoforge | Self::Youer | Self::SpongeNeo => LoaderKind::Neoforge,
+            Self::Forge | Self::ArclightForge | Self::Mohist | Self::SpongeForge => LoaderKind::Forge,
             _ => return None,
         })
+    }
+
+    pub fn plugin_api(self) -> Option<PluginApi> {
+        match self {
+            Self::SpongeVanilla | Self::SpongeNeo | Self::SpongeForge => Some(PluginApi::Sponge),
+            Self::Vanilla | Self::Fabric | Self::Quilt | Self::Neoforge | Self::Forge => None,
+            _ => Some(PluginApi::Bukkit),
+        }
+    }
+
+    /// Plugins that ask for Paper's additions work, not only those written for Spigot.
+    pub fn is_paper(self) -> bool {
+        self.plugin_api() == Some(PluginApi::Bukkit)
+            && !matches!(self, Self::Spigot | Self::ArclightNeoforge | Self::ArclightForge | Self::ArclightFabric | Self::Mohist)
+    }
+
+    /// The world is split over threads, which breaks plugins that were not made for it.
+    pub fn is_regionized(self) -> bool {
+        matches!(self, Self::Folia | Self::Canvas)
     }
 
     pub fn of_loader(kind: Option<LoaderKind>) -> Result<Self> {
@@ -80,42 +168,63 @@ impl Software {
     }
 
     /// Tags under which catalogues list what runs here, best first.
-    pub fn content_loaders(self, mc: &str) -> Vec<String> {
-        let v: &[&str] = match self {
-            Self::Purpur => &["purpur", "paper", "spigot", "bukkit"],
-            Self::Paper => &["paper", "spigot", "bukkit"],
-            Self::Spigot => &["spigot", "bukkit"],
-            // Plugins that were not made for its threads break the server, so nothing else is offered.
-            Self::Folia => &["folia"],
-            Self::Fabric => &["fabric"],
-            Self::Quilt => &["quilt", "fabric"],
-            Self::Forge => &["forge"],
-            Self::Neoforge if mc == "1.20.1" => &["neoforge", "forge"],
-            Self::Neoforge => &["neoforge"],
-            Self::Vanilla => &[],
+    pub fn content_loaders(self, mc: &str, kind: ContentKind) -> Vec<String> {
+        let v: &[&str] = if kind == ContentKind::Plugin {
+            match self.plugin_api() {
+                Some(PluginApi::Sponge) => &["sponge"],
+                // Nothing but what was made for it is offered.
+                Some(_) if self.is_regionized() => &["folia"],
+                Some(_) if matches!(self, Self::Purpur | Self::Divinemc | Self::Youer) => &["purpur", "paper", "spigot", "bukkit"],
+                Some(_) if self.is_paper() => &["paper", "spigot", "bukkit"],
+                Some(_) => &["spigot", "bukkit"],
+                None => &[],
+            }
+        } else {
+            match self.loader() {
+                Some(LoaderKind::Fabric) => &["fabric"],
+                Some(LoaderKind::Quilt) => &["quilt", "fabric"],
+                Some(LoaderKind::Forge) => &["forge"],
+                Some(LoaderKind::Neoforge) if mc == "1.20.1" => &["neoforge", "forge"],
+                Some(LoaderKind::Neoforge) => &["neoforge"],
+                _ => &[],
+            }
         };
         v.iter().map(|s| s.to_string()).collect()
     }
 
-    /// Whether a jar whose metadata is for `loader` (as `modfile` names it) runs here.
-    pub fn reads(self, loader: &str) -> bool {
+    /// Whether a jar whose metadata is for `loader` runs here, and as what. The names are those of
+    /// `modfile`, and `sponge`.
+    pub fn reads(self, loader: &str) -> Option<ContentKind> {
+        let plugin = match self.plugin_api() {
+            Some(PluginApi::Bukkit) => loader == "bukkit" || (loader == "paper" && self.is_paper()),
+            Some(PluginApi::Sponge) => loader == "sponge",
+            None => false,
+        };
+        if plugin {
+            return Some(ContentKind::Plugin);
+        }
+        self.loader().is_some_and(|l| modfile::accepts(l.as_str()).contains(&loader)).then_some(ContentKind::Mod)
+    }
+
+    /// What it takes, the main kind first.
+    pub fn content_kinds(self) -> &'static [ContentKind] {
         match self.extends() {
-            Extends::Plugins => match loader {
-                "bukkit" => true,
-                "paper" => self != Self::Spigot,
-                _ => false,
-            },
-            Extends::Mods => self.loader().is_some_and(|l| modfile::accepts(l.as_str()).contains(&loader)),
-            Extends::Nothing => false,
+            Extends::Plugins => &[ContentKind::Plugin],
+            Extends::Mods => &[ContentKind::Mod],
+            Extends::Both => &[ContentKind::Mod, ContentKind::Plugin],
+            Extends::Nothing => &[],
         }
     }
 
-    pub fn content_folder(self) -> Option<&'static str> {
-        match self.extends() {
-            Extends::Plugins => Some("plugins"),
-            Extends::Mods => Some("mods"),
-            Extends::Nothing => None,
-        }
+    /// Where files of a kind go. Sponge reads its plugins from the folder of the mods.
+    pub fn content_folder(self, kind: ContentKind) -> &'static str {
+        if kind == ContentKind::Plugin && self.plugin_api() == Some(PluginApi::Bukkit) { "plugins" } else { "mods" }
+    }
+
+    pub fn content_folders(self) -> Vec<&'static str> {
+        let mut v: Vec<_> = self.content_kinds().iter().map(|k| self.content_folder(*k)).collect();
+        v.dedup();
+        v
     }
 }
 
@@ -207,6 +316,23 @@ pub struct Server {
     /// How long recent starts took, oldest first.
     #[serde(default)]
     pub startups: Vec<Startup>,
+    /// Why mods are switched off that Pumice took out itself, by path.
+    #[serde(default)]
+    pub taken_out: BTreeMap<String, TakenOut>,
+    /// Mods came from an instance and the server never started yet: when one keeps it from starting,
+    /// Pumice may take it out and try again.
+    #[serde(default)]
+    pub proving: bool,
+}
+
+/// A mod that Pumice switched off. The file stays next to the others.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct TakenOut {
+    pub at: i64,
+    pub reason: Text,
+    /// Found out by a failed start, not before.
+    #[serde(default)]
+    pub by_start: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

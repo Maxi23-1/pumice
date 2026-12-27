@@ -7,7 +7,7 @@ import { copyText, openExternal } from "../../../lib/files";
 import { bytes, num, t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { activeTasks } from "../../../lib/state";
-import { Badge, Button, Callout, confirm, Dialog, Empty, ErrorNote, errorText, Icon, type IconName, MenuButton, Skeleton, Spinner, TextField, toast, toastError } from "../../../ui/kit";
+import { Badge, Button, Callout, confirm, Dialog, ErrorNote, errorText, Icon, type IconName, MenuButton, Skeleton, Spinner, TextField, toast, toastError } from "../../../ui/kit";
 import { openDialog } from "../../worlds/shared";
 import { asError, copyAddress, done, forgetTunnel, isActive, isRunning, needs, startServer, playersNeed, tunnelOf } from "./shared";
 
@@ -23,13 +23,16 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
   const ready = () => !props.server || isRunning(props.server);
   const lan = () => options()?.find((o) => o.kind === "lan");
   const ways = createMemo(() => (options() ?? []).filter((o) => o.canStart));
-  const best = () => ways().find((o) => o.recommended) ?? ways().find((o) => o.available !== "no");
-  const others = () => ways().filter((o) => o !== best());
+  /** What the big button uses first. The core goes on to another relay by itself when this one is down. */
+  const easy = () => ways().find((o) => o.kind === "e4mc");
+  const others = () => ways().filter((o) => o !== easy());
   const links = () => (options() ?? []).filter((o) => !o.canStart && o.url);
 
-  const begin = async (o: TunnelOption, extra: Extra = {}) => {
+  /** Without a way, the core picks one: that needs no look at the network. */
+  const begin = async (o?: TunnelOption, extra: Extra = {}) => {
+    const kind = o?.kind;
     const go = async (more: Partial<StartTunnelParams>) => {
-      const info = await call("tunnels.start", { ...props.target, kind: o.kind, ...extra, ...more });
+      const info = await call("tunnels.start", { ...props.target, kind, ...extra, ...more });
       // How it goes is told by the state of the tunnel, shown at the top of this page.
       void done(info).catch((e) => {
         if (!tunnelOf(props.target)?.error) toastError(e);
@@ -41,14 +44,14 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
         await go(more);
       } catch (e) {
         const text = e instanceof ApiError ? (e.details as { text?: Text } | null)?.text : undefined;
-        if (needs(e) === "consent") return void ask(text ?? o.consent, more);
+        if (needs(e) === "consent") return void ask(text ?? o?.consent, more);
         if (needs(e) === "acceptRisk") return void after((close) => <RiskDialog text={text} server={props.server!} close={close} onSafe={() => attempt(more)} onRisk={() => attempt({ ...more, acceptRisk: true })} />);
         throw e;
       }
     };
     const ask = (text: Text | null | undefined, more: Partial<StartTunnelParams>) => after((close) => <ConsentDialog option={o} text={text} close={close} onYes={() => attempt({ ...more, consent: true })} />);
     // A relay of one's own has its own text, which only the core knows.
-    if (!o.consented && !extra.relay) return ask(o.consent, {});
+    if (o && !o.consented && !extra.relay) return ask(o.consent, {});
     await attempt({});
   };
   const forget = async (o: TunnelOption) => {
@@ -59,7 +62,7 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
 
   return (
     <div class="hst-stack" data-part="hosting-friends">
-      <Show when={tunnel()}>{(x) => <TunnelCard tunnel={x()} target={props.target} server={props.server} onRetry={() => begin(options()!.find((o) => o.kind === x().kind)!)} />}</Show>
+      <Show when={tunnel()}>{(x) => <TunnelCard tunnel={x()} target={props.target} server={props.server} onRetry={() => begin(others().find((o) => o.kind === x().kind))} />}</Show>
       <Show when={!ready()}>
         <Callout
           tone="info"
@@ -75,6 +78,22 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
         >
           {t("hosting.startFirstBody")}
         </Callout>
+      </Show>
+      <Show when={!open()}>
+        <div class="card hst-invite" data-part="hosting-invite">
+          <Icon name="users-round" size={34} />
+          <div class="grow">
+            <h3>{t("hosting.inviteTitle")}</h3>
+            <p>{t("hosting.inviteBody")}</p>
+            <Show when={easy()}>{(o) => <p class="muted">{tx(o().cons[0])}</p>}</Show>
+          </div>
+          <Button tone="primary" size="l" icon="globe" disabled={!ready()} onClick={() => begin()}>
+            {t("hosting.invite")}
+          </Button>
+          <Show when={easy()?.consented}>
+            <MenuButton size="s" tone="ghost" icon="ellipsis" tip={t("common.more")} items={() => [{ label: t("hosting.forget"), icon: "eraser", onSelect: () => forget(easy()!) }]} />
+          </Show>
+        </div>
       </Show>
       <Show when={options.error()}>{(e) => <ErrorNote error={e()} retry={options.refetch} />}</Show>
       <Show
@@ -110,17 +129,12 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
           )}
         </Show>
         <Show when={!open()}>
-          <section class="hst-group">
-            <h2>{t("hosting.overInternet")}</h2>
+          <details class="hst-fold">
+            <summary>{t("hosting.otherWays")}</summary>
             <div class="col">
-              <Show when={best()} fallback={<Empty icon="cloud-off" title={t("hosting.noWay")} />}>
-                {(o) => <Way option={o()} main ready={ready()} onStart={(x) => begin(o(), x)} onForget={() => forget(o())} />}
-              </Show>
               <For each={others()}>{(o) => <Way option={o} ready={ready()} onStart={(x) => begin(o, x)} onForget={() => forget(o)} />}</For>
             </div>
-          </section>
-          <section class="hst-group">
-            <h2>{t("hosting.otherTools")}</h2>
+            <h3>{t("hosting.otherTools")}</h3>
             <p class="muted">{t("hosting.otherToolsHint")}</p>
             <div class="hst-tools-grid">
               <For each={links()}>
@@ -142,7 +156,7 @@ export default function Friends(props: { target: TunnelTarget; server?: ServerVi
                 )}
               </For>
             </div>
-          </section>
+          </details>
         </Show>
       </Show>
     </div>
@@ -178,25 +192,22 @@ function Points(props: { option: TunnelOption }) {
   );
 }
 
-function Way(props: { option: TunnelOption; main?: boolean; ready: boolean; onStart: (extra?: Extra) => Promise<unknown>; onForget: () => unknown }) {
+function Way(props: { option: TunnelOption; ready: boolean; onStart: (extra?: Extra) => Promise<unknown>; onForget: () => unknown }) {
   const o = () => props.option;
-  const [open, setOpen] = createSignal(!!props.main);
+  const [open, setOpen] = createSignal(false);
   const [own, setOwn] = createSignal(false);
   const [relay, setRelay] = createSignal("");
   const [password, setPassword] = createSignal("");
   const no = () => o().available === "no";
   const start = () => (own() && relay().trim() ? props.onStart({ relay: relay().trim(), relayPassword: password() }) : props.onStart());
   return (
-    <article class="card hst-way" data-main={props.main ? "" : undefined} data-no={no() ? "" : undefined} data-part="hosting-way">
+    <article class="card hst-way" data-no={no() ? "" : undefined} data-part="hosting-way">
       <span class="hst-round">
         <Icon name={ICON[o().kind]} />
       </span>
       <div class="grow">
         <div class="row wrap gap-s">
           <h3>{t(`hosting.way_${o().kind}`)}</h3>
-          <Show when={props.main && !no()}>
-            <Badge tone="accent">{t("hosting.bestHere")}</Badge>
-          </Show>
           <Show when={no()}>
             <Badge tone="warn">{t("hosting.notHere")}</Badge>
           </Show>
@@ -234,15 +245,13 @@ function Way(props: { option: TunnelOption; main?: boolean; ready: boolean; onSt
         </Show>
       </div>
       <div class="hst-way-act">
-        <Button tone={props.main && !no() ? "primary" : "neutral"} icon="globe" disabled={!props.ready || no()} onClick={start}>
+        <Button icon="globe" disabled={!props.ready || no()} onClick={start}>
           {t("hosting.openUp")}
         </Button>
         <div class="row gap-s">
-          <Show when={!props.main}>
-            <Button size="s" tone="ghost" iconEnd={open() ? "chevron-up" : "chevron-down"} aria-expanded={open()} onClick={() => void setOpen(!open())}>
-              {t(open() ? "common.hide" : "common.details")}
-            </Button>
-          </Show>
+          <Button size="s" tone="ghost" iconEnd={open() ? "chevron-up" : "chevron-down"} aria-expanded={open()} onClick={() => void setOpen(!open())}>
+            {t(open() ? "common.hide" : "common.details")}
+          </Button>
           <Show when={o().consented || o().url}>
             <MenuButton
               size="s"
@@ -300,7 +309,10 @@ export function TunnelCard(props: { tunnel: TunnelStatus; target: TunnelTarget; 
               <span class="dot" data-tone={online() ? "ok" : "warn"} data-live="" />
               {t(online() ? "hosting.tunnelOpen" : "hosting.tunnelLost")}
             </h2>
-            <span class="muted">{way()}</span>
+            <span class="muted num">
+              {way()}
+              <Show when={online() && x().latencyMs != null}> · {t("hosting.delay", { ms: num(x().latencyMs!) })}</Show>
+            </span>
           </div>
           <Show when={x().address}>
             {(a) => (
@@ -385,14 +397,14 @@ export function TunnelCard(props: { tunnel: TunnelStatus; target: TunnelTarget; 
   );
 }
 
-function ConsentDialog(props: { option: TunnelOption; text: Text | null | undefined; close: () => void; onYes: () => Promise<unknown> }) {
+function ConsentDialog(props: { option: TunnelOption | undefined; text: Text | null | undefined; close: () => void; onYes: () => Promise<unknown> }) {
   const o = props.option;
   return (
     <Dialog
       open
       secure
       width={540}
-      title={t("hosting.consentTitle", { way: t(`hosting.way_${o.kind}`) })}
+      title={!o ? t("hosting.inviteFriendsQ") : t("hosting.consentTitle", { way: t(`hosting.way_${o.kind}`) })}
       onClose={props.close}
       footer={
         <>
@@ -417,9 +429,9 @@ function ConsentDialog(props: { option: TunnelOption; text: Text | null | undefi
         </h3>
         <p>{tx(props.text)}</p>
         <p class="muted">{t("hosting.consentAnyone")}</p>
-        <Show when={o.url}>
-          <Button size="s" iconEnd="external-link" style={{ "align-self": "flex-start" }} onClick={() => openExternal(o.url!)}>
-            {t("hosting.websiteOf", { name: o.name })}
+        <Show when={o?.url}>
+          <Button size="s" iconEnd="external-link" style={{ "align-self": "flex-start" }} onClick={() => openExternal(o!.url!)}>
+            {t("hosting.websiteOf", { name: o!.name })}
           </Button>
         </Show>
       </div>

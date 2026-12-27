@@ -12,6 +12,7 @@ import { LooksHost } from "./looks";
 import { useUpdateCheck } from "../lib/updates";
 import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
+import { QuitDialog } from "./QuitDialog";
 import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
 import { ready, watchRest } from "./window";
@@ -69,6 +70,7 @@ export function App() {
           </Show>
         </Match>
       </Switch>
+      <QuitDialog />
       <Overlays />
     </>
   );
