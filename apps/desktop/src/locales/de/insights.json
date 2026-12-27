@@ -11,7 +11,6 @@
   "emptyBody": "Spiel einmal, dann zeigt diese Seite, wann du spielst, wo du am meisten bist und wie gut dein Spiel läuft.",
   "goPlay": "Etwas zum Spielen aussuchen",
   "nothingIn": "{year} hast du nicht gespielt.",
-
   "hours": "{count, one: # Stunde, other: # Stunden}",
   "days": "{count, one: # Tag, other: # Tage}",
   "sessionCount": "{count, one: # Sitzung, other: # Sitzungen}",
@@ -29,7 +28,6 @@
   "notPlayed": "Nicht gespielt",
   "lookTrend": "{name}: {effect} seit {day}",
   "lookCrash": "{name} ist in den letzten 30 Tagen {count, one: #-mal, other: #-mal} abgestürzt",
-
   "everyDay": "Jeder Tag",
   "calendar": "Kalender des Jahres. Mit den Pfeiltasten wechselst du zwischen den Tagen.",
   "less": "Weniger",
@@ -55,7 +53,6 @@
   "hourSpan": "{from} bis {to}",
   "byHour": "Spielzeit nach Tageszeit",
   "byWeekday": "Spielzeit nach Wochentag",
-
   "perfIntro": "Wie deine Instanzen zuletzt liefen und ob sich das geändert hat.",
   "metric_startup": "Start des Spiels",
   "metric_fps": "Bilder pro Sekunde",
@@ -110,7 +107,6 @@
   "useAll": "Alle vergleichen",
   "basis": "Grundlage: {a} vorher und {b} nachher.",
   "modsBetween": "Was anders war",
-
   "instance": "Instanz",
   "showEverything": "Alle Sitzungen anzeigen",
   "crashed": "Abgestürzt",
@@ -147,9 +143,8 @@
   "time_measured": "Gemessen",
   "time_likely": "Wahrscheinlich",
   "time_guess": "Geschätzt",
-
   "noCrashes": "Keine Abstürze",
-  "noCrashesBody": "Keins deiner Spiele ist abgestürzt. Falls es doch mal passiert, steht der Grund hier.",
+  "noCrashesBody": "Keine deiner Instanzen ist abgestürzt. Falls es doch mal passiert, steht der Grund hier.",
   "crashRate": "{crashes} in {sessions}. Das ist etwa 1 von {n}.",
   "noCrashSessions": "Keine Sitzung ist abgestürzt. Das hier sind ältere Berichte.",
   "causes": "Was am häufigsten schiefging",
@@ -170,7 +165,6 @@
   "cause_tickingEntity": "Eine Kreatur oder ein Objekt hat das Spiel gestört",
   "cause_wrongDependency": "Eine Mod braucht eine andere Version einer Mod",
   "cause_wrongMinecraft": "Eine Mod ist für eine andere Minecraft-Version gemacht",
-
   "recap": "Jahresrückblick",
   "recapTitle": "Mein Jahr in Minecraft",
   "recapTime": "{time} gespielt",
@@ -190,7 +184,6 @@
   "savePicture": "Bild speichern",
   "copied": "Bild kopiert",
   "copyFailed": "Das Bild konnte nicht kopiert werden. Speichere es stattdessen.",
-
   "yourData": "Dein Spielverlauf",
   "privacyTitle": "Er verlässt diesen Computer nie",
   "privacyBody": "Pumice notiert, wann du spielst, in welcher Welt oder auf welchem Server du bist und wie gut das Spiel läuft. Was du im Spiel machst oder schreibst, notiert es nicht. Niemand sonst kann es sehen.",

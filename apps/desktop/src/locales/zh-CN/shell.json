@@ -3,7 +3,7 @@
   "forward": "前进",
   "omni": "搜索或执行命令",
   "omniLong": "启动实例、打开页面、更换主题…",
-  "running": "{count} 个游戏正在运行",
+  "running": "{count} 个实例正在运行",
   "activity": "活动",
   "idle": "现在没有任务",
   "togglePanel": "侧边栏",
@@ -93,5 +93,14 @@
   "dropHint": "模组、资源包、光影、世界和整合包",
   "dropWhere": "{count, =1: 把这个文件放到哪里？, other: 把这些文件放到哪里？}",
   "dropPack": "这是一个整合包",
-  "filesAdded": "已把 {count} 个文件添加到 {name}"
+  "filesAdded": "已把 {count} 个文件添加到 {name}",
+  "iconTitle": "{name} 的图标",
+  "coverTitle": "{name} 的封面",
+  "covers": "风景",
+  "coverShots": "来自你的截图",
+  "coverAuto": "替我选择",
+  "changeCover": "更换封面",
+  "changeIcon": "更换图标",
+  "changeVersion": "更改版本或加载器",
+  "openInstance": "打开 {name}"
 }

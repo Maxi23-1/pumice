@@ -52,5 +52,10 @@
   "unknown": "Inconnu",
   "selected": "{count, one: # sélectionné, other: # sélectionnés}",
   "show": "Afficher",
-  "hide": "Masquer"
+  "hide": "Masquer",
+  "badPicture": "Cette image n'a pas pu être lue. Essaie un fichier PNG, JPEG ou WebP.",
+  "icon": "Icône",
+  "ownPhoto": "Ta photo",
+  "ownPhotoHint": "Choisis une photo, dépose-la ici ou colle-la",
+  "background": "Fond"
 }

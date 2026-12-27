@@ -279,7 +279,7 @@ pub fn validate(v: &Value) -> (Option<Theme>, Check) {
 }
 
 fn seed(v: Option<&Value>, c: &mut Check) -> ThemeSeed {
-    let mut out = ThemeSeed { accent: "#f5b83d".into(), tint: 0.35, contrast: 0.5, hue: None, black: None };
+    let mut out = ThemeSeed { accent: "#4c9dff".into(), tint: 0.35, contrast: 0.5, hue: None, black: None };
     let Some(v) = v else {
         c.error("seed", "this field is required");
         return out;
@@ -293,7 +293,7 @@ fn seed(v: Option<&Value>, c: &mut Check) -> ThemeSeed {
         Some(a) if a.len() == 7 && a.starts_with('#') && a[1..].bytes().all(|b| b.is_ascii_hexdigit()) => {
             out.accent = a.to_ascii_lowercase()
         }
-        _ => c.error("seed.accent", "expected a colour such as #f5b83d"),
+        _ => c.error("seed.accent", "expected a colour such as #4c9dff"),
     }
     let mut num = |key: &str, max: f64| match o.get(key) {
         None | Some(Value::Null) => None,

@@ -4,7 +4,6 @@
   "playWorld": "Eine meiner Welten mit Freunden spielen",
   "welcomeTitle": "Dein eigener Server",
   "welcomeBody": "Das ist eine Welt, die für deine Freunde offen bleibt, solange dieser Computer an ist, auch wenn du nicht spielst. Er ist kostenlos, läuft direkt hier, und du entscheidest, wer reinkommt.",
-
   "phase_installing": "Wird vorbereitet",
   "phase_notInstalled": "Nicht fertig",
   "phase_running": "Offen",
@@ -31,7 +30,6 @@
   "copyAddress": "Adresse kopieren",
   "copyTip": "{address}",
   "addressHint": "Freunde fügen sie unter Mehrspieler, Server hinzufügen ein.",
-
   "lanTitle": "Spielst du schon?",
   "lanBody": "Eine Welt, die in deinem Spiel offen ist, kannst du teilen, ohne einen Server zu erstellen. Sie schließt sich, wenn du gehst.",
   "lanFind": "Die Welt teilen, in der ich bin",
@@ -49,7 +47,6 @@
   "paid": "Kostenpflichtig",
   "website": "Website öffnen",
   "websiteOf": "Website von {name}",
-
   "createTitle": "Was möchtest du spielen?",
   "whichWorld": "Welche Welt?",
   "whichInstance": "Welche Instanz?",
@@ -59,7 +56,7 @@
   "for_friendsHint": "Schnell, und Freunde treten mit dem normalen Spiel bei.",
   "for_plugins": "Etwas mit Plugins",
   "for_pluginsHint": "Homes, Shops, geschütztes Land, Minispiele. Freunde brauchen nichts extra.",
-  "for_modded": "Mein Spiel mit Mods",
+  "for_modded": "Meine Instanz mit Mods",
   "for_moddedHint": "Dieselben Mods wie in einer deiner Instanzen. Freunde brauchen sie auch.",
   "for_world": "Eine meiner Welten",
   "for_worldHint": "Eine Kopie deiner Einzelspielerwelt, offen für Freunde.",
@@ -109,7 +106,6 @@
   "noWorlds": "Noch keine Welten",
   "noWorldsBody": "Spiel einmal im Einzelspieler, dann erscheint deine Welt hier.",
   "moreWorlds": "{n} weitere. Such danach, um sie zu finden.",
-
   "goneTitle": "Diesen Server gibt es nicht mehr",
   "goneBody": "Er wurde gelöscht oder umbenannt.",
   "start": "Starten",
@@ -150,7 +146,6 @@
   "tab_mods": "Mods",
   "tab_backups": "Backups",
   "tab_friends": "Freunde",
-
   "fixedTitle": "Das sollte es gewesen sein",
   "fixedBody": "Starte den Server neu, um es zu sehen.",
   "startAgain": "Neu starten",
@@ -158,14 +153,12 @@
   "dontRestart": "Aus lassen",
   "showLine": "Was im Log steht",
   "crashReport": "Absturzbericht",
-
   "setupTitle": "Dein Server wird zusammengebaut",
   "setupLeave": "Du kannst inzwischen etwas anderes machen. Es geht von selbst weiter.",
   "setupSpigot": "Das dauert etwa zehn Minuten. Du kannst inzwischen etwas anderes machen.",
   "setupFailed": "Der Server ist nicht fertig",
   "setupFailedBody": "Nichts ist verloren. Versuch es noch mal oder wähle eine andere Version.",
   "setupFailedMods": "Die Mods wurden noch nicht kopiert. Am sichersten ist es, ihn zu löschen und neu zu erstellen.",
-
   "readyTitle": "Dein Server ist fertig",
   "next_start": "Starte ihn",
   "next_startBody": "Das erste Mal dauert ein paar Minuten, weil alles eingerichtet wird.",
@@ -189,7 +182,6 @@
   "came_unsure": "Nicht sicher",
   "came_skipped": "Draußen geblieben",
   "came_mods": "Mitgekommen",
-
   "level_error": "Fehler",
   "level_warn": "Warnungen",
   "level_info": "Meldungen",
@@ -246,7 +238,6 @@
   "cmd_weather": "Sonne, Regen, Gewitter",
   "cmd_whitelist": "die Gästeliste",
   "cmd_worldborder": "Rand der Welt",
-
   "whitelist": "Nur eingeladene Spieler",
   "whitelistOn": "Spieler, die nicht auf der Gästeliste stehen, kommen nicht rein.",
   "whitelistOff": "Alle, die die Adresse kennen, kommen rein.",
@@ -295,7 +286,6 @@
   "banned": "Gebannt",
   "noPlayers": "Hier war noch niemand",
   "noPlayersBody": "Spieler erscheinen hier, wenn sie beitreten. Du kannst sie schon jetzt mit ihrem Namen einladen.",
-
   "searchSettings": "Suchen, zum Beispiel Monster oder Sichtweite",
   "expert": "Einstellungen für Profis",
   "restartNeeded": "Einige Änderungen warten auf einen Neustart",
@@ -335,7 +325,6 @@
   "color": "Farbe {code}",
   "bold": "Fett",
   "italic": "Kursiv",
-
   "changeTitle": "Version oder Art ändern",
   "change": "Ändern",
   "repair": "Reparieren",
@@ -348,7 +337,6 @@
   "olderBody": "Die Welt wurde mit {version} gespielt. Ältere Versionen können neuere Welten nicht lesen: Teile können verloren gehen, oder der Server startet nicht. Zuerst wird ein Backup gemacht.",
   "olderConfirm": "Trotzdem zurück",
   "versionChanged": "{name} ist jetzt auf {version}",
-
   "plainTitle": "Das pure Spiel nimmt keine Plugins oder Mods",
   "plainBody": "Mit Paper bekommst du Plugins, und Freunde treten weiter mit dem normalen Spiel bei. Mit Fabric bekommst du Mods. Deine Welt bleibt in beiden Fällen.",
   "toPaper": "Zu Paper wechseln",
@@ -387,7 +375,6 @@
   "downloads": "Downloads",
   "noHits": "Versuch es mit einem anderen Wort. Es wird nur gezeigt, was auf dieser Version läuft.",
   "showMore": "Mehr anzeigen",
-
   "backupNow": "Backup machen",
   "backupNowHint": "Welt, Einstellungen und Plugins oder Mods. Geht auch, während Leute spielen.",
   "backUp": "Jetzt Backup machen",
@@ -422,7 +409,6 @@
   "restored": "Der Server ist wieder bei diesem Moment",
   "dropTitle": "Dieses Backup löschen ({when})?",
   "dropBody": "Du kannst dann nicht mehr zu diesem Moment zurück, außer du holst es aus dem Papierkorb deines Computers.",
-
   "sameHouse": "Freunde bei dir zu Hause",
   "overInternet": "Freunde über das Internet",
   "looking": "Dein Netzwerk wird angesehen…",

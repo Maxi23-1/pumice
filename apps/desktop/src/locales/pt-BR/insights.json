@@ -11,7 +11,6 @@
   "emptyBody": "Jogue uma vez e esta página mostra quando você joga, onde passa mais tempo e o quanto o jogo roda bem.",
   "goPlay": "Escolher algo para jogar",
   "nothingIn": "Você não jogou em {year}.",
-
   "hours": "{count, one: # hora, other: # horas}",
   "days": "{count, one: # dia, other: # dias}",
   "sessionCount": "{count, one: # sessão, other: # sessões}",
@@ -29,7 +28,6 @@
   "notPlayed": "Não jogou",
   "lookTrend": "{name}: {effect} desde {day}",
   "lookCrash": "{name} crashou {count, one: # vez, other: # vezes} nos últimos 30 dias",
-
   "everyDay": "Dia a dia",
   "calendar": "Calendário do ano. Use as setas para mudar de dia.",
   "less": "Menos",
@@ -55,7 +53,6 @@
   "hourSpan": "{from} às {to} h",
   "byHour": "Tempo de jogo por hora do dia",
   "byWeekday": "Tempo de jogo por dia da semana",
-
   "perfIntro": "Como suas instâncias têm rodado ultimamente e se isso mudou.",
   "metric_startup": "Início do jogo",
   "metric_fps": "Quadros por segundo",
@@ -110,7 +107,6 @@
   "useAll": "Comparar todas elas",
   "basis": "Com base em {a} antes e {b} depois.",
   "modsBetween": "O que estava diferente",
-
   "instance": "Instância",
   "showEverything": "Mostrar todas as sessões",
   "crashed": "Crashou",
@@ -147,9 +143,8 @@
   "time_measured": "Medido",
   "time_likely": "Provável",
   "time_guess": "Palpite",
-
   "noCrashes": "Nenhum crash",
-  "noCrashesBody": "Nenhum dos seus jogos crashou. Se isso acontecer um dia, o motivo aparece aqui.",
+  "noCrashesBody": "Nenhuma das suas instâncias crashou. Se isso acontecer um dia, o motivo aparece aqui.",
   "crashRate": "{crashes} em {sessions}. Isso é mais ou menos 1 em cada {n}.",
   "noCrashSessions": "Nenhuma sessão crashou. Estes são relatórios mais antigos.",
   "causes": "O que mais deu errado",
@@ -170,7 +165,6 @@
   "cause_tickingEntity": "Uma criatura ou objeto quebrou o jogo",
   "cause_wrongDependency": "Um mod precisa de outra versão de um mod",
   "cause_wrongMinecraft": "Um mod é para outra versão do Minecraft",
-
   "recap": "Retrospectiva",
   "recapTitle": "Meu ano no Minecraft",
   "recapTime": "{time} de jogo",
@@ -190,7 +184,6 @@
   "savePicture": "Salvar imagem",
   "copied": "Imagem copiada",
   "copyFailed": "Não foi possível copiar a imagem. Salve-a.",
-
   "yourData": "Seu histórico de jogo",
   "privacyTitle": "Ele nunca sai deste computador",
   "privacyBody": "O Pumice anota quando você joga, em qual mundo ou servidor está e o quanto o jogo roda bem. Ele não anota o que você faz ou escreve no jogo. Ninguém mais pode ver.",

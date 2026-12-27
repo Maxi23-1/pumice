@@ -4,7 +4,6 @@
   "playWorld": "和朋友一起玩我的某个世界",
   "welcomeTitle": "属于你自己的服务器",
   "welcomeBody": "它是一个世界，只要这台电脑开着，就一直向你的朋友开放，你不玩的时候也一样。它是免费的，就在这里运行，谁能进来由你决定。",
-
   "phase_installing": "正在准备",
   "phase_notInstalled": "未完成",
   "phase_running": "已开放",
@@ -31,7 +30,6 @@
   "copyAddress": "复制地址",
   "copyTip": "{address}",
   "addressHint": "朋友在“多人游戏”、“添加服务器”中粘贴它。",
-
   "lanTitle": "已经在玩了？",
   "lanBody": "在游戏中开放的世界，不用创建服务器也能分享。你离开时它就会关闭。",
   "lanFind": "分享我所在的世界",
@@ -49,7 +47,6 @@
   "paid": "付费",
   "website": "打开网站",
   "websiteOf": "{name} 的网站",
-
   "createTitle": "你想玩什么？",
   "whichWorld": "哪个世界？",
   "whichInstance": "哪个实例？",
@@ -59,7 +56,7 @@
   "for_friendsHint": "速度快，朋友用普通游戏就能加入。",
   "for_plugins": "带插件的玩法",
   "for_pluginsHint": "家、商店、领地保护、小游戏。朋友不需要额外安装。",
-  "for_modded": "我的模组游戏",
+  "for_modded": "我的模组实例",
   "for_moddedHint": "使用你某个实例中的模组。朋友也需要这些模组。",
   "for_world": "我的某个世界",
   "for_worldHint": "你的单人世界的副本，向朋友开放。",
@@ -109,7 +106,6 @@
   "noWorlds": "还没有世界",
   "noWorldsBody": "玩一次单人游戏，你的世界就会显示在这里。",
   "moreWorlds": "还有 {n} 个。可以搜索查找。",
-
   "goneTitle": "这个服务器不在了",
   "goneBody": "它被删除或重命名了。",
   "start": "启动",
@@ -150,7 +146,6 @@
   "tab_mods": "模组",
   "tab_backups": "备份",
   "tab_friends": "朋友",
-
   "fixedTitle": "这样应该就好了",
   "fixedBody": "再次启动服务器看看。",
   "startAgain": "再次启动",
@@ -158,14 +153,12 @@
   "dontRestart": "不要启动",
   "showLine": "日志怎么说",
   "crashReport": "崩溃报告",
-
   "setupTitle": "正在搭建你的服务器",
   "setupLeave": "你可以先做别的事，它会自动继续。",
   "setupSpigot": "这大约需要十分钟。你可以先做别的事。",
   "setupFailed": "服务器还没有搭建完成",
   "setupFailedBody": "什么都没有丢失。再试一次，或选择其他版本。",
   "setupFailedMods": "它的模组还没有复制。最稳妥的办法是删除后重新创建。",
-
   "readyTitle": "你的服务器准备好了",
   "next_start": "启动它",
   "next_startBody": "第一次需要几分钟，因为要把一切准备好。",
@@ -189,7 +182,6 @@
   "came_unsure": "不确定",
   "came_skipped": "没有带来",
   "came_mods": "已带来",
-
   "level_error": "错误",
   "level_warn": "警告",
   "level_info": "消息",
@@ -246,7 +238,6 @@
   "cmd_weather": "晴天、下雨、雷暴",
   "cmd_whitelist": "白名单",
   "cmd_worldborder": "世界边界",
-
   "whitelist": "只允许受邀玩家",
   "whitelistOn": "不在白名单上的玩家无法进入。",
   "whitelistOff": "知道地址的人都可以进入。",
@@ -295,7 +286,6 @@
   "banned": "已封禁",
   "noPlayers": "还没有人来过",
   "noPlayersBody": "玩家加入后会显示在这里。你现在就可以按名称邀请他们。",
-
   "searchSettings": "搜索，例如怪物或渲染距离",
   "expert": "高级设置",
   "restartNeeded": "有些更改需要重启",
@@ -335,7 +325,6 @@
   "color": "颜色 {code}",
   "bold": "粗体",
   "italic": "斜体",
-
   "changeTitle": "更改版本或类型",
   "change": "更改",
   "repair": "修复",
@@ -348,7 +337,6 @@
   "olderBody": "这个世界用 {version} 玩过。旧版本无法读取新版本的世界：部分内容可能丢失，或者服务器无法启动。会先备份。",
   "olderConfirm": "仍然退回",
   "versionChanged": "{name} 现在是 {version}",
-
   "plainTitle": "原版不支持插件或模组",
   "plainBody": "Paper 可以加插件，朋友仍用普通游戏加入。Fabric 可以加模组。两种情况下你的世界都会保留。",
   "toPaper": "换成 Paper",
@@ -387,7 +375,6 @@
   "downloads": "下载量",
   "noHits": "换个词试试。只显示能在这个版本上运行的内容。",
   "showMore": "显示更多",
-
   "backupNow": "创建备份",
   "backupNowHint": "世界、设置和插件或模组。有人在玩时也可以备份。",
   "backUp": "立即备份",
@@ -422,7 +409,6 @@
   "restored": "服务器已回到那一刻",
   "dropTitle": "删除 {when} 的备份？",
   "dropBody": "你将无法再回到这一刻，除非从电脑的回收站找回备份。",
-
   "sameHouse": "家里的朋友",
   "overInternet": "互联网上的朋友",
   "looking": "正在查看你的网络…",

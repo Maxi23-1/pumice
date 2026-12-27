@@ -193,7 +193,7 @@ export function search(params: SearchParams, providers: string[]): Session {
   cache.set(key, { at: fresh ? hit.at : Date.now(), session });
   // Oldest first in the map.
   for (const k of cache.keys()) {
-    if (cache.size <= 40) break;
+    if (cache.size <= 12) break;
     cache.delete(k);
   }
   return session;

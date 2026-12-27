@@ -4,7 +4,6 @@
   "playWorld": "Jouer dans un de mes mondes entre amis",
   "welcomeTitle": "Un serveur rien qu'à toi",
   "welcomeBody": "C'est un monde qui reste ouvert pour tes amis tant que cet ordinateur est allumé, même quand tu ne joues pas. C'est gratuit, il tourne ici même, et c'est toi qui décides qui entre.",
-
   "phase_installing": "Préparation",
   "phase_notInstalled": "Pas terminé",
   "phase_running": "Ouvert",
@@ -31,7 +30,6 @@
   "copyAddress": "Copier l'adresse",
   "copyTip": "{address}",
   "addressHint": "Tes amis la collent dans Multijoueur, Nouveau serveur.",
-
   "lanTitle": "Déjà en train de jouer ?",
   "lanBody": "Un monde ouvert dans ton jeu peut être partagé sans créer de serveur. Il se ferme quand tu quittes.",
   "lanFind": "Partager le monde où je suis",
@@ -49,7 +47,6 @@
   "paid": "Payant",
   "website": "Ouvrir le site web",
   "websiteOf": "Site web de {name}",
-
   "createTitle": "À quoi veux-tu jouer ?",
   "whichWorld": "Quel monde ?",
   "whichInstance": "Quelle instance ?",
@@ -59,7 +56,7 @@
   "for_friendsHint": "Rapide, et tes amis entrent avec le jeu normal.",
   "for_plugins": "Quelque chose avec des plugins",
   "for_pluginsHint": "Maisons, boutiques, terrains protégés, mini-jeux. Tes amis n'ont besoin de rien de plus.",
-  "for_modded": "Mon jeu moddé",
+  "for_modded": "Mon instance moddée",
   "for_moddedHint": "Les mêmes mods qu'une de tes instances. Tes amis en ont besoin aussi.",
   "for_world": "Un de mes mondes",
   "for_worldHint": "Une copie de ton monde solo, ouverte à tes amis.",
@@ -109,7 +106,6 @@
   "noWorlds": "Pas encore de mondes",
   "noWorldsBody": "Joue une fois en solo, et ton monde s'affichera ici.",
   "moreWorlds": "{n} de plus. Fais une recherche pour les trouver.",
-
   "goneTitle": "Ce serveur n'est plus là",
   "goneBody": "Il a été supprimé ou renommé.",
   "start": "Démarrer",
@@ -150,7 +146,6 @@
   "tab_mods": "Mods",
   "tab_backups": "Sauvegardes",
   "tab_friends": "Amis",
-
   "fixedTitle": "Ça devrait être bon",
   "fixedBody": "Redémarre le serveur pour voir.",
   "startAgain": "Redémarrer",
@@ -158,14 +153,12 @@
   "dontRestart": "Le laisser arrêté",
   "showLine": "Ce que dit le journal",
   "crashReport": "Rapport de plantage",
-
   "setupTitle": "Ton serveur est en cours d'assemblage",
   "setupLeave": "Tu peux faire autre chose en attendant. Ça continue tout seul.",
   "setupSpigot": "Cela prend environ dix minutes. Tu peux faire autre chose en attendant.",
   "setupFailed": "Le serveur n'est pas terminé",
   "setupFailedBody": "Rien n'est perdu. Réessaie, ou choisis une autre version.",
   "setupFailedMods": "Ses mods n'ont pas encore été copiés. Le plus sûr est de le supprimer et de le recréer.",
-
   "readyTitle": "Ton serveur est prêt",
   "next_start": "Démarre-le",
   "next_startBody": "La première fois prend quelques minutes, car tout se met en place.",
@@ -189,7 +182,6 @@
   "came_unsure": "Pas sûr",
   "came_skipped": "Laissés de côté",
   "came_mods": "Ont suivi",
-
   "level_error": "Erreurs",
   "level_warn": "Avertissements",
   "level_info": "Messages",
@@ -246,7 +238,6 @@
   "cmd_weather": "soleil, pluie, orage",
   "cmd_whitelist": "la liste des invités",
   "cmd_worldborder": "la bordure du monde",
-
   "whitelist": "Joueurs invités uniquement",
   "whitelistOn": "Les joueurs qui ne sont pas sur la liste des invités ne peuvent pas entrer.",
   "whitelistOff": "Toute personne qui connaît l'adresse peut entrer.",
@@ -295,7 +286,6 @@
   "banned": "Banni",
   "noPlayers": "Personne n'est encore venu",
   "noPlayersBody": "Les joueurs s'affichent ici quand ils entrent. Tu peux déjà les inviter par leur nom.",
-
   "searchSettings": "Recherche, par exemple monstres ou distance d'affichage",
   "expert": "Paramètres experts",
   "restartNeeded": "Des changements attendent un redémarrage",
@@ -335,7 +325,6 @@
   "color": "Couleur {code}",
   "bold": "Gras",
   "italic": "Italique",
-
   "changeTitle": "Changer de version ou de type",
   "change": "Changer",
   "repair": "Réparer",
@@ -348,7 +337,6 @@
   "olderBody": "Le monde a été joué en {version}. Les anciennes versions ne peuvent pas lire des mondes plus récents : des parties peuvent être perdues, ou le serveur ne démarre pas. Une sauvegarde est faite d'abord.",
   "olderConfirm": "Revenir quand même",
   "versionChanged": "{name} est maintenant en {version}",
-
   "plainTitle": "Le jeu tel quel n'accepte ni plugins ni mods",
   "plainBody": "Paper ajoute les plugins, et tes amis continuent d'entrer avec le jeu normal. Fabric ajoute les mods. Ton monde reste dans les deux cas.",
   "toPaper": "Passer à Paper",
@@ -387,7 +375,6 @@
   "downloads": "Téléchargements",
   "noHits": "Essaie un autre mot. Seul ce qui tourne sur cette version est affiché.",
   "showMore": "En afficher plus",
-
   "backupNow": "Faire une sauvegarde",
   "backupNowHint": "Monde, réglages et plugins ou mods. Fonctionne pendant que des gens jouent.",
   "backUp": "Sauvegarder maintenant",
@@ -422,7 +409,6 @@
   "restored": "Le serveur est revenu à ce moment-là",
   "dropTitle": "Supprimer cette sauvegarde ({when}) ?",
   "dropBody": "Tu ne pourras plus revenir à ce moment-là, sauf en la récupérant dans la corbeille de ton ordinateur.",
-
   "sameHouse": "Amis chez toi",
   "overInternet": "Amis par Internet",
   "looking": "Analyse de ton réseau…",

@@ -6,7 +6,7 @@
     "hint": "Coisas práticas que poupam trabalho.",
     "merge": "Entram vários pacotes, sai um. Veja cada imagem em que eles discordam e escolha a que preferir.",
     "mergeGo": "Misturar pacotes",
-    "import": "Traga seus jogos de outro launcher ou abra um modpack ou código de um amigo.",
+    "import": "Traga suas instâncias de outro launcher ou abra um modpack ou código de um amigo.",
     "importGo": "Ver o que posso trazer",
     "importMore": "Ver tudo",
     "sync": "Mude uma tecla ou opção uma vez, e suas outras instâncias mudam também.",
@@ -221,7 +221,7 @@
     "skippedFiles": "{count, one: # arquivo não pôde ser lido, other: # arquivos não puderam ser lidos}"
   },
   "import": {
-    "title": "Traga seus jogos",
+    "title": "Traga suas instâncias",
     "hint": "De outro launcher, de um arquivo ou de algo que um amigo mandou.",
     "paste": "Cole um código ou link",
     "look": "Olhar por dentro",
@@ -233,7 +233,7 @@
     "elsewhere": "Procurar em outra pasta",
     "none": "Nenhum outro launcher encontrado",
     "noneHint": "Se você tem um em um lugar incomum, mostre a pasta dele para mim.",
-    "notALauncher": "Não há jogos para trazer nessa pasta",
+    "notALauncher": "Não há instâncias para trazer nessa pasta",
     "notALauncherHint": "Escolha a pasta principal do launcher, a que tem todas as instâncias.",
     "count": "{count, one: # instância, other: # instâncias}",
     "noInstances": "Nenhuma instância",
@@ -247,7 +247,7 @@
     "forceTitle": "Você jogou ou mudou algumas delas",
     "forceBody": "Mundos novos e mudanças feitas depois da importação também vão para a lixeira. Você ainda pode recuperá-los de lá.",
     "force": "Mover mesmo assim",
-    "from": "Trazer jogos de {name}",
+    "from": "Trazer instâncias de {name}",
     "copyHint": "Tudo é copiado. Nada muda no outro launcher.",
     "here": "Já está aqui",
     "mods": "{count, one: # mod, other: # mods}",
@@ -388,7 +388,9 @@
     "item_mods_files": "Mods",
     "item_datapacks": "Pacotes de dados",
     "item_screenshots": "Capturas de tela",
-    "item_schematics": "Esquemas"
+    "item_schematics": "Esquemas",
+    "everyone": "Todas as minhas instâncias",
+    "everyoneHint": "Inclusive as que você criar depois"
   },
   "storage": {
     "title": "Espaço em disco",
@@ -415,9 +417,9 @@
     "historyHint": "Esquece os estados salvos mais antigos das suas instâncias. Os recentes ficam.",
     "historyTitle": "Limpar o histórico antigo?",
     "historyBody": "{count, one: # estado salvo antigo vai embora, other: # estados salvos antigos vão embora}. Isso libera {size}. Você não vai poder voltar para eles.",
-    "javaHint": "Baixado pelo Pumice. Volta sozinho quando um jogo precisar.",
+    "javaHint": "Baixado pelo Pumice. Volta sozinho quando uma instância precisar.",
     "javaTitle": "Remover o Java {n}?",
-    "javaBody": "Ele é baixado de novo na próxima vez que um jogo precisar.",
+    "javaBody": "Ele é baixado de novo na próxima vez que uma instância precisar.",
     "javaGone": "O Java {n} foi removido",
     "freed": "{size} liberados",
     "nothing": "Não há nada para limpar",

@@ -6,7 +6,7 @@
     "hint": "帮你省事的小工具。",
     "merge": "放进很多资源包，得到一个。看看它们有分歧的每张图片，挑你喜欢的。",
     "mergeGo": "混合资源包",
-    "import": "把其他启动器里的游戏搬过来，或打开朋友给的整合包或代码。",
+    "import": "把其他启动器里的实例搬过来，或打开朋友给的整合包或代码。",
     "importGo": "看看能搬什么",
     "importMore": "查看全部",
     "sync": "按键或设置只改一次，其他实例也会跟着变。",
@@ -221,7 +221,7 @@
     "skippedFiles": "有 {count} 个文件无法读取"
   },
   "import": {
-    "title": "把你的游戏搬过来",
+    "title": "把你的实例搬过来",
     "hint": "从其他启动器、文件，或朋友发给你的内容。",
     "paste": "粘贴代码或链接",
     "look": "看看里面",
@@ -233,7 +233,7 @@
     "elsewhere": "在其他文件夹中查找",
     "none": "没有找到其他启动器",
     "noneHint": "如果你的启动器在不寻常的位置，请告诉我它的文件夹。",
-    "notALauncher": "那个文件夹里没有可以搬的游戏",
+    "notALauncher": "那个文件夹里没有可以搬的实例",
     "notALauncherHint": "请选择启动器的主文件夹，也就是包含所有实例的那个。",
     "count": "{count} 个实例",
     "noInstances": "没有实例",
@@ -247,7 +247,7 @@
     "forceTitle": "其中一些你已经玩过或改过",
     "forceBody": "导入之后的新世界和更改也会移到回收站。你仍可以从那里找回。",
     "force": "仍然移动",
-    "from": "从 {name} 搬来游戏",
+    "from": "从 {name} 搬来实例",
     "copyHint": "所有内容都是复制的。其他启动器中不会有任何变化。",
     "here": "已经在这里",
     "mods": "{count} 个模组",
@@ -388,7 +388,9 @@
     "item_mods_files": "模组",
     "item_datapacks": "数据包",
     "item_screenshots": "截图",
-    "item_schematics": "原理图"
+    "item_schematics": "原理图",
+    "everyone": "我的所有实例",
+    "everyoneHint": "包括以后新建的"
   },
   "storage": {
     "title": "磁盘空间",
@@ -415,9 +417,9 @@
     "historyHint": "忘掉实例最早保存的状态。最近的会保留。",
     "historyTitle": "清理旧的历史记录？",
     "historyBody": "将移除 {count} 个旧的保存状态，释放 {size}。之后就无法再回到那些状态。",
-    "javaHint": "由 Pumice 下载。游戏需要时会自动回来。",
+    "javaHint": "由 Pumice 下载。实例需要时会自动回来。",
     "javaTitle": "移除 Java {n}？",
-    "javaBody": "下次有游戏需要时会重新下载。",
+    "javaBody": "下次有实例需要时会重新下载。",
     "javaGone": "Java {n} 已移除",
     "freed": "已释放 {size}",
     "nothing": "没有可以清理的内容",

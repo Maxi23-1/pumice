@@ -203,7 +203,7 @@
   "javaGet": "下载",
   "javaInstalled": "Java {major} 已就绪",
   "javaRemove": "移除 Java {major}？",
-  "javaRemoveBody": "游戏需要时它会再回来。",
+  "javaRemoveBody": "实例需要时它会再回来。",
   "javaPick": "选择 java 程序",
   "javaFolder": "在其他文件夹中查找",
   "javaCheck": "检查某个 Java",

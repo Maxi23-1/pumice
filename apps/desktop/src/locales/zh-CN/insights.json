@@ -11,7 +11,6 @@
   "emptyBody": "玩一次，这里就会显示你什么时候玩、最常在哪里，以及游戏运行得怎么样。",
   "goPlay": "选点什么来玩",
   "nothingIn": "你在 {year} 年没有玩过。",
-
   "hours": "{count} 小时",
   "days": "{count} 天",
   "sessionCount": "{count} 次游戏",
@@ -29,7 +28,6 @@
   "notPlayed": "没有玩",
   "lookTrend": "{name}：自 {day} 起{effect}",
   "lookCrash": "{name} 最近 30 天崩溃了 {count} 次",
-
   "everyDay": "每一天",
   "calendar": "全年日历。用方向键在日期之间移动。",
   "less": "少",
@@ -55,7 +53,6 @@
   "hourSpan": "{from} 到 {to}",
   "byHour": "一天中各小时的游玩时间",
   "byWeekday": "一周中各天的游玩时间",
-
   "perfIntro": "你的实例最近运行得怎么样，以及有没有变化。",
   "metric_startup": "启动游戏",
   "metric_fps": "每秒帧数",
@@ -110,7 +107,6 @@
   "useAll": "全部一起比较",
   "basis": "依据之前 {a} 次和之后 {b} 次。",
   "modsBetween": "有什么不同",
-
   "instance": "实例",
   "showEverything": "显示所有游戏记录",
   "crashed": "崩溃",
@@ -147,9 +143,8 @@
   "time_measured": "实测",
   "time_likely": "可能",
   "time_guess": "猜测",
-
   "noCrashes": "没有崩溃",
-  "noCrashesBody": "你的游戏从没崩溃过。如果有一天崩溃了，原因会显示在这里。",
+  "noCrashesBody": "你的实例从没崩溃过。如果有一天崩溃了，原因会显示在这里。",
   "crashRate": "{sessions}中有 {crashes}，大约每 {n} 次就有 1 次。",
   "noCrashSessions": "没有哪次游戏崩溃。这些是较早的报告。",
   "causes": "最常见的问题",
@@ -170,7 +165,6 @@
   "cause_tickingEntity": "某个生物或物体弄坏了游戏",
   "cause_wrongDependency": "模组需要另一个模组的其他版本",
   "cause_wrongMinecraft": "模组适用于其他 Minecraft 版本",
-
   "recap": "年度回顾",
   "recapTitle": "我的 Minecraft 之年",
   "recapTime": "玩了 {time}",
@@ -190,7 +184,6 @@
   "savePicture": "保存图片",
   "copied": "图片已复制",
   "copyFailed": "无法复制图片。请改为保存。",
-
   "yourData": "你的游玩记录",
   "privacyTitle": "它绝不会离开这台电脑",
   "privacyBody": "Pumice 会记录你什么时候玩、在哪个世界或服务器，以及游戏运行得怎么样。它不会记录你在游戏中做了什么、写了什么。其他人都看不到。",

@@ -3,7 +3,7 @@
   "forward": "Vor",
   "omni": "Suchen oder Befehl ausführen",
   "omniLong": "Instanz spielen, Seite öffnen, Theme wechseln…",
-  "running": "{count, one: # Spiel läuft, other: # Spiele laufen}",
+  "running": "{count, one: # Instanz läuft, other: # Instanzen laufen}",
   "activity": "Aktivität",
   "idle": "Gerade ist nichts los",
   "togglePanel": "Seitenleiste",
@@ -93,5 +93,14 @@
   "dropHint": "Mods, Pakete, Shader, Welten und Modpacks",
   "dropWhere": "{count, one: Wohin soll diese Datei?, other: Wohin sollen diese Dateien?}",
   "dropPack": "Das ist ein Modpack",
-  "filesAdded": "{count, one: # Datei zu {name} hinzugefügt, other: # Dateien zu {name} hinzugefügt}"
+  "filesAdded": "{count, one: # Datei zu {name} hinzugefügt, other: # Dateien zu {name} hinzugefügt}",
+  "iconTitle": "Symbol von {name}",
+  "coverTitle": "Titelbild von {name}",
+  "covers": "Landschaften",
+  "coverShots": "Aus deinen Screenshots",
+  "coverAuto": "Für mich wählen",
+  "changeCover": "Titelbild ändern",
+  "changeIcon": "Symbol ändern",
+  "changeVersion": "Version oder Loader ändern",
+  "openInstance": "{name} öffnen"
 }

@@ -12,7 +12,7 @@
   "kind_alpha": "Alpha 版",
   "kind_april_fools": "愚人节版本",
   "loader": "模组加载器",
-  "vanillaHint": "原汁原味的游戏",
+  "vanillaHint": "原汁原味的游戏，没有模组",
   "fabricHint": "轻量，更新快",
   "neoforgeHint": "大型内容模组",
   "forgeHint": "较老的大型模组",
@@ -35,5 +35,7 @@
   "fromCode": "用代码或链接",
   "fromCodeHint": "粘贴朋友发给你的内容。",
   "otherLaunchers": "从其他启动器",
-  "otherLaunchersHint": "Prism、Modrinth、CurseForge、官方启动器等"
+  "otherLaunchersHint": "Prism、Modrinth、CurseForge、官方启动器等",
+  "rust": "Rust Edition",
+  "rustHint": "Horizon：为速度重写的游戏"
 }

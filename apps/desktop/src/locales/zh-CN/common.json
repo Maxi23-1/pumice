@@ -52,5 +52,10 @@
   "unknown": "未知",
   "selected": "已选择 {count} 项",
   "show": "显示",
-  "hide": "隐藏"
+  "hide": "隐藏",
+  "badPicture": "无法读取这张图片。请试试 PNG、JPEG 或 WebP 文件。",
+  "icon": "图标",
+  "ownPhoto": "你的照片",
+  "ownPhotoHint": "选择照片、拖到这里或直接粘贴",
+  "background": "背景"
 }

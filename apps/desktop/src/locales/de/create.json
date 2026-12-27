@@ -12,7 +12,7 @@
   "kind_alpha": "Alpha",
   "kind_april_fools": "Aprilscherz",
   "loader": "Mod-Loader",
-  "vanillaHint": "Das Spiel, wie es ist",
+  "vanillaHint": "Das Spiel, wie es ist, ohne Mods",
   "fabricHint": "Leicht, schnell aktualisiert",
   "neoforgeHint": "Große Mods mit viel Inhalt",
   "forgeHint": "Ältere große Mods",
@@ -35,5 +35,7 @@
   "fromCode": "Aus einem Code oder Link",
   "fromCodeHint": "Füge ein, was dir jemand geschickt hat.",
   "otherLaunchers": "Aus einem anderen Launcher",
-  "otherLaunchersHint": "Prism, Modrinth, CurseForge, der offizielle und mehr"
+  "otherLaunchersHint": "Prism, Modrinth, CurseForge, der offizielle und mehr",
+  "rust": "Rust Edition",
+  "rustHint": "Horizon: das Spiel, neu gebaut für Tempo"
 }

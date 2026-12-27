@@ -4,7 +4,6 @@
   "playWorld": "Jogar um dos meus mundos com amigos",
   "welcomeTitle": "Um servidor só seu",
   "welcomeBody": "É um mundo que fica aberto para os seus amigos enquanto este computador estiver ligado, mesmo quando você não está jogando. É grátis, roda aqui mesmo, e você decide quem entra.",
-
   "phase_installing": "Preparando",
   "phase_notInstalled": "Não terminado",
   "phase_running": "Aberto",
@@ -31,7 +30,6 @@
   "copyAddress": "Copiar endereço",
   "copyTip": "{address}",
   "addressHint": "Seus amigos colam em Multijogador, Adicionar servidor.",
-
   "lanTitle": "Já está jogando?",
   "lanBody": "Um mundo aberto no seu jogo pode ser compartilhado sem criar um servidor. Ele fecha quando você sai.",
   "lanFind": "Compartilhar o mundo em que estou",
@@ -49,7 +47,6 @@
   "paid": "Pago",
   "website": "Abrir site",
   "websiteOf": "Site de {name}",
-
   "createTitle": "O que você quer jogar?",
   "whichWorld": "Qual mundo?",
   "whichInstance": "Qual instância?",
@@ -59,7 +56,7 @@
   "for_friendsHint": "Rápido, e os amigos entram com o jogo normal.",
   "for_plugins": "Algo com plugins",
   "for_pluginsHint": "Casas, lojas, terrenos protegidos, minijogos. Os amigos não precisam de nada a mais.",
-  "for_modded": "Meu jogo com mods",
+  "for_modded": "Minha instância com mods",
   "for_moddedHint": "Os mesmos mods de uma das suas instâncias. Os amigos também precisam deles.",
   "for_world": "Um dos meus mundos",
   "for_worldHint": "Uma cópia do seu mundo de um jogador, aberta para os amigos.",
@@ -109,7 +106,6 @@
   "noWorlds": "Nenhum mundo ainda",
   "noWorldsBody": "Jogue uma vez no modo um jogador, e o seu mundo aparece aqui.",
   "moreWorlds": "Mais {n}. Busque para encontrá-los.",
-
   "goneTitle": "Este servidor não existe mais",
   "goneBody": "Ele foi excluído ou renomeado.",
   "start": "Iniciar",
@@ -150,7 +146,6 @@
   "tab_mods": "Mods",
   "tab_backups": "Backups",
   "tab_friends": "Amigos",
-
   "fixedTitle": "Isso deve resolver",
   "fixedBody": "Inicie o servidor de novo para ver.",
   "startAgain": "Iniciar de novo",
@@ -158,14 +153,12 @@
   "dontRestart": "Deixar desligado",
   "showLine": "O que o log diz",
   "crashReport": "Relatório de crash",
-
   "setupTitle": "Seu servidor está sendo montado",
   "setupLeave": "Você pode fazer outra coisa enquanto isso. Ele continua sozinho.",
   "setupSpigot": "Isto leva uns dez minutos. Você pode fazer outra coisa enquanto isso.",
   "setupFailed": "O servidor não ficou pronto",
   "setupFailedBody": "Nada se perdeu. Tente de novo ou escolha outra versão.",
   "setupFailedMods": "Os mods dele ainda não foram copiados. O mais garantido é excluí-lo e criá-lo de novo.",
-
   "readyTitle": "Seu servidor está pronto",
   "next_start": "Inicie-o",
   "next_startBody": "A primeira vez leva alguns minutos, porque tudo está sendo preparado.",
@@ -189,7 +182,6 @@
   "came_unsure": "Sem certeza",
   "came_skipped": "Ficaram de fora",
   "came_mods": "Vieram junto",
-
   "level_error": "Erros",
   "level_warn": "Avisos",
   "level_info": "Mensagens",
@@ -246,7 +238,6 @@
   "cmd_weather": "sol, chuva, tempestade",
   "cmd_whitelist": "a lista branca",
   "cmd_worldborder": "borda do mundo",
-
   "whitelist": "Só jogadores convidados",
   "whitelistOn": "Jogadores que não estão na lista branca não podem entrar.",
   "whitelistOff": "Todos que souberem o endereço podem entrar.",
@@ -295,7 +286,6 @@
   "banned": "Banido",
   "noPlayers": "Ninguém esteve aqui ainda",
   "noPlayersBody": "Os jogadores aparecem aqui quando entram. Você já pode convidá-los pelo nome.",
-
   "searchSettings": "Busque, por exemplo, monstros ou distância de visão",
   "expert": "Opções avançadas",
   "restartNeeded": "Algumas mudanças esperam um reinício",
@@ -335,7 +325,6 @@
   "color": "Cor {code}",
   "bold": "Negrito",
   "italic": "Itálico",
-
   "changeTitle": "Mudar versão ou tipo",
   "change": "Mudar",
   "repair": "Reparar",
@@ -348,7 +337,6 @@
   "olderBody": "O mundo foi jogado na {version}. Versões mais antigas não conseguem ler mundos mais novos: partes podem se perder, ou o servidor não inicia. Um backup é feito antes.",
   "olderConfirm": "Voltar mesmo assim",
   "versionChanged": "{name} agora usa a {version}",
-
   "plainTitle": "O jogo puro não aceita plugins nem mods",
   "plainBody": "O Paper adiciona plugins, e os amigos continuam entrando com o jogo normal. O Fabric adiciona mods. O seu mundo fica nos dois casos.",
   "toPaper": "Mudar para Paper",
@@ -387,7 +375,6 @@
   "downloads": "Downloads",
   "noHits": "Tente outra palavra. Só aparece o que roda nesta versão.",
   "showMore": "Mostrar mais",
-
   "backupNow": "Fazer um backup",
   "backupNowHint": "Mundo, opções e plugins ou mods. Funciona enquanto as pessoas jogam.",
   "backUp": "Fazer backup agora",
@@ -422,7 +409,6 @@
   "restored": "O servidor voltou para esse momento",
   "dropTitle": "Excluir o backup de {when}?",
   "dropBody": "Você não vai mais poder voltar para esse momento, a menos que o tire da lixeira do seu computador.",
-
   "sameHouse": "Amigos na sua casa",
   "overInternet": "Amigos pela internet",
   "looking": "Analisando a sua rede…",

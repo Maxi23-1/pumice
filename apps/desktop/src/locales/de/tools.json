@@ -6,7 +6,7 @@
     "hint": "Praktische Dinge, die dir Arbeit sparen.",
     "merge": "Aus vielen Paketen wird eins. Sieh jedes Bild, bei dem sie sich unterscheiden, und nimm das, das dir gefällt.",
     "mergeGo": "Pakete mischen",
-    "import": "Hol deine Spiele aus einem anderen Launcher oder öffne ein Pack oder einen Code von Freunden.",
+    "import": "Hol deine Instanzen aus einem anderen Launcher oder öffne ein Pack oder einen Code von Freunden.",
     "importGo": "Sehen, was ich mitbringen kann",
     "importMore": "Alle ansehen",
     "sync": "Ändere eine Taste oder Einstellung einmal, und deine anderen Instanzen ändern sich mit.",
@@ -221,7 +221,7 @@
     "skippedFiles": "{count, one: # Datei konnte nicht gelesen werden, other: # Dateien konnten nicht gelesen werden}"
   },
   "import": {
-    "title": "Hol deine Spiele her",
+    "title": "Hol deine Instanzen her",
     "hint": "Aus einem anderen Launcher, einer Datei oder etwas, das du geschickt bekommen hast.",
     "paste": "Code oder Link einfügen",
     "look": "Hineinsehen",
@@ -233,7 +233,7 @@
     "elsewhere": "In einem anderen Ordner suchen",
     "none": "Keine anderen Launcher gefunden",
     "noneHint": "Wenn du einen an einem ungewöhnlichen Ort hast, zeig mir seinen Ordner.",
-    "notALauncher": "In diesem Ordner gibt es keine Spiele zum Mitbringen",
+    "notALauncher": "In diesem Ordner gibt es keine Instanzen zum Mitbringen",
     "notALauncherHint": "Wähle den Hauptordner des Launchers, den mit allen Instanzen.",
     "count": "{count, one: # Instanz, other: # Instanzen}",
     "noInstances": "Keine Instanzen",
@@ -247,7 +247,7 @@
     "forceTitle": "Du hast einige davon gespielt oder geändert",
     "forceBody": "Neue Welten und Änderungen seit dem Import kommen auch in den Papierkorb. Von dort kannst du sie noch zurückholen.",
     "force": "Trotzdem verschieben",
-    "from": "Spiele aus {name} holen",
+    "from": "Instanzen aus {name} holen",
     "copyHint": "Alles wird kopiert. Im anderen Launcher ändert sich nichts.",
     "here": "Schon hier",
     "mods": "{count, one: # Mod, other: # Mods}",
@@ -388,7 +388,9 @@
     "item_mods_files": "Mods",
     "item_datapacks": "Datenpakete",
     "item_screenshots": "Screenshots",
-    "item_schematics": "Baupläne"
+    "item_schematics": "Baupläne",
+    "everyone": "Alle meine Instanzen",
+    "everyoneHint": "Auch die, die du später erstellst"
   },
   "storage": {
     "title": "Speicherplatz",
@@ -415,9 +417,9 @@
     "historyHint": "Vergisst die ältesten gespeicherten Stände deiner Instanzen. Neuere bleiben.",
     "historyTitle": "Alte Zeitleiste aufräumen?",
     "historyBody": "{count, one: # alter gespeicherter Stand verschwindet, other: # alte gespeicherte Stände verschwinden}. Das gibt {size} frei. Du kannst dann nicht mehr dorthin zurück.",
-    "javaHint": "Von Pumice heruntergeladen. Es kommt von selbst zurück, wenn ein Spiel es braucht.",
+    "javaHint": "Von Pumice heruntergeladen. Es kommt von selbst zurück, wenn eine Instanz es braucht.",
     "javaTitle": "Java {n} entfernen?",
-    "javaBody": "Es wird neu heruntergeladen, wenn ein Spiel es das nächste Mal braucht.",
+    "javaBody": "Es wird neu heruntergeladen, wenn eine Instanz es das nächste Mal braucht.",
     "javaGone": "Java {n} wurde entfernt",
     "freed": "{size} freigegeben",
     "nothing": "Es gibt nichts aufzuräumen",

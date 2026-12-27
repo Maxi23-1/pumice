@@ -19,32 +19,74 @@ No ads. No telemetry. No account with us. Your games, worlds and settings stay i
 > **Version 0.1 is young.** What was tested, what was not, and what is missing is written down honestly in
 > [docs/status.md](docs/status.md). Keep backups of worlds you love; Pumice makes that easy.
 
-## Why another launcher
+## Only in Pumice
 
-Most launchers can install mods. Few help when something goes wrong. Pumice is built around one idea: **every change can be
-undone, and every problem explained**.
+Most launchers can install mods. Few help when something goes wrong, and almost none let you touch what is inside. We searched the source of 18
+open launchers for everything in this part and did not find it; the [comparison](docs/comparison.md) says exactly what was checked, and what
+others do better.
+
+### Know before you press Play
 
 | | |
 |---|---|
-| ![Timeline](docs/images/timeline.webp) | **A timeline for every instance.** Each change is recorded with what changed: mods, configs, options, loader. Go back, compare two moments, or start a new instance from last Tuesday. Files are shared, so it costs almost no space. |
-| **It worked yesterday.** Pumice walks the timeline for you, asks "does it work?" a few times, and names the change that broke the game, even when it was a config file. | ![Crash explanation](docs/images/crash.webp) |
-| ![World impact](docs/images/impact.webp) | **What will I lose?** Before a mod goes away, Pumice looks inside your worlds and tells you where its blocks are and how many chunks they touch. |
-| **One pack out of many.** Merge resource packs, see every conflict side by side, and choose the winner for each texture. The result is a normal pack you can share. | ![Merging resource packs](docs/images/merge.webp) |
-| ![Lab](docs/images/lab.webp) | **Does it really run faster?** The lab runs two setups of the same instance in turns and tells you the difference, with its uncertainty. No more placebo tweaks. |
+| ![Mods that will not get along](docs/images/compat.webp) | **Which mods will not get along.** Pumice reads the code inside your mods, without starting the game, and says which ones will crash or break each other: missing pieces, methods that no longer exist, two mods that rewrite the same spot. Each warning says how sure it is and what to do. |
+| **What will I lose?** Before a mod goes away, Pumice looks inside your worlds and tells you where its blocks, items and creatures are, and how many chunks they touch. | ![World impact](docs/images/impact.webp) |
+| ![Lab](docs/images/lab.webp) | **Does it really run faster?** The lab plays two setups of the same instance in turns and tells you the difference, with its uncertainty. No more placebo tweaks. |
 
-We searched the source of 18 open launchers and found none of these five there; the [comparison](docs/comparison.md) says exactly
-what was checked, and what others do better.
+### Undo anything
+
+| | |
+|---|---|
+| ![Timeline](docs/images/timeline.webp) | **A timeline for every instance.** Each change is recorded: mods, configs, options, loader. Go back, compare two moments, try something on a branch, or start a new instance from last Tuesday. Files are shared, so it costs almost no space. |
+| **It worked yesterday.** Pumice walks the timeline for you, starts test copies of the game, and names the change that broke it, even when it was a line in a config file. | ![Crash explanation](docs/images/crash.webp) |
+
+### Open your worlds and change them
+
+![A world](docs/images/world.webp)
+
+* **A map in the launcher**, of every dimension, without opening the game.
+* **Players:** what they carry, slot by slot, health, hunger, experience and position. Move an item, repair it, give yourself back what a bug took.
+* **Rules, difficulty, game mode, cheats, hardcore, time and weather**, also when the world never had cheats.
+* **A full NBT editor** for `level.dat`, players and chunks: a tree with search, a backup before each save, and undo.
+* **Data packs** on, off and in order. **Damaged worlds** checked and repaired. **Unvisited chunks** removed to shrink a world or let new biomes appear.
+
+| | |
+|---|---|
+| ![Editing a player](docs/images/player.webp) | ![NBT editor](docs/images/nbt.webp) |
+
+### Make one out of many
+
+| | |
+|---|---|
+| ![Merging resource packs](docs/images/merge.webp) | **Merge resource packs.** See every conflict side by side and choose the winner for each texture. The result is a normal pack you can share. |
+| **Settings that follow you.** Change a key, the volume or your server list in one instance, and all the others have it, also those you make later, even between Minecraft 1.12 and today. You choose what is shared. | ![Shared settings](docs/images/sync.webp) |
+
+### Your own server, without knowing how
+
+![Your own server](docs/images/hosting.webp)
+
+Pick the kind of server from a list with every version and build, or turn an instance or a world into one: mods that only work on your side are left
+out by themselves. Then a live console with suggestions, players, plugins, backups while it runs, and an explanation in plain words when it crashes.
+Friends join with an address that needs no account and no router settings.
 
 ## Everything else you would expect
 
 **Play.** Every Java version of Minecraft from the first alphas to today's snapshots, with Fabric, Forge, NeoForge, Quilt and
-OptiFine. The right Java downloads itself. Memory and Java options follow your computer and your mods, and each choice says why.
+OptiFine, and the **Rust Edition**: [Horizon](docs/status.md), the game rebuilt in Rust by another project, with its own mods. The right Java
+downloads itself. Memory and Java options follow your computer and your mods, and each choice says why.
 
-**Find.** Modrinth, CurseForge and Hangar in one search, with filters you can save: loader, version, tags, licence, size, age,
-popularity, shader performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot work together
-is said before it is installed.
+**Find.** Modrinth, CurseForge, SpigotMC and Hangar in one search, without any key or account. A project that is in several stores appears
+once, and you choose where it comes from. Filters you can save: loader, version, tags, licence, size, age, popularity, shader
+performance, "works alone", "needs Create". Everything a mod needs comes with it.
 
 ![Discover](docs/images/discover.webp)
+
+**Make it yours.** Icons, landscapes or your own photos for every instance. Pick the main colour and one of two styles, the calm one or *Blocks*,
+made of pixels. Move the bar, choose what is on each page, or write a theme in plain CSS and share it.
+
+| Classic | Blocks |
+|---|---|
+| ![Classic, light](docs/images/home-light.webp) | ![Blocks](docs/images/home-blocks.webp) |
 
 **Move in.** Bring your instances from the Modrinth App, Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and the official
 launcher. They are copied, never changed, and the import can be undone.
@@ -52,25 +94,14 @@ launcher. They are copied, never changed, and the import can be undone.
 **Share.** A code that fits in a chat message, a file for Modrinth or CurseForge launchers, or "follow me", so friends stay in sync
 with your pack. You choose what goes in, and Pumice warns about private things.
 
-**Worlds.** Backups, a map, players, game rules, data packs, repair, a real NBT editor with undo.
+**Join servers.** Your server lists in one place, and thousands of public servers from several directories in one list, without repeats.
 
-![A world](docs/images/world.webp)
-
-**Servers.** Your server lists in one place, a directory with filters, and your own server in a few clicks: Paper, Fabric, Forge
-and more, with plugins, backups and a console. Friends join through playit.gg, bore or your router.
-
-![Your own server](docs/images/hosting.webp)
-
-**Skins and screenshots.** A 3D wardrobe with both skin layers, and a gallery that knows where and when each picture was taken.
+**Skins and screenshots.** A 3D wardrobe with both skin layers and a pixel editor, and a gallery that knows where and when each picture was
+taken.
 
 ![Wardrobe](docs/images/wardrobe.webp)
 
-**Yours to change.** Pick the main colour and one of two styles, the calm one or *Blocks*, made of pixels. Move the bar, choose what is
-on each page, or write a theme in plain CSS and share it.
-
-| Classic | Blocks |
-|---|---|
-| ![Classic, light](docs/images/home-light.webp) | ![Blocks](docs/images/home-blocks.webp) |
+**See your story.** When you play, where, and whether the game got slower after that one mod.
 
 **Plugins** in JavaScript that can only do what you allowed, one permission at a time. **A command line** for everything, with JSON and stable exit
 codes, and an MCP server so that AI assistants can manage instances. They cannot delete anything or run programs unless you say so.

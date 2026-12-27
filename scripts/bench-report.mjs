@@ -40,8 +40,8 @@ ${r.p25 != null && r.p75 !== r.p25 ? `<path d="M${x(r.p25).toFixed(1)} ${y + 14}
 <style>
 text{font:14px ui-sans-serif,system-ui,"Segoe UI",sans-serif;fill:#57534e}
 .t{font-size:17px;font-weight:650;fill:#1c1917}.own{font-weight:650;fill:#1c1917}.v{font-weight:600;fill:#1c1917}
-.a{fill:#e8a317}.b{fill:#a8a29e}.w{stroke:#1c1917;stroke-width:2;stroke-linecap:round;opacity:.55}
-@media (prefers-color-scheme:dark){text{fill:#a8a29e}.t,.own,.v{fill:#f5f5f4}.a{fill:#f5b83d}.b{fill:#78716c}.w{stroke:#f5f5f4}}
+.a{fill:#1f78e0}.b{fill:#a8a29e}.w{stroke:#1c1917;stroke-width:2;stroke-linecap:round;opacity:.55}
+@media (prefers-color-scheme:dark){text{fill:#a8a29e}.t,.own,.v{fill:#f5f5f4}.a{fill:#4c9dff}.b{fill:#78716c}.w{stroke:#f5f5f4}}
 </style>
 <text x="0" y="22" class="t">${esc(title)}</text>
 ${bars}

@@ -11,7 +11,6 @@
   "emptyBody": "Joue une fois, et cette page montrera quand tu joues, où tu passes le plus de temps et comment ton jeu tourne.",
   "goPlay": "Choisir à quoi jouer",
   "nothingIn": "Tu n'as pas joué en {year}.",
-
   "hours": "{count, one: # heure, other: # heures}",
   "days": "{count, one: # jour, other: # jours}",
   "sessionCount": "{count, one: # session, other: # sessions}",
@@ -29,7 +28,6 @@
   "notPlayed": "Pas joué",
   "lookTrend": "{name} : {effect} depuis le {day}",
   "lookCrash": "{name} a planté {count, one: # fois, other: # fois} ces 30 derniers jours",
-
   "everyDay": "Jour par jour",
   "calendar": "Calendrier de l'année. Utilise les flèches du clavier pour passer d'un jour à l'autre.",
   "less": "Moins",
@@ -55,7 +53,6 @@
   "hourSpan": "{from} à {to}",
   "byHour": "Temps de jeu par heure de la journée",
   "byWeekday": "Temps de jeu par jour de la semaine",
-
   "perfIntro": "Comment tes instances tournent ces derniers temps, et si cela a changé.",
   "metric_startup": "Démarrage du jeu",
   "metric_fps": "Images par seconde",
@@ -110,7 +107,6 @@
   "useAll": "Toutes les comparer",
   "basis": "Basé sur {a} avant et {b} après.",
   "modsBetween": "Ce qui était différent",
-
   "instance": "Instance",
   "showEverything": "Afficher toutes les sessions",
   "crashed": "Plantée",
@@ -147,9 +143,8 @@
   "time_measured": "Mesuré",
   "time_likely": "Probable",
   "time_guess": "Supposition",
-
   "noCrashes": "Aucun plantage",
-  "noCrashesBody": "Aucune de tes parties n'a planté. Si ça arrive un jour, la raison s'affichera ici.",
+  "noCrashesBody": "Aucune de tes instances n'a planté. Si ça arrive un jour, la raison s'affichera ici.",
   "crashRate": "{crashes} en {sessions}. C'est environ 1 sur {n}.",
   "noCrashSessions": "Aucune session n'a planté. Ce sont des rapports plus anciens.",
   "causes": "Ce qui a le plus posé problème",
@@ -170,7 +165,6 @@
   "cause_tickingEntity": "Une créature ou un objet a cassé le jeu",
   "cause_wrongDependency": "Un mod a besoin d'une autre version d'un mod",
   "cause_wrongMinecraft": "Un mod est fait pour une autre version de Minecraft",
-
   "recap": "Bilan de l'année",
   "recapTitle": "Mon année dans Minecraft",
   "recapTime": "{time} de jeu",
@@ -190,7 +184,6 @@
   "savePicture": "Enregistrer l'image",
   "copied": "Image copiée",
   "copyFailed": "L'image n'a pas pu être copiée. Enregistre-la plutôt.",
-
   "yourData": "Ton historique de jeu",
   "privacyTitle": "Il ne quitte jamais cet ordinateur",
   "privacyBody": "Pumice note quand tu joues, dans quel monde ou sur quel serveur tu es et comment le jeu tourne. Il ne note pas ce que tu fais ou écris dans le jeu. Personne d'autre ne peut le voir.",

@@ -203,7 +203,7 @@
   "javaGet": "Скачать",
   "javaInstalled": "Java {major} готова",
   "javaRemove": "Удалить Java {major}?",
-  "javaRemoveBody": "Она вернётся, когда понадобится игре.",
+  "javaRemoveBody": "Она вернётся, когда понадобится сборке.",
   "javaPick": "Выбери программу java",
   "javaFolder": "Искать в другой папке",
   "javaCheck": "Проверить Java",

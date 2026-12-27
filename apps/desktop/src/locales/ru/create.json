@@ -12,7 +12,7 @@
   "kind_alpha": "Альфа",
   "kind_april_fools": "Первоапрельская",
   "loader": "Загрузчик модов",
-  "vanillaHint": "Игра как она есть",
+  "vanillaHint": "Игра как она есть, без модов",
   "fabricHint": "Лёгкий, быстро обновляется",
   "neoforgeHint": "Большие моды с контентом",
   "forgeHint": "Большие моды постарше",
@@ -35,5 +35,7 @@
   "fromCode": "По коду или ссылке",
   "fromCodeHint": "Вставь то, что прислал друг.",
   "otherLaunchers": "Из другого лаунчера",
-  "otherLaunchersHint": "Prism, Modrinth, CurseForge, официальный и другие"
+  "otherLaunchersHint": "Prism, Modrinth, CurseForge, официальный и другие",
+  "rust": "Rust Edition",
+  "rustHint": "Horizon: игра, переписанная ради скорости"
 }

@@ -12,7 +12,7 @@
   "kind_alpha": "Alpha",
   "kind_april_fools": "1º de abril",
   "loader": "Carregador de mods",
-  "vanillaHint": "O jogo como ele é",
+  "vanillaHint": "O jogo como ele é, sem mods",
   "fabricHint": "Leve e rápido de atualizar",
   "neoforgeHint": "Mods grandes de conteúdo",
   "forgeHint": "Mods grandes mais antigos",
@@ -35,5 +35,7 @@
   "fromCode": "De um código ou link",
   "fromCodeHint": "Cole o que um amigo mandou para você.",
   "otherLaunchers": "De outro launcher",
-  "otherLaunchersHint": "Prism, Modrinth, CurseForge, o oficial e mais"
+  "otherLaunchersHint": "Prism, Modrinth, CurseForge, o oficial e mais",
+  "rust": "Rust Edition",
+  "rustHint": "Horizon: o jogo refeito para voar"
 }

@@ -6,7 +6,7 @@
     "hint": "Des choses pratiques qui te font gagner du temps.",
     "merge": "Plusieurs packs au départ, un seul à l'arrivée. Vois chaque image sur laquelle ils diffèrent et choisis celle que tu préfères.",
     "mergeGo": "Mélanger des packs",
-    "import": "Apporte tes jeux depuis un autre launcher, ou ouvre un pack ou un code envoyé par un ami.",
+    "import": "Apporte tes instances depuis un autre launcher, ou ouvre un pack ou un code envoyé par un ami.",
     "importGo": "Voir ce que je peux importer",
     "importMore": "Tout voir",
     "sync": "Change une touche ou un réglage une seule fois, et tes autres instances changent aussi.",
@@ -221,7 +221,7 @@
     "skippedFiles": "{count, one: # fichier n'a pas pu être lu, other: # fichiers n'ont pas pu être lus}"
   },
   "import": {
-    "title": "Importer tes jeux",
+    "title": "Importer tes instances",
     "hint": "Depuis un autre launcher, un fichier ou ce qu'un ami t'a envoyé.",
     "paste": "Colle un code ou un lien",
     "look": "Regarder dedans",
@@ -233,7 +233,7 @@
     "elsewhere": "Chercher dans un autre dossier",
     "none": "Aucun autre launcher trouvé",
     "noneHint": "Si tu en as un dans un endroit inhabituel, montre-moi son dossier.",
-    "notALauncher": "Il n'y a aucun jeu à importer dans ce dossier",
+    "notALauncher": "Il n'y a aucune instance à importer dans ce dossier",
     "notALauncherHint": "Choisis le dossier principal du launcher, celui qui contient toutes ses instances.",
     "count": "{count, one: # instance, other: # instances}",
     "noInstances": "Aucune instance",
@@ -247,7 +247,7 @@
     "forceTitle": "Tu as joué à certaines ou tu les as modifiées",
     "forceBody": "Les nouveaux mondes et les changements depuis l'import partent aussi à la corbeille. Tu peux encore les récupérer depuis là.",
     "force": "Les déplacer quand même",
-    "from": "Importer des jeux de {name}",
+    "from": "Importer des instances de {name}",
     "copyHint": "Tout est copié. Rien ne change dans l'autre launcher.",
     "here": "Déjà là",
     "mods": "{count, one: # mod, other: # mods}",
@@ -388,7 +388,9 @@
     "item_mods_files": "Mods",
     "item_datapacks": "Packs de données",
     "item_screenshots": "Captures d'écran",
-    "item_schematics": "Schématiques"
+    "item_schematics": "Schématiques",
+    "everyone": "Toutes mes instances",
+    "everyoneHint": "Même celles que tu créeras plus tard"
   },
   "storage": {
     "title": "Espace disque",
@@ -415,9 +417,9 @@
     "historyHint": "Oublie les plus anciens états enregistrés de tes instances. Les récents restent.",
     "historyTitle": "Nettoyer l'ancienne chronologie ?",
     "historyBody": "{count, one: # ancien état enregistré disparaît, other: # anciens états enregistrés disparaissent}. Cela libère {size}. Tu ne pourras plus y revenir.",
-    "javaHint": "Téléchargé par Pumice. Il revient tout seul quand un jeu en a besoin.",
+    "javaHint": "Téléchargé par Pumice. Il revient tout seul quand une instance en a besoin.",
     "javaTitle": "Retirer Java {n} ?",
-    "javaBody": "Il sera retéléchargé la prochaine fois qu'un jeu en aura besoin.",
+    "javaBody": "Il sera retéléchargé la prochaine fois qu'une instance en aura besoin.",
     "javaGone": "Java {n} a été retiré",
     "freed": "{size} libérés",
     "nothing": "Il n'y a rien à nettoyer",
