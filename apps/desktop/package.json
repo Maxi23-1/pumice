@@ -1,0 +1,32 @@
+{
+  "name": "pumice-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "icons": "node scripts/gen-icons.mjs",
+    "api": "node scripts/gen-api.mjs",
+    "i18n": "node scripts/check-i18n.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^5",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2",
+    "solid-js": "^1.9.21"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "json-schema-to-typescript": "^17.0.2",
+    "lucide-static": "^1.96.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^5.1.2"
+  }
+}

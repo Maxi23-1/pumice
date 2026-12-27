@@ -1,0 +1,116 @@
+import { type Component, createEffect, createMemo, createSignal, ErrorBoundary, lazy, Match, onMount, Show, Suspense, Switch, untrack } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import { t } from "../lib/i18n";
+import { location_, pathname, segments } from "../lib/router";
+import { appSettings, boot, ui } from "../lib/state";
+import { Button, ErrorNote, Overlays, Spinner } from "../ui/kit";
+import { CommandPalette } from "./CommandPalette";
+import { CreateHost } from "./create";
+import { Dock } from "./Dock";
+import { SidePanel } from "./SidePanel";
+import { TitleBar } from "./TitleBar";
+import { ready } from "./window";
+import Home from "../pages/home/Home";
+
+// Every page except Home is its own chunk, fetched the first time it is opened.
+const PAGES: Record<string, Component> = {
+  "": Home,
+  home: Home,
+  discover: lazy(() => import("../pages/discover/Discover")),
+  project: lazy(() => import("../pages/discover/Project")),
+  instance: lazy(() => import("../pages/instance/InstancePage")),
+  worlds: lazy(() => import("../pages/worlds/Worlds")),
+  servers: lazy(() => import("../pages/servers/Servers")),
+  wardrobe: lazy(() => import("../pages/wardrobe/Wardrobe")),
+  gallery: lazy(() => import("../pages/gallery/Gallery")),
+  insights: lazy(() => import("../pages/insights/Insights")),
+  tools: lazy(() => import("../pages/tools/Tools")),
+  settings: lazy(() => import("../pages/settings/Settings")),
+};
+const Onboarding = lazy(() => import("../pages/onboarding/Onboarding"));
+
+export function App() {
+  const [state, setState] = createSignal<"loading" | "ready" | "failed">("loading");
+  const [failure, setFailure] = createSignal<unknown>();
+  const start = async () => {
+    try {
+      await boot();
+      setState("ready");
+    } catch (e) {
+      setFailure(e);
+      setState("failed");
+    }
+    // Two frames: one for Solid to commit, one for the webview to paint. Then show the window.
+    requestAnimationFrame(() => requestAnimationFrame(() => void ready()));
+  };
+  onMount(start);
+  return (
+    <>
+      <Switch>
+        <Match when={state() === "failed"}>
+          <main style={{ display: "grid", "place-items": "center", height: "100%", padding: "40px" }}>
+            <div class="col" style={{ width: "min(560px, 100%)" }}>
+              <ErrorNote error={failure()} />
+              <Button tone="primary" icon="rotate-cw" onClick={start}>
+                {t("common.retry")}
+              </Button>
+            </div>
+          </main>
+        </Match>
+        <Match when={state() === "ready"}>
+          <Show when={appSettings()?.onboarded || pathname().startsWith("/skip")} fallback={<Suspense><Onboarding /></Suspense>}>
+            <Shell />
+          </Show>
+        </Match>
+      </Switch>
+      <Overlays />
+    </>
+  );
+}
+
+function Shell() {
+  const page = createMemo(() => PAGES[segments()[0] ?? ""] ?? Home);
+  const scrolls = new Map<string, number>();
+  let scroller!: HTMLDivElement;
+  let last = "";
+  // Return to where the user was when going back to a page.
+  createEffect(() => {
+    const now = location_();
+    if (last) scrolls.set(last, scroller.scrollTop);
+    last = now;
+    const y = untrack(() => scrolls.get(now)) ?? 0;
+    queueMicrotask(() => (scroller.scrollTop = y));
+  });
+  return (
+    <div class="app" data-dock={ui().dock.side} data-panel={ui().panel.side} data-part="app">
+      <TitleBar />
+      <Dock />
+      <main class="main" data-part="main">
+        <div class="scroll" ref={scroller}>
+          <ErrorBoundary
+            fallback={(e, reset) => (
+              <div class="page">
+                <ErrorNote error={e} retry={reset} />
+              </div>
+            )}
+          >
+            <Suspense
+              fallback={
+                <div style={{ display: "grid", "place-items": "center", height: "60vh" }}>
+                  <Spinner size={26} />
+                </div>
+              }
+            >
+              <Dynamic component={page()} />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      </main>
+      <Show when={ui().panel.open}>
+        <SidePanel />
+      </Show>
+      <CommandPalette />
+      <CreateHost />
+    </div>
+  );
+}

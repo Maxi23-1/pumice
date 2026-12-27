@@ -1,0 +1,59 @@
+import { createMemo, createSignal } from "solid-js";
+
+// A small router on top of an in-memory stack. The app has no address bar, so all it needs is a
+// path, query parameters, and working back and forward buttons.
+
+interface Entry {
+  path: string;
+  scroll: number;
+}
+
+const initial = typeof location !== "undefined" && location.hash.startsWith("#/") ? location.hash.slice(1) : "/";
+const [stack, setStack] = createSignal<Entry[]>([{ path: initial, scroll: 0 }]);
+const [index, setIndex] = createSignal(0);
+
+export const location_ = createMemo(() => stack()[index()]!.path);
+export const pathname = createMemo(() => location_().split("?")[0]!);
+export const segments = createMemo(() => pathname().split("/").filter(Boolean).map(decodeURIComponent));
+export const query = createMemo(() => new URLSearchParams(location_().split("?")[1] ?? ""));
+export const canBack = () => index() > 0;
+export const canForward = () => index() < stack().length - 1;
+
+export function navigate(path: string, opts: { replace?: boolean } = {}) {
+  if (path === location_()) return;
+  const at = index();
+  if (opts.replace) {
+    setStack((s) => s.map((e, i) => (i === at ? { ...e, path } : e)));
+  } else {
+    setStack((s) => [...s.slice(Math.max(0, at - 49), at + 1), { path, scroll: 0 }]);
+    setIndex(stack().length - 1);
+  }
+  mirror();
+}
+
+export function back() {
+  if (canBack()) setIndex(index() - 1);
+  mirror();
+}
+
+export function forward() {
+  if (canForward()) setIndex(index() + 1);
+  mirror();
+}
+
+/** Change query parameters without adding a history entry. `null` removes one. */
+export function setQuery(patch: Record<string, string | null>) {
+  const q = new URLSearchParams(query());
+  for (const [k, v] of Object.entries(patch)) v === null || v === "" ? q.delete(k) : q.set(k, v);
+  const s = q.toString();
+  navigate(pathname() + (s ? `?${s}` : ""), { replace: true });
+}
+
+// The hash survives a webview reload, which is what happens when the app wakes from hibernation.
+function mirror() {
+  try {
+    history.replaceState(null, "", `#${location_()}`);
+  } catch {
+    /* not in a browser */
+  }
+}

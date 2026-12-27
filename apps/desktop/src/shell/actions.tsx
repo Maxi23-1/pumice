@@ -1,0 +1,75 @@
+// Things that can be done to an instance from several places.
+import { call, callRaw } from "../api/client";
+import type { Instance } from "../api/types";
+import { t } from "../lib/i18n";
+import { navigate, segments } from "../lib/router";
+import { gameOf, setSettings, waitTask } from "../lib/state";
+import { confirm, type MenuEntry, prompt, toast, toastError } from "../ui/kit";
+
+export type Target = { type: "world"; folder: string } | { type: "server"; address: string };
+
+/** Start the game. Installs or repairs first when needed. */
+export async function play(id: string, target?: Target) {
+  try {
+    await callRaw("game.launch", { instance: id, ...(target ? { target } : {}) });
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+export async function stop(id: string) {
+  const g = gameOf(id);
+  if (!g) return;
+  const yes = await confirm({ title: t("shell.stopTitle"), body: t("shell.stopBody"), confirm: t("common.stop"), tone: "danger", icon: "circle-stop" });
+  if (yes) await callRaw("game.kill", { session: g.session });
+}
+
+export async function duplicate(i: Instance) {
+  const name = await prompt({ title: t("shell.duplicateTitle"), label: t("shell.name"), value: `${i.name} 2`, confirm: t("common.duplicate") });
+  if (!name) return;
+  await waitTask(await call("instances.duplicate", { id: i.id, name, withoutPersonalData: false }));
+  toast({ tone: "ok", title: t("shell.duplicated", { name }) });
+}
+
+export async function rename(i: Instance) {
+  const name = await prompt({ title: t("shell.renameTitle"), label: t("shell.name"), value: i.name, confirm: t("common.rename") });
+  if (name) await call("instances.update", { id: i.id, name });
+}
+
+export async function remove(i: Instance) {
+  const yes = await confirm({
+    title: t("shell.deleteTitle", { name: i.name }),
+    body: t("shell.deleteBody"),
+    confirm: t("shell.moveToTrash"),
+    tone: "danger",
+    icon: "trash-2",
+  });
+  if (!yes) return;
+  await call("instances.delete", { id: i.id });
+  if (segments()[0] === "instance" && segments()[1] === i.id) navigate("/", { replace: true });
+}
+
+export const openFolder = (id: string, sub = "") => call("instances.openFolder", { id, sub }).catch(toastError);
+
+export function instanceMenu(i: Instance): MenuEntry[] {
+  const at = `/instance/${encodeURIComponent(i.id)}`;
+  const running = !!gameOf(i.id);
+  return [
+    running
+      ? { label: t("common.stop"), icon: "circle-stop", onSelect: () => stop(i.id) }
+      : { label: t("common.play"), icon: "play", onSelect: () => play(i.id) },
+    { label: t("common.open"), icon: "arrow-right", onSelect: () => navigate(at) },
+    { label: t("shell.instanceSettings"), icon: "settings-2", onSelect: () => navigate(`${at}/settings`) },
+    { separator: true },
+    { label: i.pinned ? t("shell.unpin") : t("shell.pin"), icon: i.pinned ? "pin-off" : "pin", onSelect: () => call("instances.update", { id: i.id, pinned: !i.pinned }) },
+    { label: t("common.rename"), icon: "pencil", onSelect: () => rename(i) },
+    { label: t("common.duplicate"), icon: "copy", onSelect: () => duplicate(i) },
+    { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
+    { label: t("common.openFolder"), icon: "folder-open", onSelect: () => openFolder(i.id) },
+    { separator: true },
+    { label: t("common.delete"), icon: "trash-2", tone: "danger", disabled: running, onSelect: () => remove(i) },
+  ];
+}
+
+/** Record the statement of ownership that unlocks offline accounts in builds without sign-in. */
+export const declareOwnership = () => setSettings({ ownsGame: true });

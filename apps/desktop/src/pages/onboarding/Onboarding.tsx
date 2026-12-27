@@ -1,0 +1,373 @@
+import { createEffect, createMemo, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
+import { callRaw } from "../../api/client";
+import type { TaskInfo } from "../../api/types";
+import { availableLanguages, bytes, chooseLanguage, language, t, tx } from "../../lib/i18n";
+import { navigate } from "../../lib/router";
+import { appSettings, instances, loadThemes, setSettings, setUi, themes, ui, waitTask } from "../../lib/state";
+import { AccountsPanel } from "../../shell/AccountsPanel";
+import { openCreate } from "../../shell/create";
+import { TitleBar } from "../../shell/TitleBar";
+import { ACCENTS } from "../../theme/palette";
+import { Logo } from "../../ui/art";
+import { Badge, Button, Callout, Checkbox, Empty, Icon, type IconName, Progress, Segmented, Select, Skeleton, toastError } from "../../ui/kit";
+import { MiniApp } from "./MiniApp";
+import "./onboarding.css";
+
+const STEPS = ["hello", "style", "color", "account", "import", "tune", "done"] as const;
+
+export default function Onboarding() {
+  const [at, setAt] = createSignal(0);
+  const step = () => STEPS[at()]!;
+  const go = (d: number) => setAt(Math.max(0, Math.min(STEPS.length - 1, at() + d)));
+  const finish = async (path = "/") => {
+    navigate(path, { replace: true });
+    await setSettings({ onboarded: true });
+  };
+  void loadThemes();
+  const split = () => ["hello", "style", "color"].includes(step());
+  return (
+    <div class="onb-frame" data-part="onboarding">
+      <TitleBar />
+      <main class="onb" data-split={split() ? "" : undefined}>
+        <section class="onb-main">
+          <ol class="onb-dots" aria-label={t("onboarding.progress", { n: at() + 1, total: STEPS.length })}>
+            <For each={STEPS}>{(_, i) => <li data-state={i() < at() ? "past" : i() === at() ? "now" : "next"} />}</For>
+          </ol>
+          <div class="onb-body">
+            <Switch>
+              <Match when={step() === "hello"}>
+                <Hello />
+              </Match>
+              <Match when={step() === "style"}>
+                <Style />
+              </Match>
+              <Match when={step() === "color"}>
+                <Color />
+              </Match>
+              <Match when={step() === "account"}>
+                <Heading title={t("onboarding.accountTitle")} body={t("onboarding.accountBody")} />
+                <AccountsPanel compact />
+              </Match>
+              <Match when={step() === "import"}>
+                <Import />
+              </Match>
+              <Match when={step() === "tune"}>
+                <Tune />
+              </Match>
+              <Match when={step() === "done"}>
+                <Done finish={finish} />
+              </Match>
+            </Switch>
+          </div>
+          <footer class="onb-foot">
+            <Show when={at() > 0} fallback={<span />}>
+              <Button tone="ghost" icon="arrow-left" onClick={() => go(-1)}>
+                {t("common.back")}
+              </Button>
+            </Show>
+            <Show when={step() !== "done"}>
+              <div class="row gap-s">
+                <Show when={["account", "import"].includes(step())}>
+                  <Button tone="ghost" onClick={() => go(1)}>
+                    {t("common.skip")}
+                  </Button>
+                </Show>
+                <Button tone="primary" size="l" iconEnd="arrow-right" onClick={() => go(1)}>
+                  {at() === 0 ? t("onboarding.start") : t("common.next")}
+                </Button>
+              </div>
+            </Show>
+          </footer>
+        </section>
+        <Show when={split()}>
+          <aside class="onb-side" aria-hidden="true">
+            <MiniApp />
+          </aside>
+        </Show>
+      </main>
+    </div>
+  );
+}
+
+const Heading = (props: { title: string; body?: string }) => (
+  <header class="onb-head">
+    <h1>{props.title}</h1>
+    <Show when={props.body}>
+      <p>{props.body}</p>
+    </Show>
+  </header>
+);
+
+function Hello() {
+  return (
+    <>
+      <div class="onb-logo">
+        <Logo size={84} />
+      </div>
+      <Heading title={t("onboarding.helloTitle")} body={t("onboarding.helloBody")} />
+      <ul class="onb-points">
+        <For each={["fast", "all", "safe"] as const}>
+          {(k) => (
+            <li>
+              <Icon name={({ fast: "zap", all: "boxes", safe: "undo-2" } as const)[k]} />
+              <div>
+                <b>{t(`onboarding.${k}`)}</b>
+                <span>{t(`onboarding.${k}Body`)}</span>
+              </div>
+            </li>
+          )}
+        </For>
+      </ul>
+      <div class="row">
+        <Icon name="languages" class="muted" />
+        <Select
+          label={t("onboarding.language")}
+          value={language()}
+          onChange={(v) => void chooseLanguage(v)}
+          options={availableLanguages().map((l) => ({ value: l.id, label: l.name }))}
+          style={{ width: "230px" }}
+        />
+      </div>
+    </>
+  );
+}
+
+function Style() {
+  const community = () => themes().filter((x) => !["pumice", "blocks"].includes(x.id));
+  const pick = (id: string) => void setUi({ theme: id });
+  return (
+    <>
+      <Heading title={t("onboarding.styleTitle")} body={t("onboarding.styleBody")} />
+      <div class="onb-styles" role="radiogroup" aria-label={t("onboarding.styleTitle")}>
+        <For each={["pumice", "blocks"] as const}>
+          {(id) => (
+            <button type="button" role="radio" aria-checked={ui().theme === id} class="onb-style" data-look={id} onClick={() => pick(id)}>
+              <span class="onb-swatch" data-look={id}>
+                <i />
+                <i />
+                <i />
+              </span>
+              <b>{t(`onboarding.style_${id}`)}</b>
+              <span class="muted">{t(`onboarding.style_${id}Body`)}</span>
+            </button>
+          )}
+        </For>
+      </div>
+      <div class="label">
+        <span>{t("onboarding.moreThemes")}</span>
+        <div class="row wrap gap-s">
+          <For each={community()}>
+            {(x) => (
+              <button type="button" class="chip" aria-pressed={ui().theme === x.id} onClick={() => pick(x.id)}>
+                <span class="dot" style={{ background: `oklch(0.6 0.14 ${x.seed.hue ?? 80})` }} />
+                {x.name}
+              </button>
+            )}
+          </For>
+        </div>
+      </div>
+      <div class="label">
+        <span>{t("onboarding.mode")}</span>
+        <Segmented
+          label={t("onboarding.mode")}
+          value={ui().mode}
+          onChange={(mode) => void setUi({ mode })}
+          options={[
+            { value: "auto", label: t("onboarding.modeAuto"), icon: "monitor" },
+            { value: "dark", label: t("onboarding.modeDark"), icon: "moon" },
+            { value: "light", label: t("onboarding.modeLight"), icon: "sun" },
+          ]}
+        />
+      </div>
+    </>
+  );
+}
+
+function Color() {
+  const current = () => ui().accent ?? "#f5b83d";
+  const custom = () => !ACCENTS.some((a) => a.hex === current());
+  return (
+    <>
+      <Heading title={t("onboarding.colorTitle")} body={t("onboarding.colorBody")} />
+      <div class="onb-colors" role="radiogroup" aria-label={t("onboarding.colorTitle")}>
+        <For each={ACCENTS}>
+          {(a) => (
+            <button type="button" role="radio" aria-checked={current() === a.hex} onClick={() => void setUi({ accent: a.hex })}>
+              <i style={{ background: a.hex }}>
+                <Show when={current() === a.hex}>
+                  <Icon name="check" />
+                </Show>
+              </i>
+              <span>{t(`onboarding.color_${a.id}`)}</span>
+            </button>
+          )}
+        </For>
+        <label class="onb-custom" data-on={custom() ? "" : undefined}>
+          <i style={{ background: custom() ? current() : undefined }}>
+            <Icon name="pipette" />
+          </i>
+          <span>{t("onboarding.colorCustom")}</span>
+          <input type="color" value={current()} onInput={(e) => void setUi({ accent: e.currentTarget.value })} />
+        </label>
+      </div>
+      <div class="label">
+        <span>{t("onboarding.dock")}</span>
+        <Segmented
+          label={t("onboarding.dock")}
+          value={ui().dock.side}
+          onChange={(side) => void setUi({ dock: { side } })}
+          options={(["left", "bottom", "top", "right"] as const).map((v) => ({ value: v, label: t(`shell.dock_${v}`), icon: `panel-${v}` as IconName }))}
+        />
+      </div>
+    </>
+  );
+}
+
+interface Detected {
+  launcher: string;
+  name: string;
+  path: string;
+  instances: number;
+  bytes?: number | null;
+}
+
+function Import() {
+  const [found, setFound] = createSignal<Detected[]>();
+  const [picked, setPicked] = createSignal<string[]>([]);
+  const [task, setTask] = createSignal<TaskInfo>();
+  const [done, setDone] = createSignal(0);
+  onMount(async () => {
+    try {
+      const list = (await callRaw("importers.detect")) as Detected[];
+      setFound(list.filter((d) => d.instances > 0));
+    } catch {
+      setFound([]);
+    }
+  });
+  const toggle = (p: string) => setPicked((l) => (l.includes(p) ? l.filter((x) => x !== p) : [...l, p]));
+  const run = async () => {
+    for (const d of found()!.filter((x) => picked().includes(x.path))) {
+      try {
+        const x = (await callRaw("importers.run", { launcher: d.launcher, path: d.path })) as TaskInfo;
+        setTask(x);
+        await waitTask(x);
+        setDone((n) => n + d.instances);
+      } catch (e) {
+        toastError(e);
+      }
+    }
+    setTask();
+    setPicked([]);
+  };
+  return (
+    <>
+      <Heading title={t("onboarding.importTitle")} body={t("onboarding.importBody")} />
+      <Show when={found()} fallback={<For each={[1, 2, 3]}>{() => <Skeleton h="64px" r="14px" />}</For>}>
+        <Show when={found()!.length} fallback={<Empty icon="scan-search" title={t("onboarding.importNone")}>{t("onboarding.importNoneBody")}</Empty>}>
+          <div class="list">
+            <For each={found()}>
+              {(d) => (
+                <button type="button" class="list-row" data-hover style={{ width: "100%" }} onClick={() => toggle(d.path)}>
+                  <Checkbox checked={picked().includes(d.path)} onChange={() => toggle(d.path)} label={d.name} />
+                  <span class="grow">
+                    <b>{d.name}</b>
+                    <span class="muted truncate" style={{ display: "block", "font-size": "var(--p-text-s)" }}>
+                      {d.path}
+                    </span>
+                  </span>
+                  <Badge>{t("onboarding.instances", { count: d.instances })}</Badge>
+                </button>
+              )}
+            </For>
+          </div>
+          <Show when={task()}>
+            <div class="col gap-s">
+              <span class="muted">{tx(task()!.title)}</span>
+              <Progress value={task()!.progress} />
+            </div>
+          </Show>
+          <Show when={done()}>
+            <Callout tone="ok" title={t("onboarding.imported", { count: done() })}>
+              {t("onboarding.importUndo")}
+            </Callout>
+          </Show>
+          <Button tone="soft" icon="folder-input" disabled={!picked().length || !!task()} onClick={run} style={{ "align-self": "flex-start" }}>
+            {t("onboarding.importRun")}
+          </Button>
+        </Show>
+      </Show>
+      <Callout icon="shield-check">{t("onboarding.importSafe")}</Callout>
+    </>
+  );
+}
+
+function Tune() {
+  const [hw, setHw] = createSignal<{ totalRamMb: number; cpu: string; cpuThreads: number }>();
+  void callRaw("app.info").then((i) => setHw(i as never));
+  const onLaunch = createMemo(() => appSettings()?.onLaunch ?? "hibernate");
+  return (
+    <>
+      <Heading title={t("onboarding.tuneTitle")} body={t("onboarding.tuneBody")} />
+      <div class="onb-hw">
+        <div class="card" data-pad>
+          <Icon name="cpu" size={22} />
+          <b class="clamp-2">{hw()?.cpu || t("common.unknown")}</b>
+          <span class="muted">{t("onboarding.threads", { count: hw()?.cpuThreads ?? 0 })}</span>
+        </div>
+        <div class="card" data-pad>
+          <Icon name="memory-stick" size={22} />
+          <b>{hw() ? bytes(hw()!.totalRamMb * 1024 * 1024) : "…"}</b>
+          <span class="muted">{t("onboarding.ram")}</span>
+        </div>
+      </div>
+      <div class="label">
+        <span>{t("onboarding.whenPlaying")}</span>
+        <div class="col gap-s" role="radiogroup">
+          <For each={["hibernate", "minimize", "keep"] as const}>
+            {(v) => (
+              <button type="button" role="radio" class="onb-choice" aria-checked={onLaunch() === v} onClick={() => void setSettings({ onLaunch: v })}>
+                <Icon name={({ hibernate: "leaf", minimize: "minimize", keep: "monitor" } as const)[v] as IconName} />
+                <span class="grow">
+                  <b>{t(`onboarding.${v}`)}</b>
+                  <span class="muted">{t(`onboarding.${v}Body`)}</span>
+                </span>
+                <Show when={v === "hibernate"}>
+                  <Badge tone="accent">{t("onboarding.recommended")}</Badge>
+                </Show>
+              </button>
+            )}
+          </For>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Done(props: { finish: (path?: string) => Promise<void> }) {
+  createEffect(() => void instances());
+  return (
+    <>
+      <div class="onb-logo">
+        <Logo size={84} />
+      </div>
+      <Heading title={t("onboarding.doneTitle")} body={instances().length ? t("onboarding.doneHave", { count: instances().length }) : t("onboarding.doneBody")} />
+      <div class="onb-next">
+        <button type="button" class="card" data-pad data-hover onClick={() => void props.finish().then(() => openCreate())}>
+          <Icon name="box" size={26} />
+          <b>{t("onboarding.nextNew")}</b>
+          <span class="muted">{t("onboarding.nextNewBody")}</span>
+        </button>
+        <button type="button" class="card" data-pad data-hover onClick={() => void props.finish("/discover?kind=modpack")}>
+          <Icon name="package-search" size={26} />
+          <b>{t("onboarding.nextPack")}</b>
+          <span class="muted">{t("onboarding.nextPackBody")}</span>
+        </button>
+      </div>
+      <Button tone="primary" size="l" icon="house" onClick={() => props.finish()}>
+        {t("onboarding.finish")}
+      </Button>
+      <span class="muted">{t("onboarding.palette")}</span>
+    </>
+  );
+}
+

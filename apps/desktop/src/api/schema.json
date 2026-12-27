@@ -1,0 +1,1971 @@
+{
+  "version": "0.1.0",
+  "methods": {
+    "app.info": {
+      "doc": "Version, platform, data folder and hardware summary.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/AppInfo"
+      }
+    },
+    "instances.createRecord": {
+      "doc": "Create an instance record without installing files. Use game.create to create and install.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/CreateRecord"
+      },
+      "result": {
+        "$ref": "#/$defs/Instance"
+      }
+    },
+    "instances.delete": {
+      "doc": "Move an instance, worlds included, to the system trash.",
+      "scope": "instances:write",
+      "destructive": true,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/IdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      }
+    },
+    "instances.diskUsage": {
+      "doc": "Measure how much disk space an instance uses, by folder.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/IdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DiskUsage"
+      }
+    },
+    "instances.duplicate": {
+      "doc": "Copy an instance. Mods are shared on disk where the file system allows it.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/Duplicate"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      }
+    },
+    "instances.get": {
+      "doc": "Read one instance.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/IdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Instance"
+      }
+    },
+    "instances.list": {
+      "doc": "List instances, most recently played first.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Instance"
+        }
+      }
+    },
+    "instances.openFolder": {
+      "doc": "Open the folder of an instance in the file manager.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/OpenFolder"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      }
+    },
+    "instances.reload": {
+      "doc": "Read the instances folder again after outside changes.",
+      "scope": "instances:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      }
+    },
+    "instances.setImage": {
+      "doc": "Set or remove the icon or banner of an instance from an image file.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/SetIcon"
+      },
+      "result": {
+        "$ref": "#/$defs/Instance"
+      }
+    },
+    "instances.update": {
+      "doc": "Edit name, look, group, tags, notes, Java and overrides.",
+      "scope": "instances:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/UpdateInstance"
+      },
+      "result": {
+        "$ref": "#/$defs/Instance"
+      }
+    },
+    "settings.get": {
+      "doc": "Read every launcher setting.",
+      "scope": "settings:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Settings"
+      }
+    },
+    "settings.update": {
+      "doc": "Change settings with a JSON merge patch and return the new settings.",
+      "scope": "settings:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PatchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Settings"
+      }
+    },
+    "tasks.cancel": {
+      "doc": "Ask a running task to stop.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/TaskIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      }
+    },
+    "tasks.clear": {
+      "doc": "Forget finished tasks.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      }
+    },
+    "tasks.get": {
+      "doc": "Read one task.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/TaskIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      }
+    },
+    "tasks.list": {
+      "doc": "List running and recently finished tasks.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/TaskInfo"
+        }
+      }
+    },
+    "tasks.wait": {
+      "doc": "Wait for a task to finish and return its final state.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/WaitParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      }
+    }
+  },
+  "event": {
+    "$ref": "#/$defs/Event"
+  },
+  "$defs": {
+    "NoParams": {
+      "type": "object",
+      "description": "Use as the parameter type of methods that take nothing."
+    },
+    "AppInfo": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "dataDir": {
+          "type": "string"
+        },
+        "instancesDir": {
+          "type": "string"
+        },
+        "totalRamMb": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cpu": {
+          "type": "string"
+        },
+        "cpuThreads": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "os",
+        "arch",
+        "dataDir",
+        "instancesDir",
+        "totalRamMb",
+        "cpu",
+        "cpuThreads"
+      ]
+    },
+    "CreateRecord": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "mcVersion": {
+          "type": "string"
+        },
+        "loader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Loader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "game": {
+          "$ref": "#/$defs/GameKind",
+          "default": "java"
+        }
+      },
+      "required": [
+        "name",
+        "mcVersion"
+      ],
+      "description": "Create an empty instance record without installing anything. `game.create` is what users want."
+    },
+    "Loader": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/LoaderKind"
+        },
+        "version": {
+          "type": "string",
+          "description": "Exact loader version. Empty while an install has not resolved it yet.",
+          "default": ""
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "LoaderKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "fabric",
+            "quilt",
+            "forge",
+            "neoforge"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "optifine",
+          "description": "OptiFine on its own, from a file supplied by the user."
+        }
+      ]
+    },
+    "GameKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "java",
+          "description": "Minecraft: Java Edition."
+        },
+        {
+          "type": "string",
+          "const": "horizon",
+          "description": "Horizon, the unofficial community rewrite in Rust. Experimental, no Java mods."
+        }
+      ]
+    },
+    "Instance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Folder name. Never changes after creation."
+        },
+        "name": {
+          "type": "string"
+        },
+        "game": {
+          "$ref": "#/$defs/GameKind",
+          "default": "java"
+        },
+        "mcVersion": {
+          "type": "string"
+        },
+        "loader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Loader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state": {
+          "$ref": "#/$defs/InstallState",
+          "default": "not_installed"
+        },
+        "java": {
+          "$ref": "#/$defs/JavaChoice",
+          "default": {
+            "mode": "auto"
+          }
+        },
+        "overrides": {
+          "$ref": "#/$defs/Overrides",
+          "default": {
+            "memory": null,
+            "jvmPreset": null,
+            "jvmArgs": null,
+            "gameArgs": null,
+            "env": {},
+            "width": null,
+            "height": null,
+            "fullscreen": null,
+            "recordPerformance": null,
+            "highPriority": null,
+            "preLaunch": null,
+            "wrapper": null,
+            "postExit": null,
+            "account": null
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/Look",
+          "default": {
+            "icon": null,
+            "color": null,
+            "banner": null
+          }
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "notes": {
+          "type": "string",
+          "description": "Markdown.",
+          "default": ""
+        },
+        "pinned": {
+          "type": "boolean",
+          "default": false
+        },
+        "pack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "lastPlayed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "default": null
+        },
+        "playTimeSecs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 0
+        },
+        "launches": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 0
+        },
+        "importedFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where it was imported from, when it was.",
+          "default": null
+        },
+        "ext": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Data of other crates and plugins, keyed by owner."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mcVersion",
+        "createdAt"
+      ]
+    },
+    "InstallState": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "not_installed",
+            "installing",
+            "ready"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "broken",
+          "description": "The last install failed or was interrupted. Launching repairs it."
+        }
+      ]
+    },
+    "JavaChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "auto"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "description": "The version the game asks for, downloaded when missing."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "path"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "path"
+          ],
+          "description": "A specific executable."
+        }
+      ]
+    },
+    "Overrides": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MemoryChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jvmPreset": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "jvmArgs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "gameArgs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "fullscreen": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "recordPerformance": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "highPriority": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "preLaunch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wrapper": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "postExit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Account id used for this instance instead of the active one.",
+          "default": null
+        }
+      },
+      "description": "Per-instance overrides. `None` means \"use the launcher default\"."
+    },
+    "MemoryChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "auto"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "description": "Sized from the RAM of the machine, the mod count and past sessions."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "fixed"
+            },
+            "min_mb": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "max_mb": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "mode",
+            "min_mb",
+            "max_mb"
+          ]
+        }
+      ]
+    },
+    "Look": {
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`file:<name>` for an image inside the instance folder, `block:<name>` for a built-in\ndrawing, or an https URL that is cached on first use.",
+          "default": null
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Accent colour of this instance as `#rrggbb`.",
+          "default": null
+        },
+        "banner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`file:<name>` inside the instance folder.",
+          "default": null
+        }
+      }
+    },
+    "PackLink": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "`modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id."
+        },
+        "projectId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "versionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "followUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For followed instances: the manifest URL checked for updates."
+        }
+      },
+      "required": [
+        "provider",
+        "name"
+      ],
+      "description": "The modpack an instance was created from."
+    },
+    "IdParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Instance id. The CLI also accepts the exact name."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Ok_": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "description": "Use as the result type of methods that return nothing interesting."
+    },
+    "DiskUsage": {
+      "type": "object",
+      "properties": {
+        "instanceBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FolderUsage"
+          },
+          "description": "Bytes per top-level folder of the game folder."
+        }
+      },
+      "required": [
+        "instanceBytes",
+        "folders"
+      ]
+    },
+    "FolderUsage": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "bytes"
+      ]
+    },
+    "Duplicate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "withoutPersonalData": {
+          "type": "boolean",
+          "description": "Leave out worlds, screenshots and logs.",
+          "default": false
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "TaskInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Dotted kind, for example `instance.install`."
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is happening right now."
+        },
+        "subject": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The thing the task works on, usually an instance id."
+        },
+        "state": {
+          "$ref": "#/$defs/TaskState"
+        },
+        "progress": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "0 to 1, or null when unknown."
+        },
+        "done": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "bytesPerSec": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "startedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "finishedAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": true
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "state",
+        "done",
+        "total",
+        "unit",
+        "bytesPerSec",
+        "startedAt"
+      ]
+    },
+    "Text": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Translation key, for example `task.instance.install`."
+        },
+        "en": {
+          "type": "string",
+          "description": "English rendering, always present."
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "key",
+        "en"
+      ]
+    },
+    "TaskState": {
+      "type": "string",
+      "enum": [
+        "running",
+        "done",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "Unit": {
+      "type": "string",
+      "enum": [
+        "none",
+        "bytes",
+        "items"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string",
+          "description": "Plain English. The UI translates through `key` when it knows it."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional translation key."
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the user can do about it, in one sentence."
+        },
+        "details": true
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "internal",
+        "invalid_input",
+        "not_found",
+        "conflict",
+        "network",
+        "auth_required",
+        "permission_denied",
+        "unsupported",
+        "io",
+        "corrupt",
+        "external",
+        "cancelled"
+      ],
+      "description": "Stable error categories. The CLI maps each one to a fixed exit code, so do not reorder\nor repurpose them."
+    },
+    "OpenFolder": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sub": {
+          "type": "string",
+          "description": "Path inside the game folder, for example `mods`. Defaults to the game folder.",
+          "default": ""
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "SetIcon": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Image file to copy into the instance, or null to remove the icon."
+        },
+        "slot": {
+          "$ref": "#/$defs/IconSlot",
+          "description": "`icon` (default) or `banner`."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "IconSlot": {
+      "type": "string",
+      "enum": [
+        "icon",
+        "banner"
+      ]
+    },
+    "UpdateInstance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "java": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JavaChoice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "overrides": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Overrides"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Empty string removes the instance from its group."
+        },
+        "tags": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Markdown."
+        },
+        "pinned": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "Fields that can be edited on an instance. Omitted fields stay as they are."
+    },
+    "Settings": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "description": "BCP 47 tag, or empty to follow the system.",
+          "default": ""
+        },
+        "onboarded": {
+          "type": "boolean",
+          "default": false
+        },
+        "ownsGame": {
+          "type": "boolean",
+          "description": "The user confirmed that they own Minecraft: Java Edition.",
+          "default": false
+        },
+        "onLaunch": {
+          "$ref": "#/$defs/OnLaunch",
+          "default": "hibernate"
+        },
+        "closeToTray": {
+          "type": "boolean",
+          "description": "Keep running in the tray when the window is closed.",
+          "default": false
+        },
+        "checkUpdates": {
+          "type": "boolean",
+          "default": true
+        },
+        "discordPresence": {
+          "type": "boolean",
+          "default": false
+        },
+        "game": {
+          "$ref": "#/$defs/GameDefaults",
+          "default": {
+            "memory": {
+              "mode": "auto"
+            },
+            "jvmPreset": "auto",
+            "jvmArgs": [],
+            "gameArgs": [],
+            "width": 1280,
+            "height": 720,
+            "fullscreen": false,
+            "recordPerformance": false,
+            "autoSnapshots": true,
+            "highPriority": false,
+            "preLaunch": "",
+            "wrapper": "",
+            "postExit": ""
+          }
+        },
+        "network": {
+          "$ref": "#/$defs/Network",
+          "default": {
+            "concurrency": 0,
+            "limitBps": 0
+          }
+        },
+        "dirs": {
+          "$ref": "#/$defs/Dirs",
+          "default": {
+            "instances": null,
+            "java": []
+          }
+        },
+        "ui": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Owned by the UI: theme, accent, density, layout, filters. The core stores it untouched.",
+          "default": {}
+        },
+        "modules": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Free-form storage for feature crates, keyed by crate.",
+          "default": {}
+        }
+      }
+    },
+    "OnLaunch": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "minimize"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "keep",
+          "description": "Leave the window as it is."
+        },
+        {
+          "type": "string",
+          "const": "hibernate",
+          "description": "Destroy the webview and free its memory. Only the small native process stays, to record\nplay time and catch crashes. The window comes back when the game ends."
+        },
+        {
+          "type": "string",
+          "const": "quit",
+          "description": "Exit completely. No play time and no crash help for that run."
+        }
+      ],
+      "description": "What the launcher window does once the game is up."
+    },
+    "GameDefaults": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/MemoryChoice",
+          "default": {
+            "mode": "auto"
+          }
+        },
+        "jvmPreset": {
+          "type": "string",
+          "description": "Id of a JVM preset. `auto` picks one from the hardware and the game version.",
+          "default": "auto"
+        },
+        "jvmArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "gameArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 1280
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 720
+        },
+        "fullscreen": {
+          "type": "boolean",
+          "default": false
+        },
+        "recordPerformance": {
+          "type": "boolean",
+          "description": "Record frame rate and memory with the JVM's own flight recorder.",
+          "default": false
+        },
+        "autoSnapshots": {
+          "type": "boolean",
+          "description": "Snapshot the instance before every change to its content.",
+          "default": true
+        },
+        "highPriority": {
+          "type": "boolean",
+          "description": "Raise the game's process priority a little.",
+          "default": false
+        },
+        "preLaunch": {
+          "type": "string",
+          "description": "Shell command run before the game starts.",
+          "default": ""
+        },
+        "wrapper": {
+          "type": "string",
+          "description": "Program that wraps the Java command, for example `gamemoderun`.",
+          "default": ""
+        },
+        "postExit": {
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "Network": {
+      "type": "object",
+      "properties": {
+        "concurrency": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Parallel downloads. 0 picks a value from the CPU count.",
+          "default": 0
+        },
+        "limitBps": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes per second, 0 for unlimited.",
+          "default": 0
+        }
+      }
+    },
+    "Dirs": {
+      "type": "object",
+      "properties": {
+        "instances": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Keep instances outside the data folder, for example on another drive.",
+          "default": null
+        },
+        "java": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra folders scanned for Java installations.",
+          "default": []
+        }
+      }
+    },
+    "PatchParams": {
+      "type": "object",
+      "properties": {
+        "patch": {
+          "description": "RFC 7396 merge patch. `null` resets a value to its default."
+        }
+      },
+      "required": [
+        "patch"
+      ]
+    },
+    "TaskIdParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "WaitParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "task"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskInfo"
+            }
+          },
+          "required": [
+            "type",
+            "task"
+          ],
+          "description": "A task changed state or progressed. Throttled to 10 updates per second per task."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "instancesChanged"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "ids"
+          ],
+          "description": "Instances were added, removed or edited. Empty list means \"reload everything\"."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "contentChanged"
+            },
+            "instance": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "instance"
+          ],
+          "description": "Mods, packs, shaders or data packs of an instance changed."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldsChanged"
+            },
+            "instance": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "instance"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "serversChanged"
+            },
+            "instance": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "screenshotsChanged"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "accountsChanged"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "settingsChanged"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "themesChanged"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "pluginsChanged"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "hostingChanged"
+            },
+            "server": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "server"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "game"
+            },
+            "state": {
+              "$ref": "#/$defs/GameState"
+            }
+          },
+          "required": [
+            "type",
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "gameLog"
+            },
+            "session": {
+              "type": "string"
+            },
+            "instance": {
+              "type": "string"
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LogLine"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "session",
+            "instance",
+            "lines"
+          ],
+          "description": "Batched log lines of a running game."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "gameMetrics"
+            },
+            "session": {
+              "type": "string"
+            },
+            "instance": {
+              "type": "string"
+            },
+            "cpu": {
+              "type": "number",
+              "format": "float"
+            },
+            "rss": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "heap_used": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint64",
+              "minimum": 0
+            },
+            "heap_max": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "session",
+            "instance",
+            "cpu",
+            "rss"
+          ],
+          "description": "One-second samples of a running game."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "notice"
+            },
+            "level": {
+              "$ref": "#/$defs/LogLevel"
+            },
+            "title": {
+              "$ref": "#/$defs/Text"
+            },
+            "body": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "action": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/NoticeAction"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "level",
+            "title"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "custom"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "payload": true
+          },
+          "required": [
+            "type",
+            "topic",
+            "payload"
+          ],
+          "description": "Anything that does not deserve its own variant."
+        }
+      ]
+    },
+    "GameState": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "phase": {
+          "$ref": "#/$defs/GamePhase"
+        },
+        "pid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "startedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "spawnedAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "When the JVM process was spawned."
+        },
+        "readyAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "When the game first became usable."
+        },
+        "endedAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Account id used for the run."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuickPlay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Quick-play target, when the run was started into a world or a server."
+        },
+        "crashReport": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path of the crash report, once one is found."
+        },
+        "killed": {
+          "type": "boolean",
+          "description": "True when the user asked for the process to be stopped.",
+          "default": false
+        }
+      },
+      "required": [
+        "session",
+        "instance",
+        "phase",
+        "startedAt"
+      ],
+      "description": "State of one run of the game. A run is identified by `session`."
+    },
+    "GamePhase": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "exited",
+            "crashed"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "preparing",
+          "description": "Files, Java and tokens are being prepared."
+        },
+        {
+          "type": "string",
+          "const": "starting",
+          "description": "The JVM is up, the game window is not usable yet."
+        },
+        {
+          "type": "string",
+          "const": "running",
+          "description": "The main menu or a world was reached."
+        }
+      ]
+    },
+    "QuickPlay": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "world"
+            },
+            "folder": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "folder"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "server"
+            },
+            "address": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "address"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "realm"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ]
+        }
+      ]
+    },
+    "LogLine": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Milliseconds since the epoch, from the moment the line was read."
+        },
+        "level": {
+          "$ref": "#/$defs/LogLevel"
+        },
+        "src": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Logger or thread name when known."
+        },
+        "msg": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "level",
+        "msg"
+      ]
+    },
+    "LogLevel": {
+      "type": "string",
+      "enum": [
+        "trace",
+        "debug",
+        "info",
+        "warn",
+        "error",
+        "fatal"
+      ]
+    },
+    "NoticeAction": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/Text"
+        },
+        "method": {
+          "type": "string"
+        },
+        "params": true
+      },
+      "required": [
+        "label",
+        "method",
+        "params"
+      ],
+      "description": "A button on a notification that calls an API method."
+    }
+  }
+}

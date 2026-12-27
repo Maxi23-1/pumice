@@ -1,0 +1,139 @@
+// Original drawings: the logo, block icons and default instance pictures.
+import { createMemo, For, Show } from "solid-js";
+import { assetUrl, remoteImage } from "../api/client";
+import type { Instance } from "../api/types";
+
+export const Logo = (props: { size?: number }) => (
+  <svg viewBox="0 0 64 64" width={props.size ?? 28} height={props.size ?? 28} aria-hidden="true">
+    <path
+      fill="var(--p-accent)"
+      d="M28.1 5.2a8 8 0 0 1 7.8 0l18 10.1a8 8 0 0 1 4.1 7v19.4a8 8 0 0 1-4.1 7l-18 10.1a8 8 0 0 1-7.8 0l-18-10.1a8 8 0 0 1-4.1-7V22.3a8 8 0 0 1 4.1-7z"
+    />
+    <path fill="#000" opacity=".16" d="M32 32 57 17.4a8 8 0 0 1 1 4.900v19.4a8 8 0 0 1-4.1 7l-18 10.1a8 8 0 0 1-3.9 1z" />
+    <g fill="var(--p-accent-ink)" opacity=".88">
+      <ellipse cx="27" cy="16.5" rx="7.5" ry="4.2" />
+      <ellipse cx="41.500" cy="20.500" rx="3.6" ry="2.1" />
+      <ellipse cx="18.5" cy="35" rx="5" ry="6.6" transform="rotate(-12 18.5 35)" />
+      <ellipse cx="25" cy="47" rx="2.6" ry="3.5" transform="rotate(-12 25 47)" />
+      <ellipse cx="45" cy="40" rx="5.6" ry="7.4" transform="rotate(12 45 40)" />
+      <ellipse cx="38" cy="51" rx="1.9" ry="2.6" />
+      <ellipse cx="52.5" cy="29" rx="1.9" ry="2.7" transform="rotate(12 52.5 29)" />
+    </g>
+  </svg>
+);
+
+/** Palettes for the block drawings: top, side, speckles. Colours only; no game textures. */
+export const BLOCKS: Record<string, { top: string[]; side: string[]; bg: [string, string]; cap?: boolean }> = {
+  meadow: { top: ["#7cb556", "#6da549", "#8bc463"], side: ["#8a6242", "#795436", "#9a7050"], bg: ["#bfe3f5", "#7fc0e8"], cap: true },
+  stone: { top: ["#a5a8ab", "#94979b", "#b4b7ba"], side: ["#8b8e92", "#7c7f83", "#9a9da1"], bg: ["#dfe3e8", "#b4bcc6"] },
+  dune: { top: ["#ecd9a0", "#e1cb8c", "#f4e5b5"], side: ["#d9c283", "#cdb473", "#e5d096"], bg: ["#fff0c9", "#f7c46c"] },
+  ember: { top: ["#e2622b", "#c94a1c", "#ffb04a"], side: ["#7c2b1a", "#64200f", "#e2622b"], bg: ["#4b1a14", "#1f0a09"] },
+  tide: { top: ["#4aa6e0", "#3a92cd", "#74c2ee"], side: ["#2e7bb5", "#266a9e", "#4aa6e0"], bg: ["#cdeffc", "#6fd0e6"] },
+  aurum: { top: ["#a9abae", "#96999c", "#f7d25c"], side: ["#8d9094", "#7d8084", "#f1c232"], bg: ["#5c5140", "#2e271c"] },
+  gem: { top: ["#a9abae", "#96999c", "#7defe6"], side: ["#8d9094", "#7d8084", "#4fd8cf"], bg: ["#24555c", "#102c33"] },
+  void: { top: ["#e6e8b0", "#d9dba0", "#f1f3c6"], side: ["#d3d599", "#c5c78a", "#e0e2a9"], bg: ["#3a2952", "#150e22"] },
+  timber: { top: ["#b98d57", "#a87d49", "#c99d67"], side: ["#6d5130", "#5e4527", "#7c5e3a"], bg: ["#d6e8b9", "#8db26a"] },
+  frost: { top: ["#ffffff", "#eef5fb", "#f7fbff"], side: ["#c8e1f3", "#b6d3e8", "#dceefb"], bg: ["#e8f4ff", "#a3cbee"], cap: true },
+  geode: { top: ["#b48be8", "#9c70d6", "#d3b4f7"], side: ["#8459c2", "#724aae", "#a77be0"], bg: ["#efe2ff", "#b796ea"] },
+  petal: { top: ["#f3aecb", "#e996b8", "#fbc9dd"], side: ["#b98d6b", "#a77c5b", "#c99e7c"], bg: ["#ffe9f1", "#f5b6cf"], cap: true },
+};
+export const BLOCK_NAMES = Object.keys(BLOCKS);
+
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+
+/** An isometric block with 8 by 8 pixel faces, always the same for the same name. */
+export function Block(props: { name: string; seed?: string; size?: number }) {
+  const cells = createMemo(() => {
+    const p = BLOCKS[props.name] ?? BLOCKS.stone!;
+    let s = hash(props.seed ?? props.name) || 1;
+    const rnd = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 16) / 65536;
+    const N = 8;
+    const out: { d: string; fill: string; shade: number }[] = [];
+    // Projection of the unit cube on a 64 px tile.
+    const P = (x: number, y: number, z: number) => `${(32 + (x - y) * 22).toFixed(2)} ${(18.5 + (x + y) * 12 + (1 - z) * 24 - 6).toFixed(2)}`;
+    const pick = (c: string[]) => c[rnd() < 0.62 ? 0 : rnd() < 0.6 ? 1 : 2]!;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const [a, b, c, d] = [i / N, (i + 1) / N, j / N, (j + 1) / N];
+        out.push({ d: `M${P(a, c, 1)}L${P(b, c, 1)}L${P(b, d, 1)}L${P(a, d, 1)}z`, fill: pick(p.top), shade: 0 });
+        const drip = p.cap && j < 1 + Math.floor(rnd() * 2.4);
+        const col = drip ? p.top : p.side;
+        out.push({ d: `M${P(a, 1, 1 - c)}L${P(b, 1, 1 - c)}L${P(b, 1, 1 - d)}L${P(a, 1, 1 - d)}z`, fill: pick(col), shade: 0.12 });
+        out.push({ d: `M${P(1, 1 - a, 1 - c)}L${P(1, 1 - b, 1 - c)}L${P(1, 1 - b, 1 - d)}L${P(1, 1 - a, 1 - d)}z`, fill: pick(col), shade: 0.3 });
+      }
+    return { out, bg: p.bg };
+  });
+  const id = `b${hash(props.name + (props.seed ?? "")).toString(36)}`;
+  return (
+    <svg viewBox="0 0 64 64" width={props.size ?? 64} height={props.size ?? 64} class="tile-icon" shape-rendering="crispEdges" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop stop-color={cells().bg[0]} />
+          <stop offset="1" stop-color={cells().bg[1]} />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" fill={`url(#${id})`} />
+      <For each={cells().out}>
+        {(c) => (
+          <>
+            <path d={c.d} fill={c.fill} stroke={c.fill} stroke-width=".35" />
+            <Show when={c.shade}>
+              <path d={c.d} opacity={c.shade} />
+            </Show>
+          </>
+        )}
+      </For>
+    </svg>
+  );
+}
+
+/** Stable default picture for an instance without an icon. */
+export const defaultBlock = (id: string) => BLOCK_NAMES[hash(id) % BLOCK_NAMES.length]!;
+
+export function InstanceIcon(props: { instance: Pick<Instance, "id" | "look">; size?: number }) {
+  const size = () => props.size ?? 48;
+  const icon = () => props.instance.look?.icon ?? undefined;
+  const src = () => {
+    const i = icon();
+    if (!i) return undefined;
+    if (i.startsWith("file:")) return assetUrl(`/instance/${encodeURIComponent(props.instance.id)}/${encodeURIComponent(i.slice(5))}`);
+    if (i.startsWith("https:")) return remoteImage(i, 128);
+    return undefined;
+  };
+  return (
+    <Show
+      when={src()}
+      fallback={<Block name={icon()?.startsWith("block:") ? icon()!.slice(6) : defaultBlock(props.instance.id)} seed={props.instance.id} size={size()} />}
+    >
+      {(s) => <img class="tile-icon" src={s()} width={size()} height={size()} style={{ width: `${size()}px`, height: `${size()}px` }} alt="" loading="lazy" decoding="async" />}
+    </Show>
+  );
+}
+
+/** Icon of a mod, pack or server from the web, with a neutral placeholder. */
+export function RemoteIcon(props: { url: string | null | undefined; size?: number; name?: string }) {
+  const size = () => props.size ?? 48;
+  return (
+    <Show
+      when={remoteImage(props.url, size() > 64 ? 192 : 96)}
+      fallback={
+        <span
+          class="tile-icon"
+          style={{ width: `${size()}px`, height: `${size()}px`, display: "grid", "place-items": "center", "font-weight": 700, "font-size": `${size() * 0.42}px`, color: "var(--p-ink-3)" }}
+        >
+          {(props.name ?? "?").trim().charAt(0).toUpperCase()}
+        </span>
+      }
+    >
+      {(s) => <img class="tile-icon" src={s()} style={{ width: `${size()}px`, height: `${size()}px` }} alt="" loading="lazy" decoding="async" />}
+    </Show>
+  );
+}
+
+export const Head = (props: { account: string; size?: number }) => (
+  <img class="head" src={assetUrl(`/head/${encodeURIComponent(props.account)}?s=64`)} width={props.size ?? 36} height={props.size ?? 36} alt="" />
+);

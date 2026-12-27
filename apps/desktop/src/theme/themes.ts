@@ -1,0 +1,91 @@
+import type { Mode, Seed } from "./palette";
+
+/** Theme file format v1. Documented in docs/themes.md; validated in Rust on import. */
+export interface Theme {
+  pumiceTheme: 1;
+  id: string;
+  name: string;
+  author?: string;
+  version?: string;
+  description?: string;
+  license?: string;
+  homepage?: string;
+  modes: Mode[];
+  /** Structural look: `classic` is soft and rounded, `blocks` is the game's own pixel look. */
+  style: "classic" | "blocks";
+  seed: Partial<Seed>;
+  tokens?: { all?: Record<string, string>; dark?: Record<string, string>; light?: Record<string, string> };
+  layout?: Record<string, unknown>;
+  css?: string;
+  /** Comes with the launcher and cannot be edited, only copied. */
+  builtin?: boolean;
+}
+
+export const BUILTIN: Theme[] = [
+  {
+    pumiceTheme: 1,
+    id: "pumice",
+    name: "Pumice",
+    description: "Soft stone greys that take on a hint of your colour.",
+    modes: ["dark", "light"],
+    style: "classic",
+    seed: {},
+    builtin: true,
+  },
+  {
+    pumiceTheme: 1,
+    id: "blocks",
+    name: "Blocks",
+    description: "The look of the game's own menus: pixels, bevels and dirt.",
+    modes: ["dark"],
+    style: "blocks",
+    seed: { tint: 0, contrast: 0.7 },
+    builtin: true,
+  },
+  {
+    pumiceTheme: 1,
+    id: "obsidian",
+    name: "Obsidian",
+    description: "True black for OLED screens, with crisp edges.",
+    modes: ["dark"],
+    style: "classic",
+    seed: { black: true, tint: 0.15, contrast: 0.62 },
+    tokens: { all: { "--p-radius-m": "10px", "--p-radius-l": "14px" } },
+    builtin: true,
+  },
+  {
+    pumiceTheme: 1,
+    id: "lagoon",
+    name: "Lagoon",
+    description: "Cool blue-green depths, whatever your accent is.",
+    modes: ["dark", "light"],
+    style: "classic",
+    seed: { hue: 210, tint: 1.35, contrast: 0.55 },
+    builtin: true,
+  },
+  {
+    pumiceTheme: 1,
+    id: "nether",
+    name: "Nether",
+    description: "Warm, dark reds lit by embers.",
+    modes: ["dark"],
+    style: "classic",
+    seed: { hue: 22, tint: 1.7, contrast: 0.5 },
+    builtin: true,
+  },
+  {
+    pumiceTheme: 1,
+    id: "contrast",
+    name: "High contrast",
+    description: "Maximum legibility, visible borders everywhere.",
+    modes: ["dark", "light"],
+    style: "classic",
+    seed: { tint: 0, contrast: 1 },
+    tokens: {
+      all: { "--p-elev-1": "0 0 0 1.5px var(--p-line-strong)", "--p-elev-2": "0 0 0 2px var(--p-ink-3)" },
+      dark: { "--p-ink": "#ffffff", "--p-ink-2": "#e6e6e6", "--p-ink-3": "#c4c4c4", "--p-line": "#6a6a6a", "--p-line-strong": "#9a9a9a" },
+      light: { "--p-ink": "#000000", "--p-ink-2": "#1f1f1f", "--p-ink-3": "#3d3d3d", "--p-line": "#8a8a8a", "--p-line-strong": "#4d4d4d" },
+    },
+    builtin: true,
+  },
+];
