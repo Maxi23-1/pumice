@@ -70,7 +70,7 @@
   .store-facts > span {
     max-width: 100%;
   }
-  .store-facts > span + span::before {
+  .store-facts > span:not(:last-child)::after {
     content: "·";
     margin-inline: 7px;
     color: var(--p-ink-3);

@@ -850,8 +850,16 @@ impl Source for CurseForge {
             // One request per game version when they are given, otherwise the last 200 files.
             let games: Vec<Option<&String>> =
                 if q.game_versions.is_empty() { vec![None] } else { q.game_versions.iter().map(Some).collect() };
+            // Only when there is one: Quilt runs Fabric mods too, and old files for Forge have no tag.
+            let loader = match &q.loaders[..] {
+                [one] if one != "forge" => LOADERS.iter().find(|(_, id, _)| id == one).map(|(n, ..)| n.to_string()),
+                _ => None,
+            };
+            let loader = &loader;
             let page = |g: Option<&String>, n: u64| {
                 let mut params = vec![("pageSize", PAGE.to_string()), ("index", (n * PAGE).to_string())];
+                // It only works together with a game version.
+                params.extend(loader.clone().filter(|_| g.is_some()).map(|l| ("modLoaderType", l)));
                 params.extend(g.map(|g| ("gameVersion", g.clone())));
                 async move { get::<Vec<RawFile>>(ctx, &format!("/v1/mods/{id}/files"), &params).await }
             };

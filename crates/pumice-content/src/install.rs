@@ -305,8 +305,9 @@ fn place_one(ctx: &Ctx, id: &str, lock: &mut ContentLock, r: Ready, seen: &mut H
     }
     if let Some(o) = &old {
         let old_disk = game.join(if o.enabled { o.path.clone() } else { format!("{}{DISABLED}", o.path) });
-        // Another spelling of the same name is the file that was just written.
-        let same = fsx::path_key(&old_disk.to_string_lossy()) == fsx::path_key(&target.to_string_lossy());
+        // Another spelling of the same name is the file that was just written. Compared as they are in the
+        // list: on disk the separators can differ.
+        let same = fsx::path_key(&o.path) == fsx::path_key(&entry.path);
         if !same && old_disk.exists() {
             retire(ctx, &old_disk, &o.sha1)?;
         }

@@ -953,5 +953,5 @@
   "task.content.awaitFile": "Descarga {name} en el navegador",
   "task.packs.await": "Esperando descargas para {name}",
   "task.packs.awaitLeft": "Faltan {count} archivos por descargar",
-  "task.packs.manual": "Añadiendo a {name} los archivos descargados"
+  "task.packs.manual": "Agregando a {name} los archivos descargados"
 }

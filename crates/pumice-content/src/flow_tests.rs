@@ -542,3 +542,18 @@ async fn a_file_from_the_browser_is_noticed_and_installed() {
     assert_eq!(mods(&ctx), ["lib-1.0.0.jar", "shy-1.0.0.jar"]);
     assert!(downloads.join("shy (1).jar").exists(), "the file of the user stays where it is");
 }
+
+#[tokio::test]
+async fn the_same_file_from_another_store_stays_in_place() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+    let (a, _) = Fake::new(&ctx, "one", dir.path()).await;
+    let (b, _) = Fake::new(&ctx, "two", dir.path()).await;
+    let v = a.publish("mod", "1.0.0", 1, &[]);
+    b.list.lock().push(Version { provider: "two".into(), id: "other".into(), ..v });
+    run(&ctx, &[want("one", "mod")], false).await.unwrap();
+    for _ in 0..2 {
+        run(&ctx, &[want("two", "mod")], false).await.unwrap();
+        assert_eq!(mods(&ctx), ["mod-1.0.0.jar"]);
+    }
+}
