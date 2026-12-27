@@ -344,6 +344,29 @@ fn unknown_crashes_still_get_an_answer() {
 }
 
 #[test]
+fn a_game_that_closed_well_is_not_explained_away() {
+    use crate::stats::db;
+    let d = tempfile::tempdir().unwrap();
+    let ctx = App::for_tests(d.path());
+    instance(&ctx, &[]);
+    // What every start with an offline account logs.
+    let log = "[12:00:00] [Download-2/ERROR]: Failed to fetch user properties\n\
+               com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401\n\tat a.b.C.d(C.java:1)\n\
+               [12:00:09] [Render thread/INFO]: Stopping!\n";
+    fsx::write_atomic(&ctx.paths.game_dir("pack").join("logs/latest.log"), log.as_bytes()).unwrap();
+    let i = ctx.instances.get("pack").unwrap();
+    let run = |id: &str, exit_code| {
+        let t = now_ms();
+        db::begin(&ctx, id, &i, t, Some(t), t).unwrap();
+        db::finish(&ctx, id, &db::End { at: t + 1, exit_code: Some(exit_code), crashed: exit_code != 0, ..Default::default() }).unwrap();
+        let p = CrashAnalyzeParams { instance: Some("pack".into()), session: Some(id.into()), ..Default::default() };
+        analyze(&ctx, &p).unwrap().diagnoses[0].rule_id.clone()
+    };
+    assert_eq!(run("good", 0), "no-crash");
+    assert_eq!(run("bad", 1), "unknown", "and an offline account is not the reason either");
+}
+
+#[test]
 fn an_error_logged_on_the_way_is_not_the_crash() {
     let d = tempfile::tempdir().unwrap();
     let ctx = App::for_tests(d.path());

@@ -331,7 +331,15 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
         }
     }
     diagnoses.retain(|d| d.confidence >= 0.2);
-    fallback(&input, &mut diagnoses, inst.as_deref());
+    // People also ask about a game that closed as it should. Its log is full of harmless errors.
+    if p.file.is_none() && row.as_ref().is_some_and(|r| !r.crashed && !r.killed && r.exit_code == Some(0)) {
+        diagnoses.retain(|d| d.confidence >= 0.7);
+        if diagnoses.is_empty() {
+            diagnoses.push(ended_well(&input));
+        }
+    } else {
+        fallback(&input, &mut diagnoses, inst.as_deref());
+    }
     diagnoses.truncate(6);
 
     let stack_trace = input
@@ -514,6 +522,25 @@ fn complete_overrides(f: &mut engine::Fix, inst: Option<&Instance>) {
 }
 
 /// Without a convincing rule, the stack trace itself is the best lead.
+fn ended_well(input: &Input) -> Diagnosis {
+    let rule = engine::Rule {
+        id: "no-crash".into(),
+        confidence: 0.9,
+        all: vec![],
+        any: vec![],
+        none: vec![],
+        title: text!("crash.none.title", "The last game ended normally"),
+        explanation: text!(
+            "crash.none.why",
+            "Nothing went wrong when it closed. If something else bothers you, look at the log or at an older run."
+        ),
+        suspects: vec![],
+        fixes: vec![],
+        beats: vec![],
+    };
+    engine::finish_rule(&rule, input, vec![])
+}
+
 fn fallback(input: &Input, out: &mut Vec<Diagnosis>, inst: Option<&Instance>) {
     if out.first().is_some_and(|d| d.confidence >= 0.5) {
         return;

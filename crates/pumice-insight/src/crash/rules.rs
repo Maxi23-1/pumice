@@ -1376,10 +1376,8 @@ fn network() -> Vec<Rule> {
             text!("crash.session.title", "Your account needs to sign in again"),
             text!("crash.session.why", "Minecraft checks your account when you join a server, and this time the check failed. Signing in again in the launcher fixes it."),
         )
-        .any([
-            line(r"(?i)failed to (?:log ?in|authenticate): |invalid session|Failed to verify username|not authenticated with minecraft"),
-            exm(r"authlib\..*(?:InvalidCredentials|Authentication|ForbiddenOperation)\w*Exception$", r".*"),
-        ])
+        // Exceptions of authlib say nothing: every start with an offline account logs some.
+        .any([line(r"(?i)failed to (?:log ?in|authenticate): |invalid session|Failed to verify username|not authenticated with minecraft")])
         .fix(manual(
             "sign-in",
             text!("crash.fix.signIn", "Sign in again"),
