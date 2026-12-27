@@ -211,6 +211,8 @@
   "crash.nativeMemory.why": "Esta vez no fue el límite del propio juego: a la computadora entera no le quedaba memoria. La estaban usando otros programas, o el juego recibió demasiada.",
   "crash.natives.title": "Falta una biblioteca del sistema del juego",
   "crash.natives.why": "Minecraft usa algunos archivos hechos exactamente para tu sistema para dibujar y reproducir sonido. Falta uno o no sirve en tu computadora: {lib}.",
+  "crash.none.title": "La última sesión del juego terminó normalmente",
+  "crash.none.why": "Nada salió mal al cerrarse. Si te molesta otra cosa, mira el registro o una sesión anterior.",
   "crash.oomDirect.title": "El juego se quedó sin memoria para los búferes gráficos",
   "crash.oomDirect.why": "Además de su memoria normal, el juego usa un segundo tipo para chunks y texturas, y ese se llenó. Ayuda bajar la distancia de renderizado, y también darle más memoria al juego.",
   "crash.oomGc.title": "El juego casi no tenía memoria y no pudo seguir el ritmo",
