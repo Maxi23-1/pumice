@@ -126,8 +126,23 @@ impl Pumice {
 }
 
 /// Copy worlds of the Java Edition before Rust Edition opens them for the first time.
-async fn back_up_worlds(ctx: Ctx, instance: String, worlds: Vec<String>) -> Result<()> {
+async fn back_up_worlds(ctx: Ctx, instance: String, mut worlds: Vec<String>) -> Result<()> {
     use pumice_worlds::worlds::{BackupReason, World, backup};
+    const LABEL: &str = "Java Edition";
+    // A world that nobody opens stays as it is, and one copy of it is enough.
+    let (c, i) = (ctx.clone(), instance.clone());
+    let worlds = fsx::blocking(move || {
+        let copied = |folder: &String| -> Result<bool> {
+            let saved = fsx::mtime_ms(&World::at(&c, &i, folder)?.level_file()).unwrap_or_default();
+            Ok(backup::list(&c, &i, Some(folder))?.iter().any(|b| b.label.as_deref() == Some(LABEL) && b.created_at >= saved))
+        };
+        worlds.retain(|w| !copied(w).unwrap_or_default());
+        Ok(worlds)
+    })
+    .await?;
+    if worlds.is_empty() {
+        return Ok(());
+    }
     let title = text!("task.worlds.backupAll", "Backing up your worlds");
     let spec = TaskSpec::new("worlds.backup", title).subject(&instance);
     let task = ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
@@ -136,7 +151,7 @@ async fn back_up_worlds(ctx: Ctx, instance: String, worlds: Vec<String>) -> Resu
                 t.check()?;
                 let w = World::at(&ctx, &instance, folder)?;
                 // The label keeps it from being removed with the ordinary ones.
-                backup::create(&ctx, &w, BackupReason::Automatic, Some("Java Edition".into()), &t)?;
+                backup::create(&ctx, &w, BackupReason::Automatic, Some(LABEL.into()), &t)?;
             }
             Ok(())
         })
@@ -192,6 +207,21 @@ mod tests {
         }
         assert!(r.export()["$defs"].is_object());
         assets();
+    }
+
+    #[tokio::test]
+    async fn worlds_of_the_java_edition_are_copied_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = App::for_tests(dir.path());
+        ctx.instances.create(pumice_base::instance::Instance::new("r".into(), "R".into(), "26.4.1".into(), None)).unwrap();
+        let world = ctx.paths.game_dir("r").join("saves/W");
+        std::fs::create_dir_all(&world).unwrap();
+        std::fs::write(world.join("level.dat"), "x").unwrap();
+        let count = || pumice_worlds::worlds::backup::list(&ctx, "r", Some("W")).unwrap().len();
+        for _ in 0..2 {
+            back_up_worlds(ctx.clone(), "r".into(), vec!["W".into()]).await.unwrap();
+            assert_eq!(count(), 1);
+        }
     }
 
     #[tokio::test]

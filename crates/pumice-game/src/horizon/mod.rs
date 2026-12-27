@@ -41,7 +41,7 @@ fn asset(p: &Platform) -> Option<&'static str> {
 
 fn supported() -> Result<()> {
     let p = Platform::current();
-    if asset(&p).is_some() && tool::supported() {
+    if asset(p).is_some() && tool::supported() {
         return Ok(());
     }
     Err(Error::unsupported(format!("Rust Edition has no version for this computer ({})", p.id())))

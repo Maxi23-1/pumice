@@ -21,7 +21,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
 | The lab | Six runs of the real game in five minutes: 1,834 frames per second with Sodium and 1,232 without. With two runs per side it said, rightly, that this is too few to be sure |
 | The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
-| Horizon | Signature, download and preparation work, and its menu opened when started by hand. Not started with the Play button |
+| Rust Edition (Horizon) | Installed from its signed list, prepared, and given two ordinary mods and one with full access, which was compiled on the computer in six minutes. The game started with all three, reached its menu and closed again. This was a test run with a made-up session, not the Play button with a real account |
 | Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
 | Modrinth and Hangar | Search, filters, installation with dependencies, updates and modpacks against the real services |
 | Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. A merge of two packs (5,109 files, 0.9 s) was looked at in the game: colours from one, textures from the other |
@@ -35,6 +35,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 |---|---|
 | Sign in with Microsoft, official skins and capes, online play with a Microsoft account | Microsoft has to approve the application id of a new launcher first. The code follows the published flow and is tested against a local copy of the servers. See [microsoft-login.md](microsoft-login.md) |
 | CurseForge search, downloads and updates | Needs an API key that belongs to the project. Written against the documentation and tested with recorded answers |
+| Rust Edition: updating from one build to the next, going back, modpacks, playing with a real account | Needs a Microsoft sign-in, see above. The parts are unit tested |
 | Tunnels: playit.gg with an account, bore against its public server, opening the port of a router | They open the computer to the internet, so they were not tried unattended |
 | macOS beyond the automated tests: installers, the web view, the keychain, the tray | No such computer was at hand |
 | Linux on a real desktop: `.deb` and `.rpm` packages, keychain, tray, graphics drivers | Only the AppImage and the command line tool were tried, see above |
@@ -51,7 +52,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 * **The world impact check knows blocks, block entities, entities and items in player inventories and containers it can read.** Data that a mod
   keeps in its own files is not counted.
 * **With three runs per side, the lab finds about six in ten real differences of 20 %.** More runs find more. It rarely claims a difference that is not there.
-* **Rust Edition is the work of another project** (Horizon, unofficial). It plays the Minecraft version it was made for, runs its own mods and no Java mods, and has no timeline, sharing or lab in Pumice.
+* **Rust Edition is the work of another project** (Horizon, unofficial). It plays the Minecraft version it was made for, runs its own mods and no Java mods, and has no timeline, sharing or lab in Pumice. When Discord is open, the game itself connects to it to show what is played.
 * **Mods of Rust Edition with full access are compiled on your computer.** The first one downloads about 2 GB of tools and takes some minutes. After an update of the game, some wait until their author updates them.
 * Texts are complete in the languages listed in the settings; several were translated without a native speaker checking them.
 * The app is not signed or notarised, so Windows and macOS warn on the first start.

@@ -151,7 +151,7 @@ fn parts(id: &str) -> Option<(&str, &str)> {
 }
 
 fn archive(r: &lists::Tag) -> Option<&lists::File> {
-    let name = super::asset(&crate::platform::Platform::current())?;
+    let name = super::asset(crate::platform::Platform::current())?;
     r.files.iter().find(|f| f.name == name)
 }
 
@@ -643,7 +643,10 @@ fn read_notes(body: &str) -> HorizonNews {
                     n.added += 1;
                     // Numbers of tickets mean nothing to a player.
                     let plain = item.split(" (#").next().unwrap_or(item).trim();
-                    if n.highlights.len() < 3 && !plain.is_empty() {
+                    // Neither do the parts that only authors of mods meet.
+                    let inside = ["native", "wasm", "sdk", "api", "hmod", "crate", "config set", "launcher"];
+                    let low = plain.to_lowercase();
+                    if n.highlights.len() < 3 && !plain.is_empty() && !inside.iter().any(|w| low.contains(w)) {
                         n.highlights.push(plain.into());
                     }
                 }
@@ -680,9 +683,9 @@ mod tests {
     #[test]
     fn notes_in_few_words() {
         let n = read_notes(
-            "Hi\n\n### New\n- A mob can hit (#1, fixes #2)\n- Two\n- Three\n- Four\n\n### Fixed\n- x (#3)\n\nThanks to\n- nobody",
+            "Hi\n\n### New\n- Let native and wasm mods depend on each other\n- A mob can hit (#1, fixes #2)\n- Two\n- Three\n- Four\n\n### Fixed\n- x (#3)\n\nThanks to\n- nobody",
         );
-        assert_eq!((n.added, n.fixed), (4, 1));
+        assert_eq!((n.added, n.fixed), (5, 1));
         assert_eq!(n.highlights, ["A mob can hit", "Two", "Three"]);
     }
 
@@ -690,7 +693,7 @@ mod tests {
     fn the_list_marks_the_newest_that_fits_this_computer() {
         let d = tempfile::tempdir().unwrap();
         let ctx = App::for_tests(d.path());
-        let Some(name) = crate::horizon::asset(&crate::platform::Platform::current()) else { return };
+        let Some(name) = crate::horizon::asset(crate::platform::Platform::current()) else { return };
         let tag = |t: &str, file: &str| lists::Tag {
             tag: t.into(),
             sums: String::new(),

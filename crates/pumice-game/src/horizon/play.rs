@@ -13,7 +13,8 @@ use std::time::Duration;
 /// Backs up worlds, given the instance and their folders. The crate that can do it is above this
 /// one, so the core registers it with `ctx.set_ext(BackUpWorlds(...))`.
 #[derive(Clone)]
-pub struct BackUpWorlds(pub Arc<dyn Fn(Ctx, String, Vec<String>) -> BoxFuture<'static, Result<()>> + Send + Sync>);
+pub struct BackUpWorlds(pub Arc<BackUp>);
+type BackUp = dyn Fn(Ctx, String, Vec<String>) -> BoxFuture<'static, Result<()>> + Send + Sync;
 
 impl Default for BackUpWorlds {
     fn default() -> Self {

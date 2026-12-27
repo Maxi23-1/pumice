@@ -34,7 +34,7 @@ fn asset(p: &Platform) -> Option<&'static str> {
 }
 
 pub(super) fn supported() -> bool {
-    asset(&Platform::current()).is_some()
+    asset(Platform::current()).is_some()
 }
 
 fn dir(ctx: &Ctx) -> PathBuf {
@@ -59,7 +59,7 @@ async fn program(ctx: &Ctx, newest: bool, task: &TaskCtx) -> Result<PathBuf> {
     if let (Some((_, p)), false) = (&have, newest) {
         return Ok(p.clone());
     }
-    let name = asset(&Platform::current())
+    let name = asset(Platform::current())
         .ok_or_else(|| Error::unsupported("Rust Edition has no version for this computer").key("error.horizon.unsupported"))?;
     let list = match (lists::releases(ctx, false).await, &have) {
         (Ok(l), _) => l,
