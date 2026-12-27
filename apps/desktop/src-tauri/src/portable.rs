@@ -21,7 +21,10 @@ pub fn identity(installed: &str, paths: &Paths) -> String {
 pub fn is_loose(paths: &Paths) -> bool {
     !paths.is_portable()
         && std::env::var_os("PUMICE_HOME").is_none()
-        && std::env::current_exe().ok().and_then(|p| Some(p.file_stem()?.to_string_lossy().to_lowercase())).is_some_and(|n| n.contains("portable"))
+        && std::env::current_exe()
+            .ok()
+            .and_then(|p| Some(p.file_stem()?.to_string_lossy().to_lowercase()))
+            .is_some_and(|n| n.contains("portable"))
 }
 
 /// A message without a window of our own.
@@ -109,7 +112,10 @@ mod tests {
         std::fs::write(new.join("Pumice-Portable.exe"), "2").unwrap();
         std::fs::write(new.join("cli/pumice.exe"), "2").unwrap();
         replace(&new, &["Pumice-Portable.exe".into(), "cli/pumice.exe".into()], "Pumice-Portable.exe", &program).unwrap();
-        assert_eq!((read(program), read(home.join("cli/pumice.exe")), read(home.join("data/worlds"))), ("2".into(), "2".into(), "mine".into()));
+        assert_eq!(
+            (read(program), read(home.join("cli/pumice.exe")), read(home.join("data/worlds"))),
+            ("2".into(), "2".into(), "mine".into())
+        );
         assert_eq!(read(home.join("My game.exe.pumice-old")), "1");
         std::fs::remove_dir_all(d).unwrap();
     }
