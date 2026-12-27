@@ -82,7 +82,7 @@
   "source": "来源",
   "anySource": "所有来源",
   "busy": "在线玩家 10 名以上",
-  "cracked": "包括不验证账号的服务器",
+  "cracked": "允许离线账号进入",
   "clearFilters": "清除筛选",
   "sourceDown": "{name} 没有响应，所以这里缺少它的服务器。",
   "noneTitle": "没有服务器符合全部条件",
@@ -127,5 +127,6 @@
   "stillAsking": "仍在询问 {names}…",
   "onLists": "已列于 {names}",
   "otherAddresses": "其他地址",
-  "listedOn": "列于"
+  "listedOn": "列于",
+  "saveToList": "保存到我的服务器"
 }

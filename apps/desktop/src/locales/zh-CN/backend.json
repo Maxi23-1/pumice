@@ -1160,5 +1160,9 @@
   "task.packs.await": "正在等待 {name} 的下载",
   "task.packs.awaitLeft": "还剩 {count} 个文件待下载",
   "task.packs.manual": "正在将下载的文件添加到 {name}",
-  "compat.why.twice": "两个文件的 ID 相同，Quilt 发现后会停止。"
+  "compat.why.twice": "两个文件的 ID 相同，Quilt 发现后会停止。",
+  "respack.reason.studio": "添加资源包 {name} 之前",
+  "task.studio.export": "保存 {name}",
+  "task.studio.install": "把 {name} 放入实例 {instance}",
+  "task.textures.download": "下载 Minecraft {version} 的图片"
 }

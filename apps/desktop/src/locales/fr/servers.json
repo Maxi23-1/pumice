@@ -82,7 +82,7 @@
   "source": "Source",
   "anySource": "Toutes les sources",
   "busy": "Plus de 10 joueurs en ligne",
-  "cracked": "Inclure les serveurs qui ne vérifient pas les comptes",
+  "cracked": "Accepter les comptes hors ligne",
   "clearFilters": "Effacer les filtres",
   "sourceDown": "{name} ne répond pas, ses serveurs manquent donc ici.",
   "noneTitle": "Aucun serveur ne correspond à tout ça",
@@ -127,5 +127,6 @@
   "stillAsking": "En attente de la réponse de {names}…",
   "onLists": "Présent sur {names}",
   "otherAddresses": "Autres adresses",
-  "listedOn": "Présent sur"
+  "listedOn": "Présent sur",
+  "saveToList": "Enregistrer dans mes serveurs"
 }

@@ -520,5 +520,22 @@
   "tab_mods": "Mods",
   "tab_compat": "Verträglichkeit",
   "set_graphics": "Grafik",
-  "versionNow": "Jetzt"
+  "versionNow": "Jetzt",
+  "deleteForGoodHint": "Löscht sie jetzt, samt ihren Welten, ohne Umweg über den Papierkorb. Es gibt kein Zurück.",
+  "set_shared": "Gemeinsame Dateien",
+  "sharedOffer": "Dieselben Tasten, Einstellungen und Pakete überall nutzen",
+  "sharedOfferBody": "Wähle, was diese Instanz mit deinen anderen teilt: Steuerung, Grafikeinstellungen, Server, Pakete oder beliebige Dateien. Änderst du es einmal, ändert es sich in allen.",
+  "sharedAlone": "Sobald du eine zweite Instanz hast, können beide Steuerung, Einstellungen, Server, Pakete oder beliebige Dateien teilen.",
+  "sharedStart": "Auswählen, was geteilt wird",
+  "sharedWith": "Teilt mit {name}",
+  "sharedWithMany": "{count, one: Teilt mit # Instanz, other: Teilt mit # Instanzen}",
+  "sharedMore": "Etwas anderes teilen",
+  "sharedHint": "Was du hier änderst, ändert sich auch in den anderen Instanzen der Gruppe. Du entscheidest, was geteilt wird.",
+  "sharedTitle": "Mit anderen Instanzen geteilt",
+  "createPack": "Ein Paket erstellen",
+  "mergePacks": "Pakete zusammenführen",
+  "mergeThese": "Zusammenführen",
+  "mergeWith": "Mit anderen zusammenführen",
+  "mergeCount": "Diese {count} zusammenführen",
+  "editCopy": "Eine Kopie bearbeiten"
 }

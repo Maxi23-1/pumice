@@ -51,7 +51,7 @@
   "adds_themes": "{count, one: # thème, other: # thèmes}",
   "commandTip": "Aussi dans la recherche de commandes",
   "place_settings": "Affiché ici",
-  "place_sidebar": "Pour le panneau latéral",
+  "place_sidebar": "Pour la page d'accueil",
   "place_home": "Pour la page d'accueil",
   "place_instance_tab": "Pour la page d'une instance",
   "instanceTabHint": "Ouvre une instance pour utiliser ce panneau.",

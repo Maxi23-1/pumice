@@ -51,7 +51,7 @@
   "adds_themes": "{count} 个主题",
   "commandTip": "在命令搜索中也能找到",
   "place_settings": "显示在这里",
-  "place_sidebar": "用于侧边栏",
+  "place_sidebar": "用于起始页",
   "place_home": "用于主页",
   "place_instance_tab": "用于实例页面",
   "instanceTabHint": "打开一个实例即可使用这个面板。",

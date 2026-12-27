@@ -53,7 +53,7 @@
   "duplicated": "{name} ist bereit",
   "renameTitle": "Instanz umbenennen",
   "deleteTitle": "{name} löschen?",
-  "deleteBody": "Die ganze Instanz kommt in den Papierkorb, samt Welten und Screenshots. Von dort kannst du sie wiederherstellen.",
+  "deleteBody": "Aus dem Papierkorb kannst du sie noch zurückholen, mit ihren Welten und Screenshots. Endgültig gelöscht ist sie weg, und der Speicher ist sofort frei.",
   "moveToTrash": "In den Papierkorb",
   "trashFullTitle": "Endgültig löschen?",
   "trashFullBody": "Es passt nicht in den Papierkorb, oder ein Programm verwendet es noch. Bisher wurde nichts gelöscht. Wenn du es endgültig löschst, kannst du es nicht zurückholen.",
@@ -109,5 +109,14 @@
   "tray_stop": "{name} stoppen",
   "tray_world": "Geteilte Welt",
   "tray_finishing": "Pumice macht noch seine Arbeit fertig und schließt sich dann",
-  "offline": "Offline"
+  "offline": "Offline",
+  "offlineAccount": "Offline",
+  "changeSkin": "Skin ändern",
+  "cut": "Ausschneiden",
+  "paste": "Einfügen",
+  "selectAll": "Alles auswählen",
+  "deleteForGoodTitle": "{name} endgültig löschen?",
+  "deleteForGoodBody": "Die Instanz, ihre Welten und ihre Screenshots werden jetzt gelöscht. Niemand kann sie zurückholen.",
+  "deletedForGood": "{name} wurde endgültig gelöscht",
+  "trashed": "{name} ist im Papierkorb"
 }

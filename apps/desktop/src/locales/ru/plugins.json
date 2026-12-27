@@ -51,7 +51,7 @@
   "adds_themes": "{count, one: # тема, few: # темы, many: # тем, other: # темы}",
   "commandTip": "Есть и в поиске команд",
   "place_settings": "Показано здесь",
-  "place_sidebar": "Для боковой панели",
+  "place_sidebar": "Для стартовой страницы",
   "place_home": "Для главной страницы",
   "place_instance_tab": "Для страницы сборки",
   "instanceTabHint": "Открой сборку, чтобы пользоваться этой панелью.",

@@ -82,7 +82,7 @@
   "source": "Quelle",
   "anySource": "Alle Quellen",
   "busy": "Über 10 Spieler online",
-  "cracked": "Auch Server zeigen, die Konten nicht prüfen",
+  "cracked": "Offline-Konten erlauben",
   "clearFilters": "Filter löschen",
   "sourceDown": "{name} antwortet nicht, deshalb fehlen hier die Server von dort.",
   "noneTitle": "Kein Server passt zu all dem",
@@ -127,5 +127,6 @@
   "stillAsking": "Warten auf Antwort von {names}…",
   "onLists": "Zu finden auf {names}",
   "otherAddresses": "Andere Adressen",
-  "listedOn": "Zu finden auf"
+  "listedOn": "Zu finden auf",
+  "saveToList": "In meinen Servern speichern"
 }

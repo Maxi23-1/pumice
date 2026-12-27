@@ -520,5 +520,22 @@
   "tab_mods": "Mods",
   "tab_compat": "Compatibilité",
   "set_graphics": "Graphismes",
-  "versionNow": "Actuelle"
+  "versionNow": "Actuelle",
+  "deleteForGoodHint": "Efface-la tout de suite, avec ses mondes, sans passer par la corbeille. Il n'y a pas de retour possible.",
+  "set_shared": "Fichiers partagés",
+  "sharedOffer": "Utilise les mêmes touches, réglages et packs partout",
+  "sharedOfferBody": "Choisis ce que cette instance partage avec tes autres : commandes, réglages vidéo, serveurs, packs ou n'importe quel fichier. Change-le une fois, et ça change dans toutes.",
+  "sharedAlone": "Quand tu auras une deuxième instance, les deux pourront partager commandes, réglages, serveurs, packs ou n'importe quel fichier.",
+  "sharedStart": "Choisir ce qu'on partage",
+  "sharedWith": "Partage avec {name}",
+  "sharedWithMany": "{count, one: Partage avec # instance, other: Partage avec # instances}",
+  "sharedMore": "Partager autre chose",
+  "sharedHint": "Ce que tu changes ici change aussi dans les autres instances du groupe. C'est toi qui décides ce qui est partagé.",
+  "sharedTitle": "Partagé avec d'autres instances",
+  "createPack": "Créer un pack",
+  "mergePacks": "Fusionner les packs",
+  "mergeThese": "Les fusionner",
+  "mergeWith": "Fusionner avec d'autres",
+  "mergeCount": "Fusionner ces {count}",
+  "editCopy": "Modifier une copie"
 }

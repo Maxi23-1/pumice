@@ -53,7 +53,7 @@
   "duplicated": "{name} já está pronta",
   "renameTitle": "Renomear instância",
   "deleteTitle": "Excluir {name}?",
-  "deleteBody": "A instância inteira vai para a lixeira, com mundos e capturas de tela. Você pode restaurá-la de lá.",
+  "deleteBody": "Na lixeira você ainda pode recuperar, com os mundos e as capturas. Excluída para sempre, ela some e libera o espaço na hora.",
   "moveToTrash": "Mover para a lixeira",
   "trashFullTitle": "Excluir para sempre?",
   "trashFullBody": "Não cabe na lixeira, ou um programa ainda está usando. Nada foi excluído até agora. Se você excluir para sempre, não vai dar para recuperar.",
@@ -109,5 +109,14 @@
   "tray_stop": "Parar {name}",
   "tray_world": "Mundo compartilhado",
   "tray_finishing": "O Pumice está terminando o trabalho e depois fecha",
-  "offline": "Offline"
+  "offline": "Offline",
+  "offlineAccount": "Offline",
+  "changeSkin": "Trocar skin",
+  "cut": "Recortar",
+  "paste": "Colar",
+  "selectAll": "Selecionar tudo",
+  "deleteForGoodTitle": "Excluir {name} para sempre?",
+  "deleteForGoodBody": "A instância, os mundos e as capturas são apagados agora. Ninguém consegue recuperar.",
+  "deletedForGood": "{name} foi excluída para sempre",
+  "trashed": "{name} está na lixeira"
 }

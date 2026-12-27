@@ -53,7 +53,7 @@
   "duplicated": "{name} 已就绪",
   "renameTitle": "重命名实例",
   "deleteTitle": "删除 {name}？",
-  "deleteBody": "整个实例会移到回收站，包括世界和截图。你可以从那里恢复。",
+  "deleteBody": "放进回收站后还可以找回，包括里面的世界和截图。永久删除后就彻底没了，并立刻释放空间。",
   "moveToTrash": "移到回收站",
   "trashFullTitle": "永久删除？",
   "trashFullBody": "它太大，回收站放不下，或者还有程序在使用它。目前什么都没有删除。如果永久删除，就再也找不回来了。",
@@ -109,5 +109,14 @@
   "tray_stop": "停止 {name}",
   "tray_world": "已开放的世界",
   "tray_finishing": "Pumice 正在完成工作，之后会关闭",
-  "offline": "离线"
+  "offline": "离线",
+  "offlineAccount": "离线",
+  "changeSkin": "更换皮肤",
+  "cut": "剪切",
+  "paste": "粘贴",
+  "selectAll": "全选",
+  "deleteForGoodTitle": "永久删除 {name}？",
+  "deleteForGoodBody": "实例、它的世界和截图会立刻被删除。谁都无法恢复。",
+  "deletedForGood": "{name} 已永久删除",
+  "trashed": "{name} 已放入回收站"
 }

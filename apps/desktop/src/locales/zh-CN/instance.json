@@ -520,5 +520,22 @@
   "tab_mods": "模组",
   "tab_compat": "兼容性",
   "set_graphics": "画面",
-  "versionNow": "当前"
+  "versionNow": "当前",
+  "deleteForGoodHint": "现在就删除它，连同里面的世界，不经过回收站。无法恢复。",
+  "set_shared": "共享文件",
+  "sharedOffer": "所有地方都使用相同的按键、设置和资源包",
+  "sharedOfferBody": "选择这个实例要与其他实例共享的内容：操作设置、视频设置、服务器、资源包或任何文件。改一次，所有实例都会跟着变。",
+  "sharedAlone": "有了第二个实例后，两个实例都可以共享操作设置、视频设置、服务器、资源包或任何文件。",
+  "sharedStart": "选择要共享的内容",
+  "sharedWith": "与 {name} 共享",
+  "sharedWithMany": "{count, other: 与 # 个实例共享}",
+  "sharedMore": "共享其他内容",
+  "sharedHint": "你在这里做的修改，也会同步到同组的其他实例。共享什么由你决定。",
+  "sharedTitle": "与其他实例共享",
+  "createPack": "创建资源包",
+  "mergePacks": "合并资源包",
+  "mergeThese": "合并它们",
+  "mergeWith": "与其他资源包合并",
+  "mergeCount": "合并这 {count} 个",
+  "editCopy": "编辑副本"
 }

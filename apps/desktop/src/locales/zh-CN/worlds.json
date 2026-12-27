@@ -488,5 +488,9 @@
   "everything": "其他所有内容",
   "everythingHint": "效果、能力、配方，以及模组保存的内容。",
   "openData": "打开数据",
-  "playerSaved": "玩家已保存：{name}"
+  "playerSaved": "玩家已保存：{name}",
+  "inside": "内容",
+  "itemsHere": "这里有 {count, other: # 件物品}",
+  "picturesOffer": "物品的真实图片随游戏一起提供，而游戏还没有在这台电脑上。",
+  "picturesGet": "获取图片"
 }

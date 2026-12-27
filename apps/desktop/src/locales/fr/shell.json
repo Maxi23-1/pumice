@@ -53,7 +53,7 @@
   "duplicated": "{name} est prête",
   "renameTitle": "Renommer l'instance",
   "deleteTitle": "Supprimer {name} ?",
-  "deleteBody": "Toute l'instance part à la corbeille, mondes et captures d'écran compris. Tu peux la restaurer depuis là.",
+  "deleteBody": "Depuis la corbeille, tu peux encore la récupérer, avec ses mondes et ses captures. Supprimée pour de bon, elle disparaît et libère l'espace tout de suite.",
   "moveToTrash": "Mettre à la corbeille",
   "trashFullTitle": "Supprimer pour de bon ?",
   "trashFullBody": "Ça ne tient pas dans la corbeille, ou un programme l'utilise encore. Rien n'a été supprimé pour l'instant. Si tu supprimes pour de bon, tu ne pourras pas revenir en arrière.",
@@ -109,5 +109,14 @@
   "tray_stop": "Arrêter {name}",
   "tray_world": "Monde partagé",
   "tray_finishing": "Pumice termine son travail, puis se ferme",
-  "offline": "Hors ligne"
+  "offline": "Hors ligne",
+  "offlineAccount": "Hors ligne",
+  "changeSkin": "Changer de skin",
+  "cut": "Couper",
+  "paste": "Coller",
+  "selectAll": "Tout sélectionner",
+  "deleteForGoodTitle": "Supprimer {name} pour de bon ?",
+  "deleteForGoodBody": "L'instance, ses mondes et ses captures sont effacés tout de suite. Personne ne peut les récupérer.",
+  "deletedForGood": "{name} a été supprimé pour de bon",
+  "trashed": "{name} est dans la corbeille"
 }

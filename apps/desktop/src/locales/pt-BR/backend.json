@@ -1160,5 +1160,9 @@
   "task.packs.await": "Esperando downloads para {name}",
   "task.packs.awaitLeft": "Faltam {count} arquivos para baixar",
   "task.packs.manual": "Adicionando a {name} os arquivos baixados",
-  "compat.why.twice": "Os dois arquivos têm o mesmo identificador, e o Quilt para quando encontra isso."
+  "compat.why.twice": "Os dois arquivos têm o mesmo identificador, e o Quilt para quando encontra isso.",
+  "respack.reason.studio": "Antes de adicionar o pacote de texturas {name}",
+  "task.studio.export": "Salvar {name}",
+  "task.studio.install": "Colocar {name} em {instance}",
+  "task.textures.download": "Baixar as imagens do Minecraft {version}"
 }

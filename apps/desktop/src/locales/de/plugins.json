@@ -51,7 +51,7 @@
   "adds_themes": "{count, one: # Theme, other: # Themes}",
   "commandTip": "Auch in der Befehlssuche",
   "place_settings": "Wird hier angezeigt",
-  "place_sidebar": "Für die Seitenleiste",
+  "place_sidebar": "Für die Startseite",
   "place_home": "Für die Startseite",
   "place_instance_tab": "Für die Seite einer Instanz",
   "instanceTabHint": "Öffne eine Instanz, um diesen Bereich zu verwenden.",

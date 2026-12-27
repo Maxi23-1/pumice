@@ -520,5 +520,22 @@
   "tab_mods": "Mods",
   "tab_compat": "Compatibilidade",
   "set_graphics": "Gráficos",
-  "versionNow": "Agora"
+  "versionNow": "Agora",
+  "deleteForGoodHint": "Apaga agora, com os mundos, sem passar pela lixeira. Não tem como voltar.",
+  "set_shared": "Arquivos compartilhados",
+  "sharedOffer": "Use as mesmas teclas, configurações e pacotes em todas",
+  "sharedOfferBody": "Escolha o que esta instância compartilha com as outras: controles, configurações de vídeo, servidores, pacotes ou qualquer arquivo. Mude uma vez e muda em todas.",
+  "sharedAlone": "Quando você tiver uma segunda instância, as duas podem compartilhar controles, configurações, servidores, pacotes ou qualquer arquivo.",
+  "sharedStart": "Escolher o que compartilhar",
+  "sharedWith": "Compartilha com {name}",
+  "sharedWithMany": "{count, one: Compartilha com # instância, other: Compartilha com # instâncias}",
+  "sharedMore": "Compartilhar outra coisa",
+  "sharedHint": "O que você muda aqui também muda nas outras instâncias do grupo. Você decide o que é compartilhado.",
+  "sharedTitle": "Compartilhado com outras instâncias",
+  "createPack": "Criar um pacote",
+  "mergePacks": "Juntar pacotes",
+  "mergeThese": "Juntar esses",
+  "mergeWith": "Juntar com outros",
+  "mergeCount": "Juntar estes {count}",
+  "editCopy": "Editar uma cópia"
 }

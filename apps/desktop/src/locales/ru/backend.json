@@ -1160,5 +1160,9 @@
   "task.packs.await": "Ждём файлы для {name}",
   "task.packs.awaitLeft": "Осталось скачать файлов: {count}",
   "task.packs.manual": "Добавление скачанных файлов в {name}",
-  "compat.why.twice": "У обоих файлов одинаковый id, а Quilt в таком случае останавливается."
+  "compat.why.twice": "У обоих файлов одинаковый id, а Quilt в таком случае останавливается.",
+  "respack.reason.studio": "Перед добавлением набора ресурсов {name}",
+  "task.studio.export": "Сохранить {name}",
+  "task.studio.install": "Поместить {name} в сборку {instance}",
+  "task.textures.download": "Скачать картинки Minecraft {version}"
 }

@@ -51,7 +51,7 @@
   "adds_themes": "{count, one: # tema, other: # temas}",
   "commandTip": "Também na busca de comandos",
   "place_settings": "Aparece aqui",
-  "place_sidebar": "Para o painel lateral",
+  "place_sidebar": "Para a página inicial",
   "place_home": "Para a página inicial",
   "place_instance_tab": "Para a página de uma instância",
   "instanceTabHint": "Abra uma instância para usar este painel.",

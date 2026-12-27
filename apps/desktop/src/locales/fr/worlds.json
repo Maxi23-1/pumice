@@ -488,5 +488,9 @@
   "everything": "Tout le reste",
   "everythingHint": "Effets, capacités, recettes et ce que les mods enregistrent.",
   "openData": "Ouvrir les données",
-  "playerSaved": "Joueur enregistré : {name}"
+  "playerSaved": "Joueur enregistré : {name}",
+  "inside": "Ce qu'il y a dedans",
+  "itemsHere": "{count, one: # objet, other: # objets} ici",
+  "picturesOffer": "Les vraies images des objets viennent avec le jeu, qui n'est pas encore sur cet ordinateur.",
+  "picturesGet": "Récupérer les images"
 }
