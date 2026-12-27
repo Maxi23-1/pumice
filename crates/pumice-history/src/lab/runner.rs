@@ -268,13 +268,15 @@ fn reset_world(ctx: &Ctx, from: &str, to: &str, world: &str, again: bool) -> Res
     Ok(())
 }
 
-/// Options that would hide a difference: a frame limit makes everything look equal.
+/// Options that would hide a difference, such as a frame limit, or stop a run.
 const UNCAPPED: &[(&str, &str)] = &[
     ("maxFps", "260"),
     ("enableVsync", "false"),
     ("pauseOnLostFocus", "false"),
     ("inactivityFpsLimit", "\"minimized\""),
     ("tutorialStep", "none"),
+    // The first start of a new instance otherwise waits for a click before it opens the world.
+    ("onboardAccessibility", "false"),
 ];
 
 /// Wait until the statistics have read the files of a run.
