@@ -9,6 +9,17 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 ## Tested for real
 
 <!-- tested:start -->
+| What | Result |
+|---|---|
+| Vanilla 26.4.1, 1.8.9, 1.5.2 and Beta 1.7.3 | Installed from nothing and started to the main menu, confirmed with a picture. 1.17.1, Classic 0.0.11a and rd-132211 are confirmed by their log only, Alpha 1.2.6 by its menu and draw loop |
+| Fabric 26.4.1, NeoForge 1.21.1, Forge 1.20.1, 1.12.2 and 1.7.10 | The same, with a picture of the menu. Quilt 26.4.1 by its log |
+| Java 8, 17, 21 and 25 | Downloaded, verified and used by the versions above. The presets were accepted by Java 8, 17, 21, 22 and 25 |
+| Horizon | Signature, download and preparation work, and its menu opened when started by hand. Not started with the Play button |
+| Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
+| Modrinth and Hangar | Search, filters, installation with dependencies, updates and modpacks against the real services |
+| Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. Not yet looked at inside the game |
+| World editor, map and backups | Copies of a 26.2 and a 1.21.1 world: 24,659 chunks read, and about 310 data files written back byte for byte |
+| Command line | Creating, starting, listing and closing a game; crash analysis; timeline |
 <!-- tested:end -->
 
 ## Built, but not tested for real
@@ -21,7 +32,9 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 | macOS and Linux beyond the automated tests: installers, the web view, keychains, tray | No such computer was at hand |
 | Windows on ARM | Built and unit tested by GitHub only |
 | Imports from Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and others | Those launchers were not installed. The importers follow their documented formats and are tested with files made after them |
-| Spigot servers (built with BuildTools), and Forge, Quilt, Purpur and Folia servers | Only Paper, Fabric and NeoForge servers were started |
+| Spigot servers (built with BuildTools), Purpur and Folia servers | Not started. Quilt and Forge servers were started only up to the question about the EULA |
+| OptiFine in a real game | Its file has to be downloaded by hand from its page, so only the installer was tested, with a stand-in |
+| The lab and the search for a bad change with a real game | Tested with a program that behaves like the game |
 | Opening an export of Pumice in other launchers | Checked against the format descriptions only |
 
 ## Known limits
