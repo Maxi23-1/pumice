@@ -3180,6 +3180,8 @@ export interface Methods {
   };
   /**
    * Remove a server. Returns the new list.
+   *
+   * Destructive.
    */
   "servers.remove": {
     params: ServerRemoveParams;
@@ -7436,6 +7438,10 @@ export interface ExportParams {
    * permission to share.
    */
   embed?: string[];
+  /**
+   * Also hand over the notes of the instance, in the formats that have room for them.
+   */
+  notes?: boolean;
   identify?: boolean;
 }
 export interface PreviewParams {

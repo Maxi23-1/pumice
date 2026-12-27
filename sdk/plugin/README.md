@@ -79,7 +79,9 @@ Ask for as little as possible: the user sees every item before installing, the d
 | `"notifications": true`, `"clipboard": true` | notifications; copying text |
 
 Some things are never available: managing accounts or plugins, opening files on the computer,
-starting programs, and setting Java paths, JVM arguments, wrappers or launch commands.
+starting programs, and setting Java paths, JVM arguments, wrappers or launch commands. Neither can a
+plugin give a consent for the user, such as the EULA of a server or opening it to the internet.
+`tasks.*` shows and stops only tasks your plugin started; the `task` event covers all, without results.
 
 **Network.** `*` stands for the end of the path, or for sub-domains as in `https://*.example.com/*`.
 Only https works, except for addresses of this computer or the local network, such as

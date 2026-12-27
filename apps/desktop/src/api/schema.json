@@ -2580,7 +2580,7 @@
     "servers.remove": {
       "doc": "Remove a server. Returns the new list.",
       "scope": "servers:write",
-      "destructive": false,
+      "destructive": true,
       "task": false,
       "params": {
         "$ref": "#/$defs/ServerRemoveParams"
@@ -2682,7 +2682,7 @@
     },
     "share.create": {
       "doc": "Turn an instance into a code that needs no server.",
-      "scope": "instances:read",
+      "scope": "system",
       "destructive": false,
       "task": false,
       "params": {
@@ -14777,6 +14777,11 @@
           },
           "description": "Put these files inside although their licence does not say so. Only for files you have\npermission to share.",
           "default": []
+        },
+        "notes": {
+          "type": "boolean",
+          "description": "Also hand over the notes of the instance, in the formats that have room for them.",
+          "default": false
         },
         "identify": {
           "type": "boolean",
