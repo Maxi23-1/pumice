@@ -1,0 +1,52 @@
+{
+  "kind": "install",
+  "version": "1.21.1",
+  "loader": "fabric",
+  "downloadedBytes": 922845899,
+  "firstMs": {
+    "median": 89489.78,
+    "p25": 87132.03,
+    "p75": 98314.77,
+    "min": 84774.29,
+    "max": 107139.77,
+    "samples": [
+      84774.2926,
+      89489.775,
+      107139.7698
+    ]
+  },
+  "secondMs": {
+    "median": 222.77,
+    "p25": 215.21,
+    "p75": 226.1,
+    "min": 207.65,
+    "max": 229.43,
+    "samples": [
+      229.42870000000002,
+      207.653,
+      222.7702
+    ]
+  },
+  "verifyMs": {
+    "median": 861.39,
+    "p25": 858.72,
+    "p75": 867.01,
+    "min": 856.05,
+    "max": 872.62,
+    "samples": [
+      872.6216999999999,
+      861.3888,
+      856.0498
+    ]
+  },
+  "environment": {
+    "os": "Windows 11 Pro",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "threads": 16,
+    "memoryMb": 16309,
+    "freeMemoryMb": 6276,
+    "date": "2026-12-27",
+    "pumice": "0.1.0"
+  }
+}

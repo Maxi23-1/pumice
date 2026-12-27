@@ -7,6 +7,11 @@ const dir = process.argv[2] ?? "bench/results";
 const all = readdirSync(dir)
   .filter((f) => f.endsWith(".json"))
   .map((f) => ({ file: f, ...JSON.parse(readFileSync(join(dir, f), "utf8")) }));
+const NAMES = { fabric: "Fabric", quilt: "Quilt", forge: "Forge", neoforge: "NeoForge", optifine: "OptiFine" };
+const what = (r) => {
+  const loader = r.loader?.kind ?? r.loader;
+  return `Minecraft ${r.version}${loader ? ` with ${NAMES[loader] ?? loader}` : ""}`;
+};
 const kind = (k) => all.filter((r) => r.kind === k);
 const n = (v, d = 0) => (v == null ? "n/a" : v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const spread = (s, d = 0) => (s?.median == null ? "n/a" : `${n(s.median, d)} (${n(s.p25, d)} to ${n(s.p75, d)})`);
@@ -66,14 +71,14 @@ const installs = kind("install");
 if (installs.length) {
   out.push("## Installing", "", "| What | First instance, s | Second instance, s | Check every file, s | Downloaded, MB |", "| --- | --- | --- | --- | --- |");
   const s = (v) => ({ median: v.median / 1000, p25: v.p25 / 1000, p75: v.p75 / 1000 });
-  for (const r of installs) out.push(`| ${r.version}${r.loader ? ` with ${r.loader.kind}` : ""} | ${spread(s(r.firstMs), 1)} | ${spread(s(r.secondMs), 2)} | ${spread(s(r.verifyMs), 2)} | ${n(r.downloadedBytes / 1048576)} |`);
+  for (const r of installs) out.push(`| ${what(r)} | ${spread(s(r.firstMs), 1)} | ${spread(s(r.secondMs), 2)} | ${spread(s(r.verifyMs), 2)} | ${n(r.downloadedBytes / 1048576)} |`);
   out.push("");
 }
 const launches = kind("launch");
 if (launches.length) {
   out.push("## Launching", "", "| What | From click to Java, ms | From Java to playable, s |", "| --- | --- | --- |");
   for (const r of launches)
-    out.push(`| ${r.version}${r.loader ? ` with ${r.loader.kind}` : ""}, ${r.world ? "into a world" : "to the menu"} | ${spread(r.prepareMs)} | ${n(r.readyMs.median / 1000, 1)} (${n(r.readyMs.p25 / 1000, 1)} to ${n(r.readyMs.p75 / 1000, 1)}) |`);
+    out.push(`| ${what(r)}, ${r.world ? "into a world" : "to the menu"} | ${spread(r.prepareMs)} | ${n(r.readyMs.median / 1000, 1)} (${n(r.readyMs.p25 / 1000, 1)} to ${n(r.readyMs.p75 / 1000, 1)}) |`);
   out.push("");
 }
 for (const r of kind("ui")) {

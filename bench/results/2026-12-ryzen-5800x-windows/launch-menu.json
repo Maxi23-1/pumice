@@ -1,0 +1,44 @@
+{
+  "kind": "launch",
+  "version": "26.4.1",
+  "loader": null,
+  "world": false,
+  "prepareMs": {
+    "median": 20.0,
+    "p25": 19.0,
+    "p75": 21.0,
+    "min": 19.0,
+    "max": 25.0,
+    "samples": [
+      19.0,
+      20.0,
+      19.0,
+      21.0,
+      25.0
+    ]
+  },
+  "readyMs": {
+    "median": 9881.0,
+    "p25": 8858.0,
+    "p75": 10568.0,
+    "min": 8792.0,
+    "max": 10641.0,
+    "samples": [
+      8792.0,
+      8858.0,
+      9881.0,
+      10568.0,
+      10641.0
+    ]
+  },
+  "environment": {
+    "os": "Windows 11 Pro",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "threads": 16,
+    "memoryMb": 16309,
+    "freeMemoryMb": 6465,
+    "date": "2026-12-27",
+    "pumice": "0.1.0"
+  }
+}

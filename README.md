@@ -87,6 +87,18 @@ Speed is a feature, so it is measured, not claimed. The numbers, the computer th
 in [docs/performance.md](docs/performance.md).
 
 <!-- performance:start -->
+| | |
+|---|---|
+| The first page, complete with your instances | 0.43 s after you start Pumice |
+| Memory while idle, web view included | 95 MB. The Modrinth App needs 550 MB, its ads included |
+| Switch to another instance | 12 ms |
+| Install a second instance of the same version | 0.2 s |
+| From *Play* until Java starts | 0.03 s |
+
+Two launchers with a native interface are lighter still: the window of Prism Launcher is there after 0.15 s and that of Pandora after 0.3 s, with 13 and 30 MB. We chose the
+web view for its themes, animations and page design, and keep it as small as we can.
+
+![Memory while idle, all processes](docs/images/bench-memory.svg)
 <!-- performance:end -->
 
 How it stays light: one Rust process and the web view your system already has; nothing runs at start that the first page does not
