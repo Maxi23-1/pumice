@@ -730,6 +730,10 @@
     animation: p-in var(--p-med) var(--p-ease);
     overflow: hidden;
   }
+  /* The dialog takes focus so that keys work inside it; the ring belongs to its controls. */
+  .dialog:focus-visible {
+    outline: none;
+  }
   .dialog > header {
     display: flex;
     align-items: center;

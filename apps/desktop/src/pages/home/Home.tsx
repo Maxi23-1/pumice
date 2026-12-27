@@ -190,7 +190,7 @@ function Library() {
       <div class="lib-tools">
         <h2>{t("home.library")}</h2>
         <Show when={instances().length > 5}>
-          <SearchField size="s" value={filter()} onInput={setFilter} placeholder={t("home.filter")} fieldStyle={{ width: "200px" }} />
+          <SearchField fieldClass="lib-search" size="s" value={filter()} onInput={setFilter} placeholder={t("home.filter")} />
         </Show>
         <Select
           size="s"

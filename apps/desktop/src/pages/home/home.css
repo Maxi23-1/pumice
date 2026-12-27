@@ -122,6 +122,10 @@
     opacity: 1;
   }
 
+  .lib-search {
+    flex: 0 1 200px;
+    min-width: 110px;
+  }
   .lib-tools {
     display: flex;
     flex-wrap: wrap;

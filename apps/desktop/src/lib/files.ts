@@ -50,29 +50,33 @@ export async function openExternal(url: string) {
 
 export const copyText = (text: string) => navigator.clipboard.writeText(text);
 
+const [over, setOver] = createSignal(false);
+const handlers: ((paths: string[]) => void)[] = [];
+let listening = false;
+
+function listen() {
+  if (listening || !inApp) return;
+  listening = true;
+  void import("@tauri-apps/api/webview").then((m) =>
+    m.getCurrentWebview().onDragDropEvent((e) => {
+      const { type } = e.payload;
+      setOver(type === "enter" || type === "over");
+      if (type === "drop" && e.payload.paths.length) handlers.at(-1)?.(e.payload.paths);
+    }),
+  );
+}
+
 /**
  * Files dragged onto the window. The webview hides real paths, so the native side reports them.
- * Returns whether something is being dragged right now.
+ * The handler mounted last wins, so a page or dialog takes over from the general one in the shell.
+ * Returns whether something is being dragged right now and this handler would get it.
  */
 export function useFileDrop(onDrop: (paths: string[]) => void) {
-  const [over, setOver] = createSignal(false);
-  if (inApp) {
-    let off: (() => void) | undefined;
-    let gone = false;
-    void import("@tauri-apps/api/webview").then(async (m) => {
-      off = await m.getCurrentWebview().onDragDropEvent((e) => {
-        if (e.payload.type === "enter" || e.payload.type === "over") setOver(true);
-        else {
-          setOver(false);
-          if (e.payload.type === "drop" && e.payload.paths.length) onDrop(e.payload.paths);
-        }
-      });
-      if (gone) off();
-    });
-    onCleanup(() => {
-      gone = true;
-      off?.();
-    });
-  }
-  return over;
+  handlers.push(onDrop);
+  listen();
+  onCleanup(() => void handlers.splice(handlers.indexOf(onDrop), 1));
+  return () => over() && handlers.at(-1) === onDrop;
 }
+
+/** Hand files to whatever is listening, as if they had been dropped. For tests and the browser. */
+export const dropFiles = (paths: string[]) => handlers.at(-1)?.(paths);

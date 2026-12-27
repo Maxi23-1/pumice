@@ -85,5 +85,10 @@
   "kind_datapack": "Data packs",
   "kind_plugin": "Server plugins",
   "kind_world": "Worlds",
-  "kind_server": "Servers"
+  "kind_server": "Servers",
+  "dropHere": "Drop to add",
+  "dropHint": "Mods, packs, shaders, worlds and modpacks",
+  "dropWhere": "{count, one: Where should this file go?, other: Where should these files go?}",
+  "dropPack": "It is a modpack",
+  "filesAdded": "{count, one: # file added to {name}, other: # files added to {name}}"
 }

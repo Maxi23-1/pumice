@@ -419,7 +419,7 @@ pub(crate) async fn add_files(ctx: &Ctx, id: &str, paths: Vec<PathBuf>, task: &T
                 match meta.kind {
                     Some(k @ (ContentKind::World | ContentKind::Modpack)) => {
                         r.outcome = FileOutcome::Handoff;
-                        r.method = Some(if k == ContentKind::World { "worlds.import" } else { "packs.import" }.to_string());
+                        r.method = Some(if k == ContentKind::World { "worlds.import" } else { "packs.install" }.to_string());
                     }
                     None => r.error = Some(Error::unsupported(format!("{name} is not a mod, pack, shader or plugin"))),
                     Some(kind) => {

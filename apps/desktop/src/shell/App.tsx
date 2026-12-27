@@ -7,6 +7,7 @@ import { Button, ErrorNote, Overlays, Spinner } from "../ui/kit";
 import { CommandPalette } from "./CommandPalette";
 import { CreateHost } from "./create";
 import { Dock } from "./Dock";
+import { DropHost } from "./DropHost";
 import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
 import { ready } from "./window";
@@ -109,6 +110,7 @@ function Shell() {
       <Show when={ui().panel.open}>
         <SidePanel />
       </Show>
+      <DropHost />
       <CommandPalette />
       <CreateHost />
     </div>
