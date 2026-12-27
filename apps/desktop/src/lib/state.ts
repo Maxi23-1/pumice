@@ -2,7 +2,7 @@
 // kept fresh by events.
 import { batch, createMemo, createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
-import { call, callRaw, type Method, onEvent, type Params, type Yields } from "../api/client";
+import { assetUrl, call, callRaw, type Method, onEvent, type Params, type Yields } from "../api/client";
 import type { GameState, Instance, LogLine, Settings, TaskInfo } from "../api/types";
 import { applyLook, type Look, onSystemMode } from "../theme/apply";
 import { BUILTIN, type Theme } from "../theme/themes";
@@ -102,12 +102,12 @@ export function refreshLook() {
 /** Read the user's themes, and the CSS of the active one, which the list leaves out. */
 export async function loadThemes() {
   try {
-    const { themes: list } = (await callRaw("themes.list")) as { themes: (Omit<Theme, "pumiceTheme"> & { hasCss?: boolean })[] };
+    const { themes: list } = await call("themes.list");
     const active = ui().theme;
     const full = await Promise.all(
       list.map(async (x): Promise<Theme> => {
-        const css = x.id === active && x.hasCss ? ((await callRaw("themes.get", { id: x.id })) as { css: string }).css : undefined;
-        return { ...x, pumiceTheme: 1, css };
+        const css = x.id === active && x.hasCss ? (await call("themes.get", { id: x.id, assetTemplate: assetUrl("{path}") })).css : undefined;
+        return { ...x, plugin: x.plugin ?? undefined, pumiceTheme: 1, css } as Theme;
       }),
     );
     setUserThemes(full);

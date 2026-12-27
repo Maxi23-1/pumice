@@ -1,58 +1,42 @@
 // Accounts list and sign-in, shared by onboarding and settings.
 import { createSignal, For, onCleanup, Show } from "solid-js";
-import { callRaw } from "../api/client";
-import type { TaskInfo, Text } from "../api/types";
+import { call } from "../api/client";
+import type { AccountInfo, AccountsStatus, LoginStart } from "../api/types";
 import { copyText, openExternal } from "../lib/files";
 import { t, tx } from "../lib/i18n";
-import { useRaw } from "../lib/query";
+import { useQuery } from "../lib/query";
 import { appSettings, waitTask } from "../lib/state";
 import { Head } from "../ui/art";
 import { Badge, Button, Callout, Checkbox, confirm, Dialog, Icon, MenuButton, type Status, TextField, toast, toastError } from "../ui/kit";
 import { declareOwnership } from "./actions";
-import type { Account } from "./SidePanel";
-
-interface AccountRow extends Account {
-  reason?: Text | null;
-}
-interface SignInStatus {
-  microsoftConfigured: boolean;
-  offlineAllowed: boolean;
-  offlineReason?: Text | null;
-}
-interface Login {
-  loginId: string;
-  url: string;
-  userCode?: string | null;
-  expiresAt: number;
-  task?: TaskInfo;
-}
 
 export function AccountsPanel(props: { compact?: boolean }) {
-  const list = useRaw<AccountRow[]>("accounts.list", () => ({}), { on: ["accountsChanged", "settingsChanged"] });
-  const status = useRaw<SignInStatus>("accounts.status", () => ({}), { on: ["accountsChanged", "settingsChanged"] });
+  const list = useQuery("accounts.list", () => ({}), { on: ["accountsChanged", "settingsChanged"] });
+  const status = useQuery("accounts.status", () => ({}), { on: ["accountsChanged", "settingsChanged"] });
   const [offline, setOffline] = createSignal(false);
-  const [login, setLogin] = createSignal<Login>();
+  const [login, setLogin] = createSignal<LoginStart>();
 
   const signIn = async (flow: "browser" | "device") => {
-    const l = (await callRaw("accounts.login", { flow })) as Login;
+    const l = await call("accounts.login", { flow });
     setLogin(l);
-    if (flow === "browser") await openExternal(l.url);
-    if (l.task)
-      waitTask(l.task)
-        .then(() => toast({ tone: "ok", title: t("accounts.added") }))
-        .catch(toastError)
-        .finally(() => setLogin());
+    if (flow === "browser" && !l.browserOpened) await openExternal(l.url);
+    // The id of the sign-in is also the id of the task that waits for it.
+    call("tasks.get", { id: l.loginId })
+      .then(waitTask)
+      .then(() => toast({ tone: "ok", title: t("accounts.added") }))
+      .catch((e) => e?.code !== "cancelled" && toastError(e))
+      .finally(() => setLogin());
   };
   const cancel = () => {
     const l = login();
     setLogin();
-    if (l) void callRaw("accounts.loginCancel", { loginId: l.loginId }).catch(() => {});
+    if (l) void call("accounts.loginCancel", { loginId: l.loginId }).catch(() => {});
   };
   onCleanup(cancel);
 
   const tone = (s: string): Status => (s === "ok" ? "ok" : s === "offline" ? "info" : s === "expiring" ? "warn" : "danger");
-  const removeAccount = async (a: AccountRow) => {
-    if (await confirm({ title: t("accounts.removeTitle", { name: a.name }), body: t("accounts.removeBody"), confirm: t("common.remove"), tone: "danger" })) await callRaw("accounts.remove", { id: a.id });
+  const removeAccount = async (a: AccountInfo) => {
+    if (await confirm({ title: t("accounts.removeTitle", { name: a.name }), body: t("accounts.removeBody"), confirm: t("common.remove"), tone: "danger" })) await call("accounts.remove", { account: a.id });
   };
 
   return (
@@ -72,7 +56,7 @@ export function AccountsPanel(props: { compact?: boolean }) {
                 </div>
                 <Badge tone={tone(a.status)}>{t(`accounts.status_${a.status}`)}</Badge>
                 <Show when={!a.active} fallback={<Badge tone="accent" icon="check">{t("accounts.active")}</Badge>}>
-                  <Button size="s" onClick={() => callRaw("accounts.setActive", { id: a.id })}>
+                  <Button size="s" onClick={() => call("accounts.setActive", { account: a.id })}>
                     {t("accounts.use")}
                   </Button>
                 </Show>
@@ -82,7 +66,7 @@ export function AccountsPanel(props: { compact?: boolean }) {
                   icon="ellipsis-vertical"
                   tip={t("common.more")}
                   items={() => [
-                    a.kind === "microsoft" && { label: t("common.refresh"), icon: "refresh-cw" as const, onSelect: () => callRaw("accounts.refresh", { id: a.id }) },
+                    a.kind === "microsoft" && { label: t("common.refresh"), icon: "refresh-cw" as const, onSelect: () => call("accounts.refresh", { account: a.id }) },
                     { label: t("common.remove"), icon: "trash-2" as const, tone: "danger" as const, onSelect: () => removeAccount(a) },
                   ]}
                 />
@@ -92,7 +76,7 @@ export function AccountsPanel(props: { compact?: boolean }) {
         </div>
       </Show>
 
-      <Show when={status() && !status()!.microsoftConfigured}>
+      <Show when={status() && !status()!.signInAvailable}>
         <Callout
           tone="info"
           title={t("accounts.notConfigured")}
@@ -107,10 +91,10 @@ export function AccountsPanel(props: { compact?: boolean }) {
       </Show>
 
       <div class="row wrap">
-        <Button tone="primary" size={props.compact ? "l" : "m"} icon="log-in" disabled={!status()?.microsoftConfigured} onClick={() => signIn("browser")}>
+        <Button tone="primary" size={props.compact ? "l" : "m"} icon="log-in" disabled={!status()?.signInAvailable} onClick={() => signIn("browser")}>
           {t("accounts.signIn")}
         </Button>
-        <Show when={status()?.microsoftConfigured}>
+        <Show when={status()?.signInAvailable}>
           <Button tone="ghost" icon="qr-code" onClick={() => signIn("device")}>
             {t("accounts.withCode")}
           </Button>
@@ -146,15 +130,15 @@ export function AccountsPanel(props: { compact?: boolean }) {
   );
 }
 
-function OfflineDialog(props: { open: boolean; status?: SignInStatus; onClose: () => void }) {
+function OfflineDialog(props: { open: boolean; status?: AccountsStatus; onClose: () => void }) {
   const [name, setName] = createSignal("");
   const [owns, setOwns] = createSignal(false);
   const valid = () => /^[A-Za-z0-9_]{3,16}$/.test(name());
-  const mustDeclare = () => !props.status?.microsoftConfigured && !appSettings()?.ownsGame;
-  const blocked = () => props.status?.microsoftConfigured && !props.status.offlineAllowed;
+  const mustDeclare = () => !props.status?.signInAvailable && !appSettings()?.ownsGame;
+  const blocked = () => props.status?.signInAvailable && !props.status.offlineAllowed;
   const add = async () => {
     if (mustDeclare()) await declareOwnership();
-    await callRaw("accounts.addOffline", { name: name() });
+    await call("accounts.addOffline", { name: name() });
     setName("");
     props.onClose();
   };

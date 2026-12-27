@@ -1,7 +1,7 @@
 import { createMemo, For, type JSX, Match, Show, Switch } from "solid-js";
-import { assetUrl, callRaw } from "../api/client";
+import { assetUrl, call } from "../api/client";
 import { bytes, duration, num, t } from "../lib/i18n";
-import { useQuery, useRaw } from "../lib/query";
+import { useQuery } from "../lib/query";
 import { navigate } from "../lib/router";
 import { instanceById, runningGames, samples, ui, type WidgetId } from "../lib/state";
 import { Head, InstanceIcon } from "../ui/art";
@@ -9,15 +9,6 @@ import { Spark } from "../ui/charts";
 import { Button, Icon, type MenuEntry, openMenu } from "../ui/kit";
 import { play, stop } from "./actions";
 import { openCreate } from "./create";
-
-export interface Account {
-  id: string;
-  name: string;
-  uuid: string;
-  kind: "microsoft" | "offline";
-  status: string;
-  active: boolean;
-}
 
 export function SidePanel() {
   return (
@@ -72,14 +63,14 @@ function Widget(props: { id: WidgetId }) {
 }
 
 function AccountWidget() {
-  const list = useRaw<Account[]>("accounts.list", () => ({}), { on: ["accountsChanged"] });
+  const list = useQuery("accounts.list", () => ({}), { on: ["accountsChanged"] });
   const active = () => list()?.find((a) => a.active) ?? list()?.[0];
   const items = (): MenuEntry[] => [
     ...(list() ?? []).map((a) => ({
       label: a.name,
       checked: a.id === active()?.id,
       end: a.kind === "offline" ? t("shell.offline") : undefined,
-      onSelect: () => callRaw("accounts.setActive", { id: a.id }),
+      onSelect: () => call("accounts.setActive", { account: a.id }),
     })),
     { separator: true },
     { label: t("shell.addAccount"), icon: "user-plus", onSelect: () => navigate("/settings/accounts") },

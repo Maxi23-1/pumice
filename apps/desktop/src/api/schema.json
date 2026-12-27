@@ -358,7 +358,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/IdentifyResult"
+      }
     },
     "content.install": {
       "doc": "Install projects with everything they need, or only plan it.",
@@ -371,7 +373,9 @@
       "result": {
         "$ref": "#/$defs/InstallResponse"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/InstallOutcome"
+      }
     },
     "content.installFiles": {
       "doc": "Add files from this computer; the kind is detected from the content.",
@@ -384,7 +388,12 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/InstalledFile"
+        }
+      }
     },
     "content.list": {
       "doc": "What is installed in an instance.",
@@ -510,7 +519,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/InstallOutcome"
+      }
     },
     "content.toggle": {
       "doc": "Switch files on or off without deleting them.",
@@ -536,7 +547,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/InstallOutcome"
+      }
     },
     "content.versions": {
       "doc": "Versions of a project, and the best one for an instance.",
@@ -846,6 +859,272 @@
       },
       "result": {
         "$ref": "#/$defs/StartupReport"
+      },
+      "yields": null
+    },
+    "plugins.approve": {
+      "doc": "Approve permissions that an update asks for, or give back revoked ones.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginApproveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.checkUpdates": {
+      "doc": "Look for new versions, and stop plugins that were withdrawn.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginRefreshParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginUpdates"
+      },
+      "yields": null
+    },
+    "plugins.contributions": {
+      "doc": "Commands, panels, sources, crash rules and texts of all active plugins.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/PluginContribution"
+        }
+      },
+      "yields": null
+    },
+    "plugins.devLink": {
+      "doc": "Run a plugin from a folder, for development. Changed files are used after plugins.reload.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginDevLinkParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.disable": {
+      "doc": "Disable a plugin and stop it.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginId"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.enable": {
+      "doc": "Enable a plugin.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginId"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.index": {
+      "doc": "Read the community plugin index.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginRefreshParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginEntryIndex"
+      },
+      "yields": null
+    },
+    "plugins.inspect": {
+      "doc": "Read a plugin from a file, an address or the community index without installing it.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginInspectParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInspection"
+      },
+      "yields": null
+    },
+    "plugins.install": {
+      "doc": "Install an inspected plugin with the permissions the user approved, and enable it.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginInstallParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.list": {
+      "doc": "List installed plugins.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/PluginInfo"
+        }
+      },
+      "yields": null
+    },
+    "plugins.logs": {
+      "doc": "Read the log of a plugin since the launcher started, refused requests included.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginId"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginLogs"
+      },
+      "yields": null
+    },
+    "plugins.panel": {
+      "doc": "Ask a plugin to describe one of its panels.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginPanelParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PanelView"
+      },
+      "yields": null
+    },
+    "plugins.panelEvent": {
+      "doc": "Tell a plugin that an element of its panel was used, and get the new panel.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginPanelEventParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PanelView"
+      },
+      "yields": null
+    },
+    "plugins.permissions": {
+      "doc": "Read the permissions of a plugin, and take some back.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginPermissionsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginPermissions"
+      },
+      "yields": null
+    },
+    "plugins.reload": {
+      "doc": "Stop a plugin so that it starts again from its files.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginId"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
+      },
+      "yields": null
+    },
+    "plugins.runCommand": {
+      "doc": "Run a command of a plugin.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginCommandParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginResult"
+      },
+      "yields": null
+    },
+    "plugins.settings": {
+      "doc": "Read the settings a plugin declares, and change some.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginSettingsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginSettings"
+      },
+      "yields": null
+    },
+    "plugins.source": {
+      "doc": "Ask a content or server source of a plugin.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginSourceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginResult"
+      },
+      "yields": null
+    },
+    "plugins.uninstall": {
+      "doc": "Remove a plugin and, unless told otherwise, what it saved.",
+      "scope": "plugins:manage",
+      "destructive": true,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginUninstallParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "plugins.update": {
+      "doc": "Update a plugin from the community index. It stays off when it asks for new permissions.",
+      "scope": "plugins:manage",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/PluginId"
+      },
+      "result": {
+        "$ref": "#/$defs/PluginInfo"
       },
       "yields": null
     },
@@ -1633,6 +1912,136 @@
       },
       "yields": null
     },
+    "themes.addFile": {
+      "doc": "Copy an image or a font into a user theme.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeAddFile"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeFileAdded"
+      },
+      "yields": null
+    },
+    "themes.delete": {
+      "doc": "Move a user theme to the system trash.",
+      "scope": "themes",
+      "destructive": true,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeId"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "themes.export": {
+      "doc": "Write a theme to a file that others can import.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeExport"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeExported"
+      },
+      "yields": null
+    },
+    "themes.gallery": {
+      "doc": "Read the community theme index.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeGalleryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeEntryIndex"
+      },
+      "yields": null
+    },
+    "themes.get": {
+      "doc": "Read one theme with its cleaned CSS.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeGet"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeDetail"
+      },
+      "yields": null
+    },
+    "themes.import": {
+      "doc": "Install a theme from a file or an https address.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeImport"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeDetail"
+      },
+      "yields": null
+    },
+    "themes.install": {
+      "doc": "Install a theme from the gallery, replacing an older copy.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeInstall"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeDetail"
+      },
+      "yields": null
+    },
+    "themes.list": {
+      "doc": "List user themes and themes that come with enabled plugins. Built-in themes live in the UI.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeList"
+      },
+      "yields": null
+    },
+    "themes.save": {
+      "doc": "Create or update a user theme. Files of the theme stay.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeDocument"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeDetail"
+      },
+      "yields": null
+    },
+    "themes.validate": {
+      "doc": "Check a theme without saving it.",
+      "scope": "themes",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/ThemeDocument"
+      },
+      "result": {
+        "$ref": "#/$defs/ThemeReport"
+      },
+      "yields": null
+    },
     "worlds.addDatapack": {
       "doc": "Copy a data pack into a world and enable it.",
       "scope": "system",
@@ -1650,7 +2059,7 @@
       "yields": null
     },
     "worlds.backup": {
-      "doc": "Back up a world. Result: WorldBackup.",
+      "doc": "Back up a world.",
       "scope": "worlds:write",
       "destructive": false,
       "task": true,
@@ -1660,7 +2069,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/WorldBackup"
+      }
     },
     "worlds.backups": {
       "doc": "Backups of a world, newest first.",
@@ -1744,10 +2155,12 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/FreedSpace"
+      }
     },
     "worlds.duplicate": {
-      "doc": "Copy a world inside its instance. Result: WorldInfo.",
+      "doc": "Copy a world inside its instance.",
       "scope": "worlds:write",
       "destructive": false,
       "task": true,
@@ -1757,10 +2170,12 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/WorldInfo"
+      }
     },
     "worlds.export": {
-      "doc": "Save a world as a zip file. Result: ExportedWorld.",
+      "doc": "Save a world as a zip file.",
       "scope": "system",
       "destructive": false,
       "task": true,
@@ -1770,7 +2185,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/ExportedWorld"
+      }
     },
     "worlds.get": {
       "doc": "Everything about one world: seed, spawn, players, game rules, data packs.",
@@ -1798,8 +2215,23 @@
       },
       "yields": null
     },
+    "worlds.impact": {
+      "doc": "Before removing mods: find what worlds would lose. Lists the chunks, containers and players that hold their blocks, entities, items and biomes.",
+      "scope": "worlds:read",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/ImpactParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/WorldImpactReport"
+      }
+    },
     "worlds.import": {
-      "doc": "Add worlds from a zip file or a folder. Result: list of WorldInfo.",
+      "doc": "Add worlds from a zip file or a folder.",
       "scope": "system",
       "destructive": false,
       "task": true,
@@ -1809,7 +2241,12 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/WorldInfo"
+        }
+      }
     },
     "worlds.list": {
       "doc": "Worlds of an instance, most recently played first.",
@@ -1828,7 +2265,7 @@
       "yields": null
     },
     "worlds.pruneChunks": {
-      "doc": "Remove chunks where nobody spent time. A dry run by default. Result: PruneResult.",
+      "doc": "Remove chunks where nobody spent time. A dry run by default.",
       "scope": "worlds:write",
       "destructive": true,
       "task": true,
@@ -1838,7 +2275,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/PruneResult"
+      }
     },
     "worlds.removeDatapack": {
       "doc": "Move a data pack of a world to the trash.",
@@ -1883,7 +2322,7 @@
       "yields": null
     },
     "worlds.restoreBackup": {
-      "doc": "Replace a world with a backup, after backing up its current state. Result: RestoredBackup.",
+      "doc": "Replace a world with a backup, after backing up its current state.",
       "scope": "worlds:write",
       "destructive": false,
       "task": true,
@@ -1893,7 +2332,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/RestoredBackup"
+      }
     },
     "worlds.setGamerule": {
       "doc": "Change a game rule.",
@@ -1951,7 +2392,7 @@
       "yields": null
     },
     "worlds.transfer": {
-      "doc": "Copy or move a world to another instance. Result: WorldInfo.",
+      "doc": "Copy or move a world to another instance.",
       "scope": "worlds:write",
       "destructive": false,
       "task": true,
@@ -1961,7 +2402,9 @@
       "result": {
         "$ref": "#/$defs/TaskInfo"
       },
-      "yields": null
+      "yields": {
+        "$ref": "#/$defs/WorldInfo"
+      }
     }
   },
   "event": {
@@ -4110,6 +4553,170 @@
         "instance"
       ]
     },
+    "IdentifyResult": {
+      "type": "object",
+      "properties": {
+        "identified": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentEntry"
+          },
+          "description": "Files whose origin is known now."
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files nobody recognised."
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "description": "Sources that could not be asked."
+        }
+      },
+      "required": [
+        "identified",
+        "unknown",
+        "errors"
+      ]
+    },
+    "ContentEntry": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Forward-slash path relative to the game folder, without the `.disabled` suffix."
+        },
+        "kind": {
+          "$ref": "#/$defs/ContentKind"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "default": ""
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "sha1": {
+          "type": "string"
+        },
+        "sha512": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Loader ids such as `sodium`, read from the file itself.",
+          "default": []
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "side": {
+          "$ref": "#/$defs/Side",
+          "default": "both"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Never touched by bulk updates.",
+          "default": false
+        },
+        "dependency": {
+          "type": "boolean",
+          "description": "Installed only because something else needs it.",
+          "default": false
+        },
+        "fromPack": {
+          "type": "boolean",
+          "description": "Managed by the modpack the instance came from.",
+          "default": false
+        },
+        "addedAt": {
+          "type": "integer",
+          "format": "int64",
+          "default": 0
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "enabled",
+        "name",
+        "size",
+        "sha1"
+      ]
+    },
+    "Origin": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "`modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin."
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Direct download, when the provider allows storing it."
+        }
+      },
+      "required": [
+        "provider",
+        "projectId",
+        "versionId"
+      ],
+      "description": "Where a file was downloaded from."
+    },
     "InstallParams": {
       "type": "object",
       "properties": {
@@ -4435,6 +5042,24 @@
         }
       ]
     },
+    "InstallOutcome": {
+      "type": "object",
+      "properties": {
+        "installed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentEntry"
+          }
+        },
+        "plan": {
+          "$ref": "#/$defs/InstallPlan"
+        }
+      },
+      "required": [
+        "installed",
+        "plan"
+      ]
+    },
     "InstallFilesParams": {
       "type": "object",
       "properties": {
@@ -4452,6 +5077,74 @@
       "required": [
         "instance",
         "paths"
+      ]
+    },
+    "InstalledFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/FileOutcome"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Method that handles this kind of file."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "outcome"
+      ]
+    },
+    "FileOutcome": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "installed",
+            "failed"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "handoff",
+          "description": "Not something that lives inside an instance's folders; call `method` with the path."
+        }
       ]
     },
     "ListParams": {
@@ -4567,139 +5260,6 @@
         "warnings"
       ],
       "description": "An installed file with what can be derived from it."
-    },
-    "ContentEntry": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string",
-          "description": "Forward-slash path relative to the game folder, without the `.disabled` suffix."
-        },
-        "kind": {
-          "$ref": "#/$defs/ContentKind"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "name": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string",
-          "default": ""
-        },
-        "size": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "sha1": {
-          "type": "string"
-        },
-        "sha512": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "origin": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Origin"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "modIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Loader ids such as `sodium`, read from the file itself.",
-          "default": []
-        },
-        "authors": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": []
-        },
-        "icon": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "side": {
-          "$ref": "#/$defs/Side",
-          "default": "both"
-        },
-        "pinned": {
-          "type": "boolean",
-          "description": "Never touched by bulk updates.",
-          "default": false
-        },
-        "dependency": {
-          "type": "boolean",
-          "description": "Installed only because something else needs it.",
-          "default": false
-        },
-        "fromPack": {
-          "type": "boolean",
-          "description": "Managed by the modpack the instance came from.",
-          "default": false
-        },
-        "addedAt": {
-          "type": "integer",
-          "format": "int64",
-          "default": 0
-        }
-      },
-      "required": [
-        "path",
-        "kind",
-        "enabled",
-        "name",
-        "size",
-        "sha1"
-      ]
-    },
-    "Origin": {
-      "type": "object",
-      "properties": {
-        "provider": {
-          "type": "string",
-          "description": "`modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin."
-        },
-        "projectId": {
-          "type": "string"
-        },
-        "versionId": {
-          "type": "string"
-        },
-        "slug": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Direct download, when the provider allows storing it."
-        }
-      },
-      "required": [
-        "provider",
-        "projectId",
-        "versionId"
-      ],
-      "description": "Where a file was downloaded from."
     },
     "PackMeta": {
       "type": "object",
@@ -8550,6 +9110,1932 @@
           "const": "guess",
           "description": "Only a gap between two lines; the work may belong to someone else."
         }
+      ]
+    },
+    "PluginApproveParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "approve": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of every missing permission. May also bring back revoked ones."
+        }
+      },
+      "required": [
+        "id",
+        "approve"
+      ]
+    },
+    "PluginInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "homepage": {
+          "type": "string"
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Asset path, for `assetUrl()`."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/$defs/PluginStatus"
+        },
+        "dev": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Folder of a plugin under development."
+        },
+        "signature": {
+          "$ref": "#/$defs/PluginSignature"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Permission ids waiting for a decision."
+        },
+        "hasSettings": {
+          "type": "boolean"
+        },
+        "lastError": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "author",
+        "description",
+        "homepage",
+        "enabled",
+        "status",
+        "signature",
+        "missing",
+        "hasSettings",
+        "installedAt",
+        "updatedAt"
+      ]
+    },
+    "PluginStatus": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "disabled",
+            "running"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "idle",
+          "description": "Enabled and waiting for something to do."
+        },
+        {
+          "type": "string",
+          "const": "needs_approval",
+          "description": "Asks for permissions that were not approved. Does not run."
+        },
+        {
+          "type": "string",
+          "const": "withdrawn",
+          "description": "Withdrawn by the project. Does not run."
+        },
+        {
+          "type": "string",
+          "const": "broken",
+          "description": "Its files cannot be read."
+        }
+      ]
+    },
+    "PluginSignature": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/PluginSignatureState"
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Public key of the author. Updates must be signed with it too."
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "PluginSignatureState": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "unsigned"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "verified",
+          "description": "Listed in the signed community index."
+        },
+        {
+          "type": "string",
+          "const": "author",
+          "description": "Signed by its author, whom nobody vouches for."
+        }
+      ]
+    },
+    "PluginRefreshParams": {
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "type": "boolean",
+          "description": "Ask the server again even when the saved copy is recent.",
+          "default": false
+        }
+      }
+    },
+    "PluginUpdates": {
+      "type": "object",
+      "properties": {
+        "updates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginUpdate"
+          }
+        },
+        "withdrawn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Installed plugins that the project withdrew. They were stopped."
+        }
+      },
+      "required": [
+        "updates",
+        "withdrawn"
+      ]
+    },
+    "PluginUpdate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "current": {
+          "type": "string"
+        },
+        "latest": {
+          "type": "string"
+        },
+        "newPermissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The update stays off until these are approved."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "current",
+        "latest",
+        "newPermissions"
+      ]
+    },
+    "PluginContribution": {
+      "type": "object",
+      "properties": {
+        "plugin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contributes": {
+          "$ref": "#/$defs/PluginContributes"
+        },
+        "crashRules": {
+          "type": "array",
+          "items": true,
+          "description": "Contents of the rule files."
+        },
+        "locales": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Language tag to texts."
+        }
+      },
+      "required": [
+        "plugin",
+        "name",
+        "contributes",
+        "crashRules",
+        "locales"
+      ],
+      "description": "What an active plugin adds to the launcher."
+    },
+    "PluginContributes": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginCommandDef"
+          },
+          "default": []
+        },
+        "panels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginPanelDef"
+          },
+          "default": []
+        },
+        "contentSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginSourceDef"
+          },
+          "default": []
+        },
+        "serverSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginSourceDef"
+          },
+          "default": []
+        },
+        "crashRules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "JSON files of the package with crash rules.",
+          "default": []
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Theme files of the package.",
+          "default": []
+        },
+        "locales": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Language tag to a JSON file with texts.",
+          "default": {}
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginSettingDef"
+          },
+          "default": []
+        }
+      }
+    },
+    "PluginCommandDef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ]
+    },
+    "PluginPanelDef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/PluginPanelLocation"
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "location"
+      ]
+    },
+    "PluginPanelLocation": {
+      "type": "string",
+      "enum": [
+        "sidebar",
+        "home",
+        "instance-tab",
+        "settings"
+      ]
+    },
+    "PluginSourceDef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Content kinds it offers, such as `mod`.",
+          "default": []
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "A catalogue of content, or a list of servers."
+    },
+    "PluginSettingDef": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/PluginSettingType"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "default": {
+          "default": null
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginSettingOption"
+          },
+          "description": "Choices of a `select`."
+        }
+      },
+      "required": [
+        "key",
+        "type",
+        "title"
+      ],
+      "description": "One setting of a plugin. The launcher draws the form."
+    },
+    "PluginSettingType": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "switch",
+        "select"
+      ]
+    },
+    "PluginSettingOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ]
+    },
+    "PluginDevLinkParams": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Folder with `plugin.json`. Files are read from there each time the plugin starts."
+        },
+        "approve": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of all permissions, exactly as the plugin asks for them."
+        }
+      },
+      "required": [
+        "path",
+        "approve"
+      ]
+    },
+    "PluginId": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PluginEntryIndex": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/IndexStatus"
+        },
+        "serial": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Grows with every publication."
+        },
+        "expires": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Milliseconds since the epoch, or 0."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginEntry"
+          }
+        },
+        "revoked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IndexRevoked"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "serial",
+        "expires",
+        "items",
+        "revoked"
+      ]
+    },
+    "IndexStatus": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "verified",
+          "description": "Signed by the project and current."
+        },
+        {
+          "type": "string",
+          "const": "unsigned",
+          "description": "This build knows no project key, so nothing proves where the index comes from."
+        },
+        {
+          "type": "string",
+          "const": "expired",
+          "description": "Signed, but too old to install from."
+        },
+        {
+          "type": "string",
+          "const": "missing",
+          "description": "There is no index yet."
+        }
+      ]
+    },
+    "PluginEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "homepage": {
+          "type": "string",
+          "default": ""
+        },
+        "license": {
+          "type": "string",
+          "default": ""
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "authorKey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Minisign public key that signs every version."
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IndexVersion"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "versions"
+      ]
+    },
+    "IndexVersion": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the package, in hex."
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 0
+        },
+        "signature": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Contents of the author's `.minisig` file."
+        },
+        "minLauncher": {
+          "type": "string",
+          "default": ""
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Permission ids the version asks for. Empty for themes.",
+          "default": []
+        },
+        "publishedAt": {
+          "type": "integer",
+          "format": "int64",
+          "default": 0
+        }
+      },
+      "required": [
+        "version",
+        "url",
+        "sha256"
+      ]
+    },
+    "IndexRevoked": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "A version, or a whole package when `version` is missing, that must not be used any more."
+    },
+    "PluginInspectParams": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A `.pumiceplugin` file, or a folder with `plugin.json`."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An https address of a `.pumiceplugin` file."
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id in the community index."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version from the index. Defaults to the newest."
+        }
+      },
+      "description": "Exactly one of `path`, `url` and `id`."
+    },
+    "PluginInspection": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "description": "Pass this to `plugins.install`. Empty for a folder, which goes to `plugins.devLink`."
+        },
+        "manifest": {
+          "$ref": "#/$defs/PluginManifest"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginPermissionItem"
+          },
+          "description": "Most dangerous first."
+        },
+        "signature": {
+          "$ref": "#/$defs/PluginSignature"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileIssue"
+          }
+        },
+        "installed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version installed now."
+        },
+        "newPermissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Permissions the installed version did not have."
+        }
+      },
+      "required": [
+        "sha256",
+        "manifest",
+        "permissions",
+        "signature",
+        "warnings",
+        "newPermissions"
+      ]
+    },
+    "PluginManifest": {
+      "type": "object",
+      "properties": {
+        "pumicePlugin": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string",
+          "description": "Reverse domain, such as `com.example.goals`."
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "apiVersion": {
+          "type": "string"
+        },
+        "minLauncher": {
+          "type": "string",
+          "default": ""
+        },
+        "author": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "license": {
+          "type": "string",
+          "default": ""
+        },
+        "homepage": {
+          "type": "string",
+          "default": ""
+        },
+        "icon": {
+          "type": "string",
+          "description": "Image of the package, served at `/plugin/<id>/<icon>`.",
+          "default": ""
+        },
+        "main": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Script to run. Plugins that only bring themes, texts or rules have none.",
+          "default": null
+        },
+        "publicKey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Minisign public key of the author. Updates must be signed with the same key.",
+          "default": null
+        },
+        "activation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "permissions": {
+          "$ref": "#/$defs/PluginPermissionSet",
+          "default": {
+            "api": [],
+            "net": [],
+            "fs": [],
+            "accounts": "none",
+            "notifications": false,
+            "clipboard": false
+          }
+        },
+        "contributes": {
+          "$ref": "#/$defs/PluginContributes",
+          "default": {
+            "commands": [],
+            "panels": [],
+            "contentSources": [],
+            "serverSources": [],
+            "crashRules": [],
+            "themes": [],
+            "locales": {},
+            "settings": []
+          }
+        }
+      },
+      "required": [
+        "pumicePlugin",
+        "id",
+        "name",
+        "version",
+        "apiVersion"
+      ]
+    },
+    "PluginPermissionSet": {
+      "type": "object",
+      "properties": {
+        "api": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Scope"
+          },
+          "description": "Groups of launcher methods, such as `instances:read`.",
+          "default": []
+        },
+        "net": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Addresses, such as `https://api.example.com/*`.",
+          "default": []
+        },
+        "fs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginFsPermission"
+          },
+          "default": []
+        },
+        "accounts": {
+          "$ref": "#/$defs/PluginAccountAccess",
+          "default": "none"
+        },
+        "notifications": {
+          "type": "boolean",
+          "default": false
+        },
+        "clipboard": {
+          "type": "boolean",
+          "description": "Copy text. Reading the clipboard is not possible.",
+          "default": false
+        }
+      }
+    },
+    "Scope": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "instances:read",
+            "instances:write",
+            "worlds:read",
+            "worlds:write",
+            "servers:read",
+            "servers:write",
+            "screenshots:read",
+            "screenshots:write",
+            "settings:read",
+            "settings:write",
+            "themes"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "basic",
+          "description": "Versions, app info. Always allowed."
+        },
+        {
+          "type": "string",
+          "const": "game:launch",
+          "description": "Start and stop the game."
+        },
+        {
+          "type": "string",
+          "const": "game:logs",
+          "description": "Read game logs, crash reports and statistics."
+        },
+        {
+          "type": "string",
+          "const": "content:read",
+          "description": "Search public catalogues."
+        },
+        {
+          "type": "string",
+          "const": "content:write",
+          "description": "Install, update and remove mods, packs and shaders."
+        },
+        {
+          "type": "string",
+          "const": "hosting",
+          "description": "Run local servers and tunnels."
+        },
+        {
+          "type": "string",
+          "const": "accounts:read",
+          "description": "See account names and status. Tokens are never exposed by any method."
+        },
+        {
+          "type": "string",
+          "const": "accounts:write",
+          "description": "Add, remove and switch accounts, and change skins. Never granted to plugins."
+        },
+        {
+          "type": "string",
+          "const": "plugins:manage",
+          "description": "Manage launcher plugins. Never granted to plugins."
+        },
+        {
+          "type": "string",
+          "const": "system",
+          "description": "Open files, read arbitrary paths, maintenance. Never granted to plugins."
+        }
+      ],
+      "description": "Permission needed to call a method. The UI and the CLI hold all of them; plugins hold what\nthe user granted."
+    },
+    "PluginFsPermission": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "`$INSTANCE` (the game folder of any instance), optionally followed by a sub-folder.\n`$PLUGIN_DATA` is always available."
+        },
+        "access": {
+          "$ref": "#/$defs/PluginFsAccess"
+        }
+      },
+      "required": [
+        "path",
+        "access"
+      ]
+    },
+    "PluginFsAccess": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "read"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "write",
+          "description": "Includes reading."
+        }
+      ]
+    },
+    "PluginAccountAccess": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "names",
+          "description": "Names and status of the accounts. Never tokens."
+        }
+      ]
+    },
+    "PluginPermissionItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable id to approve or revoke, such as `api:instances:read`."
+        },
+        "risk": {
+          "$ref": "#/$defs/PluginRisk"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "id",
+        "risk",
+        "title"
+      ],
+      "description": "One permission in words."
+    },
+    "PluginRisk": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "FileIssue": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Where, for example `tokens.dark.--p-bg` or `permissions.net[1]`."
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "description": "One problem in a theme or plugin file."
+    },
+    "PluginInstallParams": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "description": "Hash returned by `plugins.inspect`."
+        },
+        "approve": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of all permissions shown to the user. Must be exactly what the plugin asks for."
+        }
+      },
+      "required": [
+        "sha256",
+        "approve"
+      ]
+    },
+    "PluginLogs": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LogLine"
+          }
+        },
+        "memory": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes used by the script engine, when it is running."
+        }
+      },
+      "required": [
+        "lines"
+      ]
+    },
+    "LogLine": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Milliseconds since the epoch, from the moment the line was read."
+        },
+        "level": {
+          "$ref": "#/$defs/LogLevel"
+        },
+        "src": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Logger or thread name when known."
+        },
+        "msg": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "level",
+        "msg"
+      ]
+    },
+    "LogLevel": {
+      "type": "string",
+      "enum": [
+        "trace",
+        "debug",
+        "info",
+        "warn",
+        "error",
+        "fatal"
+      ]
+    },
+    "PluginPanelParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "panel": {
+          "type": "string"
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Instance the panel is shown for, in an instance tab."
+        }
+      },
+      "required": [
+        "id",
+        "panel"
+      ]
+    },
+    "PanelView": {
+      "type": "object",
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/PanelNode"
+        }
+      },
+      "required": [
+        "tree"
+      ]
+    },
+    "PanelNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            },
+            "tone": {
+              "$ref": "#/$defs/PanelTone",
+              "default": "normal"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "heading"
+            },
+            "text": {
+              "type": "string"
+            },
+            "level": {
+              "type": "integer",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "1 to 3.",
+              "default": 2
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "markdown"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "description": "Markdown without raw HTML and without images."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "button"
+            },
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "value": true,
+            "style": {
+              "$ref": "#/$defs/PanelButtonStyle",
+              "default": "normal"
+            },
+            "disabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "confirm": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Ask this before sending the event."
+            }
+          },
+          "required": [
+            "type",
+            "label",
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "list"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelListItem"
+              }
+            },
+            "empty": {
+              "type": "string",
+              "description": "Shown when there are no items.",
+              "default": ""
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "table"
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": true
+              }
+            }
+          },
+          "required": [
+            "type",
+            "columns",
+            "rows"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "input"
+            },
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string",
+              "default": ""
+            },
+            "placeholder": {
+              "type": "string",
+              "default": ""
+            },
+            "kind": {
+              "$ref": "#/$defs/PanelInputKind",
+              "default": "text"
+            }
+          },
+          "required": [
+            "type",
+            "label",
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "select"
+            },
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelChoice"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "label",
+            "action",
+            "value",
+            "options"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "switch"
+            },
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            },
+            "description": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "required": [
+            "type",
+            "label",
+            "action",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "progress"
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "description": "0 to 1, or null for an unknown amount."
+            },
+            "label": {
+              "type": "string",
+              "default": ""
+            },
+            "tone": {
+              "$ref": "#/$defs/PanelTone",
+              "default": "normal"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "image"
+            },
+            "src": {
+              "type": "string",
+              "description": "`$PLUGIN/<file>` or a `data:image/...;base64,` address. Web addresses are refused."
+            },
+            "alt": {
+              "type": "string",
+              "default": ""
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint32",
+              "minimum": 0,
+              "description": "Width in pixels."
+            }
+          },
+          "required": [
+            "type",
+            "src"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "chart"
+            },
+            "kind": {
+              "$ref": "#/$defs/PanelChartKind",
+              "default": "bar"
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelChartSeries"
+              }
+            },
+            "unit": {
+              "type": "string",
+              "description": "Written after each value, such as `h`.",
+              "default": ""
+            }
+          },
+          "required": [
+            "type",
+            "labels",
+            "series"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "row"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelNode"
+              }
+            },
+            "wrap": {
+              "type": "boolean",
+              "description": "Break into several lines when there is no space.",
+              "default": false
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "column"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelNode"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "card"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PanelNode"
+              }
+            },
+            "title": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        }
+      ],
+      "description": "One element of a panel. `action` is the name sent back in the event when the element is used."
+    },
+    "PanelTone": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "muted",
+        "accent",
+        "ok",
+        "warn",
+        "danger"
+      ]
+    },
+    "PanelButtonStyle": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "normal",
+        "ghost",
+        "danger"
+      ]
+    },
+    "PanelListItem": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "meta": {
+          "type": "string"
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Makes the row clickable."
+        },
+        "value": true
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "PanelInputKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "multiline"
+      ]
+    },
+    "PanelChoice": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ]
+    },
+    "PanelChartKind": {
+      "type": "string",
+      "enum": [
+        "bar",
+        "line",
+        "area"
+      ]
+    },
+    "PanelChartSeries": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "description": "One value per label. `null` leaves a gap."
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ]
+    },
+    "PluginPanelEventParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "panel": {
+          "type": "string"
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "description": "The `action` of the element that was used."
+        },
+        "value": {
+          "description": "New value of an input, or the `value` of a button or list item.",
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "panel",
+        "action"
+      ]
+    },
+    "PluginPermissionsParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revoke": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Permission ids to take back.",
+          "default": []
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PluginPermissions": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginGrantItem"
+          }
+        }
+      },
+      "required": [
+        "permissions"
+      ]
+    },
+    "PluginGrantItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable id to approve or revoke, such as `api:instances:read`."
+        },
+        "risk": {
+          "$ref": "#/$defs/PluginRisk"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "granted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "risk",
+        "title",
+        "granted"
+      ],
+      "description": "One permission in words."
+    },
+    "PluginCommandParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string",
+          "description": "Id of a command under `contributes.commands`."
+        },
+        "args": {
+          "description": "Handed to the command as is.",
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "command"
+      ]
+    },
+    "PluginResult": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "description": "Whatever the plugin returned."
+        }
+      },
+      "required": [
+        "result"
+      ]
+    },
+    "PluginSettingsParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "set": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Values to change. `null` goes back to the default. Leave it out to only read.",
+          "default": {}
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PluginSettings": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PluginSettingDef"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "fields",
+        "values"
+      ]
+    },
+    "PluginSourceParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "Id under `contentSources` or `serverSources`."
+        },
+        "op": {
+          "type": "string",
+          "description": "Function of the source, such as `search`."
+        },
+        "params": {
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "op"
+      ]
+    },
+    "PluginUninstallParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "keepData": {
+          "type": "boolean",
+          "description": "Keep what the plugin saved, for a later installation.",
+          "default": false
+        }
+      },
+      "required": [
+        "id"
       ]
     },
     "RespackBuildParams": {
@@ -13518,6 +16004,615 @@
         "id"
       ]
     },
+    "ThemeAddFile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Image or font to copy into the theme."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name inside the theme. Defaults to the name of the file."
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ]
+    },
+    "ThemeFileAdded": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Use it in the CSS as `url(<name>)`, or in `preview` and `fonts`."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "ThemeId": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ThemeExport": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Target file, or a folder to pick the name automatically."
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ]
+    },
+    "ThemeExported": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "ThemeGalleryParams": {
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "type": "boolean",
+          "description": "Ask the server again even when the saved copy is recent.",
+          "default": false
+        }
+      }
+    },
+    "ThemeEntryIndex": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/IndexStatus"
+        },
+        "serial": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Grows with every publication."
+        },
+        "expires": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Milliseconds since the epoch, or 0."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeEntry"
+          }
+        },
+        "revoked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IndexRevoked"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "serial",
+        "expires",
+        "items",
+        "revoked"
+      ]
+    },
+    "ThemeEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeMode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/ThemeStyle",
+          "default": "classic"
+        },
+        "seed": {
+          "$ref": "#/$defs/ThemeSeed"
+        },
+        "hasCss": {
+          "type": "boolean",
+          "description": "The theme has custom CSS besides tokens.",
+          "default": false
+        },
+        "authorKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IndexVersion"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "modes",
+        "seed",
+        "versions"
+      ],
+      "description": "Carries its colours, so that the gallery can draw a preview without loading images."
+    },
+    "ThemeMode": {
+      "type": "string",
+      "enum": [
+        "dark",
+        "light"
+      ]
+    },
+    "ThemeStyle": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "blocks"
+      ],
+      "description": "Structural style, implemented by the app."
+    },
+    "ThemeSeed": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "description": "`#rrggbb`."
+        },
+        "tint": {
+          "type": "number",
+          "format": "double",
+          "description": "How much of the hue leaks into the greys, 0 to 1."
+        },
+        "contrast": {
+          "type": "number",
+          "format": "double",
+          "description": "Separation between surfaces and strength of text, 0 to 1."
+        },
+        "hue": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Hue of the greys in degrees, when it should not follow the accent."
+        },
+        "black": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True black background in dark mode."
+        }
+      },
+      "required": [
+        "accent",
+        "tint",
+        "contrast"
+      ],
+      "description": "What the palette is derived from. Tokens override the result one by one."
+    },
+    "ThemeGet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "assetTemplate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Address the UI loads files from, with `{path}` where the path goes: `assetUrl(\"{path}\")`.\nLeave it out to get addresses that start with `/theme/`."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ThemeDetail": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "$ref": "#/$defs/Theme"
+        },
+        "css": {
+          "type": "string",
+          "description": "Cleaned CSS with font faces, ready for a style sheet. Empty when the theme has none."
+        },
+        "report": {
+          "$ref": "#/$defs/ThemeReport"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files next to `theme.json`."
+        },
+        "plugin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "theme",
+        "css",
+        "report",
+        "files"
+      ]
+    },
+    "Theme": {
+      "type": "object",
+      "properties": {
+        "pumiceTheme": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "homepage": {
+          "type": "string"
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeMode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/ThemeStyle"
+        },
+        "seed": {
+          "$ref": "#/$defs/ThemeSeed"
+        },
+        "tokens": {
+          "$ref": "#/$defs/ThemeTokens"
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Suggested layout defaults. Owned by the UI."
+        },
+        "fonts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeFont"
+          }
+        },
+        "css": {
+          "type": "string",
+          "description": "CSS as written by the author. Never put this in a page: use `ThemeDetail.css`."
+        },
+        "preview": {
+          "type": "string",
+          "description": "Image inside the package shown in the theme list."
+        }
+      },
+      "required": [
+        "pumiceTheme",
+        "id",
+        "name",
+        "modes",
+        "style",
+        "seed",
+        "tokens"
+      ]
+    },
+    "ThemeTokens": {
+      "type": "object",
+      "properties": {
+        "all": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "dark": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "light": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "`--p-*` custom properties. `dark` and `light` win over `all`."
+    },
+    "ThemeFont": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "Relative path of a woff2, woff, ttf or otf file."
+        },
+        "weight": {
+          "type": "string",
+          "description": "`400`, or a range such as `100 900` for variable fonts.",
+          "default": "400"
+        },
+        "italic": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "family",
+        "file"
+      ],
+      "description": "A font file inside the theme package."
+    },
+    "ThemeReport": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileIssue"
+          },
+          "description": "Problems that stop the theme from loading."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileIssue"
+          }
+        },
+        "cssRemoved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CssRemoved"
+          },
+          "description": "Parts of the custom CSS that were left out."
+        }
+      },
+      "required": [
+        "ok",
+        "errors",
+        "warnings",
+        "cssRemoved"
+      ]
+    },
+    "CssRemoved": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "description": "The rule or declaration, shortened."
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "reason"
+      ],
+      "description": "Something the sanitizer took out of a theme."
+    },
+    "ThemeImport": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "A `.pumice-theme.json` or `.pumicetheme` file, or an https address of one."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an installed theme with the same id.",
+          "default": false
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "ThemeInstall": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of an entry of `themes.gallery`."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Defaults to the newest version."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ThemeList": {
+      "type": "object",
+      "properties": {
+        "themes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeSummary"
+          }
+        },
+        "broken": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BrokenTheme"
+          },
+          "description": "Theme folders that could not be read."
+        }
+      },
+      "required": [
+        "themes",
+        "broken"
+      ]
+    },
+    "ThemeSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Pass this to `themes.get`. Themes of plugins look like `<plugin id>:<theme id>`."
+        },
+        "name": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThemeMode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/ThemeStyle"
+        },
+        "seed": {
+          "$ref": "#/$defs/ThemeSeed"
+        },
+        "tokens": {
+          "$ref": "#/$defs/ThemeTokens"
+        },
+        "hasCss": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Asset path of the preview image, for `assetUrl()`."
+        },
+        "plugin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the plugin that brings this theme. Such themes are read-only."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "author",
+        "version",
+        "description",
+        "modes",
+        "style",
+        "seed",
+        "tokens",
+        "hasCss"
+      ]
+    },
+    "BrokenTheme": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "reason"
+      ]
+    },
+    "ThemeDocument": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "description": "A theme in format v1."
+        }
+      },
+      "required": [
+        "theme"
+      ]
+    },
     "DatapackAddParams": {
       "type": "object",
       "properties": {
@@ -13681,24 +16776,6 @@
         }
       ]
     },
-    "WorldBackupsParams": {
-      "type": "object",
-      "properties": {
-        "instance": {
-          "type": "string"
-        },
-        "world": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Leave out for all worlds of the instance, including deleted ones."
-        }
-      },
-      "required": [
-        "instance"
-      ]
-    },
     "WorldBackup": {
       "type": "object",
       "properties": {
@@ -13760,6 +16837,24 @@
         "createdAt",
         "reason",
         "size"
+      ]
+    },
+    "WorldBackupsParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "world": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Leave out for all worlds of the instance, including deleted ones."
+        }
+      },
+      "required": [
+        "instance"
       ]
     },
     "ChunksParams": {
@@ -14004,6 +17099,19 @@
         "chunks"
       ]
     },
+    "FreedSpace": {
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "bytes"
+      ]
+    },
     "WorldDuplicateParams": {
       "type": "object",
       "properties": {
@@ -14024,130 +17132,6 @@
       "required": [
         "instance",
         "world"
-      ]
-    },
-    "WorldExportParams": {
-      "type": "object",
-      "properties": {
-        "instance": {
-          "type": "string"
-        },
-        "world": {
-          "type": "string"
-        },
-        "dest": {
-          "type": "string",
-          "description": "Full path of a .zip file, or of a folder where one is created."
-        }
-      },
-      "required": [
-        "instance",
-        "world",
-        "dest"
-      ]
-    },
-    "WorldDetails": {
-      "type": "object",
-      "properties": {
-        "info": {
-          "$ref": "#/$defs/WorldInfo"
-        },
-        "seed": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Text, because JavaScript numbers cannot hold every seed."
-        },
-        "difficultyLocked": {
-          "type": "boolean"
-        },
-        "time": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "int64",
-          "description": "Ticks since the world began, counting only played time."
-        },
-        "dayTime": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "int64",
-          "description": "Ticks shown by the sun. A day has 24,000."
-        },
-        "raining": {
-          "type": "boolean"
-        },
-        "thundering": {
-          "type": "boolean"
-        },
-        "spawn": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WorldSpawn"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "brands": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Names of the server software and loaders that saved it."
-        },
-        "newLayout": {
-          "type": "boolean",
-          "description": "Folder layout introduced in 26.1."
-        },
-        "dimensions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "players": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/WorldPlayer"
-          }
-        },
-        "datapacksEnabled": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "datapacksDisabled": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "gamerules": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Gamerule"
-          }
-        }
-      },
-      "required": [
-        "info",
-        "difficultyLocked",
-        "raining",
-        "thundering",
-        "brands",
-        "newLayout",
-        "dimensions",
-        "players",
-        "datapacksEnabled",
-        "datapacksDisabled",
-        "gamerules"
       ]
     },
     "WorldInfo": {
@@ -14263,6 +17247,141 @@
         "easy",
         "normal",
         "hard"
+      ]
+    },
+    "WorldExportParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "world": {
+          "type": "string"
+        },
+        "dest": {
+          "type": "string",
+          "description": "Full path of a .zip file, or of a folder where one is created."
+        }
+      },
+      "required": [
+        "instance",
+        "world",
+        "dest"
+      ]
+    },
+    "ExportedWorld": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "WorldDetails": {
+      "type": "object",
+      "properties": {
+        "info": {
+          "$ref": "#/$defs/WorldInfo"
+        },
+        "seed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text, because JavaScript numbers cannot hold every seed."
+        },
+        "difficultyLocked": {
+          "type": "boolean"
+        },
+        "time": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "Ticks since the world began, counting only played time."
+        },
+        "dayTime": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "Ticks shown by the sun. A day has 24,000."
+        },
+        "raining": {
+          "type": "boolean"
+        },
+        "thundering": {
+          "type": "boolean"
+        },
+        "spawn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldSpawn"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of the server software and loaders that saved it."
+        },
+        "newLayout": {
+          "type": "boolean",
+          "description": "Folder layout introduced in 26.1."
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorldPlayer"
+          }
+        },
+        "datapacksEnabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "datapacksDisabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gamerules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Gamerule"
+          }
+        }
+      },
+      "required": [
+        "info",
+        "difficultyLocked",
+        "raining",
+        "thundering",
+        "brands",
+        "newLayout",
+        "dimensions",
+        "players",
+        "datapacksEnabled",
+        "datapacksDisabled",
+        "gamerules"
       ]
     },
     "WorldSpawn": {
@@ -14490,6 +17609,197 @@
         }
       ]
     },
+    "ImpactParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files whose removal is being considered, relative to the game folder: `mods/create.jar`.",
+          "default": []
+        },
+        "namespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Namespaces to look for, in addition to those found in the files.",
+          "default": []
+        },
+        "worlds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "World folders to look at. Empty for all.",
+          "default": []
+        }
+      },
+      "required": [
+        "instance"
+      ]
+    },
+    "WorldImpactReport": {
+      "type": "object",
+      "properties": {
+        "namespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Namespaces that were looked for. Empty when the files add nothing that worlds can hold."
+        },
+        "worlds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorldImpact"
+          },
+          "description": "Worlds that would lose something, most affected first."
+        },
+        "safe": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Worlds that hold nothing from these mods."
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Worlds that cannot be checked: saved before 1.13, when blocks had numbers instead of names."
+        }
+      },
+      "required": [
+        "namespaces",
+        "worlds",
+        "safe",
+        "unknown"
+      ]
+    },
+    "WorldImpact": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "chunks": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Chunks that hold anything from these mods."
+        },
+        "totalChunks": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Affected"
+          },
+          "description": "Most common first, by number of chunks."
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Affected"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Affected"
+          },
+          "description": "Items in chests, on the ground and carried by players."
+        },
+        "biomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Affected"
+          }
+        },
+        "players": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Players who carry or wear something from these mods."
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Dimensions that only exist because of these mods."
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          },
+          "description": "Some affected places, to go and look."
+        }
+      },
+      "required": [
+        "folder",
+        "chunks",
+        "totalChunks",
+        "blocks",
+        "entities",
+        "items",
+        "biomes",
+        "players",
+        "dimensions",
+        "places"
+      ]
+    },
+    "Affected": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "`create:shaft`."
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Chunks, or players for carried items, that hold it."
+        }
+      },
+      "required": [
+        "id",
+        "count"
+      ]
+    },
+    "Place": {
+      "type": "object",
+      "properties": {
+        "dimension": {
+          "type": "string"
+        },
+        "x": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Block coordinates of the middle of a chunk."
+        },
+        "z": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "dimension",
+        "x",
+        "z"
+      ]
+    },
     "WorldImportParams": {
       "type": "object",
       "properties": {
@@ -14573,6 +17883,86 @@
         "world"
       ]
     },
+    "PruneResult": {
+      "type": "object",
+      "properties": {
+        "dryRun": {
+          "type": "boolean"
+        },
+        "removed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "unreadable": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Chunks that could not be read and were left alone."
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Space freed, or an estimate in a dry run."
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrunedDimension"
+          }
+        },
+        "backup": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the backup made before removing."
+        }
+      },
+      "required": [
+        "dryRun",
+        "removed",
+        "kept",
+        "unreadable",
+        "bytes",
+        "dimensions"
+      ]
+    },
+    "PrunedDimension": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "removed",
+        "kept",
+        "bytes"
+      ]
+    },
     "DatapackRef": {
       "type": "object",
       "properties": {
@@ -14637,6 +18027,28 @@
         "instance",
         "world",
         "fixes"
+      ]
+    },
+    "RestoredBackup": {
+      "type": "object",
+      "properties": {
+        "world": {
+          "$ref": "#/$defs/WorldInfo"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldBackup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the world looked like before. Restore it to go back."
+        }
+      },
+      "required": [
+        "world"
       ]
     },
     "GameruleParams": {
@@ -15316,45 +18728,6 @@
             "id"
           ]
         }
-      ]
-    },
-    "LogLine": {
-      "type": "object",
-      "properties": {
-        "t": {
-          "type": "integer",
-          "format": "int64",
-          "description": "Milliseconds since the epoch, from the moment the line was read."
-        },
-        "level": {
-          "$ref": "#/$defs/LogLevel"
-        },
-        "src": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Logger or thread name when known."
-        },
-        "msg": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "t",
-        "level",
-        "msg"
-      ]
-    },
-    "LogLevel": {
-      "type": "string",
-      "enum": [
-        "trace",
-        "debug",
-        "info",
-        "warn",
-        "error",
-        "fatal"
       ]
     },
     "NoticeAction": {

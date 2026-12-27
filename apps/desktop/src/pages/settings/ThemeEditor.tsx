@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { createStore, unwrap } from "solid-js/store";
-import { callRaw } from "../../api/client";
+import { call } from "../../api/client";
+import type { ThemeReport } from "../../api/types";
 import { t } from "../../lib/i18n";
 import { chooseTheme, loadThemes, refreshLook, setUi, themes } from "../../lib/state";
 import { applyLook, seedOf } from "../../theme/apply";
@@ -10,18 +11,11 @@ import type { Theme } from "../../theme/themes";
 import { Button, Callout, Segmented, Setting, Slider, Switch, TextField, toast } from "../../ui/kit";
 import { Group } from "./parts";
 
-interface Report {
-  ok: boolean;
-  errors: { path?: string; message: string }[];
-  warnings: { path?: string; message: string }[];
-  cssRemoved?: { what?: string; reason?: string; text?: string }[];
-}
-
 /** Edits a copy; the whole launcher previews it live, and leaving without saving restores the old look. */
 export default function ThemeEditor(props: { theme: Theme; onClose: () => void }) {
   const [draft, setDraft] = createStore<Theme>(structuredClone(unwrap(props.theme)));
   const [mode, setMode] = createSignal<Mode>(draft.modes.includes("dark") ? "dark" : "light");
-  const [report, setReport] = createSignal<Report>();
+  const [report, setReport] = createSignal<ThemeReport>();
   const seed = createMemo(() => seedOf({ theme: draft, mode: mode(), accent: null }));
   const derived = createMemo(() => buildPalette(seed(), mode()) as Record<string, string>);
   const radius = () => parseInt(draft.tokens?.all?.["--p-radius-l"] ?? "18", 10);
@@ -51,10 +45,10 @@ export default function ThemeEditor(props: { theme: Theme; onClose: () => void }
     delete theme.builtin;
     delete theme.plugin;
     theme.seed = { ...seed() };
-    const r = (await callRaw("themes.validate", { theme })) as Report;
+    const r = await call("themes.validate", { theme });
     setReport(r);
     if (!r.ok) return;
-    await callRaw("themes.save", { theme });
+    await call("themes.save", { theme });
     await loadThemes();
     // The theme carries its own accent; the launcher-wide one would cover it.
     await setUi({ accent: null });
@@ -72,11 +66,11 @@ export default function ThemeEditor(props: { theme: Theme; onClose: () => void }
           {t("common.save")}
         </Button>
       </div>
-      <Show when={report() && (!report()!.ok || report()!.cssRemoved?.length)}>
+      <Show when={report() && (!report()!.ok || report()!.cssRemoved.length)}>
         <Callout tone={report()!.ok ? "warn" : "danger"} title={report()!.ok ? t("settings.cssCleaned") : t("settings.themeProblems")}>
           <ul>
-            <For each={[...report()!.errors, ...report()!.warnings]}>{(e) => <li>{e.path ? `${e.path}: ${e.message}` : e.message}</li>}</For>
-            <For each={report()!.cssRemoved ?? []}>{(e) => <li>{[e.what ?? e.text, e.reason].filter(Boolean).join(": ")}</li>}</For>
+            <For each={[...report()!.errors, ...report()!.warnings]}>{(e) => <li>{e.path ? `${e.path}: ${e.reason}` : e.reason}</li>}</For>
+            <For each={report()!.cssRemoved}>{(e) => <li>{`${e.what}: ${e.reason}`}</li>}</For>
           </ul>
         </Callout>
       </Show>

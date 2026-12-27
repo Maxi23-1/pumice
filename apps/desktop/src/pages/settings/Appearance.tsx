@@ -1,5 +1,5 @@
 import { createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
-import { callRaw } from "../../api/client";
+import { call } from "../../api/client";
 import { pickFile, saveFile } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { chooseTheme, loadThemes, refreshLook, setUi, themes, ui } from "../../lib/state";
@@ -45,28 +45,27 @@ export default function Appearance() {
   const importTheme = async () => {
     const path = await pickFile({ title: t("settings.importTheme"), extensions: ["json", "pumicetheme"] });
     if (!path) return;
-    const r = (await callRaw("themes.import", { path })) as { theme?: { id: string; name: string }; id?: string };
+    const r = await call("themes.import", { source: path, overwrite: true });
     await loadThemes();
-    const id = r.theme?.id ?? r.id;
-    if (id) await chooseTheme(id);
+    await chooseTheme(r.theme.id);
     toast({ tone: "ok", title: t("settings.themeImported") });
   };
   const copyOf = async (x: Theme): Promise<Theme> => {
     const name = t("settings.copyOf", { name: x.name });
-    const full = x.builtin ? x : ((await callRaw("themes.get", { id: x.id })) as { theme: Theme }).theme;
+    const full = x.builtin ? x : ((await call("themes.get", { id: x.id })).theme as Theme);
     const { builtin: _b, plugin: _p, ...rest } = full;
     return { ...rest, id: newId(name), name, author: "", seed: { ...seedOf({ theme: x, mode: ui().mode, accent: x.builtin ? ui().accent : null }) } };
   };
   const exportTheme = async (x: Theme) => {
     const path = await saveFile({ title: t("settings.exportTheme"), name: `${x.id}.pumice-theme.json`, extension: "json" });
     if (!path) return;
-    await callRaw("themes.export", { id: x.id, path });
+    await call("themes.export", { id: x.id, path });
     toast({ tone: "ok", title: t("settings.themeExported") });
   };
   const removeTheme = async (x: Theme) => {
     if (!(await confirm({ title: t("settings.deleteTheme", { name: x.name }), confirm: t("shell.moveToTrash"), tone: "danger" }))) return;
     if (ui().theme === x.id) await chooseTheme("pumice");
-    await callRaw("themes.delete", { id: x.id });
+    await call("themes.delete", { id: x.id });
     await loadThemes();
   };
   const current = () => ui().accent ?? "#f5b83d";
@@ -122,7 +121,7 @@ export default function Appearance() {
                     icon="ellipsis-vertical"
                     tip={t("common.more")}
                     items={() => [
-                      !x.builtin && !x.plugin && { label: t("common.edit"), icon: "pencil", onSelect: async () => void setEditing(((await callRaw("themes.get", { id: x.id })) as { theme: Theme }).theme) },
+                      !x.builtin && !x.plugin && { label: t("common.edit"), icon: "pencil", onSelect: async () => void setEditing(((await call("themes.get", { id: x.id })).theme as Theme)) },
                       { label: t("common.duplicate"), icon: "copy", onSelect: async () => void setEditing(await copyOf(x)) },
                       !x.builtin && { label: t("common.export"), icon: "file-up", onSelect: () => exportTheme(x) },
                       !x.builtin && !x.plugin && { label: t("common.delete"), icon: "trash-2", tone: "danger", onSelect: () => removeTheme(x) },

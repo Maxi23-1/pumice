@@ -249,6 +249,13 @@ export type PlanProblemKind =
    * Made for another game version; will probably work.
    */
   | "other_version"
+export type FileOutcome =
+  | "installed"
+  | "failed"
+  /**
+   * Not something that lives inside an instance's folders; call `method` with the path.
+   */
+  | "handoff"
 export type Risk =
   /**
    * Both mods work on the class, in ways that normally stack.
@@ -515,6 +522,247 @@ export type Confidence =
    * Only a gap between two lines; the work may belong to someone else.
    */
   | "guess"
+export type PluginStatus =
+  | "disabled"
+  | "running"
+  /**
+   * Enabled and waiting for something to do.
+   */
+  | "idle"
+  /**
+   * Asks for permissions that were not approved. Does not run.
+   */
+  | "needs_approval"
+  /**
+   * Withdrawn by the project. Does not run.
+   */
+  | "withdrawn"
+  /**
+   * Its files cannot be read.
+   */
+  | "broken"
+export type PluginSignatureState =
+  | "unsigned"
+  /**
+   * Listed in the signed community index.
+   */
+  | "verified"
+  /**
+   * Signed by its author, whom nobody vouches for.
+   */
+  | "author"
+export type PluginPanelLocation = "sidebar" | "home" | "instance-tab" | "settings"
+export type PluginSettingType = "text" | "number" | "switch" | "select"
+export type IndexStatus =
+  /**
+   * Signed by the project and current.
+   */
+  | "verified"
+  /**
+   * This build knows no project key, so nothing proves where the index comes from.
+   */
+  | "unsigned"
+  /**
+   * Signed, but too old to install from.
+   */
+  | "expired"
+  /**
+   * There is no index yet.
+   */
+  | "missing"
+/**
+ * Permission needed to call a method. The UI and the CLI hold all of them; plugins hold what
+ * the user granted.
+ */
+export type Scope =
+  | "instances:read"
+  | "instances:write"
+  | "worlds:read"
+  | "worlds:write"
+  | "servers:read"
+  | "servers:write"
+  | "screenshots:read"
+  | "screenshots:write"
+  | "settings:read"
+  | "settings:write"
+  | "themes"
+  /**
+   * Versions, app info. Always allowed.
+   */
+  | "basic"
+  /**
+   * Start and stop the game.
+   */
+  | "game:launch"
+  /**
+   * Read game logs, crash reports and statistics.
+   */
+  | "game:logs"
+  /**
+   * Search public catalogues.
+   */
+  | "content:read"
+  /**
+   * Install, update and remove mods, packs and shaders.
+   */
+  | "content:write"
+  /**
+   * Run local servers and tunnels.
+   */
+  | "hosting"
+  /**
+   * See account names and status. Tokens are never exposed by any method.
+   */
+  | "accounts:read"
+  /**
+   * Add, remove and switch accounts, and change skins. Never granted to plugins.
+   */
+  | "accounts:write"
+  /**
+   * Manage launcher plugins. Never granted to plugins.
+   */
+  | "plugins:manage"
+  /**
+   * Open files, read arbitrary paths, maintenance. Never granted to plugins.
+   */
+  | "system"
+export type PluginFsAccess =
+  | "read"
+  /**
+   * Includes reading.
+   */
+  | "write"
+export type PluginAccountAccess =
+  | "none"
+  /**
+   * Names and status of the accounts. Never tokens.
+   */
+  | "names"
+export type PluginRisk = "low" | "medium" | "high"
+export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal"
+/**
+ * One element of a panel. `action` is the name sent back in the event when the element is used.
+ */
+export type PanelNode =
+  | {
+      type: "text";
+      text: string;
+      tone?: PanelTone;
+    }
+  | {
+      type: "heading";
+      text: string;
+      /**
+       * 1 to 3.
+       */
+      level?: number;
+    }
+  /**
+   * Markdown without raw HTML and without images.
+   */
+  | {
+      type: "markdown";
+      text: string;
+    }
+  | {
+      type: "button";
+      label: string;
+      action: string;
+      value?: unknown;
+      style?: PanelButtonStyle;
+      disabled?: boolean;
+      /**
+       * Ask this before sending the event.
+       */
+      confirm?: string | null;
+    }
+  | {
+      type: "list";
+      items: PanelListItem[];
+      /**
+       * Shown when there are no items.
+       */
+      empty?: string;
+    }
+  | {
+      type: "table";
+      columns: string[];
+      rows: unknown[][];
+    }
+  | {
+      type: "input";
+      label: string;
+      action: string;
+      value?: string;
+      placeholder?: string;
+      kind?: PanelInputKind;
+    }
+  | {
+      type: "select";
+      label: string;
+      action: string;
+      value: string;
+      options: PanelChoice[];
+    }
+  | {
+      type: "switch";
+      label: string;
+      action: string;
+      value: boolean;
+      description?: string;
+    }
+  | {
+      type: "progress";
+      /**
+       * 0 to 1, or null for an unknown amount.
+       */
+      value?: number | null;
+      label?: string;
+      tone?: PanelTone;
+    }
+  | {
+      type: "image";
+      /**
+       * `$PLUGIN/<file>` or a `data:image/...;base64,` address. Web addresses are refused.
+       */
+      src: string;
+      alt?: string;
+      /**
+       * Width in pixels.
+       */
+      width?: number | null;
+    }
+  | {
+      type: "chart";
+      kind?: PanelChartKind;
+      labels: string[];
+      series: PanelChartSeries[];
+      /**
+       * Written after each value, such as `h`.
+       */
+      unit?: string;
+    }
+  | {
+      type: "row";
+      children: PanelNode[];
+      /**
+       * Break into several lines when there is no space.
+       */
+      wrap?: boolean;
+    }
+  | {
+      type: "column";
+      children: PanelNode[];
+    }
+  | {
+      type: "card";
+      children: PanelNode[];
+      title?: string;
+    }
+export type PanelTone = "normal" | "muted" | "accent" | "ok" | "warn" | "danger"
+export type PanelButtonStyle = "primary" | "normal" | "ghost" | "danger"
+export type PanelInputKind = "text" | "number" | "multiline"
+export type PanelChartKind = "bar" | "line" | "area"
 export type RespackOverlayMode =
   /**
    * One set of files, correct for the target version.
@@ -748,6 +996,11 @@ export type TrendMetric =
    */
   | "memory"
 export type Verdict = "notEnoughData" | "stable" | "better" | "worse"
+export type ThemeMode = "dark" | "light"
+/**
+ * Structural style, implemented by the app.
+ */
+export type ThemeStyle = "classic" | "blocks"
 export type BackupReason =
   | "manual"
   | "before_restore"
@@ -889,7 +1142,6 @@ export type QuickPlay =
       type: "realm";
       id: string;
     }
-export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal"
 
 export interface ApiDocument {
   methods: Methods;
@@ -1083,6 +1335,7 @@ export interface Methods {
   "content.identify": {
     params: IdentifyParams;
     result: TaskInfo;
+    yields: IdentifyResult;
   };
   /**
    * Install projects with everything they need, or only plan it.
@@ -1090,6 +1343,7 @@ export interface Methods {
   "content.install": {
     params: InstallParams;
     result: InstallResponse;
+    yields: InstallOutcome;
   };
   /**
    * Add files from this computer; the kind is detected from the content.
@@ -1099,6 +1353,7 @@ export interface Methods {
   "content.installFiles": {
     params: InstallFilesParams;
     result: TaskInfo;
+    yields: InstalledFile[];
   };
   /**
    * What is installed in an instance.
@@ -1166,6 +1421,7 @@ export interface Methods {
   "content.switchVersion": {
     params: SwitchVersionParams;
     result: TaskInfo;
+    yields: InstallOutcome;
   };
   /**
    * Switch files on or off without deleting them.
@@ -1182,6 +1438,7 @@ export interface Methods {
   "content.update": {
     params: UpdateParams;
     result: TaskInfo;
+    yields: InstallOutcome;
   };
   /**
    * Versions of a project, and the best one for an instance.
@@ -1347,6 +1604,148 @@ export interface Methods {
   "perf.startup": {
     params: PerfRunParams;
     result: StartupReport;
+  };
+  /**
+   * Approve permissions that an update asks for, or give back revoked ones.
+   */
+  "plugins.approve": {
+    params: PluginApproveParams;
+    result: PluginInfo;
+  };
+  /**
+   * Look for new versions, and stop plugins that were withdrawn.
+   */
+  "plugins.checkUpdates": {
+    params: PluginRefreshParams;
+    result: PluginUpdates;
+  };
+  /**
+   * Commands, panels, sources, crash rules and texts of all active plugins.
+   */
+  "plugins.contributions": {
+    params: NoParams;
+    result: PluginContribution[];
+  };
+  /**
+   * Run a plugin from a folder, for development. Changed files are used after plugins.reload.
+   */
+  "plugins.devLink": {
+    params: PluginDevLinkParams;
+    result: PluginInfo;
+  };
+  /**
+   * Disable a plugin and stop it.
+   */
+  "plugins.disable": {
+    params: PluginId;
+    result: PluginInfo;
+  };
+  /**
+   * Enable a plugin.
+   */
+  "plugins.enable": {
+    params: PluginId;
+    result: PluginInfo;
+  };
+  /**
+   * Read the community plugin index.
+   */
+  "plugins.index": {
+    params: PluginRefreshParams;
+    result: PluginEntryIndex;
+  };
+  /**
+   * Read a plugin from a file, an address or the community index without installing it.
+   */
+  "plugins.inspect": {
+    params: PluginInspectParams;
+    result: PluginInspection;
+  };
+  /**
+   * Install an inspected plugin with the permissions the user approved, and enable it.
+   */
+  "plugins.install": {
+    params: PluginInstallParams;
+    result: PluginInfo;
+  };
+  /**
+   * List installed plugins.
+   */
+  "plugins.list": {
+    params: NoParams;
+    result: PluginInfo[];
+  };
+  /**
+   * Read the log of a plugin since the launcher started, refused requests included.
+   */
+  "plugins.logs": {
+    params: PluginId;
+    result: PluginLogs;
+  };
+  /**
+   * Ask a plugin to describe one of its panels.
+   */
+  "plugins.panel": {
+    params: PluginPanelParams;
+    result: PanelView;
+  };
+  /**
+   * Tell a plugin that an element of its panel was used, and get the new panel.
+   */
+  "plugins.panelEvent": {
+    params: PluginPanelEventParams;
+    result: PanelView;
+  };
+  /**
+   * Read the permissions of a plugin, and take some back.
+   */
+  "plugins.permissions": {
+    params: PluginPermissionsParams;
+    result: PluginPermissions;
+  };
+  /**
+   * Stop a plugin so that it starts again from its files.
+   */
+  "plugins.reload": {
+    params: PluginId;
+    result: PluginInfo;
+  };
+  /**
+   * Run a command of a plugin.
+   */
+  "plugins.runCommand": {
+    params: PluginCommandParams;
+    result: PluginResult;
+  };
+  /**
+   * Read the settings a plugin declares, and change some.
+   */
+  "plugins.settings": {
+    params: PluginSettingsParams;
+    result: PluginSettings;
+  };
+  /**
+   * Ask a content or server source of a plugin.
+   */
+  "plugins.source": {
+    params: PluginSourceParams;
+    result: PluginResult;
+  };
+  /**
+   * Remove a plugin and, unless told otherwise, what it saved.
+   *
+   * Destructive.
+   */
+  "plugins.uninstall": {
+    params: PluginUninstallParams;
+    result: Ok_;
+  };
+  /**
+   * Update a plugin from the community index. It stays off when it asks for new permissions.
+   */
+  "plugins.update": {
+    params: PluginId;
+    result: PluginInfo;
   };
   /**
    * Write the merged pack into an instance or to a file.
@@ -1758,6 +2157,78 @@ export interface Methods {
     result: TaskInfo;
   };
   /**
+   * Copy an image or a font into a user theme.
+   */
+  "themes.addFile": {
+    params: ThemeAddFile;
+    result: ThemeFileAdded;
+  };
+  /**
+   * Move a user theme to the system trash.
+   *
+   * Destructive.
+   */
+  "themes.delete": {
+    params: ThemeId;
+    result: Ok_;
+  };
+  /**
+   * Write a theme to a file that others can import.
+   */
+  "themes.export": {
+    params: ThemeExport;
+    result: ThemeExported;
+  };
+  /**
+   * Read the community theme index.
+   */
+  "themes.gallery": {
+    params: ThemeGalleryParams;
+    result: ThemeEntryIndex;
+  };
+  /**
+   * Read one theme with its cleaned CSS.
+   */
+  "themes.get": {
+    params: ThemeGet;
+    result: ThemeDetail;
+  };
+  /**
+   * Install a theme from a file or an https address.
+   */
+  "themes.import": {
+    params: ThemeImport;
+    result: ThemeDetail;
+  };
+  /**
+   * Install a theme from the gallery, replacing an older copy.
+   */
+  "themes.install": {
+    params: ThemeInstall;
+    result: ThemeDetail;
+  };
+  /**
+   * List user themes and themes that come with enabled plugins. Built-in themes live in the UI.
+   */
+  "themes.list": {
+    params: NoParams;
+    result: ThemeList;
+  };
+  /**
+   * Create or update a user theme. Files of the theme stay.
+   */
+  "themes.save": {
+    params: ThemeDocument;
+    result: ThemeDetail;
+  };
+  /**
+   * Check a theme without saving it.
+   */
+  "themes.validate": {
+    params: ThemeDocument;
+    result: ThemeReport;
+  };
+  /**
    * Copy a data pack into a world and enable it.
    */
   "worlds.addDatapack": {
@@ -1765,13 +2236,14 @@ export interface Methods {
     result: Datapack[];
   };
   /**
-   * Back up a world. Result: WorldBackup.
+   * Back up a world.
    *
    * Runs as a background task.
    */
   "worlds.backup": {
     params: WorldBackupParams;
     result: TaskInfo;
+    yields: WorldBackup;
   };
   /**
    * Backups of a world, newest first.
@@ -1820,24 +2292,27 @@ export interface Methods {
   "worlds.deleteChunks": {
     params: DeleteChunksParams;
     result: TaskInfo;
+    yields: FreedSpace;
   };
   /**
-   * Copy a world inside its instance. Result: WorldInfo.
+   * Copy a world inside its instance.
    *
    * Runs as a background task.
    */
   "worlds.duplicate": {
     params: WorldDuplicateParams;
     result: TaskInfo;
+    yields: WorldInfo;
   };
   /**
-   * Save a world as a zip file. Result: ExportedWorld.
+   * Save a world as a zip file.
    *
    * Runs as a background task.
    */
   "worlds.export": {
     params: WorldExportParams;
     result: TaskInfo;
+    yields: ExportedWorld;
   };
   /**
    * Everything about one world: seed, spawn, players, game rules, data packs.
@@ -1854,13 +2329,24 @@ export interface Methods {
     result: WorldHealth;
   };
   /**
-   * Add worlds from a zip file or a folder. Result: list of WorldInfo.
+   * Before removing mods: find what worlds would lose. Lists the chunks, containers and players that hold their blocks, entities, items and biomes.
+   *
+   * Runs as a background task.
+   */
+  "worlds.impact": {
+    params: ImpactParams;
+    result: TaskInfo;
+    yields: WorldImpactReport;
+  };
+  /**
+   * Add worlds from a zip file or a folder.
    *
    * Runs as a background task.
    */
   "worlds.import": {
     params: WorldImportParams;
     result: TaskInfo;
+    yields: WorldInfo[];
   };
   /**
    * Worlds of an instance, most recently played first.
@@ -1870,13 +2356,14 @@ export interface Methods {
     result: WorldInfo[];
   };
   /**
-   * Remove chunks where nobody spent time. A dry run by default. Result: PruneResult.
+   * Remove chunks where nobody spent time. A dry run by default.
    *
    * Runs as a background task. Destructive.
    */
   "worlds.pruneChunks": {
     params: PruneParams;
     result: TaskInfo;
+    yields: PruneResult;
   };
   /**
    * Move a data pack of a world to the trash.
@@ -1900,13 +2387,14 @@ export interface Methods {
     result: WorldHealth;
   };
   /**
-   * Replace a world with a backup, after backing up its current state. Result: RestoredBackup.
+   * Replace a world with a backup, after backing up its current state.
    *
    * Runs as a background task.
    */
   "worlds.restoreBackup": {
     params: WorldBackupRef;
     result: TaskInfo;
+    yields: RestoredBackup;
   };
   /**
    * Change a game rule.
@@ -1937,13 +2425,14 @@ export interface Methods {
     result: Datapack[];
   };
   /**
-   * Copy or move a world to another instance. Result: WorldInfo.
+   * Copy or move a world to another instance.
    *
    * Runs as a background task.
    */
   "worlds.transfer": {
     params: WorldTransferParams;
     result: TaskInfo;
+    yields: WorldInfo;
   };
 }
 export interface AddOfflineParams {
@@ -2577,6 +3066,70 @@ export interface IdentifyParams {
    */
   paths?: string[];
 }
+export interface IdentifyResult {
+  /**
+   * Files whose origin is known now.
+   */
+  identified: ContentEntry[];
+  /**
+   * Files nobody recognised.
+   */
+  unknown: string[];
+  /**
+   * Sources that could not be asked.
+   */
+  errors: Error[];
+}
+export interface ContentEntry {
+  /**
+   * Forward-slash path relative to the game folder, without the `.disabled` suffix.
+   */
+  path: string;
+  kind: ContentKind;
+  enabled: boolean;
+  name: string;
+  version?: string;
+  size: number;
+  sha1: string;
+  sha512?: string | null;
+  origin?: Origin | null;
+  /**
+   * Loader ids such as `sodium`, read from the file itself.
+   */
+  modIds?: string[];
+  authors?: string[];
+  icon?: string | null;
+  side?: Side;
+  /**
+   * Never touched by bulk updates.
+   */
+  pinned?: boolean;
+  /**
+   * Installed only because something else needs it.
+   */
+  dependency?: boolean;
+  /**
+   * Managed by the modpack the instance came from.
+   */
+  fromPack?: boolean;
+  addedAt?: number;
+}
+/**
+ * Where a file was downloaded from.
+ */
+export interface Origin {
+  /**
+   * `modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin.
+   */
+  provider: string;
+  projectId: string;
+  versionId: string;
+  slug?: string | null;
+  /**
+   * Direct download, when the provider allows storing it.
+   */
+  url?: string | null;
+}
 export interface InstallParams {
   instance: string;
   items: InstallItem[];
@@ -2679,12 +3232,27 @@ export interface PlanProblem {
    */
   serious: boolean;
 }
+export interface InstallOutcome {
+  installed: ContentEntry[];
+  plan: InstallPlan;
+}
 export interface InstallFilesParams {
   instance: string;
   /**
    * Absolute paths of files or folders on this computer.
    */
   paths: string[];
+}
+export interface InstalledFile {
+  path: string;
+  outcome: FileOutcome;
+  kind?: ContentKind | null;
+  entry?: ContentEntry | null;
+  /**
+   * Method that handles this kind of file.
+   */
+  method?: string | null;
+  error?: Error | null;
 }
 export interface ListParams {
   instance: string;
@@ -2724,56 +3292,6 @@ export interface ContentItem {
    * Problems with the file itself.
    */
   warnings: string[];
-}
-export interface ContentEntry {
-  /**
-   * Forward-slash path relative to the game folder, without the `.disabled` suffix.
-   */
-  path: string;
-  kind: ContentKind;
-  enabled: boolean;
-  name: string;
-  version?: string;
-  size: number;
-  sha1: string;
-  sha512?: string | null;
-  origin?: Origin | null;
-  /**
-   * Loader ids such as `sodium`, read from the file itself.
-   */
-  modIds?: string[];
-  authors?: string[];
-  icon?: string | null;
-  side?: Side;
-  /**
-   * Never touched by bulk updates.
-   */
-  pinned?: boolean;
-  /**
-   * Installed only because something else needs it.
-   */
-  dependency?: boolean;
-  /**
-   * Managed by the modpack the instance came from.
-   */
-  fromPack?: boolean;
-  addedAt?: number;
-}
-/**
- * Where a file was downloaded from.
- */
-export interface Origin {
-  /**
-   * `modrinth`, `curseforge`, `hangar`, or the id of a source added by a plugin.
-   */
-  provider: string;
-  projectId: string;
-  versionId: string;
-  slug?: string | null;
-  /**
-   * Direct download, when the provider allows storing it.
-   */
-  url?: string | null;
 }
 export interface PackMeta {
   description?: string;
@@ -3993,6 +4511,486 @@ export interface ModTime {
   name: string;
   ms: number;
   confidence: Confidence;
+}
+export interface PluginApproveParams {
+  id: string;
+  /**
+   * Ids of every missing permission. May also bring back revoked ones.
+   */
+  approve: string[];
+}
+export interface PluginInfo {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  homepage: string;
+  /**
+   * Asset path, for `assetUrl()`.
+   */
+  icon?: string | null;
+  enabled: boolean;
+  status: PluginStatus;
+  /**
+   * Folder of a plugin under development.
+   */
+  dev?: string | null;
+  signature: PluginSignature;
+  /**
+   * Permission ids waiting for a decision.
+   */
+  missing: string[];
+  hasSettings: boolean;
+  lastError?: string | null;
+  installedAt: number;
+  updatedAt: number;
+}
+export interface PluginSignature {
+  state: PluginSignatureState;
+  /**
+   * Public key of the author. Updates must be signed with it too.
+   */
+  key?: string | null;
+}
+export interface PluginRefreshParams {
+  /**
+   * Ask the server again even when the saved copy is recent.
+   */
+  refresh?: boolean;
+}
+export interface PluginUpdates {
+  updates: PluginUpdate[];
+  /**
+   * Installed plugins that the project withdrew. They were stopped.
+   */
+  withdrawn: string[];
+}
+export interface PluginUpdate {
+  id: string;
+  name: string;
+  current: string;
+  latest: string;
+  /**
+   * The update stays off until these are approved.
+   */
+  newPermissions: string[];
+}
+/**
+ * What an active plugin adds to the launcher.
+ */
+export interface PluginContribution {
+  plugin: string;
+  name: string;
+  icon?: string | null;
+  contributes: PluginContributes;
+  /**
+   * Contents of the rule files.
+   */
+  crashRules: unknown[];
+  /**
+   * Language tag to texts.
+   */
+  locales: {
+    [k: string]: unknown;
+  };
+}
+export interface PluginContributes {
+  commands?: PluginCommandDef[];
+  panels?: PluginPanelDef[];
+  contentSources?: PluginSourceDef[];
+  serverSources?: PluginSourceDef[];
+  /**
+   * JSON files of the package with crash rules.
+   */
+  crashRules?: string[];
+  /**
+   * Theme files of the package.
+   */
+  themes?: string[];
+  /**
+   * Language tag to a JSON file with texts.
+   */
+  locales?: {
+    [k: string]: string;
+  };
+  settings?: PluginSettingDef[];
+}
+export interface PluginCommandDef {
+  id: string;
+  title: string;
+  description?: string;
+  icon?: string | null;
+}
+export interface PluginPanelDef {
+  id: string;
+  title: string;
+  location: PluginPanelLocation;
+  icon?: string | null;
+}
+/**
+ * A catalogue of content, or a list of servers.
+ */
+export interface PluginSourceDef {
+  id: string;
+  name: string;
+  description?: string;
+  /**
+   * Content kinds it offers, such as `mod`.
+   */
+  kinds?: string[];
+}
+/**
+ * One setting of a plugin. The launcher draws the form.
+ */
+export interface PluginSettingDef {
+  key: string;
+  type: PluginSettingType;
+  title: string;
+  description?: string;
+  min?: number | null;
+  max?: number | null;
+  /**
+   * Choices of a `select`.
+   */
+  options?: PluginSettingOption[];
+}
+export interface PluginSettingOption {
+  value: string;
+  label: string;
+}
+export interface PluginDevLinkParams {
+  /**
+   * Folder with `plugin.json`. Files are read from there each time the plugin starts.
+   */
+  path: string;
+  /**
+   * Ids of all permissions, exactly as the plugin asks for them.
+   */
+  approve: string[];
+}
+export interface PluginId {
+  id: string;
+}
+export interface PluginEntryIndex {
+  status: IndexStatus;
+  /**
+   * Grows with every publication.
+   */
+  serial: number;
+  /**
+   * Milliseconds since the epoch, or 0.
+   */
+  expires: number;
+  items: PluginEntry[];
+  revoked: IndexRevoked[];
+}
+export interface PluginEntry {
+  id: string;
+  name: string;
+  author?: string;
+  description?: string;
+  homepage?: string;
+  license?: string;
+  tags?: string[];
+  /**
+   * Minisign public key that signs every version.
+   */
+  authorKey?: string | null;
+  versions: IndexVersion[];
+}
+export interface IndexVersion {
+  version: string;
+  url: string;
+  /**
+   * SHA-256 of the package, in hex.
+   */
+  sha256: string;
+  size?: number;
+  /**
+   * Contents of the author's `.minisig` file.
+   */
+  signature?: string | null;
+  minLauncher?: string;
+  /**
+   * Permission ids the version asks for. Empty for themes.
+   */
+  permissions?: string[];
+  publishedAt?: number;
+}
+/**
+ * A version, or a whole package when `version` is missing, that must not be used any more.
+ */
+export interface IndexRevoked {
+  id: string;
+  version?: string | null;
+  reason?: string;
+}
+/**
+ * Exactly one of `path`, `url` and `id`.
+ */
+export interface PluginInspectParams {
+  /**
+   * A `.pumiceplugin` file, or a folder with `plugin.json`.
+   */
+  path?: string | null;
+  /**
+   * An https address of a `.pumiceplugin` file.
+   */
+  url?: string | null;
+  /**
+   * Id in the community index.
+   */
+  id?: string | null;
+  /**
+   * Version from the index. Defaults to the newest.
+   */
+  version?: string | null;
+}
+export interface PluginInspection {
+  /**
+   * Pass this to `plugins.install`. Empty for a folder, which goes to `plugins.devLink`.
+   */
+  sha256: string;
+  manifest: PluginManifest;
+  /**
+   * Most dangerous first.
+   */
+  permissions: PluginPermissionItem[];
+  signature: PluginSignature;
+  warnings: FileIssue[];
+  /**
+   * Version installed now.
+   */
+  installed?: string | null;
+  /**
+   * Permissions the installed version did not have.
+   */
+  newPermissions: string[];
+}
+export interface PluginManifest {
+  pumicePlugin: number;
+  /**
+   * Reverse domain, such as `com.example.goals`.
+   */
+  id: string;
+  name: string;
+  version: string;
+  apiVersion: string;
+  minLauncher?: string;
+  author?: string;
+  description?: string;
+  license?: string;
+  homepage?: string;
+  /**
+   * Image of the package, served at `/plugin/<id>/<icon>`.
+   */
+  icon?: string;
+  /**
+   * Script to run. Plugins that only bring themes, texts or rules have none.
+   */
+  main?: string | null;
+  /**
+   * Minisign public key of the author. Updates must be signed with the same key.
+   */
+  publicKey?: string | null;
+  activation?: string[];
+  permissions?: PluginPermissionSet;
+  contributes?: PluginContributes;
+}
+export interface PluginPermissionSet {
+  /**
+   * Groups of launcher methods, such as `instances:read`.
+   */
+  api?: Scope[];
+  /**
+   * Addresses, such as `https://api.example.com/*`.
+   */
+  net?: string[];
+  fs?: PluginFsPermission[];
+  accounts?: PluginAccountAccess;
+  notifications?: boolean;
+  /**
+   * Copy text. Reading the clipboard is not possible.
+   */
+  clipboard?: boolean;
+}
+export interface PluginFsPermission {
+  /**
+   * `$INSTANCE` (the game folder of any instance), optionally followed by a sub-folder.
+   * `$PLUGIN_DATA` is always available.
+   */
+  path: string;
+  access: PluginFsAccess;
+}
+/**
+ * One permission in words.
+ */
+export interface PluginPermissionItem {
+  /**
+   * Stable id to approve or revoke, such as `api:instances:read`.
+   */
+  id: string;
+  risk: PluginRisk;
+  title: Text;
+}
+/**
+ * One problem in a theme or plugin file.
+ */
+export interface FileIssue {
+  /**
+   * Where, for example `tokens.dark.--p-bg` or `permissions.net[1]`.
+   */
+  path: string;
+  reason: string;
+}
+export interface PluginInstallParams {
+  /**
+   * Hash returned by `plugins.inspect`.
+   */
+  sha256: string;
+  /**
+   * Ids of all permissions shown to the user. Must be exactly what the plugin asks for.
+   */
+  approve: string[];
+}
+export interface PluginLogs {
+  lines: LogLine[];
+  /**
+   * Bytes used by the script engine, when it is running.
+   */
+  memory?: number | null;
+}
+export interface LogLine {
+  /**
+   * Milliseconds since the epoch, from the moment the line was read.
+   */
+  t: number;
+  level: LogLevel;
+  /**
+   * Logger or thread name when known.
+   */
+  src?: string | null;
+  msg: string;
+}
+export interface PluginPanelParams {
+  id: string;
+  panel: string;
+  /**
+   * Instance the panel is shown for, in an instance tab.
+   */
+  instance?: string | null;
+}
+export interface PanelView {
+  tree: PanelNode;
+}
+export interface PanelListItem {
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  image?: string | null;
+  /**
+   * Makes the row clickable.
+   */
+  action?: string | null;
+  value?: unknown;
+}
+export interface PanelChoice {
+  value: string;
+  label: string;
+}
+export interface PanelChartSeries {
+  name: string;
+  /**
+   * One value per label. `null` leaves a gap.
+   */
+  values: (number | null)[];
+}
+export interface PluginPanelEventParams {
+  id: string;
+  panel: string;
+  instance?: string | null;
+  /**
+   * The `action` of the element that was used.
+   */
+  action: string;
+  /**
+   * New value of an input, or the `value` of a button or list item.
+   */
+  value?: unknown;
+}
+export interface PluginPermissionsParams {
+  id: string;
+  /**
+   * Permission ids to take back.
+   */
+  revoke?: string[];
+}
+export interface PluginPermissions {
+  permissions: PluginGrantItem[];
+}
+/**
+ * One permission in words.
+ */
+export interface PluginGrantItem {
+  /**
+   * Stable id to approve or revoke, such as `api:instances:read`.
+   */
+  id: string;
+  risk: PluginRisk;
+  title: Text;
+  granted: boolean;
+}
+export interface PluginCommandParams {
+  id: string;
+  /**
+   * Id of a command under `contributes.commands`.
+   */
+  command: string;
+  /**
+   * Handed to the command as is.
+   */
+  args?: unknown;
+}
+export interface PluginResult {
+  /**
+   * Whatever the plugin returned.
+   */
+  result: unknown;
+}
+export interface PluginSettingsParams {
+  id: string;
+  /**
+   * Values to change. `null` goes back to the default. Leave it out to only read.
+   */
+  set?: {
+    [k: string]: unknown;
+  };
+}
+export interface PluginSettings {
+  fields: PluginSettingDef[];
+  values: {
+    [k: string]: unknown;
+  };
+}
+export interface PluginSourceParams {
+  id: string;
+  /**
+   * Id under `contentSources` or `serverSources`.
+   */
+  source: string;
+  /**
+   * Function of the source, such as `search`.
+   */
+  op: string;
+  params?: unknown;
+}
+export interface PluginUninstallParams {
+  id: string;
+  /**
+   * Keep what the plugin saved, for a later installation.
+   */
+  keepData?: boolean;
 }
 export interface RespackBuildParams {
   /**
@@ -5643,6 +6641,259 @@ export interface TaskIdParams {
 export interface WaitParams {
   id: string;
 }
+export interface ThemeAddFile {
+  id: string;
+  /**
+   * Image or font to copy into the theme.
+   */
+  path: string;
+  /**
+   * Name inside the theme. Defaults to the name of the file.
+   */
+  name?: string | null;
+}
+export interface ThemeFileAdded {
+  /**
+   * Use it in the CSS as `url(<name>)`, or in `preview` and `fonts`.
+   */
+  name: string;
+}
+export interface ThemeId {
+  id: string;
+}
+export interface ThemeExport {
+  id: string;
+  /**
+   * Target file, or a folder to pick the name automatically.
+   */
+  path: string;
+}
+export interface ThemeExported {
+  path: string;
+}
+export interface ThemeGalleryParams {
+  /**
+   * Ask the server again even when the saved copy is recent.
+   */
+  refresh?: boolean;
+}
+export interface ThemeEntryIndex {
+  status: IndexStatus;
+  /**
+   * Grows with every publication.
+   */
+  serial: number;
+  /**
+   * Milliseconds since the epoch, or 0.
+   */
+  expires: number;
+  items: ThemeEntry[];
+  revoked: IndexRevoked[];
+}
+/**
+ * Carries its colours, so that the gallery can draw a preview without loading images.
+ */
+export interface ThemeEntry {
+  id: string;
+  name: string;
+  author?: string;
+  description?: string;
+  modes: ThemeMode[];
+  style?: ThemeStyle;
+  seed: ThemeSeed;
+  /**
+   * The theme has custom CSS besides tokens.
+   */
+  hasCss?: boolean;
+  authorKey?: string | null;
+  versions: IndexVersion[];
+}
+/**
+ * What the palette is derived from. Tokens override the result one by one.
+ */
+export interface ThemeSeed {
+  /**
+   * `#rrggbb`.
+   */
+  accent: string;
+  /**
+   * How much of the hue leaks into the greys, 0 to 1.
+   */
+  tint: number;
+  /**
+   * Separation between surfaces and strength of text, 0 to 1.
+   */
+  contrast: number;
+  /**
+   * Hue of the greys in degrees, when it should not follow the accent.
+   */
+  hue?: number | null;
+  /**
+   * True black background in dark mode.
+   */
+  black?: boolean | null;
+}
+export interface ThemeGet {
+  id: string;
+  /**
+   * Address the UI loads files from, with `{path}` where the path goes: `assetUrl("{path}")`.
+   * Leave it out to get addresses that start with `/theme/`.
+   */
+  assetTemplate?: string | null;
+}
+export interface ThemeDetail {
+  theme: Theme;
+  /**
+   * Cleaned CSS with font faces, ready for a style sheet. Empty when the theme has none.
+   */
+  css: string;
+  report: ThemeReport;
+  /**
+   * Files next to `theme.json`.
+   */
+  files: string[];
+  plugin?: string | null;
+}
+export interface Theme {
+  pumiceTheme: number;
+  id: string;
+  name: string;
+  author?: string;
+  version?: string;
+  description?: string;
+  license?: string;
+  homepage?: string;
+  modes: ThemeMode[];
+  style: ThemeStyle;
+  seed: ThemeSeed;
+  tokens: ThemeTokens;
+  /**
+   * Suggested layout defaults. Owned by the UI.
+   */
+  layout?: {
+    [k: string]: unknown;
+  };
+  fonts?: ThemeFont[];
+  /**
+   * CSS as written by the author. Never put this in a page: use `ThemeDetail.css`.
+   */
+  css?: string;
+  /**
+   * Image inside the package shown in the theme list.
+   */
+  preview?: string;
+}
+/**
+ * `--p-*` custom properties. `dark` and `light` win over `all`.
+ */
+export interface ThemeTokens {
+  all?: {
+    [k: string]: string;
+  };
+  dark?: {
+    [k: string]: string;
+  };
+  light?: {
+    [k: string]: string;
+  };
+}
+/**
+ * A font file inside the theme package.
+ */
+export interface ThemeFont {
+  family: string;
+  /**
+   * Relative path of a woff2, woff, ttf or otf file.
+   */
+  file: string;
+  /**
+   * `400`, or a range such as `100 900` for variable fonts.
+   */
+  weight?: string;
+  italic?: boolean;
+}
+export interface ThemeReport {
+  ok: boolean;
+  /**
+   * Problems that stop the theme from loading.
+   */
+  errors: FileIssue[];
+  warnings: FileIssue[];
+  /**
+   * Parts of the custom CSS that were left out.
+   */
+  cssRemoved: CssRemoved[];
+}
+/**
+ * Something the sanitizer took out of a theme.
+ */
+export interface CssRemoved {
+  /**
+   * The rule or declaration, shortened.
+   */
+  what: string;
+  reason: string;
+}
+export interface ThemeImport {
+  /**
+   * A `.pumice-theme.json` or `.pumicetheme` file, or an https address of one.
+   */
+  source: string;
+  /**
+   * Replace an installed theme with the same id.
+   */
+  overwrite?: boolean;
+}
+export interface ThemeInstall {
+  /**
+   * Id of an entry of `themes.gallery`.
+   */
+  id: string;
+  /**
+   * Defaults to the newest version.
+   */
+  version?: string | null;
+}
+export interface ThemeList {
+  themes: ThemeSummary[];
+  /**
+   * Theme folders that could not be read.
+   */
+  broken: BrokenTheme[];
+}
+export interface ThemeSummary {
+  /**
+   * Pass this to `themes.get`. Themes of plugins look like `<plugin id>:<theme id>`.
+   */
+  id: string;
+  name: string;
+  author: string;
+  version: string;
+  description: string;
+  modes: ThemeMode[];
+  style: ThemeStyle;
+  seed: ThemeSeed;
+  tokens: ThemeTokens;
+  hasCss: boolean;
+  /**
+   * Asset path of the preview image, for `assetUrl()`.
+   */
+  preview?: string | null;
+  /**
+   * Id of the plugin that brings this theme. Such themes are read-only.
+   */
+  plugin?: string | null;
+}
+export interface BrokenTheme {
+  id: string;
+  reason: string;
+}
+export interface ThemeDocument {
+  /**
+   * A theme in format v1.
+   */
+  theme: unknown;
+}
 export interface DatapackAddParams {
   instance: string;
   world: string;
@@ -5700,13 +6951,6 @@ export interface WorldBackupParams {
   label?: string | null;
   reason?: BackupReason;
 }
-export interface WorldBackupsParams {
-  instance: string;
-  /**
-   * Leave out for all worlds of the instance, including deleted ones.
-   */
-  world?: string | null;
-}
 export interface WorldBackup {
   /**
    * File name without extension.
@@ -5733,6 +6977,13 @@ export interface WorldBackup {
    * Size of the world.
    */
   worldSize?: number | null;
+}
+export interface WorldBackupsParams {
+  instance: string;
+  /**
+   * Leave out for all worlds of the instance, including deleted ones.
+   */
+  world?: string | null;
 }
 export interface ChunksParams {
   instance: string;
@@ -5823,6 +7074,9 @@ export interface DeleteChunksParams {
    */
   chunks: [number, number][];
 }
+export interface FreedSpace {
+  bytes: number;
+}
 export interface WorldDuplicateParams {
   instance: string;
   world: string;
@@ -5830,46 +7084,6 @@ export interface WorldDuplicateParams {
    * Name of the copy. Defaults to "<name> (copy)".
    */
   name?: string | null;
-}
-export interface WorldExportParams {
-  instance: string;
-  world: string;
-  /**
-   * Full path of a .zip file, or of a folder where one is created.
-   */
-  dest: string;
-}
-export interface WorldDetails {
-  info: WorldInfo;
-  /**
-   * Text, because JavaScript numbers cannot hold every seed.
-   */
-  seed?: string | null;
-  difficultyLocked: boolean;
-  /**
-   * Ticks since the world began, counting only played time.
-   */
-  time?: number | null;
-  /**
-   * Ticks shown by the sun. A day has 24,000.
-   */
-  dayTime?: number | null;
-  raining: boolean;
-  thundering: boolean;
-  spawn?: WorldSpawn | null;
-  /**
-   * Names of the server software and loaders that saved it.
-   */
-  brands: string[];
-  /**
-   * Folder layout introduced in 26.1.
-   */
-  newLayout: boolean;
-  dimensions: string[];
-  players: WorldPlayer[];
-  datapacksEnabled: string[];
-  datapacksDisabled: string[];
-  gamerules: Gamerule[];
 }
 /**
  * What a list of worlds shows.
@@ -5905,6 +7119,49 @@ export interface WorldInfo {
    * Why level.dat cannot be read. `worlds.repair` may help.
    */
   problem?: string | null;
+}
+export interface WorldExportParams {
+  instance: string;
+  world: string;
+  /**
+   * Full path of a .zip file, or of a folder where one is created.
+   */
+  dest: string;
+}
+export interface ExportedWorld {
+  path: string;
+}
+export interface WorldDetails {
+  info: WorldInfo;
+  /**
+   * Text, because JavaScript numbers cannot hold every seed.
+   */
+  seed?: string | null;
+  difficultyLocked: boolean;
+  /**
+   * Ticks since the world began, counting only played time.
+   */
+  time?: number | null;
+  /**
+   * Ticks shown by the sun. A day has 24,000.
+   */
+  dayTime?: number | null;
+  raining: boolean;
+  thundering: boolean;
+  spawn?: WorldSpawn | null;
+  /**
+   * Names of the server software and loaders that saved it.
+   */
+  brands: string[];
+  /**
+   * Folder layout introduced in 26.1.
+   */
+  newLayout: boolean;
+  dimensions: string[];
+  players: WorldPlayer[];
+  datapacksEnabled: string[];
+  datapacksDisabled: string[];
+  gamerules: Gamerule[];
 }
 export interface WorldSpawn {
   x: number;
@@ -5973,6 +7230,87 @@ export interface WorldIssue {
    */
   fix?: WorldFix | null;
 }
+export interface ImpactParams {
+  instance: string;
+  /**
+   * Files whose removal is being considered, relative to the game folder: `mods/create.jar`.
+   */
+  paths?: string[];
+  /**
+   * Namespaces to look for, in addition to those found in the files.
+   */
+  namespaces?: string[];
+  /**
+   * World folders to look at. Empty for all.
+   */
+  worlds?: string[];
+}
+export interface WorldImpactReport {
+  /**
+   * Namespaces that were looked for. Empty when the files add nothing that worlds can hold.
+   */
+  namespaces: string[];
+  /**
+   * Worlds that would lose something, most affected first.
+   */
+  worlds: WorldImpact[];
+  /**
+   * Worlds that hold nothing from these mods.
+   */
+  safe: number;
+  /**
+   * Worlds that cannot be checked: saved before 1.13, when blocks had numbers instead of names.
+   */
+  unknown: string[];
+}
+export interface WorldImpact {
+  folder: string;
+  /**
+   * Chunks that hold anything from these mods.
+   */
+  chunks: number;
+  totalChunks: number;
+  /**
+   * Most common first, by number of chunks.
+   */
+  blocks: Affected[];
+  entities: Affected[];
+  /**
+   * Items in chests, on the ground and carried by players.
+   */
+  items: Affected[];
+  biomes: Affected[];
+  /**
+   * Players who carry or wear something from these mods.
+   */
+  players: number;
+  /**
+   * Dimensions that only exist because of these mods.
+   */
+  dimensions: string[];
+  /**
+   * Some affected places, to go and look.
+   */
+  places: Place[];
+}
+export interface Affected {
+  /**
+   * `create:shaft`.
+   */
+  id: string;
+  /**
+   * Chunks, or players for carried items, that hold it.
+   */
+  count: number;
+}
+export interface Place {
+  dimension: string;
+  /**
+   * Block coordinates of the middle of a chunk.
+   */
+  x: number;
+  z: number;
+}
 export interface WorldImportParams {
   instance: string;
   /**
@@ -6012,6 +7350,30 @@ export interface PruneParams {
    */
   backup?: boolean;
 }
+export interface PruneResult {
+  dryRun: boolean;
+  removed: number;
+  kept: number;
+  /**
+   * Chunks that could not be read and were left alone.
+   */
+  unreadable: number;
+  /**
+   * Space freed, or an estimate in a dry run.
+   */
+  bytes: number;
+  dimensions: PrunedDimension[];
+  /**
+   * Id of the backup made before removing.
+   */
+  backup?: string | null;
+}
+export interface PrunedDimension {
+  id: string;
+  removed: number;
+  kept: number;
+  bytes: number;
+}
 export interface DatapackRef {
   instance: string;
   world: string;
@@ -6033,6 +7395,13 @@ export interface WorldRepairParams {
   instance: string;
   world: string;
   fixes: WorldFix[];
+}
+export interface RestoredBackup {
+  world: WorldInfo;
+  /**
+   * What the world looked like before. Restore it to go back.
+   */
+  previous?: WorldBackup | null;
 }
 export interface GameruleParams {
   instance: string;
@@ -6131,18 +7500,6 @@ export interface GameState {
    * True when the user asked for the process to be stopped.
    */
   killed?: boolean;
-}
-export interface LogLine {
-  /**
-   * Milliseconds since the epoch, from the moment the line was read.
-   */
-  t: number;
-  level: LogLevel;
-  /**
-   * Logger or thread name when known.
-   */
-  src?: string | null;
-  msg: string;
 }
 /**
  * A button on a notification that calls an API method.
