@@ -53,6 +53,11 @@ fn cases() -> Vec<(&'static str, Option<i32>, String)> {
         ("wrong-minecraft-version", Some(1), "\tMod ID: 'minecraft', Requested by: 'jei', Expected range: '[1.20.1]', Actual version: '1.21.1'".into()),
         ("fabric-wrong-version", Some(1), "\t - Mod 'Iris' (irisx) 1.7.0 requires version 0.5.8 of mod 'Indium' (indium), but only the wrong version is present: 0.4.0!".into()),
         ("mods-break-each-other", Some(1), "\t - Mod 'Sodium' (sodium) 0.5.8 is incompatible with any version of mod 'OptiFabric' (optifabric), but version 1.13 is present!".into()),
+        // Fabric in Spanish, as its `Messages_es.properties` puts it.
+        ("fabric-missing-dependency", Some(1), "Incompatible mods found!\n\t - ¡el mod 'Mod Menu' (modmenu) 9.0.0 necesita la versión 11 o posterior de cloth-config, que no tienes!".into()),
+        ("wrong-minecraft-version", Some(1), "\t - ¡el mod 'Lithium' (lithium) 0.11.2 necesita la versión 1.20.1 de el mod 'Minecraft' (minecraft), pero sólo tienes una versión incorrecta: 1.21.1!".into()),
+        ("fabric-wrong-version", Some(1), "\t - ¡el mod 'Iris' (irisx) 1.7.0 necesita la versión 0.5.8 de el mod 'Indium' (indium), pero sólo tienes una versión incorrecta: 0.4.0!".into()),
+        ("mods-break-each-other", Some(1), "\t - ¡el mod 'Sodium' (sodium) 0.5.8 no es compatible con cualquier versión de el mod 'OptiFabric' (optifabric), pero tienes una versión coincidente presente : 1.13!".into()),
         ("fabric-incompatible", Some(1), "[12:00:00] [main/ERROR]: Incompatible mods found!".into()),
         ("quilt-error", Some(1), "[12:00:00] [main/ERROR]: Quilt Loader: Failed to load the game".into()),
         ("forge-dependency", Some(1), "[27Dec2026 12:00:00.000] [main/ERROR] [net.minecraftforge.fml.loading.ModSorter/LOADING]: Missing or unsupported mandatory dependencies:\n\tMod ID: 'curios', Requested by: 'artifacts', Expected range: '[5.2.0,)', Actual version: '[MISSING]'".into()),

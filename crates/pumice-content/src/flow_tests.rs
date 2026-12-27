@@ -487,7 +487,7 @@ fn registers_and_exports() {
     crate::register(&mut r);
     crate::register_assets(&mut Default::default());
     let doc = r.export();
-    assert_eq!(doc["methods"].as_object().unwrap().len(), 29);
+    assert_eq!(doc["methods"].as_object().unwrap().len(), 33);
 }
 
 #[tokio::test]

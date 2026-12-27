@@ -1,4 +1,9 @@
 @layer page {
+  .ins-now-version {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
   .rust {
     display: flex;
     flex-direction: column;

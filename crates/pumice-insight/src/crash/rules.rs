@@ -474,7 +474,9 @@ fn dependencies() -> Vec<Rule> {
         .any([
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ requires (?P<range>.+?) of (?:mod )?(?:'[^']*' \()?(?P<needs>[a-z][a-z0-9_-]*)\)?, which is missing"),
             line(r"Install (?P<needs>[a-z][a-z0-9_-]+), (?:any version|version .+)\."),
-            // Fabric translates its sentences, but not this line.
+            // The language of the system decides which one Fabric speaks. This one is Spanish.
+            line(r"mod '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ necesita (?P<range>.+?) de (?:el mod )?(?:'[^']*' \()?(?P<needs>[a-z][a-z0-9_-]*)\)?, que no tienes"),
+            // It never translates this line.
             line(r"Fix: add \[add:(?P<needs>[a-z][a-z0-9_-]+) "),
             line(r"^\W*(?P<mod>[^'\[]{2,60}?) requires (?P<range>.+?) of (?P<needs>[a-z][a-z0-9_-]*), which is missing"),
         ])
@@ -490,6 +492,7 @@ fn dependencies() -> Vec<Rule> {
         )
         .any([
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ requires (?P<range>.+?) of (?:'[^']*' \()?minecraft\)?, but"),
+            line(r"mod '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ necesita (?P<range>.+?) de (?:el mod )?(?:'[^']*' \()?minecraft\)?, pero"),
             line(r"Mod ID: 'minecraft', Requested by: '(?P<modId>[^']+)', Expected range: '(?P<range>[^']+)'"),
             line(r"Mod (?:§e)?(?P<modId>[a-z0-9_-]+)(?:§r)? requires (?:§6)?minecraft(?:§r)? (?:§o)?(?P<range>[^§]+)"),
             exm(r"WrongMinecraftVersionException$", r"(?P<modId>\S+)"),
@@ -514,6 +517,7 @@ fn dependencies() -> Vec<Rule> {
         .any([
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ requires (?P<range>.+?) of (?:mod )?(?:'[^']*' \()?(?P<needs>[a-z][a-z0-9_-]*)\)?, but only the wrong version (?:is|are) present: (?P<have>[^!\s]+)"),
             line(r"^\W*(?P<mod>[^'\[]{2,60}?) requires (?P<range>.+?) of (?P<needs>[a-z][a-z0-9_-]*), but only the wrong version"),
+            line(r"mod '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ necesita (?P<range>.+?) de (?:el mod )?(?:'[^']*' \()?(?P<needs>[a-z][a-z0-9_-]*)\)?, pero s.{1,2}lo tienes[^:]*: (?P<have>[^!\s]+)"),
         ])
         .suspects([var("modId"), var("needs")])
         .fix(install_dependency())
@@ -529,6 +533,7 @@ fn dependencies() -> Vec<Rule> {
         .any([
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ (?:is incompatible with|breaks|conflicts with) .*?(?:mod )?'(?P<other>[^']+)' \((?P<otherId>[^)]+)\)"),
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ (?:is incompatible with|breaks) (?:any version|version .+?) of (?:mod )?(?P<otherId>(?P<other>[a-z][a-z0-9_-]*))"),
+            line(r"mod '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ no es compatible con .*?mod '(?P<other>[^']+)' \((?P<otherId>[^)]+)\)"),
             line(r"Mod (?:§e)?(?P<mod>(?P<modId>[a-z0-9_-]+))(?:§r)? is incompatible with (?:§6)?(?P<other>(?P<otherId>[a-z0-9_-]+))"),
         ])
         .suspects([var("modId"), var("otherId")])

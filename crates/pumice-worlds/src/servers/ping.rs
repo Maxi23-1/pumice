@@ -135,6 +135,8 @@ async fn ask(a: &Address, protocol: i32) -> Result<ServerStatus> {
         Some(p) => format!("{}?{p}", a.host),
         None => a.host.clone(),
     };
+    // -1 asks for no version in particular. The relays of e4mc only pass on real ones, such as that of 1.21.4.
+    let protocol = if protocol == -1 && a.host.to_ascii_lowercase().ends_with(".e4mc.link") { 769 } else { protocol };
     let modern = match timeout(TOTAL / 2, modern(&mut stream, &shown, port, protocol)).await {
         Ok(r) => r,
         Err(_) => Err(no_answer()),

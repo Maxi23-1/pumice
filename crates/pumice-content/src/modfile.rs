@@ -594,9 +594,8 @@ fn forge_toml(bytes: &[u8], file: &str, loader: &str, jar_version: Option<&str>,
                 })
             })
             .collect();
-        let client_only = m["clientSideOnly"] == true
-            || v["clientSideOnly"] == true
-            || m["displayTest"].as_str().is_some_and(|t| t == "IGNORE_SERVER_VERSION");
+        // `displayTest` is only about the red cross in the server list, and says nothing about the client.
+        let client_only = m["clientSideOnly"] == true || v["clientSideOnly"] == true;
         out.mods.push(ModMeta {
             name: str_of(&m["displayName"]).unwrap_or_else(|| id.clone()),
             version,
