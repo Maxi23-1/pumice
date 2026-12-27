@@ -115,6 +115,7 @@ export default function Updates() {
               </div>
             </div>
           </Show>
+          <PlanNotes plan={plan()} />
           <For each={groups()}>
             {(g) => (
               <section class="ins-section">

@@ -17,6 +17,13 @@ export interface InstanceTab {
 export const TABS: InstanceTab[] = [
   { id: "overview", icon: "layout-dashboard", component: lazy(() => import("./Overview")) },
   { id: "content", icon: "blocks", component: lazy(() => import("./content/Content")), badge: (d) => d.updatable().length },
+  {
+    id: "compat",
+    icon: "shield-check",
+    component: lazy(() => import("./compat/Compat")),
+    badge: (d) => d.compat()?.findings.filter((f) => f.certainty !== "information").length ?? 0,
+    tone: "warn",
+  },
   { id: "worlds", icon: "globe", component: lazy(() => import("./Worlds")) },
   { id: "logs", icon: "scroll-text", component: lazy(() => import("./logs/Logs")) },
   { id: "timeline", icon: "history", component: lazy(() => import("./Timeline")) },

@@ -1,10 +1,11 @@
 // What the tabs of an instance share: its content, the health of its mods, updates and the last run.
 import { type Accessor, createContext, createEffect, createMemo, createSignal, on, onCleanup, useContext } from "solid-js";
-import { onEvent } from "../../api/client";
-import type { ContentItem, ContentUpdate, Graph, Instance, SessionItem, UpdateReport } from "../../api/types";
+import { call, onEvent } from "../../api/client";
+import type { CompatReport, ContentItem, ContentUpdate, Graph, Instance, SessionItem, UpdateReport } from "../../api/types";
 import { type Query, useQuery, useRaw } from "../../lib/query";
 import { gameOf } from "../../lib/state";
 import type { Recommendation } from "./api";
+import { toastError } from "../../ui/kit";
 import { type Problem, problemsOf } from "./problems";
 
 export interface InstData {
@@ -15,6 +16,11 @@ export interface InstData {
   content: Query<ContentItem[]>;
   item: (path: string) => ContentItem | undefined;
   graph: Query<Graph>;
+  hasMods: Accessor<boolean>;
+  /** Whether the mods work together, as far as that can be told without starting the game. */
+  compat: Query<CompatReport>;
+  /** Check again although nothing changed. */
+  recheck: () => Promise<void>;
   updates: Query<UpdateReport>;
   /** Updates that "update all" would take. */
   updatable: Accessor<ContentUpdate[]>;
@@ -50,6 +56,12 @@ export function createInstData(inst: Accessor<Instance>): InstData {
   const byPath = createMemo(() => new Map(content()?.map((i) => [i.entry.path, i])));
   const hasMods = createMemo(() => !!content()?.some(isMod));
   const graph = useQuery("content.graph", () => hasMods() && { instance: id, nested: false }, { on: (e) => mine(e as never) });
+
+  // Fast and remembered by the core, so it follows every change, also of files put there by hand.
+  const compat = useQuery("compat.check", () => hasMods() && { instance: id }, {
+    on: (e) => mine(e as never) || (e.type === "instancesChanged" && (!e.ids.length || e.ids.includes(id))) || (e.type === "custom" && e.topic === "insight.session"),
+  });
+  createEffect(on([() => inst().mcVersion, () => inst().loader?.version, () => inst().state], () => void compat.refetch(), { defer: true }));
 
   // Looking for updates goes to the network, so it only repeats when a version changed, not when a
   // mod is switched off.
@@ -87,6 +99,11 @@ export function createInstData(inst: Accessor<Instance>): InstData {
     content,
     item: (p) => byPath().get(p),
     graph,
+    hasMods,
+    compat,
+    recheck: async () => {
+      await call("compat.check", { instance: id, fresh: true }).then(compat.set, toastError);
+    },
     updates,
     updatable: createMemo(() => live().filter((u) => !u.pinned)),
     updateFor: (p) => forPath().get(p),

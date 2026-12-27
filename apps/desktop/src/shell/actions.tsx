@@ -5,6 +5,7 @@ import { t } from "../lib/i18n";
 import { navigate, segments } from "../lib/router";
 import { gameOf, setSettings, waitTask } from "../lib/state";
 import { toTrash } from "../lib/trash";
+import { mayPlay } from "../pages/instance/compat/gate";
 import { confirm, type MenuEntry, prompt, toast, toastError } from "../ui/kit";
 
 export type Target = { type: "world"; folder: string } | { type: "server"; address: string };
@@ -12,6 +13,7 @@ export type Target = { type: "world"; folder: string } | { type: "server"; addre
 /** Start the game. Installs or repairs first when needed. */
 export async function play(id: string, target?: Target) {
   try {
+    if (!(await mayPlay(id))) return;
     await callRaw("game.launch", { instance: id, ...(target ? { target } : {}) });
   } catch (e) {
     toastError(e);

@@ -1,0 +1,197 @@
+@layer page {
+  .cmp {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 20px;
+  }
+  .cmp-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 18px;
+    padding: 20px 22px;
+  }
+  .cmp-summary > .grow {
+    flex: 1 1 20em;
+  }
+  .cmp-summary h2 {
+    font-size: var(--p-text-xl);
+  }
+  .cmp-small {
+    margin-top: 6px;
+    font-size: var(--p-text-s);
+  }
+  .cmp-face {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: var(--p-radius-l);
+    background: var(--p-raise);
+  }
+  .cmp-summary[data-tone="ok"] .cmp-face {
+    color: var(--p-ok);
+  }
+  .cmp-summary[data-tone="warn"] .cmp-face {
+    color: var(--p-warn);
+  }
+  .cmp-summary[data-tone="danger"] .cmp-face {
+    color: var(--p-danger);
+  }
+  .cmp-row {
+    padding: 14px 14px 8px 16px;
+  }
+  .cmp-row + .cmp-row,
+  .cmp-fold > .cmp-row {
+    border-top: 1px solid var(--p-line);
+  }
+  .cmp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 13px;
+  }
+  .cmp-head > .icon {
+    margin-top: 1px;
+    color: var(--p-ink-3);
+  }
+  .cmp-row[data-tone="danger"] .cmp-head > .icon {
+    color: var(--p-danger);
+  }
+  .cmp-row[data-tone="warn"] .cmp-head > .icon {
+    color: var(--p-warn);
+  }
+  .cmp-head > .grow {
+    flex: 1 1 19em;
+    min-width: 0;
+  }
+  .cmp-acts {
+    margin-inline-start: auto;
+  }
+  .cmp-mods {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 8px;
+  }
+  .cmp-mod {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--p-ink-2);
+    font-size: var(--p-text-s);
+  }
+  .cmp-why {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-inline-start: 34px;
+    color: var(--p-ink-3);
+    font-size: var(--p-text-s);
+  }
+  .cmp-why:hover {
+    color: var(--p-ink);
+  }
+  .cmp-evidence {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 2px 0 10px;
+    margin-inline-start: 34px;
+    padding-inline-start: 14px;
+    border-inline-start: 2px solid var(--p-line-strong);
+    font-size: var(--p-text-s);
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+  .cmp-knots {
+    position: relative;
+    height: calc(var(--rows) + 24px);
+    padding: 12px;
+    /* The lines and the names are placed by the same numbers, so the picture is never mirrored. */
+    direction: ltr;
+  }
+  .cmp-knots > svg {
+    position: absolute;
+    inset: 12px;
+    width: calc(100% - 24px);
+    height: var(--rows);
+  }
+  .cmp-knots path {
+    fill: none;
+    stroke: var(--p-warn);
+    stroke-width: 2px;
+    opacity: 0.75;
+    transition: opacity var(--p-fast);
+  }
+  .cmp-knots path[data-tone="danger"] {
+    stroke: var(--p-danger);
+    stroke-width: 3px;
+  }
+  .cmp-knots path[data-dim] {
+    opacity: 0.12;
+  }
+  .cmp-node {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* The columns end where the lines begin: 200 of 640. */
+    width: calc((100% - 24px) * 0.3125 - 8px);
+    height: 40px;
+    margin-top: -8px;
+    font-weight: 600;
+  }
+  .cmp-node[data-side="start"] {
+    left: 12px;
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+  .cmp-node[data-side="end"] {
+    right: 12px;
+  }
+  .cmp-gate {
+    margin: 14px 0 12px;
+  }
+  .cmp-plan {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--p-text-s);
+  }
+  /* These rows also appear on pages that do not load the styles of an instance. */
+  .cmp-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+  }
+  .cmp-note + .cmp-note {
+    border-top: 1px solid var(--p-line);
+  }
+  .cmp-note[data-tone="danger"] > .icon {
+    color: var(--p-danger);
+  }
+  .cmp-note[data-tone="warn"] > .icon {
+    color: var(--p-warn);
+  }
+  .cmp-note[data-tone="accent"] > .icon {
+    color: var(--p-accent-text);
+  }
+  .cmp-ready {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 14px;
+    text-align: start;
+  }
+  .cmp-ready > .icon:first-child {
+    color: var(--p-ok);
+  }
+}

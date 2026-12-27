@@ -9,6 +9,7 @@ import { Rich } from "../discover/Rich";
 import { useInst } from "./data";
 import * as ops from "./ops";
 import { Section } from "./parts";
+import "./compat/compat.css";
 import { discover, type Problem } from "./problems";
 
 export function ProblemRow(props: { p: Problem }) {
@@ -114,6 +115,14 @@ function Attention() {
             </Show>
           </div>
         </Section>
+      </Show>
+      <Show when={d.compat()?.verdict === "ready" && d.compat()!.mods > 0 && !d.problems().length}>
+        <button type="button" class="list cmp-ready" onClick={() => navigate(d.at("compat"))}>
+          <Icon name="shield-check" size={20} />
+          <b>{t("check.v_ready")}</b>
+          <span class="muted grow truncate">{t("check.readyShort", { mods: d.compat()!.mods })}</span>
+          <Icon name="chevron-right" size={17} />
+        </button>
       </Show>
       <Show when={empty() && d.inst().loader}>
         <div class="ins-start">

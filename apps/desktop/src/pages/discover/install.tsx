@@ -12,6 +12,7 @@ import { instanceById, instances, tasks, waitTask } from "../../lib/state";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
 import { InstanceIcon, RemoteIcon } from "../../ui/art";
+import { PlanNotes, planTells } from "../instance/compat/PlanNotes";
 import { Badge, Button, Callout, Checkbox, Dialog, ErrorNote, Icon, Popover, SearchField, Skeleton, Spinner, toast, toastError } from "../../ui/kit";
 import { type Fit, fits, goesInside, keyOf } from "./model";
 
@@ -94,7 +95,7 @@ export async function planFor(instance: string, items: Item[]): Promise<InstallP
 const shaderSupport = (instance: string) => call("content.shaderSupport", { instance });
 
 /** Anything a person should see before it happens. Plain requirements are not: they are simply added. */
-const needsLook = (p: InstallPlan) => p.problems.length > 0 || p.optional.length > 0 || !p.steps.length || p.steps.some((s) => s.replaces);
+const needsLook = (p: InstallPlan) => p.problems.length > 0 || p.optional.length > 0 || !p.steps.length || p.steps.some((s) => s.replaces) || planTells(p);
 
 async function carryOut(instance: string, items: Item[], force: boolean): Promise<Outcome> {
   const world = packWorld(instance);
@@ -447,6 +448,7 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
               />
             )}
           </For>
+          <PlanNotes plan={plan()} />
           <Show when={plan()} fallback={<Show when={!error()}><div class="list"><For each={asked()}>{() => <div class="list-row"><Skeleton w="36px" h="36px" r="9px" /><Skeleton w="45%" /></div>}</For></div></Show>}>
             {(p) => (
               <>

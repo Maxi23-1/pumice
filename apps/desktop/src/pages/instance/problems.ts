@@ -1,11 +1,12 @@
 // What is wrong with an instance, in the words of its owner, each with something to do about it.
 import { call } from "../../api/client";
-import type { ContentEntry, GraphProblem } from "../../api/types";
+import type { ContentEntry, Finding, GraphProblem } from "../../api/types";
 import { t, tx } from "../../lib/i18n";
 import { navigate } from "../../lib/router";
 import { runTask, waitTask } from "../../lib/state";
 import { type IconName, type MenuEntry, toast, toastError } from "../../ui/kit";
 import { loaderName } from "../../shell/loaders";
+import { apply, fixMenu, ICONS, mute, TONES } from "./compat/act";
 import type { InstData } from "./data";
 import * as ops from "./ops";
 import { limits, newer, range, shortVersion } from "./parts";
@@ -111,6 +112,27 @@ function fromGraph(d: InstData, p: GraphProblem): Problem {
   }
 }
 
+/** What a finding means, with version limits in words where the mods state them. */
+export const sentence = (d: InstData, f: Finding) => (f.problem ? fromGraph(d, f.problem).text : tx(f.message));
+
+function fromFinding(d: InstData, f: Finding): Problem {
+  const tone = TONES[f.certainty];
+  const first = f.fixes[0];
+  return {
+    id: f.id,
+    tone: tone === "danger" || tone === "warn" ? tone : "info",
+    icon: ICONS[f.certainty],
+    text: sentence(d, f),
+    paths: f.mods.map((m) => m.path),
+    fix: first && { label: tx(first.label), run: () => apply(first) },
+    more: [
+      ...fixMenu(f.fixes.slice(1)),
+      { label: t("check.whyShort"), icon: "circle-help", onSelect: () => navigate(d.at("compat")) },
+      { label: t("check.mute"), icon: "check", onSelect: () => void mute(d.id, f, true) },
+    ],
+  };
+}
+
 const LOADER_IDS = ["neoforge", "forge", "fabricloader", "fabric-loader", "quilt_loader"];
 
 /** Many mods asking for a newer loader are one problem with one answer. */
@@ -140,10 +162,14 @@ export function problemsOf(d: InstData): Problem[] {
       paths: [],
       fix: { label: t("instance.repair"), run: () => runTask("game.install" as never, { instance: d.id, repair: true } as never).catch(toastError) },
     });
-  const all = d.graph()?.problems ?? [];
-  const old = all.filter((p) => p.kind === "out_of_range" && LOADER_IDS.includes(p.mods[1] ?? ""));
+  const isOld = (p: GraphProblem | null | undefined): p is GraphProblem => p?.kind === "out_of_range" && LOADER_IDS.includes(p.mods[1] ?? "");
+  const report = d.compat();
+  // The dependency graph is there a moment earlier, and is all there is when the check cannot run.
+  const all = report ? report.findings.flatMap((f) => f.problem ?? []) : (d.graph()?.problems ?? []);
+  const old = all.filter(isOld);
   if (old.length) out.push(oldLoader(d, old));
-  for (const p of all) if (!old.includes(p)) out.push(fromGraph(d, p));
+  if (report) out.push(...report.findings.filter((f) => f.certainty !== "information" && !isOld(f.problem)).map((f) => fromFinding(d, f)));
+  else out.push(...all.filter((p) => !old.includes(p)).map((p) => fromGraph(d, p)));
 
   const memory = i.overrides?.memory;
   const warning = d.advice()?.warnings[0];
