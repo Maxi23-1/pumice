@@ -73,7 +73,7 @@ on each page, or write a theme in plain CSS and share it.
 | ![Classic, light](docs/images/home-light.webp) | ![Blocks](docs/images/home-blocks.webp) |
 
 **Plugins** in JavaScript that can only do what you allowed, one permission at a time. **A command line** for everything, with JSON and stable exit
-codes, and an MCP server so that AI assistants can manage instances, read-only unless you say otherwise.
+codes, and an MCP server so that AI assistants can manage instances. They cannot delete anything or run programs unless you say so.
 
 ```console
 $ pumice instance create "Skyblock" --version 1.21.1 --loader fabric
