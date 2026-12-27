@@ -1,7 +1,8 @@
+import { useQuery } from "../lib/query";
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
-import { callRaw } from "../api/client";
-import type { Instance, LoaderKind, TaskInfo } from "../api/types";
-import { t } from "../lib/i18n";
+import { call } from "../api/client";
+import type { GameVersion, LoaderKind, LoaderList } from "../api/types";
+import { t, tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { waitTask } from "../lib/state";
 import { Block, BLOCK_NAMES } from "../ui/art";
@@ -10,17 +11,6 @@ import { pickFile } from "../lib/files";
 import type { CreateTab } from "./create";
 import { LOADERS, loaderName } from "./loaders";
 import "./create.css";
-
-interface VersionInfo {
-  id: string;
-  kind: "release" | "snapshot" | "beta" | "alpha" | "april_fools";
-  releasedAt: number;
-}
-interface LoaderInfo {
-  kind: LoaderKind;
-  versions: { version: string; stable: boolean }[];
-  recommended?: string | null;
-}
 
 export default function CreateDialog(props: { tab: CreateTab; seed?: Record<string, string>; onClose: () => void }) {
   const [tab, setTab] = createSignal<CreateTab>(props.tab);
@@ -114,19 +104,22 @@ function FromCode(props: { onClose: () => void }) {
 function NewInstance(props: { seed?: Record<string, string>; onClose: () => void }) {
   const [name, setName] = createSignal(props.seed?.name ?? "");
   const [block, setBlock] = createSignal(BLOCK_NAMES[Math.floor(Math.random() * BLOCK_NAMES.length)]!);
-  const [versions, setVersions] = createSignal<VersionInfo[]>();
+  const [versions, setVersions] = createSignal<GameVersion[]>();
   const [error, setError] = createSignal<unknown>();
   const [all, setAll] = createSignal(false);
   const [version, setVersion] = createSignal(props.seed?.version ?? "");
   const [loader, setLoader] = createSignal<LoaderKind | "vanilla">((props.seed?.loader as LoaderKind) ?? "vanilla");
-  const [loaders, setLoaders] = createSignal<LoaderInfo[]>();
+  const [loaders, setLoaders] = createSignal<LoaderList[]>();
   const [loaderVersion, setLoaderVersion] = createSignal("");
   const [advanced, setAdvanced] = createSignal(false);
+  // A different program that plays the same worlds, so it is offered quietly and explained.
+  const [horizon, setHorizon] = createSignal(false);
+  const engine = useQuery("horizon.status", () => (horizon() ? {} : undefined));
 
   const load = async () => {
     setError();
     try {
-      const list = (await callRaw("versions.list", {})) as VersionInfo[];
+      const list = await call("versions.list", {});
       setVersions(list);
       if (!version()) setVersion(list.find((v) => v.kind === "release")?.id ?? list[0]!.id);
     } catch (e) {
@@ -139,10 +132,9 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
     const v = version();
     if (!v) return;
     setLoaders();
-    callRaw("versions.loaders", { mcVersion: v })
-      .then((l) => {
+    call("versions.loaders", { mcVersion: v })
+      .then((list) => {
         if (version() !== v) return;
-        const list = l as LoaderInfo[];
         setLoaders(list);
         if (loader() !== "vanilla" && !list.find((x) => x.kind === loader())?.versions.length) setLoader("vanilla");
       })
@@ -152,24 +144,23 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
   const shown = createMemo(() => (versions() ?? []).filter((v) => all() || v.kind === "release" || v.id === version()));
   const available = (k: LoaderKind) => (loaders()?.find((l) => l.kind === k)?.versions.length ?? 0) > 0;
   const current = () => loaders()?.find((l) => l.kind === loader());
-  const placeholder = () => (loader() === "vanilla" ? `Minecraft ${version()}` : `${loaderName(loader())} ${version()}`);
+  const placeholder = () => (horizon() ? "Horizon" : loader() === "vanilla" ? `Minecraft ${version()}` : `${loaderName(loader())} ${version()}`);
 
   const create = async () => {
     const title = name().trim() || placeholder();
     props.onClose();
     const l = loader();
     try {
-      const task = (await callRaw("game.create", {
+      const task = await call("game.create", {
         name: title,
         mcVersion: version(),
-        ...(l === "vanilla" ? {} : { loader: { kind: l, ...(loaderVersion() ? { version: loaderVersion() } : {}) } }),
+        ...(horizon() ? { game: "horizon" as const } : l === "vanilla" ? {} : { loader: { kind: l, ...(loaderVersion() ? { version: loaderVersion() } : {}) } }),
         look: { icon: `block:${block()}` },
         install: true,
-      })) as TaskInfo;
+      });
       if (task.subject) navigate(`/instance/${encodeURIComponent(task.subject)}`);
-      const done = await waitTask(task);
-      const i = done.result as Instance;
-      toast({ tone: "ok", title: t("create.ready", { name: i.name }) });
+      await waitTask(task);
+      toast({ tone: "ok", title: t("create.ready", { name: title }) });
     } catch (e) {
       toastError(e);
     }
@@ -207,6 +198,19 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
         </div>
       </div>
 
+      <Show when={horizon()}>
+        <div class="card row" data-pad style={{ gap: "14px", "align-items": "flex-start" }}>
+          <Icon name="flask-conical" size={24} />
+          <div class="grow">
+            <b>{t("create.horizonTitle")}</b>
+            <p class="hint">{engine() ? (engine()!.supported ? tx(engine()!.notice) : engine()!.reason ? tx(engine()!.reason!) : t("create.horizonNo")) : t("create.horizonHint")}</p>
+            <Button size="s" icon="arrow-left" onClick={() => void setHorizon(false)}>
+              {t("create.horizonBack")}
+            </Button>
+          </div>
+        </div>
+      </Show>
+      <Show when={!horizon()}>
       <div class="label">
         <span>{t("create.version")}</span>
         <Show when={versions()} fallback={<Skeleton h="38px" r="12px" />}>
@@ -265,11 +269,19 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
         </Show>
       </Show>
 
+      </Show>
       <div class="row between">
-        <span class="muted" style={{ "font-size": "var(--p-text-s)" }}>
-          {t("create.javaNote")}
-        </span>
-        <Button tone="primary" size="l" icon="plus" type="submit" disabled={!version()}>
+        <Show
+          when={horizon()}
+          fallback={
+            <Button tone="ghost" size="s" icon="flask-conical" onClick={() => void setHorizon(true)}>
+              {t("create.horizonTry")}
+            </Button>
+          }
+        >
+          <span />
+        </Show>
+        <Button tone="primary" size="l" icon="plus" type="submit" disabled={horizon() ? !engine()?.supported : !version()}>
           {t("create.create")}
         </Button>
       </div>

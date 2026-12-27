@@ -10,6 +10,7 @@ describe("text", () => {
     expect(format("{count, one: # mod, other: # mods}", { count: 1 })).toBe("1 mod");
     expect(format("{count, =0: no mods, one: # mod, other: # mods, really}", { count: 0 })).toBe("no mods");
     expect(format("{count, one: # mod, other: # mods, really}", { count: 1500 })).toBe("1,500 mods, really");
+    expect(format("{count, one: # mod in {name}, other: # mods in {name}}!", { count: 2, name: "A #1" })).toBe("2 mods in A #1!");
     expect(format("Keep {unknown}", { name: "x" })).toBe("Keep {unknown}");
   });
 });

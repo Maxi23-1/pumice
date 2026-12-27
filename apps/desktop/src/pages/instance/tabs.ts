@@ -1,0 +1,26 @@
+// The tabs of an instance, in order. A tab is a lazy component that receives nothing: it reads the
+// instance with `useInst()`. Add one here and give it a label under `instance.tab_<id>`.
+import { type Component, lazy } from "solid-js";
+import type { IconName } from "../../ui/kit";
+import type { InstData } from "./data";
+
+export interface InstanceTab {
+  id: string;
+  icon: IconName;
+  component: Component;
+  /** A small number next to the label. Zero shows nothing. */
+  badge?: (d: InstData) => number;
+  /** Colour of the number. */
+  tone?: "warn" | "accent";
+}
+
+export const TABS: InstanceTab[] = [
+  { id: "overview", icon: "layout-dashboard", component: lazy(() => import("./Overview")) },
+  { id: "content", icon: "blocks", component: lazy(() => import("./content/Content")), badge: (d) => d.updatable().length },
+  { id: "worlds", icon: "globe", component: lazy(() => import("./Worlds")) },
+  { id: "logs", icon: "scroll-text", component: lazy(() => import("./logs/Logs")) },
+  { id: "timeline", icon: "history", component: lazy(() => import("./Timeline")) },
+  { id: "performance", icon: "gauge", component: lazy(() => import("./Performance")) },
+  { id: "share", icon: "share-2", component: lazy(() => import("./Share")) },
+  { id: "settings", icon: "settings-2", component: lazy(() => import("./settings/Settings")) },
+];

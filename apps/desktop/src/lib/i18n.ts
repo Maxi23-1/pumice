@@ -82,7 +82,7 @@ export async function setLanguage(id: string) {
 
 /**
  * Translate. Templates support `{name}` and plurals: `{count, one: # mod, other: # mods}`.
- * Inside a plural branch, `#` is the formatted number.
+ * Inside a plural branch, `#` is the formatted number, and `{name}` works as outside.
  */
 export function t(key: string, args?: Args): string {
   return format(dict()[key] ?? en[key] ?? key, args);
@@ -100,7 +100,7 @@ export function tx(text: { key: string; en: string; args?: Record<string, unknow
 
 export function format(template: string, args?: Args): string {
   if (!args || !template.includes("{")) return template;
-  return template.replace(/\{(\w+)(?:,\s*([^{}]*))?\}/g, (whole, name: string, branches?: string) => {
+  return template.replace(/\{(\w+)(?:,\s*((?:[^{}]|\{\w+\})*))?\}/g, (whole, name: string, branches?: string) => {
     const v = args[name];
     if (v === undefined) return whole;
     if (!branches) return typeof v === "number" ? num(v) : String(v);
@@ -111,7 +111,8 @@ export function format(template: string, args?: Args): string {
         return [b.slice(0, i).trim(), b.slice(i + 1).trim()];
       }),
     );
-    return (forms[`=${n}`] ?? forms[plural.select(n)] ?? forms.other ?? "").replace(/#/g, num(n));
+    // A branch may name other values: `{count, one: # mod in {name}, other: # mods in {name}}`.
+    return format((forms[`=${n}`] ?? forms[plural.select(n)] ?? forms.other ?? "").replace(/#/g, num(n)), args);
   });
 }
 

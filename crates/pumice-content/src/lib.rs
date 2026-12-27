@@ -33,6 +33,7 @@ mod flow_tests;
 mod live_tests;
 
 use pumice_base::assets::AssetRegistry;
+use pumice_base::content::ContentEntry;
 use pumice_base::prelude::*;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -113,7 +114,7 @@ pub fn register(r: &mut Registry) {
     r.add("content.switchVersion", ContentWrite, "Change an installed project to another of its versions.", |c, p| async move {
         manage::switch_version(&c, p)
     })
-    .yields::<resolve::InstallOutcome>();
+    .yields::<ContentEntry>();
 
     r.add("content.graph", ContentRead, "Dependencies between the installed mods, and what is wrong with them.", |c, p| async move {
         graph::graph(&c, p).await

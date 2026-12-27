@@ -71,7 +71,10 @@ pub async fn remove(ctx: &Ctx, p: RemoveParams) -> Result<RemoveResult> {
     let lock = scan::scan(ctx, &inst.id).await?;
     must_have(&lock, &paths)?;
     let files = graph::sources(ctx, &lock.entries)?;
-    let orphans = graph::orphans(&files, loader_of(&inst), &paths);
+    // Libraries nobody needed before are not this removal's business.
+    let before = graph::orphans(&files, loader_of(&inst), &[]);
+    let mut orphans = graph::orphans(&files, loader_of(&inst), &paths);
+    orphans.retain(|o| !before.contains(o));
     let mut goes = paths;
     if p.orphans {
         goes.extend(orphans.iter().cloned());

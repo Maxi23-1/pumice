@@ -34,9 +34,11 @@ export function useQuery<M extends Method>(
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal<ApiError>();
   let ticket = 0;
+  let newest: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const run = async (p: Params<M>) => {
+  const run = (p: Params<M>) => (newest = ask(p));
+  const ask = async (p: Params<M>) => {
     const mine = ++ticket;
     setLoading(true);
     try {
@@ -54,7 +56,11 @@ export function useQuery<M extends Method>(
 
   const refetch = async () => {
     const p = untrack(params);
-    if (p) await run(p);
+    if (!p) return;
+    let mine = run(p);
+    await mine;
+    // An event may have started a newer request meanwhile. Whoever waits wants its answer.
+    while (mine !== newest) await (mine = newest);
   };
 
   let first = true;
