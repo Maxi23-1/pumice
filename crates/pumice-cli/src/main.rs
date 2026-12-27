@@ -143,7 +143,26 @@ enum Api {
     Export,
 }
 
+/// A game started here would inherit our output pipes, and whoever reads them would then wait until
+/// the game ends instead of until this program does.
+#[cfg(windows)]
+fn keep_pipes_private() {
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetHandleInformation(handle: *mut c_void, mask: u32, flags: u32) -> i32;
+    }
+    const INHERIT: u32 = 1;
+    for h in [std::io::stdin().as_raw_handle(), std::io::stdout().as_raw_handle(), std::io::stderr().as_raw_handle()] {
+        // SAFETY: the call only reads its arguments. A missing handle is refused and changes nothing.
+        unsafe { SetHandleInformation(h, INHERIT, 0) };
+    }
+}
+
 fn main() {
+    #[cfg(windows)]
+    keep_pipes_private();
     let cli = Cli::parse();
     pumice_core::init_logging(None);
     let json = cli.json;

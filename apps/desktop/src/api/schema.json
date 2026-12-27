@@ -16289,7 +16289,16 @@
           "items": {
             "type": "string"
           },
-          "description": "Ids of every missing permission. May also bring back revoked ones."
+          "description": "Ids of missing permissions the user agreed to. May also bring back revoked ones."
+        },
+        "refuse": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Missing ones the user said no to. Together with `approve` they must cover all missing ones.",
+          "default": []
         }
       },
       "required": [
@@ -17396,7 +17405,16 @@
           "items": {
             "type": "string"
           },
-          "description": "Ids of all permissions shown to the user. Must be exactly what the plugin asks for."
+          "description": "Ids of the permissions the user agreed to. With `refuse`, exactly what the plugin asks for."
+        },
+        "refuse": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids the user was shown and said no to. The plugin never runs with them.",
+          "default": []
         }
       },
       "required": [

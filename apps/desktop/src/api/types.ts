@@ -7835,9 +7835,13 @@ export interface ModTime {
 export interface PluginApproveParams {
   id: string;
   /**
-   * Ids of every missing permission. May also bring back revoked ones.
+   * Ids of missing permissions the user agreed to. May also bring back revoked ones.
    */
   approve: string[];
+  /**
+   * Missing ones the user said no to. Together with `approve` they must cover all missing ones.
+   */
+  refuse?: string[];
 }
 export interface PluginInfo {
   id: string;
@@ -8170,9 +8174,13 @@ export interface PluginInstallParams {
    */
   sha256: string;
   /**
-   * Ids of all permissions shown to the user. Must be exactly what the plugin asks for.
+   * Ids of the permissions the user agreed to. With `refuse`, exactly what the plugin asks for.
    */
   approve: string[];
+  /**
+   * Ids the user was shown and said no to. The plugin never runs with them.
+   */
+  refuse?: string[];
 }
 export interface PluginLogs {
   lines: LogLine[];

@@ -43,9 +43,7 @@ pub enum InstanceCmd {
     #[command(alias = "ls")]
     List,
     /// Show one instance.
-    Show {
-        instance: String,
-    },
+    Show { instance: String },
     /// Create an instance and install the game.
     Create {
         name: String,
@@ -86,10 +84,8 @@ pub enum InstanceCmd {
         #[arg(long)]
         clean: bool,
     },
-    Rename {
-        instance: String,
-        name: String,
-    },
+    /// Change the name. The id and the folder stay.
+    Rename { instance: String, name: String },
     /// Move an instance, worlds included, to the system trash.
     Delete {
         instance: String,
@@ -97,13 +93,9 @@ pub enum InstanceCmd {
         yes: bool,
     },
     /// Print the game folder.
-    Path {
-        instance: String,
-    },
+    Path { instance: String },
     /// Show how much space an instance uses.
-    Size {
-        instance: String,
-    },
+    Size { instance: String },
 }
 
 fn parse_loader(s: &str) -> Value {
@@ -217,8 +209,7 @@ pub async fn launch(p: &Pumice, a: LaunchArgs, mode: Mode) -> Result<()> {
     if a.dry_run {
         let v = out::call(p, "game.launchCommand", params, mode).await?;
         return show(v, mode, |v| {
-            let args: Vec<String> = rows(&v["command"]).iter().filter_map(Value::as_str).map(quote).collect();
-            out::text(args.join(" "));
+            out::text(field("line")(&v["command"]));
         });
     }
     let mut rx = p.ctx.events.subscribe();
@@ -251,7 +242,11 @@ pub async fn launch(p: &Pumice, a: LaunchArgs, mode: Mode) -> Result<()> {
                     eprintln!("{}", phase(state.phase));
                 }
                 match state.phase {
-                    GamePhase::Running if a.no_wait => return Ok(()),
+                    GamePhase::Running if a.no_wait => {
+                        // The note for other launchers on this folder is written right after the event.
+                        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                        return Ok(());
+                    }
                     GamePhase::Exited => return Ok(()),
                     GamePhase::Crashed => {
                         return Err(Error::external("The game crashed").hint(format!("Run `pumice crash {}` to see why.", state.instance)));
@@ -275,10 +270,6 @@ fn phase(p: GamePhase) -> &'static str {
     }
 }
 
-fn quote(s: &str) -> String {
-    if s.is_empty() || s.contains([' ', '"', '\t']) { format!("\"{}\"", s.replace('"', "\\\"")) } else { s.to_string() }
-}
-
 pub async fn running(p: &Pumice, mode: Mode) -> Result<()> {
     let v = out::call(p, "game.running", json!({}), mode).await?;
     show(v, mode, |v| {
@@ -294,11 +285,20 @@ pub async fn kill(p: &Pumice, session: String, force: bool, mode: Mode) -> Resul
     let all = p.call("game.running", json!({})).await?;
     let known = rows(&all).iter().find(|s| s["session"] == session.as_str() || s["instance"] == session.as_str());
     let id = known.map_or(session.clone(), field("session"));
-    show(out::call(p, "game.kill", json!({ "session": id, "force": force }), mode).await?, mode, |_| eprintln!("Closed."))
+    let done = out::call(p, "game.kill", json!({ "session": id, "force": force }), mode).await?;
+    // The game gets time to save, and this process is the one that ends it when it takes too long.
+    let start = std::time::Instant::now();
+    while rows(&p.call("game.running", json!({})).await?).iter().any(|s| s["session"] == id.as_str()) {
+        if start.elapsed().as_secs() > 45 {
+            return Err(Error::external("The game does not close").hint("Try again with --force."));
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    show(done, mode, |_| eprintln!("Closed."))
 }
 
 pub async fn crash(p: &Pumice, instance: String, file: Option<PathBuf>, mode: Mode) -> Result<()> {
-    let v = out::call(p, "crash.analyze", json!({ "instance": instance, "path": file }), mode).await?;
+    let v = out::call(p, "crash.analyze", json!({ "instance": instance, "file": file }), mode).await?;
     show(v, mode, |v| {
         let found = rows(&v["findings"]);
         if found.is_empty() {
@@ -713,7 +713,7 @@ pub async fn world(p: &Pumice, c: WorldCmd, mode: Mode) -> Result<()> {
             })
         }
         WorldCmd::Restore { instance, world, backup } => show(
-            out::call(p, "worlds.restoreBackup", json!({ "instance": instance, "world": world, "id": backup }), mode).await?,
+            out::call(p, "worlds.restoreBackup", json!({ "instance": instance, "world": world, "backup": backup }), mode).await?,
             mode,
             |_| eprintln!("Restored."),
         ),
@@ -775,12 +775,9 @@ pub enum JavaCmd {
     #[command(alias = "ls")]
     List,
     /// Download a Java runtime for Pumice only.
-    Install {
-        major: u32,
-    },
-    Remove {
-        major: u32,
-    },
+    Install { major: u32 },
+    /// Remove a runtime that Pumice downloaded. Others are never touched.
+    Remove { major: u32 },
 }
 
 pub async fn java(p: &Pumice, c: JavaCmd, mode: Mode) -> Result<()> {
@@ -801,7 +798,10 @@ pub async fn java(p: &Pumice, c: JavaCmd, mode: Mode) -> Result<()> {
             show(out::call(p, "java.install", json!({ "major": major }), mode).await?, mode, |v| out::text(field("path")(v)))
         }
         JavaCmd::Remove { major } => {
-            show(out::call(p, "java.remove", json!({ "major": major }), mode).await?, mode, |_| eprintln!("Removed."))
+            let all = p.call("java.list", json!({})).await?;
+            let own = rows(&all).iter().find(|r| r["major"] == major && r["managed"] == true);
+            let path = &own.ok_or_else(|| Error::not_found(format!("Pumice has not downloaded Java {major}")))?["path"];
+            show(out::call(p, "java.remove", json!({ "path": path }), mode).await?, mode, |_| eprintln!("Removed."))
         }
     }
 }
