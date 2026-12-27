@@ -8,13 +8,43 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
+# Named secrets in the launcher's vault, for tunnel keys.
+pumice-accounts.workspace = true
+# Catalogues of mods and plugins, and what a jar says about itself.
+pumice-content.workspace = true
+# Java runtimes, server installers and the memory limits of this computer.
+pumice-game.workspace = true
+# Server list ping, world folders and their locks.
+pumice-worlds.workspace = true
 futures-util.workspace = true
+hex.workspace = true
 parking_lot.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+sysinfo.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+uuid.workspace = true
+walkdir.workspace = true
+# Port mappings on the home router. Brings only a small XML parser: hyper is already linked.
+igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
+# Sharing port 4445 with a running game needs an option that tokio does not expose. Already linked by tokio.
+socket2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+# Servers end with the launcher, even if it crashes. A safe wrapper around Job Objects.
+win32job = "2.1"
+# The address of the router, for NAT-PMP. Already linked by reqwest.
+windows-registry = "0.101"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "process"] }
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lints.clippy]
+# The size of `pumice_base::Error` is decided there, not here.
+result_large_err = "allow"

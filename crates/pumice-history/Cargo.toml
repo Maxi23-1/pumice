@@ -9,7 +9,9 @@ repository.workspace = true
 [dependencies]
 pumice-base.workspace = true
 pumice-content.workspace = true
+pumice-game.workspace = true
 pumice-insight.workspace = true
+pumice-worlds.workspace = true
 futures-util.workspace = true
 parking_lot.workspace = true
 schemars.workspace = true
@@ -23,3 +25,4 @@ walkdir.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+zip.workspace = true
