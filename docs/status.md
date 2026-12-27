@@ -15,8 +15,9 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Fabric 26.4.1, NeoForge 1.21.1, Forge 1.20.1, 1.12.2 and 1.7.10 | The same, with a picture of the menu. Quilt 26.4.1 by its log |
 | Java 8, 17, 21 and 25 | Downloaded, verified and used by the versions above. The presets were accepted by Java 8, 17, 21, 22 and 25 |
 | The app itself, on Windows | First start with every step of the welcome, in Spanish and English; a world opened with one click in Fabric 26.4.1 with Sodium, Iris and six more; the window went away while the game ran, and came back to the same page when it closed |
+| Installing and updating on Windows | The published installer of 0.1.0, the update to 0.1.1 from inside the app (ten seconds, signature checked, opened again by itself), and the uninstaller |
 | Quitting in the middle of work | The window was closed while a modpack with 48 files was being installed. The installation finished, and then the app ended |
-| Linux | On Ubuntu 24.04 inside Windows (WSL): the command line tool installed Minecraft 1.21.1 with Fabric, Java and Sodium and started it. The window of the AppImage opened with the welcome page |
+| Linux | On Ubuntu 24.04 inside Windows (WSL): the command line tool installed Minecraft 1.21.1 with Fabric, Java and Sodium and started it. The AppImage opened with its welcome page, and the game started from inside it saw nothing of the AppImage |
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
 | The lab | Six runs of the real game in five minutes: 1,834 frames per second with Sodium and 1,232 without. With two runs per side it said, rightly, that this is too few to be sure |
 | The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
