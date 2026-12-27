@@ -80,7 +80,7 @@ fn one(p: &Plan) -> Result<Run> {
             }
         });
     }
-    let mut tree = Tree::new(child.id());
+    let mut tree = Tree::new(child.id())?;
     let (mut window, mut ready) = (None, None);
     let mut peak: f64 = 0.0;
     // Walking all processes takes a while, so the window is searched more often than the tree.

@@ -88,7 +88,7 @@ fn environment() -> Value {
     let sys = System::new_with_specifics(kind).ok();
     let cpu = sys.as_ref().and_then(|s| s.cpus().first().map(|c| c.brand().trim().to_string())).unwrap_or_default();
     json!({
-        "os": System::long_os_version(),
+        "os": System::long_os_version().ok(),
         "arch": std::env::consts::ARCH,
         "cpu": cpu,
         "threads": std::thread::available_parallelism().map_or(1, |n| n.get()),

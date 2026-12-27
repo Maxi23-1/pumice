@@ -1,6 +1,7 @@
 //! A program and everything it started. Launchers built on web technology keep most of their
 //! memory in child processes, so measuring only the first process would be meaningless.
 
+use pumice_core::base::prelude::*;
 use std::collections::HashSet;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
@@ -23,9 +24,10 @@ pub struct Reading {
 }
 
 impl Tree {
-    pub fn new(root: u32) -> Self {
+    pub fn new(root: u32) -> Result<Self> {
         let root = Pid::from_u32(root);
-        Self { sys: System::new(), root, known: HashSet::from([root]) }
+        let sys = System::new().map_err(|e| Error::unsupported(format!("Processes cannot be read: {e}")))?;
+        Ok(Self { sys, root, known: HashSet::from([root]) })
     }
 
     pub fn read(&mut self) -> Reading {
