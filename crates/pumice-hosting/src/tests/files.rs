@@ -57,8 +57,8 @@ async fn jars_from_this_computer() {
     let paper = store::get(&ctx, "paper").unwrap();
     std::fs::rename(dir.join("plugins/Plug.jar.disabled"), dir.join("plugins/Plug.jar")).unwrap();
     assert!(content::list(&ctx, &paper).await.unwrap()[0].enabled);
-    assert!(content::remove(&ctx, &paper, vec!["plugins/../eula.txt".into()]).await.is_err());
-    assert!(content::remove(&ctx, &paper, path).await.unwrap().is_empty());
+    assert!(content::remove(&ctx, &paper, vec!["plugins/../eula.txt".into()], false).await.is_err());
+    assert!(content::remove(&ctx, &paper, path, true).await.unwrap().is_empty());
     assert!(!dir.join("plugins/Plug.jar").exists());
 }
 

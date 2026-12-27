@@ -74,9 +74,20 @@ fn settle(ctx: &App, instance: &str, staging: &Staging, inner: &Path, name: &str
     Ok(World { instance: instance.to_string(), folder, dir })
 }
 
-pub fn delete(ctx: &App, w: &World) -> Result<()> {
+/// To the trash, or for good when `permanent`.
+pub fn delete(ctx: &App, w: &World, permanent: bool) -> Result<()> {
     drop(w.lock(ctx)?);
-    fsx::trash_or_remove(&w.dir).with_ctx(|| format!("Deleting the world \"{}\"", w.folder))
+    let gone = if permanent { erase(ctx, w) } else { fsx::trash(&w.dir) };
+    gone.with_ctx(|| format!("Deleting the world \"{}\"", w.folder))
+}
+
+/// Out of the way first: a world that something still uses cannot be moved, and stays whole instead
+/// of losing half of its files.
+fn erase(ctx: &App, w: &World) -> Result<()> {
+    let staging = Staging::new(&saves_dir(ctx, &w.instance))?;
+    let gone = staging.0.join("gone");
+    fsx::rename_retry(&w.dir, &gone)?;
+    fsx::remove_all(&gone)
 }
 
 /// Rename the folder of a world, taking its backups along.
@@ -278,8 +289,11 @@ pub fn transfer(ctx: &App, w: &World, to: &str, remove: bool, force: bool, task:
             move_backups(ctx, w, &next);
             return Ok(level::info(&next));
         }
+        let lock = w.lock(ctx)?;
         let next = copy_over(ctx, w, &target.id, task)?;
-        delete(ctx, w)?;
+        drop(lock);
+        // The complete copy is in place, so the original does not need the trash.
+        erase(ctx, w).with_ctx(|| format!("The world was copied to {}, but the original could not be removed", target.name))?;
         move_backups(ctx, w, &next);
         return Ok(level::info(&next));
     }
@@ -334,6 +348,22 @@ mod tests {
         assert!(!w.dir.exists());
         let mut names = std::fs::read_dir(saves_dir(&ctx, &id)).unwrap().flatten().map(|e| e.file_name());
         assert!(!names.any(|n| n.to_string_lossy().starts_with(STAGING)), "nothing half-finished is left");
+    }
+
+    #[test]
+    fn deleting_for_good_is_a_decision() {
+        let (tmp, ctx, id) = testing::app();
+        let w = testing::old_world(&ctx, &id, "w");
+        fsx::TRASH_REFUSES.lock().push(tmp.path().to_path_buf());
+        assert_eq!(delete(&ctx, &w, false).unwrap_err().code, ErrorCode::TrashUnavailable);
+        assert!(w.level_file().is_file() && w.dir.join("region/r.0.0.mca").is_file());
+        if cfg!(windows) {
+            let _open = w.lock(&ctx).unwrap();
+            assert!(delete(&ctx, &w, true).is_err() && erase(&ctx, &w).is_err());
+            assert!(w.level_file().is_file() && w.dir.join("region/r.0.0.mca").is_file(), "still whole");
+        }
+        delete(&ctx, &w, true).unwrap();
+        assert_eq!(std::fs::read_dir(saves_dir(&ctx, &id)).unwrap().count(), 0);
     }
 
     #[test]

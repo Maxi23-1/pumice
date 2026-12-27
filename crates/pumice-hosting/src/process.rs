@@ -68,8 +68,11 @@ pub async fn ensure_stopped(ctx: &Ctx, s: &Server) -> Result<()> {
     Ok(())
 }
 
+/// Kinds of the tasks that read or write the files of a server.
+const FILES: &str = "hosting.files.";
+
 pub fn ensure_free(ctx: &App, s: &Server) -> Result<()> {
-    if ctx.tasks.busy("hosting.files.", &s.id) {
+    if ctx.tasks.busy(FILES, &s.id) {
         return Err(Error::conflict("Pumice is still working on the files of this server").hint("Wait until that is done."));
     }
     Ok(())
@@ -144,7 +147,21 @@ pub fn world_of(dir: &Path, p: &Properties) -> Option<World> {
     Some(World { instance: String::new(), folder, dir })
 }
 
+/// The last backup, an update or a restore may still be busy when a server starts again by itself or
+/// after a stop. Every way to start goes through here.
+async fn wait_until_free(ctx: &Ctx, id: &str, task: &TaskCtx) -> Result<()> {
+    while ctx.tasks.busy(FILES, id) {
+        task.stage(text!("hosting.stage.files", "Waiting until the files of the server are free"));
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_millis(200)) => {}
+            _ = task.cancelled() => return Err(Error::cancelled()),
+        }
+    }
+    Ok(())
+}
+
 async fn launch(ctx: &Ctx, live: &Arc<Live>, task: &TaskCtx) -> Result<()> {
+    wait_until_free(ctx, &live.id, task).await?;
     task.stage(text!("hosting.stage.checking", "Checking the server"));
     let mut s = store::get(ctx, &live.id)?;
     if s.launch_args.is_empty() {
@@ -425,6 +442,7 @@ pub async fn stop(ctx: &Ctx, id: &str) -> Result<TaskInfo> {
 pub async fn restart(ctx: &Ctx, id: &str) -> Result<TaskInfo> {
     let s = store::find(ctx, id)?;
     attach(ctx, &s).await;
+    ensure_free(ctx, &s)?;
     let live = live::of(ctx, &s.id);
     let spec = TaskSpec::new("hosting.start", text!("hosting.task.restart", "Restarting {name}", name = s.name)).subject(&s.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, t| async move {

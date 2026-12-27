@@ -110,10 +110,11 @@ fn find(ctx: &App, server: &str, id: &str) -> Result<HostBackup> {
     list(ctx, server).into_iter().find(|b| b.id == id).ok_or_else(|| Error::not_found("This backup does not exist any more"))
 }
 
-pub fn delete(ctx: &App, server: &str, id: &str) -> Result<()> {
+/// To the trash, or for good when `permanent`.
+pub fn delete(ctx: &App, server: &str, id: &str, permanent: bool) -> Result<()> {
     let b = find(ctx, server, id)?;
     let dir = dir(ctx, server);
-    fsx::trash_or_remove(&data(&dir, &b))?;
+    fsx::dispose(&data(&dir, &b), permanent)?;
     fsx::remove_all(&dir.join(format!("{id}.json")))
 }
 
@@ -360,6 +361,45 @@ pub async fn restore(ctx: &Ctx, server: &str, id: &str, task: &TaskCtx) -> Resul
 /// Unpack next to the server first, then move folders: the time in which something can go wrong
 /// is a few renames long, and those can be undone.
 fn swap(ctx: &App, s: &Server, b: &HostBackup, task: &TaskCtx) -> Result<(Server, HostBackup)> {
+    swap_with(ctx, s, b, task, &mut |from, to| fsx::rename_retry(from, to))
+}
+
+type Rename<'a> = &'a mut dyn FnMut(&Path, &Path) -> std::io::Result<()>;
+
+/// Everything of the server from `base` to `aside`, and everything from `staged` to `base`. After an
+/// error everything is back; when even that fails, the error says so and names the place.
+fn exchange(base: &Path, staged: &Path, aside: &Path, rename: Rename) -> Result<()> {
+    let mut moved: Vec<(PathBuf, PathBuf)> = vec![];
+    let mut all = || -> Result<()> {
+        for (from, to) in [(base, aside), (staged, base)] {
+            for n in top_level(from)? {
+                let (from, to) = (from.join(&n), to.join(&n));
+                rename(&from, &to).with_ctx(|| format!("Moving {}", from.display()))?;
+                moved.push((from, to));
+            }
+        }
+        Ok(())
+    };
+    let Err(e) = all() else { return Ok(()) };
+    let mut stuck = 0;
+    for (from, to) in moved.iter().rev() {
+        if let Err(e) = rename(to, from) {
+            tracing::error!("{} could not go back to {}: {e}", to.display(), from.display());
+            stuck += 1;
+        }
+    }
+    if stuck == 0 {
+        return Err(e.hint("Nothing was changed. Close programs that use the folder of the server and try again."));
+    }
+    Err(Error::io(format!("Restoring failed ({}) and {stuck} files or folders could not be put back", e.message))
+        .key(HALF_DONE)
+        .hint(format!("Nothing was deleted. They are safe in {}", aside.display()))
+        .details(json!({ "path": aside })))
+}
+
+const HALF_DONE: &str = "error.hosting.halfRestored";
+
+fn swap_with(ctx: &App, s: &Server, b: &HostBackup, task: &TaskCtx, rename: Rename) -> Result<(Server, HostBackup)> {
     let base = store::dir(ctx, &s.id);
     let to = dir(ctx, &s.id);
     let staged = base.join(format!("{STAGING}{}", uuid::Uuid::new_v4()));
@@ -379,43 +419,91 @@ fn swap(ctx: &App, s: &Server, b: &HostBackup, task: &TaskCtx) -> Result<(Server
         let aside = to.join(&id);
         std::fs::create_dir_all(&aside)?;
         fsx::write_json(&aside.join("server.json"), s)?;
-        let mut moved: Vec<(PathBuf, PathBuf)> = vec![];
-        let go = |from: PathBuf, to: PathBuf, moved: &mut Vec<_>| -> Result<()> {
-            fsx::rename_retry(&from, &to).with_ctx(|| format!("Moving {}", from.display()))?;
-            moved.push((from, to));
-            Ok(())
-        };
-        let mut all = || -> Result<()> {
-            for n in top_level(&base)? {
-                go(base.join(&n), aside.join(&n), &mut moved)?;
-            }
-            for n in top_level(&staged)? {
-                go(staged.join(&n), base.join(&n), &mut moved)?;
-            }
-            Ok(())
-        };
-        if let Err(e) = all() {
-            for (from, to) in moved.iter().rev() {
-                let _ = fsx::rename_retry(to, from);
-            }
-            let _ = fsx::remove_all(&aside);
-            return Err(e.hint("Nothing was changed. Close programs that use the folder of the server and try again."));
-        }
-        let previous = HostBackup {
+        let record = to.join(format!("{id}.json"));
+        let mut previous = HostBackup {
             id: id.clone(),
             server: s.id.clone(),
             created_at: now_ms(),
             reason: HostBackupReason::BeforeRestore,
             label: None,
-            size: fsx::dir_size(&aside),
+            size: 0,
             software: s.software,
             mc_version: s.mc_version.clone(),
             skipped: vec![],
             folder: true,
         };
-        fsx::write_json(&to.join(format!("{id}.json")), &previous)?;
+        // Before the first move: after a crash halfway the files are in the list of backups.
+        fsx::write_json(&record, &previous)?;
+        if let Err(e) = exchange(&base, &staged, &aside, rename) {
+            if e.key.as_deref() != Some(HALF_DONE) {
+                // Only the copy of server.json is in there.
+                fsx::remove_all(&aside)?;
+                fsx::remove_all(&record)?;
+            }
+            return Err(e);
+        }
+        previous.size = fsx::dir_size(&aside);
+        fsx::write_json(&record, &previous)?;
         Ok((old, previous))
     });
     let _ = fsx::remove_all(&staged);
     outcome
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::{app, server};
+
+    /// Fails for the moves that `bad` picks.
+    fn picky<'a>(bad: impl Fn(&Path, &Path) -> bool + 'a) -> impl FnMut(&Path, &Path) -> std::io::Result<()> + 'a {
+        move |a, b| if bad(a, b) { Err(std::io::Error::other("in use")) } else { std::fs::rename(a, b) }
+    }
+
+    #[tokio::test]
+    async fn a_failed_restore_never_loses_the_server() {
+        let (_d, ctx) = app();
+        let s = server(&ctx, "a", Software::Paper);
+        let base = store::dir(&ctx, "a");
+        std::fs::create_dir_all(base.join("world")).unwrap();
+        std::fs::write(base.join("world/level.dat"), "old").unwrap();
+        std::fs::write(base.join("ops.json"), "[]").unwrap();
+        let t = TaskCtx::silent();
+        let b = create(&ctx, &s, HostBackupReason::Manual, None, &t).await.unwrap();
+        std::fs::write(base.join("world/level.dat"), "now").unwrap();
+        let level = |p: &Path| std::fs::read_to_string(p.join("world/level.dat")).unwrap_or_default();
+
+        // The new world cannot be put in place: all goes back.
+        let from_staging = |p: &Path| p.parent().is_some_and(|d| d.to_string_lossy().contains(STAGING));
+        let e = swap_with(&ctx, &s, &b, &t, &mut picky(|a, _| from_staging(a) && a.ends_with("world"))).unwrap_err();
+        assert!(e.hint.unwrap().starts_with("Nothing was changed"));
+        assert_eq!((level(&base).as_str(), base.join("ops.json").exists()), ("now", true));
+        assert_eq!(list(&ctx, "a").len(), 1, "no trace of the attempt");
+        assert_eq!(std::fs::read_dir(dir(&ctx, "a")).unwrap().count(), 2);
+
+        // And the old one cannot go back either: it stays where it is, and is listed.
+        let aside = |p: &Path| p.starts_with(dir(&ctx, "a"));
+        let e = swap_with(&ctx, &s, &b, &t, &mut picky(|a, _| a.ends_with("world") && (from_staging(a) || aside(a)))).unwrap_err();
+        assert_eq!(e.key.as_deref(), Some(HALF_DONE));
+        let kept = list(&ctx, "a").into_iter().find(|b| b.reason == HostBackupReason::BeforeRestore).unwrap();
+        assert_eq!(level(&data(&dir(&ctx, "a"), &kept)), "now", "the only copy survives");
+
+        let (_, previous) = swap(&ctx, &s, &kept, &t).unwrap();
+        assert_eq!(level(&base), "now");
+        assert!(previous.size > 0);
+    }
+
+    #[tokio::test]
+    async fn too_big_for_the_trash() {
+        let (d, ctx) = app();
+        let s = server(&ctx, "a", Software::Paper);
+        let b = create(&ctx, &s, HostBackupReason::Manual, None, &TaskCtx::silent()).await.unwrap();
+        fsx::TRASH_REFUSES.lock().push(d.path().to_path_buf());
+        assert_eq!(delete(&ctx, "a", &b.id, false).unwrap_err().code, ErrorCode::TrashUnavailable);
+        assert_eq!(crate::create::delete(&ctx, "a", true, false).await.unwrap_err().code, ErrorCode::TrashUnavailable);
+        assert!(store::get(&ctx, "a").is_ok() && list(&ctx, "a").len() == 1);
+        delete(&ctx, "a", &b.id, true).unwrap();
+        crate::create::delete(&ctx, "a", true, true).await.unwrap();
+        assert!(store::get(&ctx, "a").is_err());
+    }
 }

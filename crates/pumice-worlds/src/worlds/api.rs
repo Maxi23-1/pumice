@@ -18,6 +18,16 @@ pub struct WorldRef {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct WorldDeleteParams {
+    pub instance: String,
+    /// Folder name inside `saves`.
+    pub world: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct WorldsListParams {
     pub instance: String,
 }
@@ -108,6 +118,16 @@ pub struct WorldBackupRef {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct WorldBackupDeleteParams {
+    pub instance: String,
+    pub world: String,
+    pub backup: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct WorldHealthParams {
     pub instance: String,
     pub world: String,
@@ -137,6 +157,9 @@ pub struct DatapackRef {
     pub world: String,
     /// Id such as `file/pack.zip`.
     pub id: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -265,10 +288,10 @@ pub fn register(r: &mut Registry) {
             if p.folder { manage::rename_folder(ctx, &w, name) } else { Ok(w) }
         })
     });
-    r.add("worlds.delete", Scope::WorldsWrite, "Move a world to the trash.", |ctx, p: WorldRef| {
+    r.add("worlds.delete", Scope::WorldsWrite, "Move a world to the trash.", |ctx, p: WorldDeleteParams| {
         fsx::blocking(move || {
             let w = world(&ctx, &p.instance, &p.world)?;
-            manage::delete(&ctx, &w)?;
+            manage::delete(&ctx, &w, p.permanent)?;
             changed(&ctx, &w.instance);
             Ok(Ok_::Yes)
         })
@@ -327,10 +350,10 @@ pub fn register(r: &mut Registry) {
         },
     )
     .yields::<RestoredBackup>();
-    r.add("worlds.deleteBackup", Scope::WorldsWrite, "Move a backup to the trash.", |ctx, p: WorldBackupRef| {
+    r.add("worlds.deleteBackup", Scope::WorldsWrite, "Move a backup to the trash.", |ctx, p: WorldBackupDeleteParams| {
         fsx::blocking(move || {
             let id = ctx.instances.find(&p.instance)?.id.clone();
-            backup::delete(&ctx, &id, &p.world, &p.backup)?;
+            backup::delete(&ctx, &id, &p.world, &p.backup, p.permanent)?;
             changed(&ctx, &id);
             Ok(Ok_::Yes)
         })
@@ -359,7 +382,7 @@ pub fn register(r: &mut Registry) {
         packs(ctx, p.instance, p.world, move |ctx, w| datapacks::add(ctx, w, &p.source).map(drop))
     });
     r.add("worlds.removeDatapack", Scope::WorldsWrite, "Move a data pack of a world to the trash.", |ctx, p: DatapackRef| {
-        packs(ctx, p.instance, p.world, move |ctx, w| datapacks::remove(ctx, w, &p.id))
+        packs(ctx, p.instance, p.world, move |ctx, w| datapacks::remove(ctx, w, &p.id, p.permanent))
     });
     r.add("worlds.toggleDatapack", Scope::WorldsWrite, "Turn a data pack of a world on or off.", |ctx, p: DatapackToggleParams| {
         packs(ctx, p.instance, p.world, move |ctx, w| datapacks::toggle(ctx, w, &p.id, p.enabled))

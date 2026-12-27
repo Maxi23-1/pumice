@@ -480,7 +480,7 @@ pub async fn duplicate(ctx: &Ctx, server: &str, name: Option<String>) -> Result<
     }))
 }
 
-pub async fn delete(ctx: &Ctx, server: &str, with_backups: bool) -> Result<()> {
+pub async fn delete(ctx: &Ctx, server: &str, with_backups: bool, permanent: bool) -> Result<()> {
     let s = store::find(ctx, server)?;
     process::ensure_stopped(ctx, &s).await?;
     process::ensure_free(ctx, &s)?;
@@ -489,8 +489,11 @@ pub async fn delete(ctx: &Ctx, server: &str, with_backups: bool) -> Result<()> {
     live::of(ctx, &s.id).state.lock().run += 1;
     let (c, id) = (ctx.clone(), s.id.clone());
     fsx::blocking(move || {
-        fsx::trash_or_remove(&store::dir(&c, &id))?;
-        if with_backups { fsx::trash_or_remove(&backup::dir(&c, &id)) } else { Ok(()) }
+        // The backups first: when they do not fit in the trash, the server is still there to ask again.
+        if with_backups {
+            fsx::dispose(&backup::dir(&c, &id), permanent)?;
+        }
+        fsx::dispose(&store::dir(&c, &id), permanent)
     })
     .await?;
     live::forget(ctx, &s.id);

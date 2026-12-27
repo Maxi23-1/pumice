@@ -364,6 +364,7 @@ async fn fetch_and_place(
                 url: d.urls.first().cloned(),
             });
             if let Some(o) = old {
+                // An older version of what was just downloaded: it can be downloaded again too.
                 fsx::trash_or_remove(&disk_path(&dir, o)?)?;
             }
             fsx::rename_retry(&d.dest, &disk_path(&dir, &e)?)?;
@@ -444,17 +445,26 @@ pub async fn toggle(ctx: &Ctx, s: &Server, paths: Vec<String>, enabled: bool) ->
     .await
 }
 
-pub async fn remove(ctx: &Ctx, s: &Server, paths: Vec<String>) -> Result<Vec<ContentEntry>> {
+pub async fn remove(ctx: &Ctx, s: &Server, mut paths: Vec<String>, permanent: bool) -> Result<Vec<ContentEntry>> {
     process::ensure_stopped(ctx, s).await?;
     process::ensure_free(ctx, s)?;
     let all = list(ctx, s).await?;
+    if permanent {
+        // The second try: the trash took some of them the first time.
+        paths.retain(|p| all.iter().any(|e| e.path == *p));
+    }
     let (c, s) = (ctx.clone(), s.clone());
     fsx::blocking(move || {
         let dir = store::dir(&c, &s.id);
+        let (mut gone, mut refused) = (vec![], None);
         for e in known(&all, &paths)? {
-            fsx::trash_or_remove(&disk_path(&dir, e)?)?;
+            match fsx::dispose(&disk_path(&dir, e)?, permanent) {
+                Ok(()) => gone.push(e.path.clone()),
+                Err(e) => refused = Some(e),
+            }
         }
-        store::update(&c, &s.id, |r| r.content.retain(|e| !paths.contains(&e.path))).map(|s| s.content)
+        let now = store::update(&c, &s.id, |r| r.content.retain(|e| !gone.contains(&e.path)))?;
+        refused.map_or(Ok(now.content), Err)
     })
     .await
 }

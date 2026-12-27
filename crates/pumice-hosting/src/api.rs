@@ -36,6 +36,9 @@ pub struct DeleteServerParams {
     /// Also move the backups to the trash.
     #[serde(default)]
     pub with_backups: bool,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -119,10 +122,13 @@ pub struct InstallContentParams {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct ContentPathsParams {
+pub struct RemoveContentParams {
     pub server: String,
     /// Paths from `hosting.content.list`.
     pub paths: Vec<String>,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -159,6 +165,15 @@ pub struct BackupParams {
 pub struct BackupRef {
     pub server: String,
     pub backup: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeleteBackupParams {
+    pub server: String,
+    pub backup: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -229,7 +244,7 @@ pub fn register(r: &mut Registry) {
     })
     .yields::<Server>();
     r.add("hosting.delete", Hosting, "Move a server and its world to the trash.", |c, p: DeleteServerParams| async move {
-        create::delete(&c, &p.server, p.with_backups).await?;
+        create::delete(&c, &p.server, p.with_backups, p.permanent).await?;
         Ok(Ok_::Yes)
     })
     .destructive();
@@ -349,7 +364,7 @@ pub fn register(r: &mut Registry) {
         "hosting.content.remove",
         Hosting,
         "Move plugins or mods to the trash. Their settings stay.",
-        |c, p: ContentPathsParams| async move { content::remove(&c, &store::find(&c, &p.server)?, p.paths).await },
+        |c, p: RemoveContentParams| async move { content::remove(&c, &store::find(&c, &p.server)?, p.paths, p.permanent).await },
     )
     .destructive();
     r.add("hosting.content.checkUpdates", Hosting, "Look for newer versions of plugins or mods.", |c, p: ServerParams| async move {
@@ -390,9 +405,9 @@ pub fn register(r: &mut Registry) {
     r.add("hosting.labelBackup", Hosting, "Name a backup to keep it, or take the name away.", |c, p: LabelBackupParams| async move {
         backup::set_label(&c, &store::find(&c, &p.server)?.id, &p.backup, p.label)
     });
-    r.add("hosting.deleteBackup", Hosting, "Move a backup to the trash.", |c, p: BackupRef| async move {
+    r.add("hosting.deleteBackup", Hosting, "Move a backup to the trash.", |c, p: DeleteBackupParams| async move {
         let id = store::find(&c, &p.server)?.id;
-        fsx::blocking(move || backup::delete(&c, &id, &p.backup)).await?;
+        fsx::blocking(move || backup::delete(&c, &id, &p.backup, p.permanent)).await?;
         Ok(Ok_::Yes)
     })
     .destructive();

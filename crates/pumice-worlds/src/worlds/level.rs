@@ -1,6 +1,6 @@
 //! Reading and changing what level.dat (and, since 26.1, its side files) say about a world.
 
-use super::{OVERWORLD, STAGING, World, saves_dir};
+use super::{OVERWORLD, STAGING, World, recover, saves_dir};
 use crate::nbt::store::Located;
 use crate::nbt::{Compound, NbtFile, Tag};
 use pumice_base::prelude::*;
@@ -164,8 +164,15 @@ fn data_mut(file: &mut NbtFile) -> Result<&mut Compound> {
 /// Worlds of an instance, the most recent first. Reads one small file per world.
 pub fn list(ctx: &App, instance: &str) -> Result<Vec<WorldInfo>> {
     let id = ctx.instances.find(instance)?.id.clone();
+    let saves = saves_dir(ctx, &id);
+    let entries = || std::fs::read_dir(&saves).into_iter().flatten().flatten();
+    for left in entries().filter(|e| e.file_name().to_string_lossy().starts_with(STAGING)) {
+        if let Err(e) = recover(&saves, &left.path()) {
+            tracing::warn!("{} has to wait: {e}", left.path().display());
+        }
+    }
     let mut out = vec![];
-    for e in std::fs::read_dir(saves_dir(ctx, &id)).into_iter().flatten().flatten() {
+    for e in entries() {
         let Ok(folder) = e.file_name().into_string() else { continue };
         if folder.starts_with(STAGING) || !e.path().is_dir() {
             continue;

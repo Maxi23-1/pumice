@@ -128,6 +128,9 @@ pub struct ScreenshotFavoriteParams {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ScreenshotDeleteParams {
     pub items: Vec<ScreenshotRef>,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -417,19 +420,25 @@ pub fn favorite(ctx: &App, items: &[ScreenshotRef], on: bool) -> Result<()> {
     })
 }
 
-pub fn delete(ctx: &App, items: &[ScreenshotRef]) -> Result<()> {
+pub fn delete(ctx: &App, items: &[ScreenshotRef], permanent: bool) -> Result<()> {
     // Check all of them before touching any.
     let paths = items.iter().map(|i| locate(ctx, i)).collect::<Result<Vec<_>>>()?;
+    let mut refused = None;
     for p in &paths {
         let thumb = thumb_key(p);
-        fsx::trash_or_remove(p)?;
+        // The others can still go; the same list can be sent again.
+        if let Err(e) = fsx::dispose(p, permanent) {
+            refused.get_or_insert(e);
+            continue;
+        }
         if let Some(key) = thumb {
             for w in WIDTHS {
                 fsx::remove_all(&thumb_path(ctx, &key, w))?;
             }
         }
     }
-    sync(ctx)
+    sync(ctx)?;
+    refused.map_or(Ok(()), Err)
 }
 
 pub fn export(ctx: &App, items: &[ScreenshotRef], dest: &Path) -> Result<Vec<PathBuf>> {
@@ -566,7 +575,7 @@ pub fn register(r: &mut Registry) {
     );
     r.add("screenshots.delete", Scope::ScreenshotsWrite, "Move screenshots to the trash.", |ctx, p: ScreenshotDeleteParams| {
         fsx::blocking(move || {
-            delete(&ctx, &p.items)?;
+            delete(&ctx, &p.items, p.permanent)?;
             Ok(announce(&ctx))
         })
     })
@@ -627,10 +636,10 @@ mod tests {
         let out = tmp.path().join("out");
         export(&ctx, std::slice::from_ref(&two), &out).unwrap();
         assert!(export(&ctx, std::slice::from_ref(&two), &out).unwrap()[0].ends_with("2026-12-02_10.00.00 (2).png"));
-        delete(&ctx, &[one, two]).unwrap();
+        delete(&ctx, &[one, two], true).unwrap();
         assert_eq!(count(q), 1);
-        assert!(delete(&ctx, &[ScreenshotRef { instance: a.clone(), file: "../options.png".into() }]).is_err());
-        assert!(delete(&ctx, &[ScreenshotRef { instance: a, file: "options.txt".into() }]).is_err());
+        assert!(delete(&ctx, &[ScreenshotRef { instance: a.clone(), file: "../options.png".into() }], true).is_err());
+        assert!(delete(&ctx, &[ScreenshotRef { instance: a, file: "options.txt".into() }], true).is_err());
     }
 
     #[test]
@@ -673,7 +682,7 @@ mod tests {
         assert_eq!(files.count(), 1);
         assert_eq!(get(Some("150")).await.unwrap().bytes, t.bytes);
         assert!(get(Some("x")).await.is_err());
-        delete(&ctx, std::slice::from_ref(&s)).unwrap();
+        delete(&ctx, std::slice::from_ref(&s), true).unwrap();
         assert!(get(Some("100")).await.is_err());
     }
 }

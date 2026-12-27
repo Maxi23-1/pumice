@@ -194,8 +194,11 @@ pub(crate) fn free_folder(saves: &Path, name: &str) -> String {
 }
 
 /// A new, empty folder inside `saves` for work that is moved into place when it is complete.
-/// Removed on drop unless it was moved.
-pub(crate) struct Staging(pub PathBuf);
+/// Removed on drop unless it was moved. What a crash leaves behind is sorted out by [`recover`].
+pub(crate) struct Staging(pub PathBuf, Option<std::fs::File>);
+
+/// Held open while the work goes on, so that nobody takes the folder for a leftover.
+const BUSY: &str = ".busy";
 
 impl Staging {
     pub fn new(saves: &Path) -> Result<Self> {
@@ -204,12 +207,65 @@ impl Staging {
         let name = format!("{STAGING}{}-{}-{}", std::process::id(), now_ms(), N.fetch_add(1, Ordering::Relaxed));
         let dir = saves.join(name);
         std::fs::create_dir_all(&dir).with_ctx(|| format!("Creating {}", dir.display()))?;
-        Ok(Self(dir))
+        let busy = std::fs::File::create(dir.join(BUSY))?;
+        busy.lock()?;
+        Ok(Self(dir, Some(busy)))
     }
+
+    /// Where the world `folder` waits while something else takes its place. The name tells
+    /// [`recover`] where it belongs.
+    pub fn aside(&self, folder: &str) -> Result<PathBuf> {
+        let dir = self.0.join("old");
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir.join(folder))
+    }
+
+    /// Leave everything where it is.
+    pub fn keep(mut self) -> PathBuf {
+        self.1 = None;
+        std::mem::take(&mut self.0)
+    }
+}
+
+/// Look at what a crash or a power cut left in `saves`. A world that was set aside and has nothing
+/// in its place goes back; unfinished copies are removed.
+pub(crate) fn recover(saves: &Path, staging: &Path) -> Result<()> {
+    let name = staging.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let made: i64 = name.trim_start_matches(STAGING).split('-').nth(1).and_then(|t| t.parse().ok()).unwrap_or(0);
+    let busy = staging.join(BUSY);
+    if !busy.exists() && now_ms() - made < 60_000 {
+        // Somebody may be creating it at this very moment.
+        return Ok(());
+    }
+    let lock = std::fs::File::options().read(true).write(true).create(true).truncate(false).open(&busy)?;
+    if lock.try_lock().is_err() {
+        return Ok(());
+    }
+    let old = staging.join("old");
+    if old.join("level.dat").is_file() {
+        // Early versions did not write down the name.
+        fsx::rename_retry(&old, &saves.join(free_folder(saves, "Recovered world")))?;
+    }
+    for e in std::fs::read_dir(&old).into_iter().flatten() {
+        let e = e?;
+        let home = saves.join(e.file_name());
+        if !home.exists() {
+            fsx::rename_retry(&e.path(), &home).with_ctx(|| format!("Putting {} back", home.display()))?;
+            tracing::warn!("{} was put back after an interrupted change", home.display());
+        }
+    }
+    // What is left was replaced by a finished restore, which made a backup of it first.
+    drop(lock);
+    fsx::remove_all(staging)
 }
 
 impl Drop for Staging {
     fn drop(&mut self) {
+        // An open file would keep Windows from deleting the folder.
+        self.1 = None;
+        if self.0.as_os_str().is_empty() {
+            return;
+        }
         if let Err(e) = fsx::remove_all(&self.0) {
             tracing::warn!("could not remove {}: {e}", self.0.display());
         }
@@ -322,5 +378,31 @@ mod tests {
         }
         drop(guard);
         assert!(w.lock(&ctx).is_ok());
+    }
+
+    #[test]
+    fn a_crash_during_a_swap_loses_no_world() {
+        let (_d, ctx, id) = testing::app();
+        let saves = saves_dir(&ctx, &id);
+        let crash = |folder: &str| {
+            let w = testing::old_world(&ctx, &id, folder);
+            let s = Staging::new(&saves).unwrap();
+            std::fs::create_dir(s.0.join("world")).unwrap();
+            std::fs::rename(&w.dir, s.aside(folder).unwrap()).unwrap();
+            (w, s)
+        };
+        let (gone, s) = crash("gone");
+        level::list(&ctx, &id).unwrap();
+        assert!(!gone.dir.exists() && s.0.exists(), "work in progress is left alone");
+        let left = s.keep();
+        let (replaced, s) = crash("replaced");
+        testing::new_world(&ctx, &id, "replaced");
+        s.keep();
+
+        let mut names: Vec<_> = level::list(&ctx, &id).unwrap().into_iter().map(|w| w.name).collect();
+        names.sort();
+        assert_eq!(names, ["My World", "New World"], "one came back, the other had been replaced already");
+        assert!(gone.level_file().is_file() && replaced.is_new_layout() && !left.exists());
+        assert_eq!(std::fs::read_dir(&saves).unwrap().count(), 2);
     }
 }

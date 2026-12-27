@@ -265,6 +265,8 @@ pub(super) fn execute(plans: Vec<Plan>, task: &TaskCtx) -> Result<u64> {
 }
 
 pub fn prune(ctx: &App, w: &World, p: &PruneParams, task: &TaskCtx) -> Result<PruneResult> {
+    // One lock for all of it: chunks saved after the look or after the backup would be lost.
+    let lock = if p.dry_run { None } else { Some(w.lock(ctx)?) };
     task.stage(text!("task.worlds.prune.reading", "Reading chunks"));
     let (mut result, plans) = plan(ctx, w, p, &task.phase(0.0, if p.dry_run { 1.0 } else { 0.4 }))?;
     if p.dry_run || result.removed == 0 {
@@ -272,12 +274,15 @@ pub fn prune(ctx: &App, w: &World, p: &PruneParams, task: &TaskCtx) -> Result<Pr
     }
     if p.backup {
         task.stage(text!("task.worlds.prune.backup", "Backing up the world"));
-        let b = super::backup::create(ctx, w, super::BackupReason::BeforePrune, None, &task.phase(0.4, 0.8))?;
+        let b = super::backup::create_unlocked(ctx, w, super::BackupReason::BeforePrune, None, &task.phase(0.4, 0.8))?;
         result.backup = Some(b.id);
     }
     task.stage(text!("task.worlds.prune.removing", "Removing chunks"));
-    let _lock = w.lock(ctx)?;
     result.bytes = execute(plans, &task.phase(0.8, 1.0))?;
+    drop(lock);
+    if let Some(id) = &result.backup {
+        super::backup::retain(ctx, w, &[id])?;
+    }
     Ok(result)
 }
 
@@ -311,6 +316,12 @@ mod tests {
             assert_eq!((dry.removed, dry.kept), (2, 2));
             assert_eq!(stats(&over, true).chunks, 4);
             p.dry_run = false;
+            if cfg!(windows) {
+                std::fs::write(w.dir.join("session.lock"), "☃").unwrap();
+                let _game = w.lock(&ctx).unwrap();
+                assert_eq!(prune(&ctx, &w, &p, &t).unwrap_err().code, ErrorCode::Conflict);
+                assert!(super::super::backup::list(&ctx, &id, Some(&w.folder)).unwrap().is_empty(), "refused before the backup");
+            }
             let real = prune(&ctx, &w, &p, &t).unwrap();
             assert_eq!(real.removed, 2);
             assert!(real.bytes > 0 && real.backup.is_some());

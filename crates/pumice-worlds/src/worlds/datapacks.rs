@@ -213,14 +213,16 @@ pub fn toggle(ctx: &App, w: &World, id: &str, enabled: bool) -> Result<()> {
     place(ctx, w, if enabled { "Enable a data pack" } else { "Disable a data pack" }, id, Some(enabled))
 }
 
-pub fn remove(ctx: &App, w: &World, id: &str) -> Result<()> {
+pub fn remove(ctx: &App, w: &World, id: &str, permanent: bool) -> Result<()> {
     let name = id
         .strip_prefix("file/")
         .filter(|n| !n.contains(['/', '\\']))
         .ok_or_else(|| Error::invalid(format!("\"{id}\" is not a file and cannot be removed")).hint("Turn it off instead."))?;
     let path = fsx::safe_join(&w.dir.join("datapacks"), name)?;
-    place(ctx, w, "Remove a data pack", id, None)?;
-    fsx::trash_or_remove(&path)
+    // The file first: when it has to stay, the world keeps using it.
+    drop(w.lock(ctx)?);
+    fsx::dispose(&path, permanent)?;
+    place(ctx, w, "Remove a data pack", id, None)
 }
 
 #[cfg(test)]
@@ -260,9 +262,9 @@ mod tests {
             assert!(!get().unwrap().enabled);
             assert!(toggle(&ctx, &w, "vanilla", false).is_err());
             assert!(toggle(&ctx, &w, "file/other.zip", true).is_err());
-            remove(&ctx, &w, &pack).unwrap();
+            remove(&ctx, &w, &pack, true).unwrap();
             assert!(get().is_none());
-            assert!(remove(&ctx, &w, "file/../level.dat").is_err());
+            assert!(remove(&ctx, &w, "file/../level.dat", true).is_err());
             assert_eq!(list(&w).unwrap().len(), 1, "vanilla stays");
         }
         let bad = tmp.path().join("bad.zip");

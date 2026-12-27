@@ -326,3 +326,31 @@ async fn player_lists_of_a_stopped_server() {
     assert!(players::act(&ctx, &s, "Alex", Op, None).await.is_err());
     assert_eq!(std::fs::read_to_string(dir.join("ops.json")).unwrap(), "[{");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_start_while_files_are_being_replaced() {
+    let (_d, ctx) = app();
+    let s = server(&ctx, "w", Software::Vanilla);
+    stand(&ctx, "normal");
+    let t = process::start(&ctx, "w").await.unwrap();
+    ctx.tasks.wait_ok(&t.id).await.unwrap();
+    let live = live::of(&ctx, "w");
+
+    let (go, wait) = tokio::sync::oneshot::channel::<()>();
+    let spec = TaskSpec::new("hosting.files.restore", text!("hosting.task.restore", "Restoring {name}", name = "w")).subject("w");
+    ctx.tasks.spawn(&ctx, spec, move |_, _| async move {
+        let _ = wait.await;
+        Ok(())
+    });
+    assert_eq!(process::restart(&ctx, "w").await.unwrap_err().code, ErrorCode::Conflict);
+    store::update(&ctx, "w", |s| s.auto_restart = true).unwrap();
+    process::command(&ctx, "w", "die").await.unwrap();
+    // The restart after the crash comes, and waits.
+    wait_for(&live, "the restart", |s| s.phase == ServerPhase::Starting).await;
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert_eq!((live.phase(), live.status().pid), (ServerPhase::Starting, None));
+    go.send(()).unwrap();
+    wait_for(&live, "the server", |s| s.phase == ServerPhase::Running).await;
+    process::stop_and_wait(&ctx, &live, Duration::from_secs(10)).await.unwrap();
+    drop(s);
+}
