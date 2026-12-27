@@ -12,7 +12,7 @@
 <a href="https://github.com/Maxi23-1/pumice/actions/workflows/ci.yml"><img src="https://github.com/Maxi23-1/pumice/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-![The home page of Pumice](docs/images/home.png)
+![The home page of Pumice](docs/images/home.webp)
 
 No ads. No telemetry. No account with us. Your games, worlds and settings stay in plain folders on your computer.
 
@@ -26,11 +26,11 @@ undone, and every problem explained**.
 
 | | |
 |---|---|
-| ![Timeline](docs/images/timeline.png) | **A timeline for every instance.** Each change is recorded with what changed: mods, configs, options, loader. Go back, compare two moments, or start a new instance from last Tuesday. Files are shared, so it costs almost no space. |
-| **It worked yesterday.** Pumice walks the timeline for you, asks "does it work?" a few times, and names the change that broke the game, even when it was a config file. | ![Crash explanation](docs/images/crash.png) |
-| ![World impact](docs/images/impact.png) | **What will I lose?** Before a mod goes away, Pumice looks inside your worlds and tells you where its blocks are and how many chunks they touch. |
-| **One pack out of many.** Merge resource packs, see every conflict side by side, and choose the winner for each texture. The result is a normal pack you can share. | ![Merging resource packs](docs/images/merge.png) |
-| ![Lab](docs/images/lab.png) | **Does it really run faster?** The lab runs two setups of the same instance in turns and tells you the difference, with its uncertainty. No more placebo tweaks. |
+| ![Timeline](docs/images/timeline.webp) | **A timeline for every instance.** Each change is recorded with what changed: mods, configs, options, loader. Go back, compare two moments, or start a new instance from last Tuesday. Files are shared, so it costs almost no space. |
+| **It worked yesterday.** Pumice walks the timeline for you, asks "does it work?" a few times, and names the change that broke the game, even when it was a config file. | ![Crash explanation](docs/images/crash.webp) |
+| ![World impact](docs/images/impact.webp) | **What will I lose?** Before a mod goes away, Pumice looks inside your worlds and tells you where its blocks are and how many chunks they touch. |
+| **One pack out of many.** Merge resource packs, see every conflict side by side, and choose the winner for each texture. The result is a normal pack you can share. | ![Merging resource packs](docs/images/merge.webp) |
+| ![Lab](docs/images/lab.webp) | **Does it really run faster?** The lab runs two setups of the same instance in turns and tells you the difference, with its uncertainty. No more placebo tweaks. |
 
 We searched the source of 18 open launchers and found none of these five there; the [comparison](docs/comparison.md) says exactly
 what was checked, and what others do better.
@@ -44,7 +44,7 @@ OptiFine. The right Java downloads itself. Memory and Java options follow your c
 popularity, shader performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot work together
 is said before it is installed.
 
-![Discover](docs/images/discover.png)
+![Discover](docs/images/discover.webp)
 
 **Move in.** Bring your instances from the Modrinth App, Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and the official
 launcher. They are copied, never changed, and the import can be undone.
@@ -54,23 +54,23 @@ with your pack. You choose what goes in, and Pumice warns about private things.
 
 **Worlds.** Backups, a map, players, game rules, data packs, repair, a real NBT editor with undo.
 
-![A world](docs/images/world.png)
+![A world](docs/images/world.webp)
 
 **Servers.** Your server lists in one place, a directory with filters, and your own server in a few clicks: Paper, Fabric, Forge
 and more, with plugins, backups and a console. Friends join through playit.gg, bore or your router.
 
-![Your own server](docs/images/hosting.png)
+![Your own server](docs/images/hosting.webp)
 
 **Skins and screenshots.** A 3D wardrobe with both skin layers, and a gallery that knows where and when each picture was taken.
 
-![Wardrobe](docs/images/wardrobe.png)
+![Wardrobe](docs/images/wardrobe.webp)
 
 **Yours to change.** Pick the main colour and one of two styles, the calm one or *Blocks*, made of pixels. Move the bar, choose what is
 on each page, or write a theme in plain CSS and share it.
 
 | Classic | Blocks |
 |---|---|
-| ![Classic, light](docs/images/home-light.png) | ![Blocks](docs/images/home-blocks.png) |
+| ![Classic, light](docs/images/home-light.webp) | ![Blocks](docs/images/home-blocks.webp) |
 
 **Plugins** in JavaScript that can only do what you allowed, one permission at a time. **A command line** for everything, with JSON and stable exit
 codes, and an MCP server so that AI assistants can manage instances, read-only unless you say otherwise.

@@ -4,7 +4,7 @@
     venv/bin/python apps/desktop/scripts/blocks/build_font.py
 
 One drawn pixel is 128 font units and the em is 8 pixels, so `font-size: 16px` gives pixels of
-exactly 2x2. Bold is the regular glyph smeared one pixel to the right.
+exactly 2x2. Bold is the regular glyph smeared one pixel to the right, except for the letters drawn in bold.txt.
 
 Every style is written twice. The "crisp" file carries the same outlines again as COLR layers in the
 text colour: DirectWrite draws colour layers without its ClearType filter, which would otherwise
@@ -26,10 +26,10 @@ CAP = 7  # rows above the baseline
 Pixels = frozenset  # of (x, y); y = 0 is the row that stands on the baseline, growing upwards
 
 
-def load():
+def load(name="glyphs.txt"):
     glyphs = {}
     alias = {}
-    for line in (HERE / "glyphs.txt").read_text("utf8").splitlines():
+    for line in (HERE / name).read_text("utf8").splitlines():
         if not line or (line.startswith("# ") and not line[2:3].isdigit()):
             continue
         ch, *rest = line.split(" ")
@@ -156,7 +156,7 @@ def collinear(a, b, c):
     return (b[0] - a[0]) * (c[1] - b[1]) == (b[1] - a[1]) * (c[0] - b[0])
 
 
-def build(glyphs, bold, crisp):
+def build(glyphs, bold, crisp, drawn=None):
     order, cmap, table, metrics = [".notdef"], {}, {}, {}
     box = {(x, y) for x in range(5) for y in range(7) if x in (0, 4) or y in (0, 6)}
     entries = [(".notdef", box, 6)]
@@ -164,7 +164,9 @@ def build(glyphs, bold, crisp):
         name = f"u{ord(ch):04X}"
         order.append(name)
         cmap[ord(ch)] = name
-        if bold and cells:
+        if bold and ch in drawn:
+            cells, adv = drawn[ch]
+        elif bold and cells:
             cells = set(cells) | {(x + 1, y) for x, y in cells}
             adv += 1
         entries.append((name, cells, adv))
@@ -230,10 +232,12 @@ def main():
     missing = [chr(c) for c in want if chr(c) not in glyphs and c != 0xAD and unicodedata.category(chr(c)) != "Sk"]
     if missing:
         print("missing:", " ".join(missing), file=sys.stderr)
+    drawn = load("bold.txt")
+    drawn["М"] = drawn["M"]
     OUT.mkdir(parents=True, exist_ok=True)
     for bold in (False, True):
         for crisp in (False, True):
-            build(glyphs, bold, crisp)
+            build(glyphs, bold, crisp, drawn)
 
 
 main()
