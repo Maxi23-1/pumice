@@ -221,8 +221,17 @@ async fn live_kind() {
         let a = crate::crash::explain(&ctx, &store::get(&ctx, &id).unwrap()).unwrap();
         panic!("{e}\n{}\n{}", a.diagnoses[0].title.en, tail(&ctx, &id));
     }
-    let ping = pumice_worlds::servers::ping::ping(&format!("127.0.0.1:{}", s.port), None).await.unwrap();
-    note!("ready in {:?}, says {:?}, build {:?}, java {}", t.elapsed(), ping.version, s.build, s.java_major);
+    let ready = t.elapsed();
+    let mut ping = pumice_worlds::servers::ping::ping(&format!("127.0.0.1:{}", s.port), None).await.unwrap();
+    // Sponge says that it is done a moment before it answers.
+    for _ in 0..20 {
+        if ping.online {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        ping = pumice_worlds::servers::ping::ping(&format!("127.0.0.1:{}", s.port), None).await.unwrap();
+    }
+    note!("ready in {:?}, says {:?}, build {:?}, java {}", ready, ping.version, s.build, s.java_major);
     crate::shutdown(&ctx).await;
     assert!(ping.online);
     assert_eq!(live::of(&ctx, &id).phase(), ServerPhase::Stopped);

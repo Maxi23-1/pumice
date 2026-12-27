@@ -19,6 +19,8 @@
     "allow-ui-rest",
     "allow-ui-ready",
     "allow-open-url",
+    "allow-quit-choice",
+    "allow-tray-words",
     "allow-update-check",
     "allow-update-install"
   ]

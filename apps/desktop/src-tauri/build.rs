@@ -7,6 +7,8 @@ fn main() {
         "ui_ready",
         "ui_rest",
         "open_url",
+        "quit_choice",
+        "tray_words",
         "update_check",
         "update_install",
     ]));

@@ -140,3 +140,18 @@ pub fn run() {
         _ => {}
     });
 }
+
+#[cfg(test)]
+mod tests {
+    /// A command that is missing in one of the two lists compiles, and then does nothing in the app.
+    #[test]
+    fn the_window_may_call_every_command() {
+        let (_, rest) = include_str!("lib.rs").split_once("generate_handler![").unwrap();
+        let (list, _) = rest.split_once(']').unwrap();
+        for name in list.split(',').filter_map(|c| c.trim().rsplit("::").next()).filter(|c| !c.is_empty()) {
+            assert!(include_str!("../build.rs").contains(&format!("\"{name}\"")), "{name} is not in build.rs");
+            let allow = format!("\"allow-{}\"", name.replace('_', "-"));
+            assert!(include_str!("../capabilities/main.json").contains(&allow), "{allow} is not in capabilities/main.json");
+        }
+    }
+}
