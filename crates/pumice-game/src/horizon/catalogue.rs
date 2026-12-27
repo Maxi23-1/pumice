@@ -163,7 +163,7 @@ pub struct HorizonSearch {
     /// Instance to compare with.
     pub instance: Option<String>,
     pub offset: usize,
-    /// 40 by default, 100 at most.
+    /// 40 by default, 500 at most.
     pub limit: Option<usize>,
 }
 
@@ -296,7 +296,7 @@ pub(super) fn search(i: &Index, s: &HorizonSearch, build: Option<&str>) -> Horiz
     });
     HorizonPage {
         total: found.len(),
-        items: found.into_iter().skip(s.offset).take(s.limit.unwrap_or(40).min(100)).map(|(_, p)| hit(p, build)).collect(),
+        items: found.into_iter().skip(s.offset).take(s.limit.unwrap_or(40).min(500)).map(|(_, p)| hit(p, build)).collect(),
         categories,
     }
 }

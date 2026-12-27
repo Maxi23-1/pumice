@@ -48,7 +48,7 @@ fn supported() -> Result<()> {
 }
 
 /// Proof that the owner check was passed. Everything that downloads, prepares, builds or starts asks for it.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 struct Owner(());
 
 /// The owner check that Horizon asks launchers to make before every step.
@@ -242,7 +242,8 @@ fn choose(ctx: &Ctx, p: HorizonChooseParams) -> Result<TaskInfo> {
         if let Some(b) = &p.build {
             builds::find(&ctx, b).await?;
         }
-        pumice_base::hooks::before_change(&ctx, &inst.id, text!("snapshot.reason.horizon", "Before changing the version of Rust Edition")).await;
+        pumice_base::hooks::before_change(&ctx, &inst.id, text!("snapshot.reason.horizon", "Before changing the version of Rust Edition"))
+            .await;
         let before = builds::choice(&inst);
         builds::set_choice(&ctx, &inst.id, |c| (c.pin, c.held) = (p.build, None))?;
         let inst = ctx.instances.get(&inst.id)?;
@@ -332,12 +333,18 @@ pub fn register(r: &mut Registry) {
             }
         },
     );
-    r.add("horizon.news", Scope::Basic, "What came with a version, in few words. `null` when nobody wrote it down.", |ctx, p: HorizonBuildParams| async move {
-        Ok::<_, Error>(builds::news(&ctx, &p.build).await)
-    });
-    r.add("horizon.state", Scope::InstancesRead, "The version an instance plays, and what could change.", |ctx, p: InstanceParams| async move {
-        state(&ctx, &p.instance).await
-    });
+    r.add(
+        "horizon.news",
+        Scope::Basic,
+        "What came with a version, in few words. `null` when nobody wrote it down.",
+        |ctx, p: HorizonBuildParams| async move { Ok::<_, Error>(builds::news(&ctx, &p.build).await) },
+    );
+    r.add(
+        "horizon.state",
+        Scope::InstancesRead,
+        "The version an instance plays, and what could change.",
+        |ctx, p: InstanceParams| async move { state(&ctx, &p.instance).await },
+    );
     r.add(
         "horizon.choose",
         Scope::InstancesWrite,
@@ -345,19 +352,27 @@ pub fn register(r: &mut Registry) {
         |ctx, p: HorizonChooseParams| async move { choose(&ctx, p) },
     )
     .yields::<HorizonState>();
-    r.add("horizon.search", Scope::ContentRead, "Search the mods, packs and shaders made for Rust Edition.", |ctx, p: catalogue::HorizonSearch| async move {
-        let index = catalogue::index(&ctx, &TaskCtx::silent()).await?;
-        let build = build_of(&ctx, p.instance.as_deref()).await;
-        Ok::<_, Error>(catalogue::search(&index, &p, build.as_deref()))
-    });
+    r.add(
+        "horizon.search",
+        Scope::ContentRead,
+        "Search the mods, packs and shaders made for Rust Edition.",
+        |ctx, p: catalogue::HorizonSearch| async move {
+            let index = catalogue::index(&ctx, &TaskCtx::silent()).await?;
+            let build = build_of(&ctx, p.instance.as_deref()).await;
+            Ok::<_, Error>(catalogue::search(&index, &p, build.as_deref()))
+        },
+    );
     r.add("horizon.project", Scope::ContentRead, "Everything about one mod, pack or shader.", |ctx, p: HorizonProjectParams| async move {
         let index = catalogue::index(&ctx, &TaskCtx::silent()).await?;
         let build = build_of(&ctx, p.instance.as_deref()).await;
         catalogue::details(&index, &p.id, build.as_deref())
     });
-    r.add("horizon.mods", Scope::ContentRead, "Mods, resource packs and shaders of a Rust Edition instance.", |ctx, p: InstanceParams| async move {
-        content(&ctx, &p.instance).await
-    });
+    r.add(
+        "horizon.mods",
+        Scope::ContentRead,
+        "Mods, resource packs and shaders of a Rust Edition instance.",
+        |ctx, p: InstanceParams| async move { content(&ctx, &p.instance).await },
+    );
     r.add(
         "horizon.add",
         Scope::ContentWrite,
@@ -381,20 +396,32 @@ pub fn register(r: &mut Registry) {
         })
     })
     .yields::<mods::HorizonContent>();
-    r.add("horizon.rebuild", Scope::ContentWrite, "Try again to build the mods that could not be built.", |ctx, p: InstanceParams| async move {
-        let inst = horizon_instance(&ctx, &p.instance)?;
-        let title = text!("task.horizon.rebuild", "Build the mods of {name}", name = inst.name);
-        task(&ctx, "content.install", title, &inst, |ctx, inst, t| async move { mods::rebuild(&ctx, &inst, owner_of(&ctx, &inst).await?, &t).await })
-    })
+    r.add(
+        "horizon.rebuild",
+        Scope::ContentWrite,
+        "Try again to build the mods that could not be built.",
+        |ctx, p: InstanceParams| async move {
+            let inst = horizon_instance(&ctx, &p.instance)?;
+            let title = text!("task.horizon.rebuild", "Build the mods of {name}", name = inst.name);
+            task(&ctx, "content.install", title, &inst, |ctx, inst, t| async move {
+                mods::rebuild(&ctx, &inst, owner_of(&ctx, &inst).await?, &t).await
+            })
+        },
+    )
     .yields::<mods::HorizonContent>();
-    r.add("horizon.toggle", Scope::ContentWrite, "Switch a mod, resource pack or shader on or off.", |ctx, p: HorizonToggleParams| async move {
-        let inst = horizon_instance(&ctx, &p.instance)?;
-        pumice_base::hooks::not_running(&ctx, &inst.id)?;
-        let game = ctx.paths.game_dir(&inst.id);
-        fsx::blocking(move || mods::toggle(&game, &p.file, p.enabled)).await?;
-        ctx.events.emit(Event::ContentChanged { instance: inst.id.clone() });
-        content(&ctx, &inst.id).await
-    });
+    r.add(
+        "horizon.toggle",
+        Scope::ContentWrite,
+        "Switch a mod, resource pack or shader on or off.",
+        |ctx, p: HorizonToggleParams| async move {
+            let inst = horizon_instance(&ctx, &p.instance)?;
+            pumice_base::hooks::not_running(&ctx, &inst.id)?;
+            let game = ctx.paths.game_dir(&inst.id);
+            fsx::blocking(move || mods::toggle(&game, &p.file, p.enabled)).await?;
+            ctx.events.emit(Event::ContentChanged { instance: inst.id.clone() });
+            content(&ctx, &inst.id).await
+        },
+    );
     r.add("horizon.remove", Scope::ContentWrite, "Remove a mod, resource pack or shader.", |ctx, p: HorizonFileParams| async move {
         let inst = horizon_instance(&ctx, &p.instance)?;
         let title = text!("task.horizon.remove", "Remove from {name}", name = inst.name);
@@ -411,14 +438,22 @@ pub fn register(r: &mut Registry) {
         "Allow or forbid mods that have full access to this computer. For a person who was told what it means.",
         |ctx, p: HorizonTrustParams| async move { mods::set_trusted(&ctx, p.trusted).map(|()| Ok_::Yes) },
     );
-    r.add("horizon.createFromPack", Scope::InstancesWrite, "Make an instance from a modpack of the catalogue.", |ctx, p: HorizonPackParams| async move {
-        from_pack(&ctx, p).await
-    })
+    r.add(
+        "horizon.createFromPack",
+        Scope::InstancesWrite,
+        "Make an instance from a modpack of the catalogue.",
+        |ctx, p: HorizonPackParams| async move { from_pack(&ctx, p).await },
+    )
     .yields::<Instance>();
-    r.add("horizon.graphics", Scope::InstancesRead, "How the game looks: the presets, and which one is set.", |ctx, p: InstanceParams| async move {
-        let inst = horizon_instance(&ctx, &p.instance)?;
-        graphics::get(&ctx, &inst)
-    });
+    r.add(
+        "horizon.graphics",
+        Scope::InstancesRead,
+        "How the game looks: the presets, and which one is set.",
+        |ctx, p: InstanceParams| async move {
+            let inst = horizon_instance(&ctx, &p.instance)?;
+            graphics::get(&ctx, &inst)
+        },
+    );
     r.add("horizon.setGraphics", Scope::InstancesWrite, "Set a graphics preset.", |ctx, p: graphics::HorizonGraphicsParams| async move {
         let inst = horizon_instance(&ctx, &p.instance)?;
         pumice_base::hooks::not_running(&ctx, &inst.id)?;

@@ -66,7 +66,8 @@ async fn program(ctx: &Ctx, newest: bool, task: &TaskCtx) -> Result<PathBuf> {
         (Err(e), None) => return Err(e),
         (Err(_), Some((_, p))) => return Ok(p.clone()),
     };
-    let found = list.tags.iter().filter(|t| t.tag.starts_with("launcher@")).find_map(|t| Some((t, t.files.iter().find(|f| f.name == name)?)));
+    let found =
+        list.tags.iter().filter(|t| t.tag.starts_with("launcher@")).find_map(|t| Some((t, t.files.iter().find(|f| f.name == name)?)));
     let Some((tag, file)) = found else {
         return have.map(|(_, p)| p).ok_or_else(|| Error::unsupported("Rust Edition has no version for this computer"));
     };
@@ -123,7 +124,6 @@ pub(super) fn quiet(cmd: &mut std::process::Command) {
     cmd.env("HORIZON_TELEMETRY_URL", "off").env("HORIZON_NO_HEARTBEAT", "1");
 }
 
-
 /// The right to use the tool. It has one selected instance, so a sequence of commands for one
 /// instance must not mix with those for another.
 pub(super) struct Tool<'a> {
@@ -171,9 +171,13 @@ impl Tool<'_> {
             return Ok(());
         }
         // English: Pumice recognises some of its messages.
-        for (k, v) in
-            [("language", "en"), ("prune-old-versions", "off"), ("install-new-versions", "off"), ("while-playing", "stay"), ("cache-limit-gib", "0")]
-        {
+        for (k, v) in [
+            ("language", "en"),
+            ("prune-old-versions", "off"),
+            ("install-new-versions", "off"),
+            ("while-playing", "stay"),
+            ("cache-limit-gib", "0"),
+        ] {
             self.run(&home(self.ctx), &["settings", k, v], task, |_| {}).await?;
         }
         Ok(std::fs::write(mark, VERSION)?)

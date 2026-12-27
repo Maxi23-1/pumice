@@ -329,7 +329,10 @@ fn step(line: &str) -> Option<(u32, Option<Text>)> {
         && let (Ok(n), Ok(of)) = (n.parse::<u32>(), of.parse::<u32>())
     {
         let percent = 45 + 45 * n.saturating_sub(1).min(of) / of.max(1);
-        return Some((percent, Some(text!("horizon.stage.mod", "Building {name} for this computer ({n} of {total})", name = name, n = n, total = of))));
+        return Some((
+            percent,
+            Some(text!("horizon.stage.mod", "Building {name} for this computer ({n} of {total})", name = name, n = n, total = of)),
+        ));
     }
     let percent = match line {
         l if l.starts_with("Checking ") => 32,
@@ -461,7 +464,9 @@ fn explain(l: &LeftOut) -> Text {
         "clash" => return text!("horizon.problem.clash", "It does not work together with {other}. Switch one of them off.", other = l.why),
         "needs" => return text!("horizon.problem.needs", "It needs {other}, which does not work right now.", other = l.why),
         "newer" => return text!("horizon.problem.newer", "It was made for a newer version of the game. It works again after the update."),
-        "unfit" | "other-version" => return text!("horizon.problem.fit", "It is not ready for this version of the game yet. Its author has to update it."),
+        "unfit" | "other-version" => {
+            return text!("horizon.problem.fit", "It is not ready for this version of the game yet. Its author has to update it.");
+        }
         _ => {}
     }
     if ["linker", "xcode", "compiler is missing", "headers"].iter().any(|k| w.contains(k)) {
@@ -530,10 +535,12 @@ fn refused(name: &str, e: Error) -> Error {
     // What the tool said stays where someone who looks for it finds it.
     let because = |text: String| Error::unsupported(text).details(json!({ "said": e.message }));
     if m.contains("couldn't check") || is_passing(&m) {
-        return Error::new(ErrorCode::Network, format!("{name} could not be downloaded")).hint("Check your internet connection and try again.");
+        return Error::new(ErrorCode::Network, format!("{name} could not be downloaded"))
+            .hint("Check your internet connection and try again.");
     }
     if m.contains("none of the newest") || m.contains("fit") || m.contains("made for") {
-        return because(format!("{name} is not ready for this version of Rust Edition yet")).hint("Its author has to update it. Look again in some days.");
+        return because(format!("{name} is not ready for this version of Rust Edition yet"))
+            .hint("Its author has to update it. Look again in some days.");
     }
     because(format!("{name} could not be added")).hint("Try again later, or tell its author.")
 }

@@ -7,6 +7,7 @@ use crate::source::{self, check_hosts};
 use crate::state::{Seen, State};
 use pumice_base::content::{ContentEntry, ContentKind, ContentLock, DISABLED, Origin};
 use pumice_base::hooks;
+use pumice_base::instance::GameKind;
 use pumice_base::net::{Hash, hash_file};
 use pumice_base::prelude::*;
 use pumice_base::store::{is_sha1, sha1_file};
@@ -228,6 +229,7 @@ fn place_one(ctx: &Ctx, id: &str, lock: &mut ContentLock, r: Ready, seen: &mut H
     let game = ctx.paths.game_dir(id);
     let item = r.item.as_ref();
     let kind = kind_for(&r.meta, item, loader);
+    runs_here(&inst, kind, &r.file_name)?;
     let folder = match kind {
         ContentKind::World | ContentKind::Modpack => return Err(wrong_door(kind, &r.file_name)),
         k => k.folder().ctx("This kind of content has no folder")?,
@@ -342,6 +344,21 @@ fn kind_for(meta: &ModFile, item: Option<&Item>, loader: Option<&str>) -> Conten
         Some(k) => k,
         None => hint.unwrap_or(ContentKind::Mod),
     }
+}
+
+/// Rust Edition ignores Java mods without a word, so nobody may add one and wonder.
+pub(crate) fn runs_here(inst: &Instance, kind: ContentKind, name: &str) -> Result<()> {
+    if inst.game != GameKind::Horizon || !matches!(kind, ContentKind::Mod | ContentKind::Plugin | ContentKind::Shaderpack) {
+        return Ok(());
+    }
+    let e = if name.to_ascii_lowercase().ends_with(".hmod") {
+        Error::unsupported("Mods for Rust Edition come from its own catalogue, which checks them")
+    } else if kind == ContentKind::Shaderpack {
+        Error::unsupported(format!("{name} is a shader for the Java Edition and does not run in Rust Edition"))
+    } else {
+        Error::unsupported(format!("{name} is a Java mod, and those do not run in Rust Edition"))
+    };
+    Err(e.hint("Rust Edition has its own. Look in the Mods tab of the instance."))
 }
 
 fn wrong_door(kind: ContentKind, name: &str) -> Error {

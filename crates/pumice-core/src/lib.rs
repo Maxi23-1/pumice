@@ -81,9 +81,7 @@ impl Pumice {
             move |name| pumice_accounts::secrets::read(&r.upgrade().ok_or_else(gone)?, name),
             move |name, value| pumice_accounts::secrets::write(&w.upgrade().ok_or_else(gone)?, name, value),
         ));
-        self.ctx.set_ext(pumice_game::horizon::BackUpWorlds(Arc::new(|ctx, id, worlds| {
-            Box::pin(back_up_worlds(ctx, id, worlds))
-        })));
+        self.ctx.set_ext(pumice_game::horizon::BackUpWorlds(Arc::new(|ctx, id, worlds| Box::pin(back_up_worlds(ctx, id, worlds)))));
         // Plugins call the launcher through the same registry as everybody else.
         pumice_extend::set_dispatcher(&self.ctx, self.api.clone());
         each_crate!(init(&self.ctx));

@@ -103,7 +103,12 @@ async fn ready(ctx: &Ctx, inst: &Arc<Instance>, own: Owner, s: &Session) -> Resu
         // A failed update is no reason not to play: what was there still works.
         let (Some(r), Some(_)) = (current, &update) else { return Err(e) };
         tracing::warn!("playing without the update: {e}");
-        notice(ctx, LogLevel::Warn, text!("horizon.notice.updateFailed", "Rust Edition could not be updated. You are playing the version you had."), None);
+        notice(
+            ctx,
+            LogLevel::Warn,
+            text!("horizon.notice.updateFailed", "Rust Edition could not be updated. You are playing the version you had."),
+            None,
+        );
         return Ok((choice, r));
     }
     let now = builds::choice(&*ctx.instances.get(&inst.id)?);
@@ -120,7 +125,11 @@ fn notice(ctx: &Ctx, level: LogLevel, title: Text, body: Option<Text>) {
 async fn tell(ctx: &Ctx, before: &Choice, now: &Choice) {
     if now.held.is_some() && now.held != before.held {
         let names = now.held.iter().flat_map(|h| h.because.clone()).collect::<Vec<_>>().join(", ");
-        let title = text!("horizon.notice.held", "Rust Edition stays on the version you had, because {mods} does not work with the new one yet.", mods = names);
+        let title = text!(
+            "horizon.notice.held",
+            "Rust Edition stays on the version you had, because {mods} does not work with the new one yet.",
+            mods = names
+        );
         return notice(ctx, LogLevel::Info, title, None);
     }
     let (Some(old), Some(new)) = (&before.build, &now.build) else { return };
@@ -129,7 +138,13 @@ async fn tell(ctx: &Ctx, before: &Choice, now: &Choice) {
     }
     let news = tokio::time::timeout(Duration::from_secs(4), builds::news(ctx, new)).await.ok().flatten();
     let body = news.map(|n| match n.highlights.first() {
-        Some(h) => text!("horizon.notice.news", "{added} new things and {fixed} fixes. For example: {example}", added = n.added, fixed = n.fixed, example = h),
+        Some(h) => text!(
+            "horizon.notice.news",
+            "{added} new things and {fixed} fixes. For example: {example}",
+            added = n.added,
+            fixed = n.fixed,
+            example = h
+        ),
         None => text!("horizon.notice.fixes", "{fixed} fixes", fixed = n.fixed),
     });
     notice(ctx, LogLevel::Info, text!("horizon.notice.updated", "Rust Edition was updated"), body);

@@ -214,7 +214,9 @@ pub(super) async fn find(ctx: &Ctx, id: &str) -> Result<HorizonBuild> {
     match (found, r) {
         (Some(b), _) => Ok(b),
         (None, Err(e)) => Err(e),
-        (None, Ok(_)) => Err(Error::not_found("This version of Rust Edition is no longer offered").hint("Choose another one from the list.")),
+        (None, Ok(_)) => {
+            Err(Error::not_found("This version of Rust Edition is no longer offered").hint("Choose another one from the list."))
+        }
     }
 }
 
@@ -305,7 +307,9 @@ pub(super) async fn install(ctx: &Ctx, id: &str, task: &TaskCtx) -> Result<Recor
         let (client_exe, prepare_exe) = (dir.join(exe("horizon-client")), dir.join(exe("horizon-prepare")));
         let (client, prepare) = futures_util::try_join!(ask::<ClientApi>(&client_exe), ask::<PrepareApi>(&prepare_exe))?;
         if !client.launch_api.starts_with(API_LINE) || !prepare.launch_api.starts_with(API_LINE) {
-            return Err(Error::unsupported("This version of Rust Edition is newer than what Pumice knows how to start").hint("Update Pumice."));
+            return Err(
+                Error::unsupported("This version of Rust Edition is newer than what Pumice knows how to start").hint("Update Pumice.")
+            );
         }
         let names = |v: Vec<ApiOption>| v.into_iter().map(|o| o.name).collect();
         let r = Record {
@@ -351,7 +355,9 @@ pub(super) fn link_prepared(ctx: &Ctx, id: &str) -> Result<()> {
         cmd.args(["/d", "/c", "mklink", "/J"]).arg(&link).arg(&target).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         crate::proc::hide_window(&mut cmd);
         if !cmd.status()?.success() {
-            return Err(Error::external("The files of Rust Edition could not be linked").hint("Pumice's folder has to be on a disk with NTFS."));
+            return Err(
+                Error::external("The files of Rust Edition could not be linked").hint("Pumice's folder has to be on a disk with NTFS.")
+            );
         }
     }
     Ok(())
@@ -398,7 +404,9 @@ async fn prepare(ctx: &Ctx, id: &str, b: &Record, task: &TaskCtx) -> Result<()> 
     ];
     for (name, value) in pairs {
         if !b.prepare_options.iter().any(|o| o == name) {
-            return Err(Error::unsupported("This version of Rust Edition is newer than what Pumice knows how to start").hint("Update Pumice."));
+            return Err(
+                Error::unsupported("This version of Rust Edition is newer than what Pumice knows how to start").hint("Update Pumice.")
+            );
         }
         cmd.arg(name).arg(value);
     }
@@ -657,14 +665,23 @@ mod tests {
     #[test]
     fn ids_of_builds() {
         assert_eq!(parts("nightly-2026-12-25-0342a42"), Some(("2026-12-25", "0342a42")));
-        for bad in ["nightly", "nightly-2026-12-25", "nightly-2026-12-25-../../x", "native-0342a42-ab", "nightly-2026-1é-25-0342a42", "nightly-2026-12-25_0342a42"] {
+        for bad in [
+            "nightly",
+            "nightly-2026-12-25",
+            "nightly-2026-12-25-../../x",
+            "native-0342a42-ab",
+            "nightly-2026-1é-25-0342a42",
+            "nightly-2026-12-25_0342a42",
+        ] {
             assert_eq!(parts(bad), None, "{bad}");
         }
     }
 
     #[test]
     fn notes_in_few_words() {
-        let n = read_notes("Hi\n\n### New\n- A mob can hit (#1, fixes #2)\n- Two\n- Three\n- Four\n\n### Fixed\n- x (#3)\n\nThanks to\n- nobody");
+        let n = read_notes(
+            "Hi\n\n### New\n- A mob can hit (#1, fixes #2)\n- Two\n- Three\n- Four\n\n### Fixed\n- x (#3)\n\nThanks to\n- nobody",
+        );
         assert_eq!((n.added, n.fixed), (4, 1));
         assert_eq!(n.highlights, ["A mob can hit", "Two", "Three"]);
     }

@@ -271,8 +271,10 @@ pub(super) async fn check_launcher(ctx: &Ctx, r: &Releases, t: &Tag, f: &File) -
 
 fn launcher_signed(keys: &[String], tag: &str, sums: &str, signatures: &str, f: &File) -> bool {
     let message = format!("horizon release {tag}\n{sums}");
-    let signed =
-        signatures.lines().filter_map(|l| STANDARD.decode(l.trim()).ok()).any(|s| keys.iter().any(|k| signed_by(k, message.as_bytes(), &s)));
+    let signed = signatures
+        .lines()
+        .filter_map(|l| STANDARD.decode(l.trim()).ok())
+        .any(|s| keys.iter().any(|k| signed_by(k, message.as_bytes(), &s)));
     signed && sums.lines().any(|l| l.split_once(char::is_whitespace).is_some_and(|(h, n)| h == f.sha256 && n.trim() == f.name))
 }
 
