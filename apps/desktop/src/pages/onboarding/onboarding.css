@@ -1,7 +1,7 @@
 @layer page {
   .onb-frame {
     display: grid;
-    grid-template-rows: 46px minmax(0, 1fr);
+    grid-template: "bar" 46px "body" minmax(0, 1fr) / minmax(0, 1fr);
     height: 100%;
     background: var(--p-bg);
   }
@@ -9,6 +9,7 @@
     visibility: hidden;
   }
   .onb {
+    grid-area: body;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;

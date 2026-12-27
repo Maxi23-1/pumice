@@ -126,7 +126,7 @@ export function buildPalette(seed: Seed, mode: Mode): Palette {
     "--p-accent-text": readableOn(accent, s.card, 4.6),
     "--p-accent-soft": soft(accent),
     "--p-accent-line": mix(s.sheet, accent, 0.42),
-    "--p-side": mix(s.bg, accent, dark ? 0.045 : 0.1),
+    "--p-side": mix(dark ? s.bg : s.sheet, accent, dark ? 0.04 : 0.055),
     "--p-ok": ok,
     "--p-ok-soft": soft(ok),
     "--p-warn": warn,

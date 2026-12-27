@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createRoot, createSignal } from "solid-js";
 
 // A small router on top of an in-memory stack. The app has no address bar, so all it needs is a
 // path, query parameters, and working back and forward buttons.
@@ -12,10 +12,10 @@ const initial = typeof location !== "undefined" && location.hash.startsWith("#/"
 const [stack, setStack] = createSignal<Entry[]>([{ path: initial, scroll: 0 }]);
 const [index, setIndex] = createSignal(0);
 
-export const location_ = createMemo(() => stack()[index()]!.path);
-export const pathname = createMemo(() => location_().split("?")[0]!);
-export const segments = createMemo(() => pathname().split("/").filter(Boolean).map(decodeURIComponent));
-export const query = createMemo(() => new URLSearchParams(location_().split("?")[1] ?? ""));
+export const location_ = createRoot(() => createMemo(() => stack()[index()]!.path));
+export const pathname = createRoot(() => createMemo(() => location_().split("?")[0]!));
+export const segments = createRoot(() => createMemo(() => pathname().split("/").filter(Boolean).map(decodeURIComponent)));
+export const query = createRoot(() => createMemo(() => new URLSearchParams(location_().split("?")[1] ?? "")));
 export const canBack = () => index() > 0;
 export const canForward = () => index() < stack().length - 1;
 

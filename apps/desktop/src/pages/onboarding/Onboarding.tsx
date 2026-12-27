@@ -159,7 +159,7 @@ function Style() {
           <For each={community()}>
             {(x) => (
               <button type="button" class="chip" aria-pressed={ui().theme === x.id} onClick={() => pick(x.id)}>
-                <span class="dot" style={{ background: `oklch(0.6 0.14 ${x.seed.hue ?? 80})` }} />
+                <span class="dot" style={{ background: x.seed.black ? "#000" : x.seed.hue === undefined ? "#8d8d8d" : `oklch(0.6 0.14 ${x.seed.hue})`, "box-shadow": "0 0 0 1px var(--p-line-strong)" }} />
                 {x.name}
               </button>
             )}

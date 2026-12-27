@@ -35,7 +35,7 @@ export function MiniApp() {
           </div>
         </div>
         <div class="mini-grid">
-          <For each={BLOCK_NAMES.slice(1, 7)}>
+          <For each={[...BLOCK_NAMES.slice(1), BLOCK_NAMES[0]!]}>
             {(b) => (
               <div class="mini-card">
                 <Block name={b} size={30} />

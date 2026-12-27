@@ -118,7 +118,10 @@ export const instanceById = (id: string | undefined | null) => instanceStore.lis
 export async function loadInstances() {
   const list = await call("instances.list");
   // `reconcile` keeps untouched cards mounted, so a change to one instance redraws only that one.
-  setInstanceStore({ list: reconcile(list, { key: "id" })(instanceStore.list), loaded: true });
+  batch(() => {
+    setInstanceStore("list", reconcile(list, { key: "id" }));
+    setInstanceStore("loaded", true);
+  });
 }
 
 const [games, setGames] = createStore<Record<string, GameState>>({});
