@@ -77,7 +77,11 @@
   }
   .wd-pose .segmented > button {
     height: calc(var(--p-control-s) - 2px);
-    padding: 0 12px;
+    padding: 0 clamp(5px, 0.8vw, 12px);
+    white-space: nowrap;
+  }
+  .wd-pose .segmented {
+    justify-content: center;
   }
   .wd-card-foot {
     display: flex;
@@ -182,6 +186,9 @@
     pointer-events: none;
     transition: transform var(--p-med) var(--p-ease);
   }
+  canvas.wd-thumb:not([data-ready]) {
+    opacity: 0;
+  }
   .wd-skin:hover .wd-thumb {
     transform: translateY(-2px) scale(1.03);
   }
@@ -194,6 +201,16 @@
     padding: 0 12px 13px;
     font-size: var(--p-text-s);
     pointer-events: none;
+  }
+  .wd-by {
+    margin: -11px auto 11px;
+    max-width: calc(100% - 20px);
+    font-size: var(--p-text-xs);
+    color: var(--p-ink-3);
+    pointer-events: none;
+  }
+  .wd-skin:has(.wd-by) .wd-name {
+    padding-bottom: 14px;
   }
   .wd-heart {
     fill: currentColor;
@@ -211,6 +228,36 @@
   }
   .wd-skin:is(:hover, :focus-within) .wd-more {
     opacity: 1;
+  }
+
+  .wd-side > .tabs {
+    margin-bottom: 16px;
+  }
+  .wd-lib > header {
+    margin-bottom: 10px;
+  }
+  .wd-find-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .wd-find-text {
+    flex: 100 1 250px;
+  }
+  .wd-find-bar > .select {
+    flex: 1 1 auto;
+  }
+  .wd-found {
+    transition: opacity var(--p-fast);
+  }
+  .wd-found[data-stale] {
+    opacity: 0.55;
+  }
+  .wd-end {
+    display: grid;
+    place-items: center;
+    min-height: 64px;
   }
 
   .wd-capes {
@@ -353,6 +400,22 @@
   .wd-easel-bar .segmented {
     margin-inline-end: auto;
   }
+  .wd-mirror {
+    height: var(--p-control-s);
+    padding: 0 8px 0 10px;
+    border-radius: var(--p-radius-s);
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-2);
+    cursor: pointer;
+  }
+  .wd-mirror:hover {
+    background: var(--p-hover);
+  }
+  .wd-mirror[data-on] {
+    color: var(--p-accent-text);
+    background: var(--p-accent-soft);
+  }
   .wd-views {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
@@ -385,7 +448,9 @@
     max-width: none;
     touch-action: none;
   }
+  /* Always one line: a hint that needs two would move the canvas under the pointer. */
   .wd-spot {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 7px;
@@ -444,6 +509,7 @@
     top: 50%;
   }
   .wd-dot {
+    display: inline-block;
     width: 20px;
     height: 20px;
     margin-inline-end: -4px;

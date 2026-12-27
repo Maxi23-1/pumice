@@ -1,10 +1,10 @@
 import { createEffect, createMemo, createSignal, For, lazy, Match, on, onCleanup, Show, Suspense, Switch as Flow } from "solid-js";
 import { assetUrl, call } from "../../api/client";
-import type { Cape, WardrobeSkin } from "../../api/types";
-import { saveFile, useFileDrop } from "../../lib/files";
+import type { CatalogueSkin, Cape, WardrobeSkin } from "../../api/types";
+import { openExternal, saveAs, saveFile, useFileDrop } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
-import { navigate, query } from "../../lib/router";
+import { navigate, query, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { toTrash } from "../../lib/trash";
 import { useCommands } from "../../shell/CommandPalette";
@@ -25,12 +25,15 @@ import {
   Segmented,
   Skeleton,
   Switch,
+  Tabs,
   toast,
   toastError,
   useWidth,
   VirtualList,
 } from "../../ui/kit";
 import { TagsDialog } from "../gallery/TagsDialog";
+import { Find } from "./Find";
+import { foundName, foundPath, paintOver, siteOf } from "./catalogue";
 import { AddDialog, addFiles, GameLayersDialog, reasonOf, WearDialog } from "./dialogs";
 import { ALL_PARTS, bitOf, layersOf, OUTER, run } from "./parts";
 import { loadImage } from "./pixels";
@@ -54,7 +57,14 @@ export default function Wardrobe() {
 
 export const touchUp = (sha1: string) => navigate(`/wardrobe?edit=${sha1}`);
 
+// The skin somebody tries on from the catalogue, and the ones they kept: catalogue id to wardrobe id.
+// Outside of the page, so that a look at the editor does not lose them.
+const [found, setFound] = createSignal<CatalogueSkin>();
+const [kept, setKept] = createSignal<ReadonlyMap<string, string>>(new Map());
+
 function DressingRoom() {
+  const finding = () => query().get("tab") === "find";
+  if (!finding()) setFound();
   const skins = useQuery("skins.list", () => ({}), { on: (e) => e.type === "accountsChanged" || (e.type === "custom" && e.topic === "skinsChanged") });
   const accounts = useQuery("accounts.list", () => ({}), { on: ["accountsChanged", "settingsChanged"] });
   const account = createMemo(() => accounts()?.find((a) => a.active));
@@ -74,15 +84,16 @@ function DressingRoom() {
 
   const known = createMemo(() => [...new Set((skins() ?? []).flatMap((s) => s.tags ?? []))].sort((a, b) => a.localeCompare(b)));
   const worn = () => skins()?.find((s) => s.sha1 === current()?.skin);
-  const trying = createMemo(() => skins()?.find((s) => s.sha1 === picked()) ?? worn());
+  const own = () => skins()?.find((s) => s.sha1 === picked()) ?? worn();
+  const trying = createMemo(() => (found() ? undefined : own()));
   const offline = () => account()?.kind === "offline";
   const locked = () => account() && !offline() && ["expired", "needsAttention"].includes(account()!.status);
   const capes = () => current()?.capes ?? [];
   const tryingCape = () => (cape() === undefined ? (current()?.cape ?? null) : cape());
-  const newSkin = () => !!trying() && (trying()!.sha1 !== current()?.skin || trying()!.variant !== current()?.variant);
+  const newSkin = () => !!found() || (!!trying() && (trying()!.sha1 !== current()?.skin || trying()!.variant !== current()?.variant));
   const newCape = () => !offline() && tryingCape() !== (current()?.cape ?? null);
 
-  createEffect(on(picked, () => setParts(ALL_PARTS), { defer: true }));
+  createEffect(on([picked, found], () => setParts(ALL_PARTS), { defer: true }));
   // Somebody else's clothes are not a choice of this account.
   createEffect(on(() => account()?.id, () => setCape(undefined), { defer: true }));
 
@@ -96,15 +107,37 @@ function DressingRoom() {
   });
   const wings = createMemo(() => (back() === "elytra" ? (capeImage() ?? plainWings()) : undefined));
 
-  const select = (s: WardrobeSkin) => setPicked(s.sha1);
+  const select = (s: WardrobeSkin) => {
+    // The list of the core may take a moment to have a new one.
+    if (skins() && !skins()!.some((x) => x.sha1 === s.sha1)) skins.set([s, ...skins()!]);
+    setFound();
+    setPicked(s.sha1);
+  };
+  const keep = async (f: CatalogueSkin) => {
+    const s = await call("skins.add", { catalogue: f.id, name: foundName(f), variant: f.variant });
+    setKept(new Map(kept()).set(f.id, s.sha1));
+    select(s);
+    return s;
+  };
+  const keepAndSay = async (f: CatalogueSkin) => {
+    const s = await keep(f);
+    toast({ tone: "ok", title: t("wardrobe.added", { name: s.name }) });
+  };
+  const isKept = (f: CatalogueSkin) => !!skins()?.some((s) => s.sha1 === kept().get(f.id));
+  const paintFound = (f: CatalogueSkin) => {
+    setFound(f);
+    paintOver(`catalogue/${f.id}`, foundName(f), f.variant);
+  };
   const dropping = useFileDrop((paths) => void addFiles(paths.filter((p) => /\.png$/i.test(p))).then((s) => s && select(s)));
 
   const wear = async () => {
     const a = account();
-    const s = trying();
-    if (!a || !s) return;
+    if (!a) return;
+    const f = found();
+    const s = f ? await keep(f) : trying();
+    if (!s) return;
     if (offline()) return void setWearing(true);
-    if (newSkin()) await run("skins.apply", { account: a.id, skin: s.sha1 });
+    if (f || newSkin()) await run("skins.apply", { account: a.id, skin: s.sha1 });
     if (newCape()) await run("skins.setCape", { account: a.id, cape: tryingCape() ?? null });
     setCape(undefined);
     toast({ tone: "ok", title: t("wardrobe.wornOnline", { name: s.name }) });
@@ -127,26 +160,55 @@ function DressingRoom() {
     { label: t("common.delete"), icon: "trash-2", tone: "danger", disabled: !!s.wornBy?.length, onSelect: () => removeSkin(s) },
   ];
 
+  const foundMenu = (f: CatalogueSkin): MenuEntry[] => [
+    !!account() && !locked() && { label: t("wardrobe.wear"), icon: "shirt", onSelect: () => (setFound(f), wear()) },
+    { label: isKept(f) ? t("wardrobe.saved") : t("wardrobe.saveFound"), icon: isKept(f) ? "check" : "plus", disabled: isKept(f), onSelect: () => keepAndSay(f) },
+    { label: t("wardrobe.touchUp"), icon: "brush", onSelect: () => paintFound(f) },
+    !!f.page && { separator: true },
+    !!f.page && { label: t("wardrobe.openPage", { site: siteOf(f) }), icon: "external-link", onSelect: () => openExternal(f.page!) },
+  ];
+  const builtInMenu = (): MenuEntry[] => (account() ? [{ label: t("wardrobe.touchUp"), icon: "brush", onSelect: paintBuiltIn }] : []);
+  const paintBuiltIn = () => paintOver(`account/${account()!.id}`, account()!.name, current()?.variant);
+  const thisMenu = () => (found() ? foundMenu(found()!) : trying() ? menu(trying()!) : builtInMenu());
+  const photo = async () => {
+    const blob = await viewer()?.photo();
+    if (blob) await saveAs(new Uint8Array(await blob.arrayBuffer()), `${name()}.png`, "image/png");
+  };
+  const look = { front: () => viewer()?.turnTo(0.45, 0.1, 1), behind: () => viewer()?.turnTo(Math.PI + 0.45, 0.1, 1), closeUp: () => viewer()?.turnTo(0.3, 0.06, 2.3) };
+  const stageMenu = (): MenuEntry[] => [
+    ...thisMenu(),
+    ...(viewer()
+      ? ([
+          { separator: true },
+          { label: t("wardrobe.front"), icon: "user-round", onSelect: look.front },
+          { label: t("wardrobe.behind"), icon: "rotate-3d", onSelect: look.behind },
+          { label: t("wardrobe.closeUp"), icon: "zoom-in", onSelect: look.closeUp },
+          { label: t("wardrobe.photo"), icon: "camera", onSelect: photo },
+        ] as MenuEntry[])
+      : []),
+  ];
+
   useCommands(() => [
+    { id: "wd:find", title: t("wardrobe.tab_find"), words: "skin catalogue search download", group: t("shell.actions"), icon: "search", run: () => setQuery({ tab: "find" }) },
     { id: "wd:add", title: t("wardrobe.add"), words: "skin png player", group: t("shell.actions"), icon: "plus", run: () => setAdding(true) },
     { id: "wd:blank", title: t("wardrobe.fromScratch"), words: "skin editor draw paint", group: t("shell.actions"), icon: "brush", run: () => touchUp("new") },
     { id: "wd:layers", title: t("wardrobe.gameLayers"), words: "hat jacket sleeves cape", group: t("shell.actions"), icon: "layers", run: () => setGameLayers(true) },
   ]);
 
-  const name = () => trying()?.name ?? account()?.name ?? t("wardrobe.nobody");
-  const path = () => (trying() ? `/skin/${trying()!.sha1}.png` : account() ? `/skin/account/${account()!.id}.png` : undefined);
-  const flat = () => (trying() ? `/skin-body/${trying()!.sha1}.png?s=512` : `/skin-body/account/${account()?.id}.png?s=512`);
+  const name = () => (found() ? foundName(found()!) : undefined) ?? trying()?.name ?? account()?.name ?? t("wardrobe.nobody");
+  const path = () => (found() ? foundPath(found()!) : trying() ? `/skin/${trying()!.sha1}.png` : account() ? `/skin/account/${account()!.id}.png` : undefined);
+  const flat = () => (found() ? `/skin-body/catalogue/${found()!.id}.png?s=512` : trying() ? `/skin-body/${trying()!.sha1}.png?s=512` : `/skin-body/account/${account()?.id}.png?s=512`);
 
   return (
     <div class="page wd" data-over={dropping() ? "" : undefined}>
       <section class="wd-stage" data-part="wardrobe-stage" aria-label={t("wardrobe.stage")}>
-        <div class="wd-view" onContextMenu={(e) => trying() && openMenu(e, menu(trying()!))}>
+        <div class="wd-view" onContextMenu={(e) => path() && openMenu(e, stageMenu())}>
           <Show when={path()} fallback={<Show when={accounts() && skins()} fallback={<Skeleton h="100%" r="0" />}><Empty icon="shirt" title={t("wardrobe.nobody")} /></Show>}>
             {(p) => (
               <Player
                 skin={p()}
                 flat={flat()}
-                variant={trying()?.variant ?? current()?.variant ?? "classic"}
+                variant={found()?.variant ?? trying()?.variant ?? current()?.variant ?? "classic"}
                 back={back() === "cape" && !capeImage() ? "none" : back()}
                 backImage={back() === "elytra" ? wings() : capeImage()}
                 parts={parts()}
@@ -157,11 +219,11 @@ function DressingRoom() {
             )}
           </Show>
           <div class="wd-turn btn-group">
-            <Button size="s" tone="ghost" icon="user-round" tip={t("wardrobe.front")} onClick={() => viewer()?.turnTo(0.45, 0.1, 1)} />
-            <Button size="s" tone="ghost" icon="rotate-3d" tip={t("wardrobe.behind")} onClick={() => viewer()?.turnTo(Math.PI + 0.45, 0.1, 1)} />
-            <Button size="s" tone="ghost" icon="zoom-in" tip={t("wardrobe.closeUp")} onClick={() => viewer()?.turnTo(0.3, 0.06, 2.3)} />
+            <Button size="s" tone="ghost" icon="user-round" tip={t("wardrobe.front")} onClick={look.front} />
+            <Button size="s" tone="ghost" icon="rotate-3d" tip={t("wardrobe.behind")} onClick={look.behind} />
+            <Button size="s" tone="ghost" icon="zoom-in" tip={t("wardrobe.closeUp")} onClick={look.closeUp} />
           </div>
-          <Show when={trying() && account()}>
+          <Show when={(trying() || found()) && account()}>
             {(a) => (
               <div class="wd-who">
                 <Head account={a().id} size={22} />
@@ -198,6 +260,18 @@ function DressingRoom() {
                   />
                 </>
               )}
+            </Show>
+            <Show when={found()}>
+              {(f) => (
+                <>
+                  <Button icon={isKept(f()) ? "check" : "plus"} tip={t(isKept(f()) ? "wardrobe.saved" : "wardrobe.saveFound")} disabled={isKept(f())} onClick={() => keepAndSay(f())} />
+                  <Button icon="brush" tip={t("wardrobe.touchUp")} onClick={() => paintFound(f())} />
+                  <MenuButton icon="ellipsis-vertical" tip={t("common.more")} items={() => foundMenu(f())} />
+                </>
+              )}
+            </Show>
+            <Show when={!found() && !trying() && account()}>
+              <Button icon="brush" tip={t("wardrobe.touchUp")} onClick={paintBuiltIn} />
             </Show>
           </div>
           <Status />
@@ -237,11 +311,25 @@ function DressingRoom() {
             {t("wardrobe.add")}
           </Button>
         </header>
+        <Tabs
+          label={t("wardrobe.title")}
+          value={finding() ? "find" : "yours"}
+          onChange={(v) => {
+            if (v !== "find") setFound();
+            setQuery({ tab: v === "find" ? v : null, q: null, c: null, sort: null, site: null });
+          }}
+          tabs={[
+            { value: "yours", label: t("wardrobe.yours"), icon: "shirt" },
+            { value: "find", label: t("wardrobe.tab_find"), icon: "search" },
+          ]}
+        />
+        <Show when={!finding()} fallback={<Find tried={found()?.id ?? [...kept()].find(([, sha1]) => sha1 === picked())?.[0]} saved={isKept} onTry={setFound} onEdit={paintFound} menu={foundMenu} />}>
         <Fitting />
         <Show when={capes().length}>
           <Capes capes={capes()} value={tryingCape() ?? null} onChange={(c) => (setCape(c), c && setBack("cape"), c && viewer()?.turnTo(Math.PI + 0.5))} />
         </Show>
         <Library />
+        </Show>
       </div>
 
       <Show when={adding()}>
@@ -272,6 +360,13 @@ function DressingRoom() {
     return (
       <div class="wd-status">
         <Flow fallback={<span class="muted">{t("wardrobe.tryingOn")}</span>}>
+          <Match when={found()}>
+            {(f) => (
+              <span class="muted truncate">
+                {f().site === "player" ? t("wardrobe.playerSkin") : f().author ? t("wardrobe.byOn", { author: f().author!, site: siteOf(f()) }) : siteOf(f())}
+              </span>
+            )}
+          </Match>
           <Match when={!account()}>
             <span class="muted">{trying() ? t("wardrobe.tryingOn") : ""}</span>
           </Match>
@@ -387,7 +482,7 @@ function DressingRoom() {
     return (
       <section class="section wd-lib" ref={ref}>
         <header>
-          <h2 class="grow">{t("wardrobe.yours")}</h2>
+          <span class="grow" />
           <Show when={(skins()?.length ?? 0) > 5}>
             <SearchField size="s" value={filter()} onInput={setFilter} placeholder={t("wardrobe.filter")} fieldStyle={{ width: "190px" }} />
           </Show>
@@ -414,7 +509,10 @@ function DressingRoom() {
                 title={t("wardrobe.emptyTitle")}
                 actions={
                   <>
-                    <Button tone="soft" icon="plus" onClick={() => setAdding(true)}>
+                    <Button tone="soft" icon="search" onClick={() => setQuery({ tab: "find" })}>
+                      {t("wardrobe.tab_find")}
+                    </Button>
+                    <Button icon="plus" onClick={() => setAdding(true)}>
                       {t("wardrobe.add")}
                     </Button>
                     <Button icon="brush" onClick={() => touchUp("new")}>
@@ -446,7 +544,7 @@ function DressingRoom() {
     return (
       <div class="wd-skin" data-part="skin-card" data-on={on() ? "" : undefined} onContextMenu={(e) => openMenu(e, menu(s()))}>
         <button type="button" class="open" aria-label={s().name} aria-pressed={on()} onClick={() => select(s())} onDblClick={() => touchUp(s().sha1)} />
-        <SkinThumb sha1={s().sha1} variant={s().variant} width={Math.floor(props.width)} height={166} />
+        <SkinThumb path={`/skin/${s().sha1}.png`} flat={`/skin-body/${s().sha1}.png?s=128`} variant={s().variant} width={Math.floor(props.width)} height={166} />
         <div class="wd-name">
           <Show when={s().wornBy?.length}>
             <Icon name="circle-check" size={16} class="wd-worn" />
