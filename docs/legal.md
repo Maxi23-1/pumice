@@ -1,0 +1,49 @@
+# Legal notes
+
+**Pumice is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.**
+
+## You need to own the game
+
+Pumice does not include Minecraft or any part of it, and it is not a way to get the game for free. You need a legally
+obtained copy of Minecraft: Java Edition. The launcher downloads the official files from Mojang's own servers, the same
+ones the official launcher uses, onto your computer and for your use.
+
+Offline accounts exist for single player, for tests and for private servers without account checks:
+
+* In builds with Microsoft sign-in, they unlock after you have signed in once with an account that owns the game.
+* In builds without it (see [microsoft-login.md](microsoft-login.md)), you have to state that you own the game.
+
+## What is never in this repository or in the installers
+
+* Game code, textures, sounds, fonts or logos from Mojang or Microsoft. The "Blocks" theme, its font and every picture in
+  the launcher are original works. The optional *game textures* setting reads them from your own installed copy.
+* Mods, modpacks, OptiFine, Forge, or any other third-party content. They are downloaded from their official source when you ask.
+* Client modifications. Pumice never adds its own mods or code to your game.
+
+## Third-party services
+
+Pumice talks to these services only when you use the feature that needs them. Their terms were reviewed in December
+2026; the details, with links, are in [research/content-sources.md](research/content-sources.md) and
+[research/accounts-and-services.md](research/accounts-and-services.md).
+
+| Service | Used for | Notes |
+| --- | --- | --- |
+| Mojang | Game files, versions, Java, accounts, skins | Minecraft EULA |
+| Modrinth | Content and server directory | Public API |
+| CurseForge | Content | Needs an API key; authors can opt out of third-party downloads, and that is respected |
+| Hangar, PaperMC, Purpur | Server software and plugins | Public APIs |
+| Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
+| Eclipse Adoptium, Azul | Java builds | |
+| playit.gg | Optional tunnel | You install their program and accept their terms |
+
+Planet Minecraft, ShaderLabs, SpigotMC, Aternos and several server lists do not allow automated access, or did not at the time
+of the review. Pumice links to them and does nothing else.
+
+## Licence
+
+Pumice is free software under the [GNU GPL v3 or later](../LICENSE). Why GPL and not MIT: a launcher handles accounts
+and runs programs, so people should always be able to see and rebuild what they run. The GPL keeps every distributed
+fork open, and stops closed versions with adverts or tracking. Themes and plugins talk to Pumice through a documented
+interface and may use any licence; the plugin type definitions in `sdk/` are MIT for that reason.
+
+Minecraft is a trademark of Microsoft Corporation.

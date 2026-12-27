@@ -191,7 +191,7 @@ VERIFIED at [modrinth/code](https://github.com/modrinth/code).
 - Default memory comes from total RAM only, in coarse tiers: [modrinth/jre.rs](https://github.com/modrinth/code/blob/40db6f53103793ff08b8b725e09094a7091bba91/packages/app-lib/src/api/jre.rs)
 - Ads run in a separate web view: [modrinth/ads.rs](https://github.com/modrinth/code/blob/40db6f53103793ff08b8b725e09094a7091bba91/apps/app/src/api/ads.rs). Telemetry is on unless disabled: [modrinth/app_analytics.rs](https://github.com/modrinth/code/blob/40db6f53103793ff08b8b725e09094a7091bba91/packages/app-lib/src/state/app_analytics.rs)
 - No CurseForge content, no offline account, no real CLI.
-- **Position:** the strongest open competitor. Two 2026 forks, Axolotl and Pawrinth, exist mainly to remove ads and add CurseForge, which shows the demand.
+- **Position:** the strongest open competitor. Two 2026 forks, Axolotl and Pawrinth, both remove the ads and add CurseForge, which suggests demand for exactly that.
 
 ### Pandora
 
@@ -320,9 +320,9 @@ VERIFIED at [ATLauncher/ATLauncher](https://github.com/ATLauncher/ATLauncher).
 
 **Others.** VERIFIED
 
-- HMCL: 11,312 stars, the main launcher in China. It has an NBT page, but its save method is an empty `TODO`, so it is a viewer: [hmcl/NBTEditorPage.java](https://github.com/HMCL-dev/HMCL/blob/fddc1324c4f91e07fa9237719866c0416a9f33d9/HMCL/src/main/java/org/jackhuang/hmcl/ui/nbt/NBTEditorPage.java)
+- HMCL: 11,312 stars, aimed mainly at Chinese players. It has an NBT page, but its save method is an empty `TODO`, so it is a viewer: [hmcl/NBTEditorPage.java](https://github.com/HMCL-dev/HMCL/blob/fddc1324c4f91e07fa9237719866c0416a9f33d9/HMCL/src/main/java/org/jackhuang/hmcl/ui/nbt/NBTEditorPage.java)
 - Horizon: 16,168 stars. A Rust reimplementation of the game itself, not a mod launcher: [horizon](https://github.com/horizon-rust/horizon). Pawrinth already offers it as a "loader". That it does not run Fabric or NeoForge mods is UNVERIFIED.
-- Several new repositories use Prism or Feather in their names and are not from those projects. UNVERIFIED whether they are harmful. A 2026 report describes malware spread through fake Minecraft clients: [hackernews](https://thehackernews.com/2026/08/weedhack-malware-spreads-via-fake.html). Signed builds, published hashes and one clear download page matter.
+- Several new repositories use Prism or Feather in their names and are not from those projects. UNVERIFIED whether they are harmful. Millida's README cites a 2026 report about malware spread through fake Minecraft clients: [hackernews](https://thehackernews.com/2026/08/weedhack-malware-spreads-via-fake.html). I could not open the report, so its figures are UNVERIFIED. Signed builds, published hashes and one clear download page matter.
 
 ## 4. How settings sync works
 
