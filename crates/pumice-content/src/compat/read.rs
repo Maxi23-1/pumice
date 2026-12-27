@@ -501,10 +501,8 @@ impl Builder {
                         flow.refs.push(i);
                     }
                 }
-                Op::Type(t) => {
-                    if self.own_key(t).is_none() {
-                        self.class_ref(t, row, at, flags);
-                    }
+                Op::Type(t) if self.own_key(t).is_none() => {
+                    self.class_ref(t, row, at, flags);
                 }
                 _ => {}
             }
@@ -722,10 +720,9 @@ fn entrypoints<R: Read + Seek>(zip: &mut ZipArchive<R>, info: &ModFile, out: &mu
                 out.seeds.push((class, FABRIC));
                 let Some(method) = method else { continue };
                 // Quilt hands the mod container over. Both forms are tried; only one exists.
-                for m in [own.unwrap_or(method)] {
-                    out.calls.push((class, member(m, "()V"), FABRIC));
-                    out.calls.push((class, member(m, "(Lorg/quiltmc/loader/api/ModContainer;)V"), FABRIC));
-                }
+                let m = own.unwrap_or(method);
+                out.calls.push((class, member(m, "()V"), FABRIC));
+                out.calls.push((class, member(m, "(Lorg/quiltmc/loader/api/ModContainer;)V"), FABRIC));
                 if own.is_none() {
                     out.calls.push((class, member("<init>", "()V"), FABRIC));
                 }

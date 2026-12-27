@@ -353,15 +353,18 @@ fn said(v: &Value) -> &str {
 }
 
 pub async fn check(p: &Pumice, a: CheckArgs, mode: Mode) -> Result<i32> {
-    let (done, v) = if a.fix {
+    let v = if a.fix {
         let r = out::call(p, "compat.fix", json!({ "instance": a.instance }), mode).await?;
-        (r["done"].clone(), r["report"].clone())
+        // The state afterwards, and what was done to get there.
+        let mut v = r["report"].clone();
+        (v["fixed"], v["changes"]) = (r["done"].clone(), r["changes"].clone());
+        v
     } else {
-        (Value::Null, out::call(p, "compat.check", json!({ "instance": a.instance }), mode).await?)
+        out::call(p, "compat.check", json!({ "instance": a.instance }), mode).await?
     };
     let code = if v["verdict"] == "will_crash" { WILL_CRASH } else { 0 };
     show(v, mode, |v| {
-        rows(&done).iter().for_each(|d| out::text(said(d)));
+        rows(&v["fixed"]).iter().for_each(|d| out::text(said(d)));
         for f in rows(&v["findings"]) {
             let sure = match f["certainty"].as_str() {
                 Some("will_crash") => "will crash",

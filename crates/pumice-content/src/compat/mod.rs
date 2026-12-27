@@ -255,10 +255,12 @@ record! {
     }
 }
 
+/// `(path inside, sha1, index, what the platform says)`
+type Leaf = (Option<String>, String, Arc<JarIndex>, Arc<Fit>);
+
 /// A jar and the ones inside it.
 struct Tree {
-    /// `(path inside, sha1, index, what the platform says)`
-    jars: Vec<(Option<String>, String, Arc<JarIndex>, Arc<Fit>)>,
+    jars: Vec<Leaf>,
 }
 
 struct Shelfer<'a> {
@@ -528,12 +530,15 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
                 .filter_map(|n| Some(((u.file, join(&u.inside, &n.path)), (n.id.clone()?, n.version.clone(), n.range.clone()))))
         })
         .collect();
+    // Some files are only the wrapping of the mod inside, and go by its name.
+    let name = |u: &Unit| u.mods.first().map(|m| (u.file, m.id.clone()));
+    let inside: HashSet<(usize, String)> = units.iter().filter(|u| u.inside.is_some()).filter_map(name).collect();
+    let wraps = |u: &Unit| u.inside.is_none() && name(u).is_some_and(|n| inside.contains(&n));
     for u in units {
         match &u.inside {
             None => {
                 let id = u.mods.first().map(|m| m.id.clone());
-                let twin =
-                    id.and_then(|id| out.iter().position(|o| o.jar.layer == u.jar.layer && o.mods.first().is_some_and(|m| m.id == id)));
+                let twin = id.and_then(|id| out.iter().position(|o| o.mods.first().is_some_and(|m| m.id == id)));
                 match twin {
                     Some(i) if cmp_maven(&out[i].mods[0].version, &u.mods[0].version).is_lt() => out[i] = u,
                     Some(_) => {}
@@ -554,12 +559,9 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         let fits = |v: &str| ranges.iter().all(|r| satisfies(Dialect::Maven, v, std::slice::from_ref(r)) != Some(false));
         let mods: HashSet<usize> = list.iter().map(|(_, _, u)| u.file).collect();
         let pick = list.iter().position(|(v, _, _)| fits(v));
-        // A file of its own beats a bundled one, and then nobody has to agree. A file that is loaded before
-        // the mods is only the wrapping of the one inside, which often has the same name.
+        // A file of its own beats a bundled one, and then nobody has to agree.
         let own = |u: &Unit| {
-            u.mods
-                .first()
-                .is_some_and(|m| out[..first].iter().any(|o| o.jar.layer == u.jar.layer && o.mods.first().is_some_and(|x| x.id == m.id)))
+            u.mods.first().is_some_and(|m| out[..first].iter().any(|o| !wraps(o) && o.mods.first().is_some_and(|x| x.id == m.id)))
         };
         if list.iter().any(|(_, _, u)| own(u)) {
             continue;
@@ -573,14 +575,14 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         out.push(list.swap_remove(pick).2);
     }
     // Two bundled jars can hold the same mod under different names.
-    let mut seen: HashMap<(u8, String), usize> = HashMap::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
     let mut drop: HashSet<usize> = HashSet::new();
-    for (i, u) in out.iter().enumerate() {
+    for (i, u) in out.iter().enumerate().filter(|(_, u)| !wraps(u)) {
         let Some(m) = u.mods.first() else { continue };
-        if let Some(j) = seen.insert((u.jar.layer, m.id.clone()), i) {
+        if let Some(j) = seen.insert(m.id.clone(), i) {
             let older = if cmp_maven(&out[j].mods[0].version, &m.version).is_lt() { j } else { i };
             drop.insert(older);
-            seen.insert((u.jar.layer, m.id.clone()), if older == i { j } else { i });
+            seen.insert(m.id.clone(), if older == i { j } else { i });
         }
     }
     let mut i = 0;

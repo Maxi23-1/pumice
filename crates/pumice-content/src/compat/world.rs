@@ -81,7 +81,7 @@ pub struct Gap {
     pub parent: bool,
     /// The class has another name in the version that is here.
     pub moved: bool,
-    /// Nothing near this place fits the other mod, while other parts of the asking mod do. That is how code
+    /// Little near this place fits the other mod, while other parts of the asking mod do. That is how code
     /// for several versions of the other mod looks, of which only the right one runs.
     pub spare: bool,
 }
@@ -128,6 +128,9 @@ pub struct Clash {
     /// The game stops when the loser finds nothing to change.
     pub fatal: bool,
 }
+
+/// `(class, method, instruction)` and the `(unit, mixin, hook)`s that replace it.
+type Claims = HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>>;
 
 /// Mixins of one mod against classes of another, which is the same every time.
 pub type PairCache<'a> = dyn Fn(&str, &str, &mut dyn FnMut() -> Fit) -> Fit + Sync + 'a;
@@ -298,8 +301,8 @@ impl<'a> World<'a> {
             .filter(|m| !m.targets.is_empty() && !m.targets.iter().any(exists))
             .filter_map(|m| Some(u.jar.name_of(u.jar.classes.get(m.class as usize)?)))
             .collect();
-        // Where the mod uses something of another file that is really there.
-        let mut fitting: HashSet<(&str, usize)> = HashSet::new();
+        // How often each class of the mod uses something of another file that is really there.
+        let mut fitting: HashMap<(&str, usize), usize> = HashMap::new();
         for (i, r) in u.jar.refs.iter().enumerate() {
             if r.flags & flag::GUARDED != 0 || idle.contains(place(r)) {
                 continue;
@@ -354,13 +357,20 @@ impl<'a> World<'a> {
             if let Some(what) = self.asks(r, mixins.contains(&r.from)) {
                 out.push(gap(Some(owner), what));
             } else {
-                fitting.insert((place(r), self.units[owner].file));
+                *fitting.entry((place(r), self.units[owner].file)).or_default() += 1;
             }
+        }
+        let outer = |name: &str| name.split_once('$').map_or(name, |(o, _)| o).to_string();
+        let mut lacking: HashMap<(String, usize), usize> = HashMap::new();
+        for g in &out {
+            let Some(file) = g.owner.map(|o| self.units[o].file) else { continue };
+            *lacking.entry((outer(&g.from), file)).or_default() += 1;
         }
         for g in &mut out {
             let Some(file) = g.owner.map(|o| self.units[o].file) else { continue };
-            let from = g.from.split_once('$').map_or(g.from.as_str(), |(outer, _)| outer);
-            g.spare = !fitting.contains(&(from, file)) && fitting.iter().any(|(_, f)| *f == file);
+            let from = outer(&g.from);
+            let good = fitting.get(&(from.as_str(), file)).copied().unwrap_or(0);
+            g.spare = fitting.keys().any(|(p, f)| *f == file && *p != from) && lacking[&(from, file)] > good;
         }
         out.extend(self.unfinished(n));
         out
@@ -541,7 +551,7 @@ impl<'a> World<'a> {
     pub fn mixins(&self, pairs: &PairCache) -> (Vec<Misfit>, Vec<Clash>) {
         let mut misfits = vec![];
         // class, method, instruction → who replaces it
-        let mut claims: HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>> = HashMap::new();
+        let mut claims = Claims::new();
         let mut take = |n: usize, fit: &Fit, owner: Option<usize>, out: &mut Vec<Misfit>| {
             for i in &fit.issues {
                 let m = &self.units[n].jar.mixins[i.mixin as usize];
@@ -726,7 +736,7 @@ impl<'a> World<'a> {
         (misfits, clashes)
     }
 
-    fn claimed(&self, claims: HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>>) -> Vec<Clash> {
+    fn claimed(&self, claims: Claims) -> Vec<Clash> {
         let mut out: Vec<Clash> = vec![];
         for ((class, _, _), list) in claims {
             if list.len() < 2 {

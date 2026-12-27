@@ -400,6 +400,19 @@ pub mod tests {
     }
 
     #[tokio::test]
+    async fn a_newer_reader_looks_at_old_files_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+        fabric_jar(&ctx.paths.game_dir("i").join("mods/a.jar"), "a", "1.0", "");
+        scan(&ctx, "i").await.unwrap();
+        ctx.db.with(|c| Ok(c.execute("UPDATE content_meta SET reader = reader - 1", [])?)).unwrap();
+        drop(ctx);
+        let ctx = App::for_tests(dir.path());
+        let lock = scan(&ctx, "i").await.unwrap();
+        assert!(ctx.ext::<State>().meta(&ctx, &lock.entries[0].sha1).unwrap().is_some_and(|m| m.mods[0].id == "a"));
+    }
+
+    #[tokio::test]
     async fn two_hundred_mods_are_quick() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), Some(LoaderKind::Fabric));

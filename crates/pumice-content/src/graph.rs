@@ -250,10 +250,8 @@ fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a str
         for (id, list) in all.iter().filter(|(_, l)| l.len() > 1) {
             let suits = |u: &Unit| {
                 chosen.values().filter(|c| c.meta.id != **id).flat_map(|c| &c.meta.dependencies).filter(|d| d.id == **id).all(|d| {
-                    match (d.relation, satisfies(d.dialect, &u.meta.version, &d.ranges)) {
-                        (Relation::Depends, Some(false)) | (Relation::Breaks, Some(true)) => false,
-                        _ => true,
-                    }
+                    let inside = satisfies(d.dialect, &u.meta.version, &d.ranges);
+                    !matches!((d.relation, inside), (Relation::Depends, Some(false)) | (Relation::Breaks, Some(true)))
                 })
             };
             if !suits(&list[0])

@@ -57,8 +57,12 @@ impl State {
             return Ok(m.clone());
         }
         let map = ctx.db.with(|c| {
-            let mut q = c.prepare("SELECT path, size, mtime, key FROM content_files WHERE instance = ?1")?;
-            let rows = q.query_map([instance], |r| {
+            // What an older reader wrote down is not enough: such files count as new and are read again.
+            let mut q = c.prepare(
+                "SELECT path, size, mtime, key FROM content_files f WHERE instance = ?1
+                 AND EXISTS (SELECT 1 FROM content_meta m WHERE m.key = f.key AND m.reader = ?2)",
+            )?;
+            let rows = q.query_map((instance, READER_VERSION), |r| {
                 Ok((r.get::<_, String>(0)?, Seen { size: r.get::<_, i64>(1)? as u64, mtime: r.get(2)?, key: r.get(3)? }))
             })?;
             Ok(rows.collect::<std::result::Result<SeenMap, _>>()?)

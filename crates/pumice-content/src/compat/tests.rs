@@ -3,6 +3,7 @@ use super::fix::CompatFixKind;
 use super::learned::Good;
 use super::testkit::*;
 use super::*;
+use crate::classfile::Element;
 use pumice_base::instance::LoaderKind;
 
 const START: &str = r#""entrypoints":{"main":["a.Main"]},"depends":{"b":"*"}"#;
@@ -238,6 +239,27 @@ fn files_for_another_layer_or_loader() {
     assert_eq!(said(&t.check()), [(FindingKind::Declared, Certainty::Probably)], "made for another loader");
     t.put("connector.jar", jar("connector", "org/sinytra/Connector"));
     assert_eq!(said(&t.check()), [], "Connector translates it");
+}
+
+#[test]
+fn a_file_that_only_wraps_a_mod() {
+    let mut t = Bench::new(LoaderKind::Neoforge);
+    let inner = Jar::default().neoforge("b", "2", "").classes(vec![class("lib/of/b/Api", vec![method("new", vec![])])]);
+    let list = r#"{"jars":[{"identifier":{"group":"g","artifact":"b"},"version":{"range":"[1,)","artifactVersion":"2"},"path":"META-INF/jarjar/b.jar"}]}"#;
+    let wrap = Jar::default().file("META-INF/jarjar/metadata.json", list).file("META-INF/jarjar/b.jar", inner.bytes(t.dir.path()));
+    t.put("b-standalone.jar", wrap.clone());
+    let entry = |name| {
+        let mut c = class("a/Main", vec![method("<init>", vec![call(name)])]);
+        c.notes = vec![note("Lnet/neoforged/fml/common/Mod;", &[("value", Element::Text("a".into()))])];
+        Jar::default().neoforge("a", "1", "").classes(vec![c])
+    };
+    t.put("a.jar", entry("new"));
+    assert_eq!(said(&t.check()), []);
+    t.put("a.jar", entry("old"));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::WillCrash)]);
+    // Also when the wrapping describes itself as the same mod, as Sodium does.
+    t.put("a.jar", entry("new")).put("b-standalone.jar", wrap.neoforge("b", "2", ""));
+    assert_eq!(said(&t.check()), []);
 }
 
 #[test]
