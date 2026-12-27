@@ -38,7 +38,8 @@ cp "target/$target/release/pumice.exe" "apps/desktop/src-tauri/binaries/pumice-$
 
 export TAURI_SIGNING_PRIVATE_KEY="$(cat "$keys/updater.key")"
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(tr -d '\r\n' < "$keys/updater.password.txt")"
-(cd apps/desktop && npx tauri build --target "$target" --bundles nsis,msi \
+# One thread: the last step of the app takes several GB for each of them.
+(cd apps/desktop && CARGO_BUILD_JOBS="${JOBS:-1}" npx tauri build --target "$target" --bundles nsis,msi \
   --config '{"bundle":{"externalBin":["binaries/pumice"],"createUpdaterArtifacts":true}}')
 
 for program in pumice pumice-desktop; do
