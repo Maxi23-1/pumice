@@ -529,14 +529,17 @@ pub async fn project(ctx: &Ctx, id: &str) -> Result<Project> {
         .collect();
     let mut hit = card(&p);
     hit.author = match &p.organization {
-        Some(o) => ctx.net.get_json_cached::<Value>(&format!("https://api.modrinth.com/v3/organization/{}", seg(o)?), PROJECT_TTL).await.ok(),
+        Some(o) => {
+            ctx.net.get_json_cached::<Value>(&format!("https://api.modrinth.com/v3/organization/{}", seg(o)?), PROJECT_TTL).await.ok()
+        }
         None => None,
     }
     .and_then(|o| o["name"].as_str().map(str::to_string))
     .or_else(|| {
-        members.iter()
-        .find(|m| m["is_owner"] == true || m["role"] == "Owner")
-        .and_then(|m| m["user"]["username"].as_str().map(str::to_string))
+        members
+            .iter()
+            .find(|m| m["is_owner"] == true || m["role"] == "Owner")
+            .and_then(|m| m["user"]["username"].as_str().map(str::to_string))
     })
     .or_else(|| team.first().map(|m| m.name.clone()))
     .unwrap_or_default();
