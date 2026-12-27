@@ -789,6 +789,20 @@
   .toast > .icon {
     margin-top: 1px;
   }
+  .toast-text > .btn {
+    margin-top: 8px;
+  }
+  /* A title and a button share the line when both fit. */
+  .toast-text[data-line] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+  .toast-text[data-line] > .btn {
+    margin: -5px 0;
+  }
   .toast[data-tone="ok"] > .icon {
     color: var(--p-ok);
   }

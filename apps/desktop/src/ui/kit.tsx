@@ -965,7 +965,7 @@ export function Overlays() {
             {(x) => (
               <div class="toast" data-tone={x.tone} role="status">
                 <Icon name={({ ok: "circle-check", warn: "triangle-alert", danger: "circle-x", info: "info", accent: "sparkles" } as const)[x.tone]} />
-                <div class="grow">
+                <div class="grow toast-text" data-line={x.body ? undefined : ""}>
                   <b>{x.title}</b>
                   <Show when={x.body}>
                     <div class="soft">{x.body}</div>
@@ -975,7 +975,6 @@ export function Overlays() {
                       <Button
                         size="s"
                         tone="soft"
-                        style={{ "margin-top": "8px" }}
                         onClick={async () => {
                           dismiss(x.id);
                           await a().run();

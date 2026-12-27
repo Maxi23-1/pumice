@@ -5,7 +5,7 @@ import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { Button, Callout } from "../../ui/kit";
-import { add } from "./install";
+import { add, packWorld } from "./install";
 import { type Kind, modLoaders } from "./model";
 
 /** Things worth knowing before choosing: a missing mod loader, a missing shader mod. */
@@ -62,7 +62,7 @@ export function Notes(props: { kind: Kind; instance: string | undefined }) {
       <Match when={props.kind === "modpack" && i()}>
         <p class="disc-note muted">{t("discover.packNote")}</p>
       </Match>
-      <Match when={props.kind === "datapack" && i()}>
+      <Match when={props.kind === "datapack" && i() && !packWorld(i()!.id)}>
         <p class="disc-note muted">{t("discover.datapackNote")}</p>
       </Match>
       <Match when={props.kind === "plugin"}>
