@@ -3,16 +3,24 @@
 //! Only sources checked in docs/research/content-sources.md are here. Each one is asked for one
 //! page, only when the user searches, and always credited.
 
+mod lunar;
+mod same;
+
 use crate::servers::Address;
 use crate::worlds::backup::settings;
+use futures_util::FutureExt;
+use futures_util::future::{BoxFuture, Shared, join_all, select_all};
+use parking_lot::Mutex;
 use pumice_base::prelude::*;
 use pumice_base::reqwest::Url;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const FRESH: Duration = Duration::from_secs(60);
+/// Sources that answer this shortly after the first one are shown together with it.
+const TOGETHER: Duration = Duration::from_millis(150);
 
 /// Regions used by the filter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -69,6 +77,10 @@ pub struct ServerQuery {
     pub page: u32,
     /// Per source, at most 25. Defaults to 20.
     pub limit: Option<u32>,
+    /// Do not wait for every source: answer as soon as one that is not in this list has. Ask again
+    /// with the sources received so far while `pending` is not empty. Null waits for all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub have: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -78,6 +90,8 @@ pub struct ListedServer {
     pub id: String,
     pub name: String,
     pub address: String,
+    /// Other addresses of the same server.
+    pub aliases: Vec<String>,
     pub description: String,
     /// Game versions the owner declares.
     pub versions: Vec<String>,
@@ -107,11 +121,11 @@ pub struct ListedServer {
     pub recommended_version: Option<String>,
     /// When the numbers were measured.
     pub checked_at: Option<i64>,
-    /// Source id. The first one wins when several list the same address.
+    /// Source id. The first one wins when several list the same server.
     pub source: String,
     /// Page of the server at the source. Show it: it is the credit the sources ask for.
     pub source_url: String,
-    /// Other sources that list the same address.
+    /// Other sources that list the same server.
     pub also_on: Vec<String>,
 }
 
@@ -154,6 +168,8 @@ pub struct ServerSearch {
     pub servers: Vec<ListedServer>,
     /// One entry per source asked. A failing source does not stop the others.
     pub sources: Vec<SourceReport>,
+    /// Sources that have not answered yet. Only with `have`.
+    pub pending: Vec<String>,
     /// Some source has another page.
     pub more: bool,
 }
@@ -172,8 +188,8 @@ pub trait Provider: Send + Sync {
     fn search<'a>(&'a self, ctx: &'a App, q: &'a ServerQuery) -> Page<'a>;
 }
 
-pub fn providers() -> [Box<dyn Provider>; 2] {
-    [Box::new(Modrinth), Box::new(NewMinecraftServers)]
+pub fn providers() -> [Box<dyn Provider>; 3] {
+    [Box::new(Modrinth), Box::new(NewMinecraftServers), Box::new(lunar::Lunar)]
 }
 
 fn limit(q: &ServerQuery) -> u32 {
@@ -259,7 +275,7 @@ const MODRINTH_TAGS: &[&str] = &[
     "world-resets",
 ];
 
-/// The two sources name some things differently.
+/// The sources name some things differently.
 const TAG_ALIASES: &[(&str, &str)] = &[
     ("survival-mode", "survival"),
     ("creative-mode", "creative"),
@@ -518,7 +534,7 @@ impl NewMinecraftServers {
         if class["crossplay"].as_bool() == Some(true) {
             tags.push("crossplay".into());
         }
-        // Use one vocabulary for both sources.
+        // Use one vocabulary for all sources.
         for t in &mut tags {
             if let Some((own, _)) = TAG_ALIASES.iter().find(|(_, other)| other == t) {
                 *t = (*own).to_string();
@@ -599,8 +615,10 @@ fn matches(s: &ListedServer, q: &ServerQuery) -> bool {
         && q.modded.is_none_or(|m| s.modded.unwrap_or(false) == m)
 }
 
-/// Join pages of several sources. The same address is listed once, and the copies fill its gaps.
-fn merge(pages: Vec<Vec<ListedServer>>, q: &ServerQuery) -> Vec<ListedServer> {
+/// Join pages of several sources. The same server is listed once, and the copies fill its gaps.
+/// `groups` tells which addresses lead to one place, see [`same::groups`].
+fn merge(pages: Vec<Vec<ListedServer>>, extra: &[ListedServer], groups: &HashMap<String, String>, q: &ServerQuery) -> Vec<ListedServer> {
+    let keys = |s: &ListedServer| -> Vec<String> { same::addresses(s).into_iter().map(|a| groups.get(&a).cloned().unwrap_or(a)).collect() };
     let mut out: Vec<ListedServer> = vec![];
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut lanes: Vec<_> = pages.into_iter().map(|p| p.into_iter()).collect();
@@ -611,17 +629,23 @@ fn merge(pages: Vec<Vec<ListedServer>>, q: &ServerQuery) -> Vec<ListedServer> {
             break;
         }
         for s in round {
-            let Ok(address) = Address::parse(&s.address) else { continue };
-            if !matches(&s, q) {
+            if Address::parse(&s.address).is_err() || !matches(&s, q) {
                 continue;
             }
-            match seen.get(&address.public()) {
-                Some(i) => absorb(&mut out[*i], s),
-                None => {
-                    seen.insert(address.public(), out.len());
-                    out.push(s);
-                }
+            let keys = keys(&s);
+            let at = keys.iter().find_map(|k| seen.get(k).copied()).unwrap_or(out.len());
+            for k in keys {
+                seen.entry(k).or_insert(at);
             }
+            match out.get_mut(at) {
+                Some(first) => absorb(first, s),
+                None => out.push(s),
+            }
+        }
+    }
+    for s in extra {
+        if let Some(i) = keys(s).iter().find_map(|k| seen.get(k)) {
+            absorb(&mut out[*i], s.clone());
         }
     }
     match q.sort {
@@ -636,16 +660,39 @@ fn absorb(a: &mut ListedServer, b: ListedServer) {
     if a.source == b.source {
         return;
     }
-    a.also_on.push(b.source);
+    if !a.also_on.contains(&b.source) {
+        a.also_on.push(b.source);
+    }
+    let own = same::addresses(a);
+    let other = std::iter::once(b.address).chain(b.aliases);
+    a.aliases.extend(other.filter(|x| Address::parse(x).is_ok_and(|x| !own.contains(&x.public()))));
     macro_rules! fill {
         ($($f:ident),*) => { $(if a.$f.is_none() { a.$f = b.$f; })* };
     }
-    fill!(version_name, players, max_players, uptime, votes, followers, country, region, motd, icon, banner, website, modded);
+    fill!(
+        version_name,
+        players,
+        max_players,
+        uptime,
+        votes,
+        followers,
+        country,
+        region,
+        motd,
+        icon,
+        banner,
+        website,
+        modded,
+        recommended_version
+    );
     if a.description.is_empty() {
         a.description = b.description;
     }
     if a.versions.is_empty() {
         a.versions = b.versions;
+    }
+    if a.languages.is_empty() {
+        a.languages = b.languages;
     }
     for t in b.tags {
         if !a.tags.contains(&t) {
@@ -666,36 +713,96 @@ pub fn sources(ctx: &App) -> Vec<ServerSource> {
         .collect()
 }
 
-pub async fn search(ctx: &App, q: &ServerQuery) -> Result<ServerSearch> {
+type Answer = Shared<BoxFuture<'static, Result<Arc<ProviderPage>>>>;
+
+/// Answers of the last minute and questions still on their way, so that asking again for the rest of a
+/// search does not start anything twice.
+#[derive(Default)]
+struct Answers(Mutex<HashMap<String, (Instant, Answer)>>);
+
+fn ask(ctx: &Ctx, provider: Box<dyn Provider>, id: &str, q: &ServerQuery) -> Answer {
+    let q = ServerQuery { have: None, sources: vec![], ..q.clone() };
+    let key = format!("{id} {}", serde_json::to_string(&q).unwrap_or_default());
+    let answers = ctx.ext::<Answers>();
+    let mut map = answers.0.lock();
+    // A failure is worth another try.
+    map.retain(|_, (at, a)| at.elapsed() < FRESH && !matches!(a.peek(), Some(Err(_))));
+    if let Some((_, a)) = map.get(&key) {
+        return a.clone();
+    }
+    let ctx = ctx.clone();
+    // A task of its own goes on when nobody is waiting for it.
+    let work = tokio::spawn(async move { provider.search(&ctx, &q).await.map(Arc::new) });
+    let answer = async move { work.await.unwrap_or_else(|_| Err(Error::internal("A server list stopped unexpectedly"))) }.boxed().shared();
+    map.insert(key, (Instant::now(), answer.clone()));
+    answer
+}
+
+pub async fn search(ctx: &Ctx, q: &ServerQuery) -> Result<ServerSearch> {
     let enabled = sources(ctx);
     if let Some(bad) = q.sources.iter().find(|id| !enabled.iter().any(|s| s.id == **id)) {
         return Err(Error::not_found(format!("There is no server list called \"{bad}\"")));
     }
-    let all = providers();
     // Asking for a source by name also works when it is switched off for normal searches.
-    let picked: Vec<_> =
-        all.iter().zip(&enabled).filter(|(_, s)| if q.sources.is_empty() { s.enabled } else { q.sources.contains(&s.id) }).collect();
-    let answers = futures_util::future::join_all(picked.iter().map(|(p, _)| p.search(ctx, q))).await;
-    let (mut reports, mut pages, mut more) = (vec![], vec![], false);
-    for ((_, s), answer) in picked.iter().zip(answers) {
-        let (total, error) = match answer {
-            Ok(page) => {
+    let picked: Vec<(String, Answer)> = providers()
+        .into_iter()
+        .zip(enabled)
+        .filter(|(_, s)| if q.sources.is_empty() { s.enabled } else { q.sources.contains(&s.id) })
+        .map(|(p, s)| (s.id.clone(), ask(ctx, p, &s.id, q)))
+        .collect();
+    let Some(have) = &q.have else {
+        join_all(picked.iter().map(|(_, a)| a.clone())).await;
+        return finish(ctx, q, picked).await;
+    };
+    let new: Vec<Answer> = picked.iter().filter(|(id, _)| !have.contains(id)).map(|(_, a)| a.clone()).collect();
+    if !new.is_empty() {
+        let (_, _, rest) = select_all(new).await;
+        let _ = tokio::time::timeout(TOGETHER, join_all(rest)).await;
+    }
+    finish(ctx, q, picked).await
+}
+
+/// Put together what has arrived.
+async fn finish(ctx: &Ctx, q: &ServerQuery, picked: Vec<(String, Answer)>) -> Result<ServerSearch> {
+    let (mut reports, mut pages, mut pending, mut more) = (vec![], vec![], vec![], false);
+    for (id, answer) in picked {
+        let (total, error) = match answer.peek() {
+            Some(Ok(page)) => {
                 more |= u64::from(q.page + 1) * u64::from(limit(q)) < page.total;
-                pages.push(page.servers);
+                pages.push(page.servers.clone());
                 (page.total, None)
             }
-            Err(e) => {
-                tracing::warn!("server list {} failed: {e}", s.id);
-                (0, Some(e))
+            Some(Err(e)) => {
+                tracing::warn!("server list {id} failed: {e}");
+                (0, Some(e.clone()))
+            }
+            None => {
+                pending.push(id);
+                continue;
             }
         };
-        reports.push(SourceReport { source: s.id.clone(), total, error });
+        reports.push(SourceReport { source: id, total, error });
     }
     // With nothing to show, the reason matters more than an empty list.
-    if !reports.is_empty() && reports.iter().all(|r| r.error.is_some()) {
+    if pending.is_empty() && !reports.is_empty() && reports.iter().all(|r| r.error.is_some()) {
         return Err(reports.swap_remove(0).error.unwrap_or_else(|| Error::network("The server lists did not answer")));
     }
-    Ok(ServerSearch { servers: merge(pages, q), sources: reports, more })
+    // A list that is known completely has more to tell about servers of the others.
+    let mut extra: Vec<ListedServer> = vec![];
+    let asked = |id: &str| q.sources.is_empty() || q.sources.iter().any(|s| s == id);
+    if let Some(all) = lunar::known(ctx).filter(|_| asked("lunarclient") && sources(ctx).iter().any(|s| s.id == "lunarclient" && s.enabled))
+    {
+        let clues: std::collections::HashSet<String> =
+            pages.iter().flatten().filter(|s| s.source != "lunarclient").flat_map(same::clues).collect();
+        extra.extend(all.iter().map(|e| &e.server).filter(|s| same::clues(s).iter().any(|c| clues.contains(c))).cloned());
+    }
+    // The first results are not held up by slow name servers.
+    let within = Duration::from_millis(if pending.is_empty() { 1500 } else { 300 });
+    let groups = {
+        let all: Vec<&ListedServer> = pages.iter().flatten().chain(&extra).collect();
+        same::groups(ctx, &all, within).await
+    };
+    Ok(ServerSearch { servers: merge(pages, &extra, &groups, q), sources: reports, pending, more })
 }
 
 pub fn register(r: &mut Registry) {
@@ -708,7 +815,7 @@ pub fn register(r: &mut Registry) {
     r.add(
         "serverlist.search",
         Scope::ServersRead,
-        "Search public servers in every enabled list. Duplicates are merged by address.",
+        "Search public servers in every enabled list. A server that several of them list comes once.",
         |ctx, q: ServerQuery| async move { search(&ctx, &q).await },
     );
 }
@@ -752,7 +859,7 @@ mod tests {
         assert_eq!((a.servers[1].online, a.servers[1].modded), (Some(false), Some(false)));
         let all = || vec![a.servers.clone(), b.servers.clone()];
 
-        let m = merge(all(), &ServerQuery::default());
+        let m = merge(all(), &[], &HashMap::new(), &ServerQuery::default());
         assert_eq!(m.len(), 1, "offline and cracked servers are left out: {m:?}");
         assert_eq!(
             (m[0].also_on.as_slice(), m[0].votes, m[0].country.as_deref()),
@@ -760,11 +867,52 @@ mod tests {
         );
         assert!(m[0].tags.contains(&"survival-mode".to_string()));
 
+        // Another address of the same server, and what a complete list knows about it.
+        let twin = ListedServer { address: "aerosmp.com".into(), source: "x".into(), languages: vec!["es".into()], ..Default::default() };
+        let groups = HashMap::from(["aerosmp.com", "play.aerosmp.com"].map(|a| (a.to_string(), "aerosmp.com".to_string())));
+        let m = merge(all(), std::slice::from_ref(&twin), &groups, &ServerQuery::default());
+        assert_eq!((m.len(), m[0].aliases.as_slice(), m[0].also_on.len()), (1, &["aerosmp.com".to_string()][..], 2));
+        let m = merge(vec![vec![twin.clone()], a.servers.clone()], &[], &groups, &ServerQuery::default());
+        assert_eq!((m.len(), m[0].name.as_str()), (1, ""));
+        let m = merge(all(), &[twin], &HashMap::new(), &ServerQuery::default());
+        assert_eq!(m[0].also_on.len(), 1, "nothing says that they are the same");
+
         let q = ServerQuery { offline: true, cracked: true, sort: ServerSort::Players, ..Default::default() };
-        let names: Vec<_> = merge(all(), &q).into_iter().map(|s| s.name).collect();
+        let names: Vec<_> = merge(all(), &[], &HashMap::new(), &q).into_iter().map(|s| s.name).collect();
         assert_eq!(names, ["Aero SMP", "Cracked", "Vanilla one"]);
         let q = ServerQuery { versions: vec!["26.3".into()], cracked: true, offline: true, max_players: Some(10), ..Default::default() };
-        assert_eq!(merge(all(), &q).len(), 1);
+        assert_eq!(merge(all(), &[], &HashMap::new(), &q).len(), 1);
+    }
+
+    #[test]
+    fn lunar_list() {
+        let v = json!([
+            {"id": "hy", "name": "Hypixel", "description": "d", "localizedDescriptions": {"es-ES": "El grande"}, "addresses": ["hypixel.net", "hypixel.io"],
+             "primaryAddress": "mc.hypixel.net", "minecraftVersions": ["1.8.9", "1.21.1"], "regions": ["NA", "EU"], "primaryRegion": "NA",
+             "languages": ["en", "es-EN"], "gameTypes": ["Minigames", "Casual"], "website": "http://hypixel.net", "enriched": true, "images": {"logo-128": "https://a/b.png"}},
+            {"id": "x", "name": "Cracked one", "addresses": ["c.example"], "offline": true, "gameTypes": ["Survival"], "description": "like hypixel"},
+            {"id": "gone", "name": "Gone", "addresses": ["g.example"], "inactive": true},
+            {"id": "broken"}
+        ]);
+        let list = lunar::parse(&v, "es");
+        assert_eq!(list.len(), 2);
+        let s = &list[0].server;
+        assert_eq!((s.description.as_str(), s.region.as_deref(), s.website.as_deref()), ("El grande", Some("north_america"), None));
+        assert_eq!((s.aliases.len(), s.tags.as_slice()), (2, &["minigames".to_string()][..]));
+        let find = |q: ServerQuery| lunar::pick(&list, &q, 1).into_iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+        assert_eq!(find(ServerQuery::default()), ["Hypixel"]);
+        assert_eq!(find(ServerQuery { cracked: true, text: "hypixel".into(), ..Default::default() }), ["Hypixel", "Cracked one"]);
+        assert_eq!(
+            find(ServerQuery {
+                region: Some(ServerRegion::UsWest),
+                language: Some("es".into()),
+                versions: vec!["1.8.9".into()],
+                ..Default::default()
+            }),
+            ["Hypixel"]
+        );
+        assert!(find(ServerQuery { region: Some(ServerRegion::Asia), ..Default::default() }).is_empty());
+        assert!(find(ServerQuery { tags: vec!["survival".into()], ..Default::default() }).is_empty());
     }
 
     #[test]
@@ -832,5 +980,23 @@ mod tests {
             assert!(r.sources.iter().all(|s| s.error.is_none()), "{:?}", r.sources);
             assert!(!r.servers.is_empty(), "{q:?}");
         }
+        // Piece by piece, and nobody twice.
+        let (mut have, start) = (vec![], Instant::now());
+        loop {
+            let r = search(&ctx, &ServerQuery { text: "hypixel".into(), have: Some(have.clone()), ..Default::default() }).await.unwrap();
+            let names: Vec<_> = r.servers.iter().map(|s| (&s.name, &s.address, &s.source, &s.also_on, s.players)).collect();
+            eprintln!("{:?} pending {:?} {names:?}", start.elapsed(), r.pending);
+            have = r.sources.iter().map(|s| s.source.clone()).collect();
+            if r.pending.is_empty() {
+                let known = r.servers.iter().filter(|s| same::addresses(s).iter().any(|a| a == "mc.hypixel.net")).count();
+                assert_eq!(known, 1);
+                break;
+            }
+        }
+        let t = Instant::now();
+        let r = search(&ctx, &ServerQuery::default()).await.unwrap();
+        let shared: Vec<_> =
+            r.servers.iter().filter(|s| !s.also_on.is_empty()).map(|s| (&s.name, &s.address, &s.aliases, &s.also_on)).collect();
+        eprintln!("{} servers, shared {shared:#?} in {:?}", r.servers.len(), t.elapsed());
     }
 }

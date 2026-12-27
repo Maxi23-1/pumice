@@ -66,6 +66,13 @@ pub fn register(r: &mut Registry) {
         "Find the files that had to be downloaded by hand in the Downloads folder and add them.",
         |c, p| async move { packs::resolve_manual(&c, p).await },
     );
+    r.add(
+        "packs.awaitManual",
+        System,
+        "Wait for the files that have to be downloaded by hand, and add each one as it arrives.",
+        |c, p| async move { packs::await_manual(&c, p) },
+    )
+    .yields::<packs::ManualResult>();
     r.add("packs.overrides", ContentWrite, "Read or set your own changes to a pack, which survive its updates.", |c, p| async move {
         packs::overrides(&c, p).await
     });

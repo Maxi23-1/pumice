@@ -3576,6 +3576,8 @@ dependencies = [
 name = "pumice-content"
 version = "0.2.0"
 dependencies = [
+ "base64 0.23.1",
+ "directories",
  "futures-util",
  "hex",
  "image",

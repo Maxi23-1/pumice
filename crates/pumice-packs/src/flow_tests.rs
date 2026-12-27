@@ -80,6 +80,8 @@ impl Source for Fake {
             kinds: vec![],
             search_url: String::new(),
             reason: None,
+            enabled: true,
+            own_key: None,
             plugin: false,
         }
     }
@@ -935,7 +937,7 @@ fn every_method_has_a_schema() {
     let mut r = Registry::default();
     crate::register(&mut r);
     let names: Vec<_> = r.iter().map(|m| m.name).collect();
-    assert_eq!(names.len(), 22, "{names:?}");
+    assert_eq!(names.len(), 23, "{names:?}");
     r.export();
     for t in ["packs.install", "packs.update", "packs.export", "share.follow", "share.syncFollowed", "importers.run"] {
         assert!(r.get(t).unwrap().task, "{t}");

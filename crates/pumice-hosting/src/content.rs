@@ -122,18 +122,22 @@ pub struct ServerSearchParams {
     pub limit: Option<u32>,
 }
 
-/// Modrinth and Hangar, only what runs on this server and version.
+/// Every catalogue the user did not switch off, only what runs on this server and version.
 pub async fn search(ctx: &Ctx, p: ServerSearchParams) -> Result<search::SearchResult> {
     let s = store::find(ctx, &p.server)?;
     let (_, kind) = folder(&s)?;
     let mut q = json!({
-        "query": p.query, "kind": kind, "providers": ["modrinth", "hangar"], "gameVersions": [s.mc_version],
+        "query": p.query, "kind": kind, "providers": ["modrinth", "hangar", "spigot", "curseforge"], "gameVersions": [s.mc_version],
         "loaders": s.software.content_loaders(&s.mc_version), "categories": p.categories, "sort": p.sort,
         "cursor": p.cursor, "limit": p.limit.unwrap_or(20),
     });
     if kind == ContentKind::Mod {
-        q["providers"] = json!(["modrinth"]);
+        q["providers"] = json!(["modrinth", "curseforge"]);
         q["environment"] = json!("server");
+    }
+    let on: Vec<String> = source::active(ctx).iter().map(|s| s.id().to_string()).collect();
+    if let Some(list) = q["providers"].as_array_mut() {
+        list.retain(|p| on.iter().any(|o| p == o));
     }
     let mut r = search::search(ctx, serde_json::from_value(q)?).await?;
     for h in &mut r.hits {
@@ -147,7 +151,7 @@ pub async fn search(ctx: &Ctx, p: ServerSearchParams) -> Result<search::SearchRe
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerPick {
-    /// `modrinth` or `hangar`.
+    /// A content source, for example `modrinth`, `hangar` or `spigot`.
     pub provider: String,
     pub project_id: String,
     /// Left out: the newest one for this server.
@@ -317,7 +321,8 @@ async fn fetch_and_place(
         let src = source::get(ctx, &p.version.provider)?;
         let mut d = src.prepare(ctx, &p.version).await?;
         source::check_hosts(&d, &src.download_hosts())?;
-        if d.hash.is_none() {
+        // Such a file is read before it is used, see `check_jar` below.
+        if d.hash.is_none() && !src.unsigned() {
             return Err(Error::external(format!("{} has no checksum, so its file cannot be trusted", p.version.name)));
         }
         let name = d.dest.file_name().and_then(|n| n.to_str()).map(fsx::sanitize_filename).unwrap_or_default();

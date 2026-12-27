@@ -152,6 +152,13 @@ struct RawDependency {
     external_url: Option<String>,
 }
 
+/// The first link that leads to a code host.
+fn source_link(settings: &Value) -> Option<String> {
+    let groups = settings["links"].as_array().into_iter().flatten();
+    let mut links = groups.flat_map(|g| g["links"].as_array().into_iter().flatten()).filter_map(|l| l["url"].as_str());
+    links.find(|u| crate::twins::repository(u).is_some()).map(str::to_string)
+}
+
 fn hit(p: &RawProject) -> SearchHit {
     let license = p.settings["license"]["type"].as_str().or_else(|| p.settings["license"]["name"].as_str()).map(str::to_string);
     let mut loaders: Vec<String> = p.supported_platforms.keys().map(|k| k.to_ascii_lowercase()).collect();
@@ -184,6 +191,7 @@ fn hit(p: &RawProject) -> SearchHit {
         performance: None,
         performance_max: None,
         url: Some(format!("https://hangar.papermc.io/{}/{}", p.namespace.owner, p.namespace.slug)),
+        source_url: source_link(&p.settings),
         downloadable: true,
         latest_version: None,
         size: None,
@@ -271,6 +279,8 @@ impl Source for Hangar {
             kinds: vec![ContentKind::Plugin],
             search_url: "https://hangar.papermc.io/?query={query}".into(),
             reason: None,
+            enabled: true,
+            own_key: None,
             plugin: false,
         }
     }

@@ -4,11 +4,12 @@ use crate::curated;
 use crate::model::*;
 use crate::source::*;
 use futures_util::future::BoxFuture;
+use parking_lot::Mutex;
 use pumice_base::content::ContentKind;
 use pumice_base::net::Download;
 use pumice_base::prelude::*;
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use url::Url;
 
 pub const ID: &str = "modrinth";
@@ -226,6 +227,7 @@ fn hit(h: RawHit, asked: ContentKind) -> SearchHit {
         performance: impact.0,
         performance_max: impact.1,
         url: page_url(&h.project_type, &slug),
+        source_url: None,
         kind: if kinds.contains(&asked) { asked } else { kinds.first().copied().unwrap_or(asked) },
         kinds,
         project_id: h.project_id,
@@ -369,6 +371,7 @@ fn card(p: &RawProject) -> SearchHit {
         performance: impact.0,
         performance_max: impact.1,
         url: page_url(&p.project_type, &slug),
+        source_url: p.source_url.clone().filter(|u| !u.is_empty()),
         slug,
         kind: kinds[0],
         kinds,
@@ -624,13 +627,36 @@ fn brief((hash, v): (String, RawVersion)) -> (String, Version) {
     (hash.to_ascii_lowercase(), Version { changelog: None, ..v.into() })
 }
 
+/// Answers about hashes, also "unknown". A plan asks, and the install right after it asks again.
+#[derive(Default)]
+struct Known(Mutex<HashMap<String, (Instant, Option<Version>)>>);
+const MAX_KNOWN: usize = 2000;
+
 /// Which versions these files are, by SHA-1. Unknown hashes are left out.
 pub async fn by_sha1(ctx: &Ctx, hashes: &[String]) -> Result<HashMap<String, Version>> {
     let mut out = HashMap::new();
-    for part in hashes.chunks(BULK) {
+    let known = ctx.ext::<Known>();
+    let ask: Vec<String> = {
+        let known = known.0.lock();
+        let mut ask: Vec<String> = Vec::new();
+        for h in hashes.iter().map(|h| h.to_ascii_lowercase()) {
+            match known.get(&h).filter(|(at, _)| at.elapsed() < SEARCH_TTL) {
+                Some((_, v)) => out.extend(v.clone().map(|v| (h, v))),
+                None => ask.push(h),
+            }
+        }
+        ask
+    };
+    for part in ask.chunks(BULK) {
         let found: HashMap<String, RawVersion> =
             ctx.net.post_json(&format!("{API}/version_files"), &json!({ "hashes": part, "algorithm": "sha1" })).await?;
-        out.extend(found.into_iter().map(brief));
+        let found: HashMap<String, Version> = found.into_iter().map(brief).collect();
+        let mut known = known.0.lock();
+        if known.len() + part.len() > MAX_KNOWN {
+            known.clear();
+        }
+        known.extend(part.iter().map(|h| (h.clone(), (Instant::now(), found.get(h).cloned()))));
+        out.extend(found);
     }
     Ok(out)
 }
@@ -669,6 +695,8 @@ impl Source for Modrinth {
             kinds: vec![Mod, Modpack, Resourcepack, Shaderpack, Datapack, Plugin],
             search_url: "https://modrinth.com/discover/mods?q={query}".into(),
             reason: None,
+            enabled: true,
+            own_key: None,
             plugin: false,
         }
     }

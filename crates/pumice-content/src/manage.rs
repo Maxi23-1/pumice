@@ -8,7 +8,7 @@ use crate::model::*;
 use crate::resolve::{self, InstallItem, InstallOutcome, StepReason};
 use crate::scan::{self, scan_held};
 use crate::search::Target;
-use crate::source::{self, LocalFile, SourceStatus, UpdateQuery};
+use crate::source::{self, LocalFile, UpdateQuery};
 use crate::state::State;
 use futures_util::future::join_all;
 use pumice_base::content::{ContentEntry, ContentLock, DISABLED, Origin};
@@ -265,13 +265,10 @@ pub async fn identify_now(ctx: &Ctx, inst: &Instance, paths: &[String], task: &T
         .collect();
     let mut out = IdentifyResult::default();
     let mut found: HashMap<String, Item> = HashMap::new();
-    for s in source::all(ctx) {
+    for s in source::active(ctx) {
         task.check()?;
         if left.is_empty() {
             break;
-        }
-        if s.info(ctx).status != SourceStatus::Ready {
-            continue;
         }
         match s.identify(ctx, &left).await {
             Ok(map) => {

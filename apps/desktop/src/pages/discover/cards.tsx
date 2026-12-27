@@ -10,6 +10,8 @@ import { Button, Checkbox, Icon, type MenuEntry, openMenu, tooltip } from "../..
 import { isFavorite, toggleFavorite } from "./favorites";
 import { add, canBasket, createFromPack, inBasket, type Lookup, progressOf, removeFrom, toggleBasket, Working, packWorld } from "./install";
 import { categoryName, goesInside, loaderNames, shaderWeight, tagsOf } from "./model";
+import { StoreMark, storeName } from "./store-mark";
+import { ahead } from "./stores";
 
 export interface CardContext {
   /** Where "Add" puts things. */
@@ -19,8 +21,7 @@ export interface CardContext {
   tight?: boolean;
 }
 
-const SOURCE: Record<string, string> = { modrinth: "Modrinth", curseforge: "CurseForge", hangar: "Hangar" };
-export const sourceName = (id: string) => SOURCE[id] ?? categoryName(id);
+export const sourceName = (id: string) => storeName(id) ?? categoryName(id);
 
 export const projectPath = (h: { provider: string; projectId: string }, instance?: string) => {
   const world = packWorld(instance);
@@ -28,8 +29,11 @@ export const projectPath = (h: { provider: string; projectId: string }, instance
   return `/project/${encodeURIComponent(h.provider)}/${encodeURIComponent(h.projectId)}${q}`;
 };
 
+/** Only its own website can give it. For the rest, what a store does not hand out goes through the browser. */
+export const away = (h: Pick<SearchHit, "kind" | "downloadable">) => h.kind === "world" || h.kind === "plugin" || (h.kind === "modpack" && !h.downloadable);
+
 export function act(h: SearchHit, ctx: CardContext) {
-  if (!h.downloadable || h.kind === "world" || h.kind === "plugin") return h.url ? openExternal(h.url) : undefined;
+  if (away(h)) return h.url ? openExternal(h.url) : undefined;
   return h.kind === "modpack" ? createFromPack(h) : add(ctx.instance, [h]);
 }
 
@@ -37,7 +41,7 @@ export function cardMenu(h: SearchHit, ctx: CardContext): MenuEntry[] {
   const have = ctx.installed(h);
   return [
     { label: t("common.open"), icon: "arrow-right", onSelect: () => navigate(projectPath(h, ctx.instance)) },
-    !have && goesInside(h.kind) && h.downloadable && { label: t("discover.reviewAdd"), icon: "plus", onSelect: () => add(ctx.instance, [h], { review: true }) },
+    !have && goesInside(h.kind) && { label: t("discover.reviewAdd"), icon: "plus", onSelect: () => add(ctx.instance, [h], { review: true }) },
     canBasket(h) && !have && { label: inBasket(h) ? t("discover.unpick") : t("discover.pick"), icon: inBasket(h) ? "square" : "square-check", onSelect: () => toggleBasket(h) },
     { label: isFavorite(h) ? t("discover.unsave") : t("discover.saveLater"), icon: "bookmark", onSelect: () => toggleFavorite(h) },
     { separator: true },
@@ -53,7 +57,6 @@ export function MainAction(props: { hit: SearchHit; ctx: CardContext; tight?: bo
   const h = () => props.hit;
   const have = () => props.ctx.installed(h());
   const progress = () => progressOf(h().kind === "modpack" ? "" : props.ctx.instance, h());
-  const away = () => !h().downloadable || h().kind === "world" || h().kind === "plugin";
   return (
     <Switch
       fallback={
@@ -62,6 +65,7 @@ export function MainAction(props: { hit: SearchHit; ctx: CardContext; tight?: bo
           tone="soft"
           icon="plus"
           class="disc-add"
+          ref={(el) => ahead(el, () => [h().kind === "modpack" ? undefined : props.ctx.instance, h()])}
           tip={props.tight ? t("common.add") : h().kind === "modpack" ? t("discover.packHint") : undefined}
           onClick={() => void act(h(), props.ctx)}
         >
@@ -82,7 +86,7 @@ export function MainAction(props: { hit: SearchHit; ctx: CardContext; tight?: bo
           </span>
         )}
       </Match>
-      <Match when={away()}>
+      <Match when={away(h())}>
         <Button size="s" tone="ghost" iconEnd="external-link" class="disc-add" tip={t("discover.linkOnly", { site: sourceName(h().provider) })} onClick={() => void act(h(), props.ctx)}>
           {props.tight ? undefined : t("discover.website")}
         </Button>
@@ -106,13 +110,15 @@ function Pick(props: { hit: SearchHit; ctx: CardContext }) {
   );
 }
 
-const Sources = (props: { hit: SearchHit }) => (
-  <Show when={props.hit.alsoOn.length}>
-    <span class="disc-twin" ref={(el) => tooltip(el, () => t("discover.alsoOn", { sites: props.hit.alsoOn.map((x) => sourceName(x.provider)).join(", ") }))}>
-      <Icon name="layers" size={14} />
+const Sources = (props: { hit: SearchHit }) => {
+  const all = () => [props.hit, ...props.hit.alsoOn].map((x) => x.provider);
+  const names = () => t("stores.in", { stores: all().map(sourceName).join(", ") });
+  return (
+    <span class="disc-twin" role="img" aria-label={names()} ref={(el) => tooltip(el, names)}>
+      <For each={all()}>{(p) => <StoreMark store={p} size={14} />}</For>
     </span>
-  </Show>
-);
+  );
+};
 
 export function Card(props: { hit: SearchHit; ctx: CardContext; view: "list" | "grid"; pictures?: boolean; active?: boolean; index?: Accessor<number> }) {
   const h = () => props.hit;

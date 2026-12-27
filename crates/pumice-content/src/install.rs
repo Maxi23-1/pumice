@@ -5,10 +5,12 @@ use crate::modfile::{self, ModFile};
 use crate::scan::{entry_from, scan_held};
 use crate::source::{self, check_hosts};
 use crate::state::{Seen, State};
+use futures_util::StreamExt;
+use futures_util::future::BoxFuture;
 use pumice_base::content::{ContentEntry, ContentKind, ContentLock, DISABLED, Origin};
 use pumice_base::hooks;
 use pumice_base::instance::GameKind;
-use pumice_base::net::{Hash, hash_file};
+use pumice_base::net::{Download, Hash, hash_file};
 use pumice_base::prelude::*;
 use pumice_base::store::{is_sha1, sha1_file};
 use std::collections::HashMap;
@@ -125,8 +127,8 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
     let mut downloads = Vec::new();
     // Where each file ends up, and whether it was fetched just now.
     let mut files: Vec<(Item, String, PathBuf, bool)> = Vec::new();
+    let mut asks: Vec<BoxFuture<Result<Download>>> = Vec::new();
     for (n, item) in items.into_iter().enumerate() {
-        task.check()?;
         let s = source::get(ctx, &item.version.provider)?;
         let file = item.version.primary().ctx("This version has no files")?.clone();
         let sha1 = file.sha1.clone().map(|h| h.to_ascii_lowercase()).filter(|h| is_sha1(h));
@@ -135,17 +137,17 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
         let dest = sha1.as_ref().map_or_else(|| scratch.join(format!("{n}-{name}")), |h| ctx.store.path(h));
         let fresh = !dest.exists();
         if fresh {
-            let hosts = s.download_hosts();
-            let mut d = s.prepare(ctx, &item.version).await?;
-            check_hosts(&d, &hosts)?;
-            if d.hash.is_none() {
-                return Err(Error::denied(format!("{name} has no checksum, so it cannot be verified")));
-            }
-            d.dest = dest.clone();
-            downloads.push(d);
+            asks.push(Box::pin(address(ctx, s, item.version.clone(), name.clone(), dest.clone())));
         }
         files.push((item, name, dest, fresh));
     }
+    // Some sources need a question per file to tell its address.
+    let mut asks = futures_util::stream::iter(asks).buffer_unordered(8);
+    while let Some(d) = asks.next().await {
+        task.check()?;
+        downloads.push(d?);
+    }
+    drop(asks);
     ctx.net.fetch_all(downloads, &task.phase(0.0, 0.9)).await?;
     task.check()?;
 
@@ -155,7 +157,11 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
         files
             .into_iter()
             .map(|(item, file_name, path, fresh)| {
-                let sha512 = item.version.primary().and_then(|f| f.sha512.clone());
+                let file = item.version.primary();
+                if fresh && file.is_some_and(|f| source::hash_of(f).is_none()) {
+                    readable_plugin(&path, &file_name)?;
+                }
+                let sha512 = file.and_then(|f| f.sha512.clone());
                 if let (true, Some(want)) = (fresh, sha512)
                     && !hash_file(&path, &Hash::Sha512(String::new()))?.eq_ignore_ascii_case(&want)
                 {
@@ -175,6 +181,25 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
     let out = place(ctx, id, ready).await?;
     task.finish_phase();
     Ok(out)
+}
+
+/// Where to get a file from, with what is needed to trust it.
+async fn address(ctx: &Ctx, s: Arc<dyn source::Source>, v: Version, name: String, dest: PathBuf) -> Result<Download> {
+    let mut d = s.prepare(ctx, &v).await?;
+    check_hosts(&d, &s.download_hosts())?;
+    if d.hash.is_none() && !s.unsigned() {
+        return Err(Error::denied(format!("{name} has no checksum, so it cannot be verified")));
+    }
+    d.dest = dest;
+    Ok(d)
+}
+
+/// All that can be checked about a file whose source gives no checksum.
+pub fn readable_plugin(disk: &Path, name: &str) -> Result<()> {
+    match modfile::inspect(disk) {
+        Ok(m) if m.kind == Some(ContentKind::Plugin) || m.loaders().iter().any(|l| l == "bukkit" || l == "paper") => Ok(()),
+        _ => Err(Error::corrupt(format!("{name} is not a plugin that can be read")).hint("Open its page and download it there.")),
+    }
 }
 
 fn inspected(ctx: &Ctx, sha1: &str, path: &Path) -> Result<Arc<ModFile>> {

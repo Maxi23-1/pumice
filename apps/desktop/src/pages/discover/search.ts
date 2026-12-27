@@ -7,6 +7,7 @@ import { type Accessor, createSignal } from "solid-js";
 import { ApiError, call } from "../../api/client";
 import type { ProviderReport, SearchHit, SearchParams } from "../../api/types";
 import type { Sort } from "./model";
+import { compare, squash } from "./twins";
 
 interface Lane {
   provider: string;
@@ -41,16 +42,12 @@ export interface Session {
 
 const PAGE = 30;
 const TRIES = 4;
-const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-export function same(a: SearchHit, b: SearchHit): boolean {
-  if (a.provider === b.provider || a.kind !== b.kind) return false;
-  const eq = (x: string, y: string) => squash(x) === squash(y);
-  const [slug, title] = [eq(a.slug, b.slug), eq(a.title, b.title)];
-  if (!slug && !title) return false;
-  const team = slug && title && [a, b].some((h) => eq(h.author, h.title));
-  return team || !a.author || !b.author || eq(a.author, b.author);
-}
+/** One entry for a project that is on two sites. */
+const joined = (o: SearchHit, h: SearchHit): SearchHit => ({
+  ...o,
+  alsoOn: [...o.alsoOn, { provider: h.provider, projectId: h.projectId, slug: h.slug, url: h.url, downloads: h.downloads }],
+});
 
 function create(params: SearchParams, providers: string[]): Session {
   const sort = (params.sort ?? "relevance") as Sort;
@@ -68,6 +65,37 @@ function create(params: SearchParams, providers: string[]): Session {
   const [busy, setBusy] = createSignal(true);
   const [done, setDone] = createSignal(false);
   const [paused, setPaused] = createSignal(false);
+
+  // Same name, different author: lists do not tell where the code lives, and that decides it.
+  const id = (h: { provider: string; projectId: string }) => `${h.provider}:${h.projectId}`;
+  const code = new Map<string, string | null>();
+  let unsure: [SearchHit, SearchHit][] = [];
+  const known = (h: SearchHit): SearchHit => ({ ...h, sourceUrl: code.get(id(h)) ?? h.sourceUrl ?? null });
+  const twins = (o: SearchHit, h: SearchHit) => (o.alsoOn.some((x) => x.provider === h.provider) ? "different" : compare(known(o), known(h)));
+
+  async function settle() {
+    const pairs = unsure;
+    unsure = [];
+    const ask = new Map<string, Set<string>>();
+    for (const h of pairs.flat()) if (!code.has(id(h))) ask.set(h.provider, (ask.get(h.provider) ?? new Set()).add(h.projectId));
+    if (!ask.size) return;
+    for (const [provider, ids] of ask) for (const p of ids) code.set(`${provider}:${p}`, null);
+    await Promise.all(
+      [...ask].map(async ([provider, ids]) => {
+        // Without an answer they simply stay two entries.
+        const cards = await call("content.cards", { provider, projectIds: [...ids] }).catch(() => []);
+        for (const c of cards) code.set(id(c), c.sourceUrl ?? null);
+      }),
+    );
+    const before = out.length;
+    for (const [a, b] of pairs) {
+      const [x, y] = [a, b].map((h) => out.findIndex((o) => id(o) === id(h))) as [number, number];
+      if (x < 0 || y < 0 || twins(out[x]!, out[y]!) !== "same") continue;
+      out[x] = joined(out[x]!, out[y]!);
+      out.splice(y, 1);
+    }
+    if (out.length < before) setHits([...out]);
+  }
 
   const hungry = (l: Lane) => l.at >= l.all.length && !!l.cursor && !l.broken;
 
@@ -89,12 +117,14 @@ function create(params: SearchParams, providers: string[]): Session {
       }
       const h = lane.all[lane.at++]!;
       if (out.some((o) => o.provider === h.provider && o.projectId === h.projectId)) continue;
-      const twin = out.findIndex((o) => same(o, h));
-      if (twin >= 0) {
-        const o = out[twin]!;
-        out[twin] = { ...o, alsoOn: [...o.alsoOn, { provider: h.provider, projectId: h.projectId, slug: h.slug, url: h.url, downloads: h.downloads }] };
-      } else out.push(h);
+      const twin = out.findIndex((o) => twins(o, h) === "same");
+      if (twin >= 0) out[twin] = joined(out[twin]!, h);
+      else {
+        for (const o of out) if (twins(o, h) === "unsure") unsure.push([o, h]);
+        out.push(h);
+      }
     }
+    void settle();
     setHits([...out]);
     setBusy(lanes.some((l) => l.busy));
     setDone(lanes.every((l) => !l.busy && l.at >= l.all.length && (!l.cursor || l.broken)));

@@ -30,7 +30,9 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | --- | --- | --- |
 | Mojang | Game files, versions, Java, accounts, skins | Minecraft EULA |
 | Modrinth | Content and server directory | Public API |
-| CurseForge | Content | Needs an API key; authors can opt out of third-party downloads, and that is respected |
+| NewMinecraftServers, Lunar Client ServerMappings | Server directory | Public API; open data under MIT. Pumice pings the servers it shows from the second one |
+| CurseForge | Content | Asked through `api.curse.tools`, a public mirror run by third parties, unless you enter a key of your own. Files come from CurseForge itself. Authors can opt out of downloads by other programs, and that is respected. The terms of CurseForge do not foresee such mirrors, so this source may disappear |
+| Spiget | Plugins from SpigotMC | Public API, not run by SpigotMC. Free plugins only; paid ones are links |
 | Hangar, PaperMC, Purpur | Server software and plugins | Public APIs |
 | Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
 | Eclipse Adoptium, Azul | Java builds | |
@@ -40,7 +42,7 @@ Pumice talks to these services only when you use the feature that needs them. Th
 Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
 never from addresses of your own network. There is no telemetry: Pumice sends nothing about you to anybody.
 
-Planet Minecraft, ShaderLabs, SpigotMC, Aternos and several server lists do not allow automated access, or did not at the time
+Planet Minecraft, ShaderLabs, Aternos and several server lists do not allow automated access, or did not at the time
 of the review. Pumice links to them and does nothing else.
 
 ## Licence

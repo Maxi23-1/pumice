@@ -1,16 +1,17 @@
-//! CurseForge, through its official API.
+//! CurseForge, through a public mirror of its API, or the official one with the user's own key.
 //!
-//! The API needs a key and its terms are strict: answers are kept in memory only, the key goes to
-//! CurseForge's own two hosts and nowhere else, and files whose author switched off third-party
-//! downloads are never fetched.
+//! The mirror needs no key and answers the same questions. It is somebody else's favour and may be
+//! gone tomorrow, so it gets little time and is left alone for a while when it fails. Files always come
+//! from CurseForge's own servers. Answers are kept in memory only, a key goes to CurseForge's two hosts
+//! and nowhere else, and files whose author switched off third-party downloads are never fetched.
 
 use crate::curated;
 use crate::model::*;
 use crate::source::*;
-use futures_util::future::BoxFuture;
+use futures_util::future::{BoxFuture, try_join_all};
 use parking_lot::Mutex;
 use pumice_base::content::ContentKind;
-use pumice_base::net::Download;
+use pumice_base::net::{Download, Turns};
 use pumice_base::prelude::*;
 use pumice_base::reqwest::{self, Client, Method, RequestBuilder, header, redirect};
 use std::collections::HashMap;
@@ -22,8 +23,17 @@ pub const ID: &str = "curseforge";
 /// Name of the key in the keychain.
 pub const SECRET: &str = "curseforge-api-key";
 const API: &str = "https://api.curseforge.com";
+const MIRROR: &str = "https://api.curse.tools";
 const GAME: u32 = 432;
 const TTL: Duration = Duration::from_secs(5 * 60);
+/// The mirror usually answers in half a second. Questions about hundreds of files take longer.
+const PATIENCE: Duration = Duration::from_secs(8);
+const PATIENCE_BULK: Duration = Duration::from_secs(25);
+/// After this many failures in a row nothing is asked for a while.
+const STRIKES: u32 = 2;
+const REST: Duration = Duration::from_secs(60);
+/// Files from this size on are worth a question for their final address, which allows parts.
+const BIG: u64 = 8 << 20;
 const FILE_HOSTS: &[&str] = &["edge.forgecdn.net", "mediafilez.forgecdn.net", "mediafiles.forgecdn.net", "media.forgecdn.net"];
 
 pub struct CurseForge;
@@ -35,6 +45,33 @@ struct Session {
     key: Mutex<Option<Option<String>>>,
     /// For this session only, as the terms demand.
     answers: Mutex<HashMap<String, (Instant, Arc<str>)>>,
+    asking: Turns<String>,
+    breaker: Mutex<Breaker>,
+}
+
+/// Stops asking a service that does not answer.
+#[derive(Default)]
+struct Breaker {
+    strikes: u32,
+    until: Option<Instant>,
+}
+
+impl Breaker {
+    fn open(&self) -> bool {
+        self.until.is_some_and(|t| t > Instant::now())
+    }
+
+    fn note(&mut self, answered: bool) {
+        if answered {
+            *self = Self::default();
+            return;
+        }
+        self.strikes += 1;
+        if self.strikes >= STRIKES {
+            // One question after the rest decides whether to go on.
+            (self.strikes, self.until) = (STRIKES - 1, Some(Instant::now() + REST));
+        }
+    }
 }
 
 impl Session {
@@ -46,7 +83,8 @@ impl Session {
         let c = Client::builder()
             .user_agent(pumice_base::USER_AGENT)
             .redirect(redirect::Policy::none())
-            .connect_timeout(Duration::from_secs(12))
+            .connect_timeout(Duration::from_secs(4))
+            .pool_idle_timeout(Duration::from_secs(90))
             .timeout(Duration::from_secs(40))
             .build()?;
         Ok(self.client.get_or_init(|| c))
@@ -78,34 +116,69 @@ pub fn set_key(ctx: &Ctx, value: &str) -> Result<()> {
     Ok(())
 }
 
-fn no_key() -> Error {
-    Error::auth("CurseForge needs an API key")
-        .key("error.curseforge.noKey")
-        .hint("Add your key in Settings, or look for the project on Modrinth.")
+fn resting() -> Error {
+    Error::network("CurseForge is not answering right now")
+        .key("error.curseforge.resting")
+        .hint("The other sources still work. Try again in a minute.")
 }
 
-fn signed(ctx: &Ctx, method: Method, url: &str) -> Result<RequestBuilder> {
-    let key = key(ctx).ok_or_else(no_key)?;
-    let mut value = header::HeaderValue::from_str(&key).map_err(|_| no_key())?;
+fn refused() -> Error {
+    Error::external("CurseForge does not give out this file at the moment")
+        .key("error.curseforge.refused")
+        .hint("Open its page and download it there, or look for the project on another site.")
+}
+
+/// The official API for people with a key, the mirror for everybody else.
+fn request(ctx: &Ctx, method: Method, path: &str) -> Result<(bool, RequestBuilder)> {
+    let client = ctx.ext::<Session>();
+    let client = client.client()?;
+    Ok(match key(ctx) {
+        Some(k) => (true, with_key(client.request(method, format!("{API}{path}")), &k)?),
+        None => (false, client.request(method, format!("{MIRROR}{path}"))),
+    })
+}
+
+fn with_key(req: RequestBuilder, key: &str) -> Result<RequestBuilder> {
+    let mut value =
+        header::HeaderValue::from_str(key).map_err(|_| Error::invalid("The CurseForge API key has characters it cannot have"))?;
     value.set_sensitive(true);
-    Ok(ctx.ext::<Session>().client()?.request(method, url).header("x-api-key", value))
+    Ok(req.header("x-api-key", value))
 }
 
-fn explain(e: Error) -> Error {
-    if e.code == ErrorCode::AuthRequired {
-        return Error::auth("CurseForge did not accept the API key").key("error.curseforge.badKey").hint("Check the key in Settings.");
-    }
-    e
-}
-
-async fn call(ctx: &Ctx, cache_key: String, req: RequestBuilder) -> Result<Arc<str>> {
+async fn call(ctx: &Ctx, cache_key: String, own: bool, patience: Duration, req: RequestBuilder) -> Result<Arc<str>> {
     let session = ctx.ext::<Session>();
-    if let Some((at, text)) = session.answers.lock().get(&cache_key)
-        && at.elapsed() < TTL
-    {
-        return Ok(text.clone());
+    let known = |k: &str| session.answers.lock().get(k).filter(|(at, _)| at.elapsed() < TTL).map(|(_, t)| t.clone());
+    if let Some(text) = known(&cache_key) {
+        return Ok(text);
     }
-    let text: Arc<str> = ctx.net.send(req).await.map_err(explain)?.text().await?.into();
+    let turn = session.asking.of(cache_key.clone());
+    let _turn = turn.lock().await;
+    if let Some(text) = known(&cache_key) {
+        return Ok(text);
+    }
+    if session.breaker.lock().open() {
+        return Err(resting());
+    }
+    let ask = async { Ok::<Arc<str>, Error>(ctx.net.send_attempts(req, 2).await?.text().await?.into()) };
+    let answer = tokio::time::timeout(patience, ask).await.unwrap_or_else(|_| Err(resting()));
+    let text = match answer {
+        Ok(t) => t,
+        Err(e) if e.code == ErrorCode::AuthRequired && own => {
+            return Err(Error::auth("CurseForge did not accept the API key")
+                .key("error.curseforge.badKey")
+                .hint("Check the key in Settings, or remove it: it is not needed."));
+        }
+        Err(e) => {
+            // "Not found" is an answer too. A mirror that refuses is as good as gone.
+            let gone = matches!(e.code, ErrorCode::Network | ErrorCode::AuthRequired);
+            session.breaker.lock().note(!gone);
+            if gone {
+                tracing::info!("CurseForge did not answer: {e}");
+            }
+            return Err(if gone { resting() } else { e });
+        }
+    };
+    session.breaker.lock().note(true);
     let mut answers = session.answers.lock();
     if answers.len() >= 200 {
         answers.retain(|_, (at, _)| at.elapsed() < TTL);
@@ -136,15 +209,15 @@ fn read<T: serde::de::DeserializeOwned>(text: &str) -> Result<Data<T>> {
 }
 
 async fn get<T: serde::de::DeserializeOwned>(ctx: &Ctx, path: &str, params: &[(&str, String)]) -> Result<Data<T>> {
-    let url: String = Url::parse_with_params(&format!("{API}{path}"), params)?.into();
-    let req = signed(ctx, Method::GET, &url)?;
-    read(&call(ctx, url, req).await?)
+    let url = Url::parse_with_params(&format!("{API}{path}"), params)?;
+    let path = &url[url::Position::BeforePath..];
+    let (own, req) = request(ctx, Method::GET, path)?;
+    read(&call(ctx, path.to_string(), own, PATIENCE, req).await?)
 }
 
 async fn post<T: serde::de::DeserializeOwned>(ctx: &Ctx, path: &str, body: Value) -> Result<Data<T>> {
-    let url = format!("{API}{path}");
-    let req = signed(ctx, Method::POST, &url)?.json(&body);
-    read(&call(ctx, format!("{url} {body}"), req).await?)
+    let (own, req) = request(ctx, Method::POST, path)?;
+    read(&call(ctx, format!("{path} {body}"), own, PATIENCE_BULK, req.json(&body)).await?)
 }
 
 // ---------------------------------------------------------------- shapes
@@ -324,8 +397,12 @@ fn channel(release_type: u32) -> Channel {
     }
 }
 
-/// `site` is the project's page; `allowed` its distribution setting.
-fn version_of(f: RawFile, site: Option<&str>, allowed: bool) -> Version {
+const PLUGIN_LOADERS: [&str; 3] = ["bukkit", "spigot", "paper"];
+
+/// `owner` is the project of the file. One we cannot see is treated as closed.
+fn version_of(f: RawFile, owner: Option<&RawMod>) -> Version {
+    let site = owner.and_then(|m| m.links.website_url.as_deref());
+    let allowed = owner.is_some_and(|m| m.allow_mod_distribution != Some(false));
     let (games, tags): (Vec<String>, Vec<String>) = f.game_versions.into_iter().partition(|v| is_game_version(v));
     let has = |t: &str| tags.iter().any(|x| x.eq_ignore_ascii_case(t));
     let hash = |algo| f.hashes.iter().find(|h| h.algo == algo).map(|h| h.value.to_ascii_lowercase());
@@ -346,7 +423,11 @@ fn version_of(f: RawFile, site: Option<&str>, allowed: bool) -> Version {
             (false, true) => Some(Environment::Server),
             _ => None,
         },
-        loaders: LOADERS.iter().filter(|(_, id, _)| has(id)).map(|(_, id, _)| id.to_string()).collect(),
+        loaders: if owner.is_some_and(|m| m.class_id == Some(class_id(ContentKind::Plugin))) {
+            PLUGIN_LOADERS.map(String::from).to_vec()
+        } else {
+            LOADERS.iter().filter(|(_, id, _)| has(id)).map(|(_, id, _)| id.to_string()).collect()
+        },
         files: vec![VersionFile {
             url: f.download_url.filter(|u| allowed && !u.is_empty()),
             name: f.file_name,
@@ -396,6 +477,9 @@ fn hit(m: &RawMod) -> SearchHit {
             loaders.push(id.to_string());
         }
     }
+    if kind == ContentKind::Plugin {
+        loaders = PLUGIN_LOADERS.map(String::from).to_vec();
+    }
     let newest = m.latest_files.iter().max_by_key(|f| parse_date(&f.file_date));
     let slug = if m.slug.is_empty() { m.id.to_string() } else { m.slug.clone() };
     let impact = curated::impact_of(&slug, &categories);
@@ -428,6 +512,7 @@ fn hit(m: &RawMod) -> SearchHit {
         open_source: None,
         environment: None,
         url: m.links.website_url.clone(),
+        source_url: m.links.source_url.clone().filter(|u| !u.is_empty()),
         downloadable: m.allow_mod_distribution != Some(false),
         latest_version: newest.map(|f| f.id.to_string()),
         size: newest.map(|f| f.file_length),
@@ -465,10 +550,8 @@ async fn finish(ctx: &Ctx, files: Vec<RawFile>) -> Result<Vec<Version>> {
     Ok(files
         .into_iter()
         .map(|f| {
-            let m = owners.get(&f.mod_id);
-            // A project we cannot see is treated as closed.
-            let allowed = m.is_some_and(|m| m.allow_mod_distribution != Some(false));
-            version_of(f, m.and_then(|m| m.links.website_url.as_deref()), allowed)
+            let owner = owners.get(&f.mod_id);
+            version_of(f, owner)
         })
         .collect())
 }
@@ -492,17 +575,36 @@ pub async fn projects(ctx: &Ctx, ids: &[String]) -> Result<Vec<SearchHit>> {
     Ok(mods(ctx, &ids).await?.iter().map(hit).collect())
 }
 
-/// Accepts an id. A slug also works for mods.
+/// The project with this name in its address. Two sections may use the same name.
+pub async fn by_slug(ctx: &Ctx, slug: &str, kind: Option<ContentKind>) -> Result<SearchHit> {
+    find_slug(ctx, slug, kind).await.map(|m| hit(&m))
+}
+
+async fn find_slug(ctx: &Ctx, slug: &str, kind: Option<ContentKind>) -> Result<RawMod> {
+    let mut params = vec![("gameId", GAME.to_string()), ("slug", slug.to_string())];
+    params.extend(kind.map(|k| ("classId", class_id(k).to_string())));
+    let mut found: Vec<RawMod> = get(ctx, "/v1/mods/search", &params).await?.data;
+    // Mods first when nobody said which section.
+    found.sort_by_key(|m| m.class_id != Some(6));
+    found.into_iter().next().ok_or_else(|| Error::not_found("CurseForge has no project with that name"))
+}
+
+/// Accepts an id or a slug.
 pub async fn project(ctx: &Ctx, id: &str) -> Result<Project> {
-    let m: RawMod = match number(id) {
-        Ok(n) => get(ctx, &format!("/v1/mods/{n}"), &[]).await?.data,
+    let text =
+        |id: u32| async move { get::<String>(ctx, &format!("/v1/mods/{id}/description"), &[]).await.map(|d| d.data).unwrap_or_default() };
+    let (m, body): (RawMod, String) = match number(id) {
+        Ok(n) => {
+            let path = format!("/v1/mods/{n}");
+            let (m, body) = tokio::join!(get::<RawMod>(ctx, &path, &[]), text(n));
+            (m?.data, body)
+        }
         Err(_) => {
-            let params = [("gameId", GAME.to_string()), ("classId", "6".into()), ("slug", id.to_string())];
-            let found: Data<Vec<RawMod>> = get(ctx, "/v1/mods/search", &params).await?;
-            found.data.into_iter().next().ctx("CurseForge has no project with that name")?
+            let m = find_slug(ctx, id, None).await?;
+            let body = text(m.id).await;
+            (m, body)
         }
     };
-    let body = get::<String>(ctx, &format!("/v1/mods/{}/description", m.id), &[]).await.map(|d| d.data).unwrap_or_default();
     let mut links = Vec::new();
     for (kind, label, link) in [
         ("website", "CurseForge", &m.links.website_url),
@@ -569,20 +671,22 @@ pub fn download(v: &Version) -> Download {
     download_of(v).unwrap_or_else(|_| Download::new("", fsx::sanitize_filename(&v.name)))
 }
 
-/// `edge.forgecdn.net` wants the key and refuses to resume, the host it redirects to does the
-/// opposite. So ask the first where the file is, and download from the second.
+/// `edge.forgecdn.net` may want a key and refuses to send parts, the host it redirects to does the
+/// opposite. So a key goes to the first only, and big files are fetched from the second.
 pub async fn resolve(ctx: &Ctx, mut d: Download) -> Result<Download> {
+    let key = key(ctx);
+    if key.is_none() && d.size.is_some_and(|s| s < BIG) {
+        return Ok(d);
+    }
     let hosts: Vec<String> = FILE_HOSTS.iter().map(|s| s.to_string()).collect();
     for u in &mut d.urls {
         let Ok(parsed) = Url::parse(u) else { continue };
         if parsed.host_str() != Some("edge.forgecdn.net") || parsed.scheme() != "https" {
             continue;
         }
-        // Without a key it is still worth asking: enforcement differs by region.
-        let req = match signed(ctx, Method::GET, u) {
-            Ok(r) => r,
-            Err(_) => ctx.ext::<Session>().client()?.get(u.as_str()),
-        };
+        let session = ctx.ext::<Session>();
+        let req = session.client()?.get(u.as_str());
+        let req = if let Some(k) = &key { with_key(req, k)? } else { req };
         let r = req.send().await?;
         let status = r.status();
         if status.is_redirection() {
@@ -593,7 +697,7 @@ pub async fn resolve(ctx: &Ctx, mut d: Download) -> Result<Download> {
             }
             *u = next;
         } else if matches!(status, reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN) {
-            return Err(no_key());
+            return Err(refused());
         }
     }
     Ok(d)
@@ -651,15 +755,16 @@ impl Source for CurseForge {
 
     fn info(&self, ctx: &Ctx) -> SourceInfo {
         use ContentKind::*;
-        let ready = has_key(ctx);
         SourceInfo {
             id: ID.into(),
             name: "CurseForge".into(),
             website: "https://www.curseforge.com/minecraft".into(),
-            status: if ready { SourceStatus::Ready } else { SourceStatus::NeedsKey },
+            status: SourceStatus::Ready,
             kinds: vec![Mod, Modpack, Resourcepack, Shaderpack, World, Datapack, Plugin],
             search_url: "https://www.curseforge.com/minecraft/search?search={query}".into(),
-            reason: (!ready).then(|| text!("source.curseforge.needsKey", "CurseForge only answers apps that have an API key.")),
+            reason: None,
+            enabled: true,
+            own_key: Some(has_key(ctx)),
             plugin: false,
         }
     }
@@ -741,22 +846,27 @@ impl Source for CurseForge {
     fn versions<'a>(&'a self, ctx: &'a Ctx, project: &'a str, q: &'a VersionQuery) -> BoxFuture<'a, Result<Vec<Version>>> {
         Box::pin(async move {
             let id = number(project)?;
-            let mut raw: Vec<RawFile> = Vec::new();
+            const PAGE: u64 = 50;
             // One request per game version when they are given, otherwise the last 200 files.
             let games: Vec<Option<&String>> =
                 if q.game_versions.is_empty() { vec![None] } else { q.game_versions.iter().map(Some).collect() };
-            for g in games {
-                for page in 0..4u32 {
-                    let mut params = vec![("pageSize", "50".to_string()), ("index", (page * 50).to_string())];
-                    params.extend(g.map(|g| ("gameVersion", g.clone())));
-                    let part: Data<Vec<RawFile>> = get(ctx, &format!("/v1/mods/{id}/files"), &params).await?;
-                    let last = part.data.len() < 50;
-                    raw.extend(part.data);
-                    if last {
-                        break;
-                    }
-                }
-            }
+            let page = |g: Option<&String>, n: u64| {
+                let mut params = vec![("pageSize", PAGE.to_string()), ("index", (n * PAGE).to_string())];
+                params.extend(g.map(|g| ("gameVersion", g.clone())));
+                async move { get::<Vec<RawFile>>(ctx, &format!("/v1/mods/{id}/files"), &params).await }
+            };
+            let page = &page;
+            let lists = try_join_all(games.into_iter().map(|g| async move {
+                let first = page(g, 0).await?;
+                let pages = first.pagination.map_or(1, |p| p.total_count.div_ceil(PAGE)).min(4);
+                let rest = try_join_all((1..pages).map(|n| page(g, n))).await?;
+                Ok::<_, Error>(first.data.into_iter().chain(rest.into_iter().flat_map(|p| p.data)).collect::<Vec<_>>())
+            }));
+            // `finish` needs the project too. Asking now saves waiting for it afterwards.
+            let ids = [id];
+            let (lists, owner) = tokio::join!(lists, mods(ctx, &ids));
+            owner?;
+            let mut raw: Vec<RawFile> = lists?.into_iter().flatten().collect();
             raw.sort_by_key(|f| std::cmp::Reverse(f.id));
             raw.dedup_by_key(|f| f.id);
             let mut out = finish(ctx, raw).await?;
@@ -793,7 +903,7 @@ impl Source for CurseForge {
 
     fn identify<'a>(&'a self, ctx: &'a Ctx, files: &'a [LocalFile]) -> BoxFuture<'a, Result<HashMap<String, Version>>> {
         Box::pin(async move {
-            if !has_key(ctx) || files.is_empty() {
+            if files.is_empty() {
                 return Ok(HashMap::new());
             }
             let list = files.to_vec();
@@ -818,7 +928,7 @@ impl Source for CurseForge {
         Box::pin(async move {
             let mut out = vec![None; items.len()];
             let ids: Vec<u32> = items.iter().filter_map(|i| i.origin.as_ref()?.0.parse().ok()).collect();
-            if ids.is_empty() || !has_key(ctx) {
+            if ids.is_empty() {
                 return Ok(out);
             }
             let known: HashMap<String, RawMod> = mods(ctx, &ids).await?.into_iter().map(|m| (m.id.to_string(), m)).collect();
@@ -907,7 +1017,13 @@ mod tests {
                 "gameVersions":["1.21","Client","1.21.1","NeoForge","Server"],"dependencies":[{"modId":5,"relationType":3},{"modId":6,"relationType":5}]}))
             .unwrap()
         };
-        let v = version_of(raw(json!("https://edge.forgecdn.net/x")), Some("https://www.curseforge.com/minecraft/mc-mods/jei"), true);
+        let owner = |allowed: Value, class: u32| -> RawMod {
+            serde_json::from_value(json!({"id":238222,"name":"JEI","classId":class,"allowModDistribution":allowed,
+                "links":{"websiteUrl":"https://www.curseforge.com/minecraft/mc-mods/jei"}}))
+            .unwrap()
+        };
+        let good = || raw(json!("https://edge.forgecdn.net/x"));
+        let v = version_of(good(), Some(&owner(Value::Null, 6)));
         assert_eq!(v.game_versions, ["1.21", "1.21.1"]);
         assert_eq!(v.loaders, ["neoforge"]);
         assert_eq!((v.channel, v.environment), (Channel::Beta, Some(Environment::Both)));
@@ -915,7 +1031,9 @@ mod tests {
         assert_eq!(v.url.as_deref(), Some("https://www.curseforge.com/minecraft/mc-mods/jei/files/3040523"));
         assert_eq!(v.dependencies.iter().map(|d| d.kind).collect::<Vec<_>>(), [DepKind::Required, DepKind::Incompatible]);
         // Blocked when either sign says so.
-        for v in [version_of(raw(Value::Null), None, true), version_of(raw(json!("https://edge.forgecdn.net/x")), None, false)] {
+        let (open, closed) = (owner(json!(true), 6), owner(json!(false), 6));
+        assert_eq!(version_of(good(), Some(&owner(json!(true), 5))).loaders, PLUGIN_LOADERS);
+        for v in [version_of(raw(Value::Null), Some(&open)), version_of(good(), Some(&closed)), version_of(good(), None)] {
             assert_eq!(download_of(&v).unwrap_err().code, ErrorCode::Unsupported);
         }
     }
@@ -933,14 +1051,29 @@ mod tests {
         assert_eq!(newest_index(&list, &q), Some(7));
     }
 
+    #[test]
+    fn a_service_that_fails_gets_a_rest() {
+        let mut b = Breaker::default();
+        b.note(false);
+        assert!(!b.open(), "once can happen");
+        b.note(false);
+        assert!(b.open());
+        b.until = Some(Instant::now());
+        assert!(!b.open());
+        b.note(false);
+        assert!(b.open(), "after the rest, one failure is enough");
+        b.note(true);
+        b.note(false);
+        assert!(!b.open());
+    }
+
     #[tokio::test]
     async fn key_is_stored_and_never_guessed() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = App::for_tests(dir.path());
         assert!(set_key(&ctx, "abc").is_err(), "no keychain, no saving");
         if option_env!("PUMICE_CURSEFORGE_KEY").is_none() {
-            assert_eq!(CurseForge.info(&ctx).status, SourceStatus::NeedsKey);
-            assert_eq!(projects(&ctx, &["1".into()]).await.unwrap_err().code, ErrorCode::AuthRequired);
+            assert_eq!(CurseForge.info(&ctx).own_key, Some(false));
         }
         let saved = Arc::new(Mutex::new(None::<String>));
         let (a, b) = (saved.clone(), saved.clone());
@@ -953,7 +1086,8 @@ mod tests {
         ));
         set_key(&ctx, " abc ").unwrap();
         assert_eq!(saved.lock().as_deref(), Some("abc"));
-        assert_eq!(CurseForge.info(&ctx).status, SourceStatus::Ready);
+        let i = CurseForge.info(&ctx);
+        assert_eq!((i.status, i.own_key), (SourceStatus::Ready, Some(true)));
         assert!(set_key(&ctx, "two words").is_err());
         set_key(&ctx, "").unwrap();
         assert!(saved.lock().is_none());

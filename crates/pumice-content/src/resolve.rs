@@ -8,6 +8,7 @@ use crate::scan;
 use crate::search::{Target, find_installed, same, suits_kind};
 use crate::source::{self, LocalFile, VersionQuery};
 use crate::state::State;
+use crate::{modrinth, stores};
 use futures_util::StreamExt;
 use pumice_base::content::{ContentEntry, ContentKind, Origin};
 use pumice_base::hooks;
@@ -117,6 +118,10 @@ pub struct PlanProblem {
     pub url: Option<String>,
     /// Stops the install unless `force` is set.
     pub serious: bool,
+    /// For a blocked file: the version to pass to `content.awaitDownload` once its page is open.
+    pub manual: Option<Pick>,
+    /// For a blocked file: another store that has the project and lets it be downloaded.
+    pub instead: Option<Pick>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -251,6 +256,8 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
                     subject: w.project,
                     url: None,
                     serious: true,
+                    manual: None,
+                    instead: None,
                 });
                 continue;
             };
@@ -302,14 +309,28 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
         for (w, card, kind, replaces, picked) in found {
             let (version, problem) = picked?;
             out.problems.extend(problem);
-            let Some(version) = version else { continue };
-            if version.primary().is_none_or(|f| f.url.is_none()) {
+            let Some(mut version) = version else { continue };
+            let (mut card, mut manual, mut instead) = (card, None, None);
+            let at_hand = |v: &Version| v.primary().is_some_and(|f| f.url.is_some() || f.sha1.as_ref().is_some_and(|h| ctx.store.has(h)));
+            if !at_hand(&version) {
+                match elsewhere(ctx, &target, &version, &card, kind).await {
+                    // The very same file, or something only needed by what was asked for.
+                    Some((v, c)) if w.parent.is_some() || same_file(&v, &version) => (version, card) = (v, c),
+                    other => {
+                        instead = other.map(|(v, _)| pick_of(&v));
+                        manual = crate::downloads::ManualFile::of(&version).map(|_| pick_of(&version));
+                    }
+                }
+            }
+            if !at_hand(&version) {
                 out.problems.push(PlanProblem {
                     kind: PlanProblemKind::Blocked,
                     message: text!("content.plan.blocked", "{name} can only be downloaded from its website.", name = card.title.clone()),
                     subject: card.title.clone(),
                     url: version.url.clone().or(card.url.clone()),
                     serious: true,
+                    manual,
+                    instead,
                 });
                 continue;
             }
@@ -358,6 +379,38 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
         items.push(item);
     }
     Ok((out, items))
+}
+
+fn pick_of(v: &Version) -> Pick {
+    Pick { provider: v.provider.clone(), project_id: v.project_id.clone(), version_id: v.id.clone() }
+}
+
+fn same_file(a: &Version, b: &Version) -> bool {
+    let sha1 = |v: &Version| v.primary().and_then(|f| f.sha1.as_ref()).map(|h| h.to_ascii_lowercase());
+    sha1(a).is_some() && sha1(a) == sha1(b)
+}
+
+/// Authors who close downloads in one store often leave them open in another. The same file there is
+/// best; otherwise the version of the same project that suits the instance.
+async fn elsewhere(ctx: &Ctx, t: &Target, v: &Version, card: &SearchHit, kind: ContentKind) -> Option<(Version, SearchHit)> {
+    let sha1 = v.primary().and_then(|f| f.sha1.clone()).map(|h| h.to_ascii_lowercase());
+    if let (Some(h), "curseforge") = (sha1, v.provider.as_str())
+        && let Some(found) = modrinth::by_sha1(ctx, std::slice::from_ref(&h)).await.ok().and_then(|mut m| m.remove(&h))
+        && same_file(&found, v)
+        && let Some(c) = modrinth::projects(ctx, std::slice::from_ref(&found.project_id)).await.ok().and_then(|mut c| c.pop())
+    {
+        return Some((found, c));
+    }
+    let q = t.query(kind);
+    for c in stores::twins(ctx, card, &[]).await {
+        let Ok(s) = source::get(ctx, &c.provider) else { continue };
+        let list = s.versions(ctx, &c.project_id, &q).await.unwrap_or_default();
+        let fits = |v: &Version| q.accepts(v) && suits_kind(v, kind) && v.primary().is_some_and(|f| f.url.is_some());
+        if let Some(v) = t.choose(list.into_iter().filter(fits).collect()) {
+            return Some((v, c));
+        }
+    }
+    None
 }
 
 fn installed(e: &ContentEntry) -> Installed {
@@ -424,7 +477,15 @@ async fn pick_version(
 ) -> Result<(Option<Version>, Option<PlanProblem>)> {
     let s = source::get(ctx, &w.provider)?;
     let q = t.query(kind);
-    let problem = |kind, message, serious| PlanProblem { kind, message, subject: card.title.clone(), url: card.url.clone(), serious };
+    let problem = |kind, message, serious| PlanProblem {
+        kind,
+        message,
+        subject: card.title.clone(),
+        url: card.url.clone(),
+        serious,
+        manual: None,
+        instead: None,
+    };
     if let Some(id) = &w.version {
         let v = s.exact(ctx, &[(card.project_id.clone(), id.clone())]).await?.pop();
         match v {
@@ -443,8 +504,8 @@ async fn pick_version(
     if let Some(v) = t.choose(list) {
         return Ok((Some(v), None));
     }
-    // Textures and shaders rarely break between versions.
-    if matches!(kind, ContentKind::Resourcepack | ContentKind::Shaderpack)
+    // Textures, shaders and plugins rarely break between versions.
+    if matches!(kind, ContentKind::Resourcepack | ContentKind::Shaderpack | ContentKind::Plugin)
         && let Some(v) = source::best(s.versions(ctx, &card.project_id, &VersionQuery::default()).await?)
     {
         let m = text!(
@@ -509,6 +570,8 @@ async fn follow(
                 subject: name,
                 url: d.url.clone(),
                 serious: false,
+                manual: None,
+                instead: None,
             });
         }
         (DepKind::Optional, Some(p), _) => optional.push((v.provider.clone(), p.clone(), card.title.clone())),
@@ -530,6 +593,8 @@ fn incompatibilities(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], chose
                 subject,
                 url: None,
                 serious: true,
+                manual: None,
+                instead: None,
             });
         }
     };

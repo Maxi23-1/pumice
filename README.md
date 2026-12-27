@@ -77,7 +77,8 @@ downloads itself. Memory and Java options follow your computer and your mods, an
 
 **Find.** Modrinth, CurseForge, SpigotMC and Hangar in one search, without any key or account. A project that is in several stores appears
 once, and you choose where it comes from. Filters you can save: loader, version, tags, licence, size, age, popularity, shader
-performance, "works alone", "needs Create". Everything a mod needs comes with it.
+performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot
+work together is said before it is installed.
 
 ![Discover](docs/images/discover.webp)
 

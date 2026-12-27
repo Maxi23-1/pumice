@@ -20,17 +20,20 @@ Notes on terms of service are an engineer's reading, not legal advice.
 |---|---|---|
 | Modrinth API v2 | **INTEGRATE** (primary) | Documented, no key, 300 req/min, API licence covers apps |
 | Modrinth server projects (`minecraft_java_server`) | **INTEGRATE** (primary server list) | 2,736 servers, rich filters; the address is only in the experimental v3 API |
-| CurseForge Core API | **INTEGRATE, key-gated** | Needs an approved key; strict terms; ship disabled when no key is present |
+| CurseForge | **INTEGRATE, without a key** | Through the public mirror `api.curse.tools`, a third party's favour (2.4); the official host with a key of one's own |
 | Hangar API v1 | **INTEGRATE** | Documented public API, 20 req / 5 s |
 | PaperMC Fill v3 (Paper, Folia, Velocity) | **INTEGRATE** | Documented; v2 is gone (HTTP 410) |
 | Purpur, Fabric meta, NeoForge/Forge Maven, Mojang piston-meta | **INTEGRATE** | Keyless official endpoints |
 | Spigot / CraftBukkit server | **INTEGRATE via BuildTools only** | Must be built on the user's machine |
-| SpigotMC resources | **LINK-OUT ONLY** | Official API has no search and no download |
-| Spiget | **LINK-OUT ONLY** | Works, but re-serves SpigotMC data it cannot license |
+| SpigotMC official API | **NOT USED** | It has no search and no download. Spiget has both |
+| Spiget | **INTEGRATE** for free plugins | Its terms allow applications; paid resources only as a link (section 6) |
 | dev.bukkit.org | **INTEGRATE through CurseForge** classId 5 | No separate API |
 | Planet Minecraft (content and servers) | **LINK-OUT ONLY** | Cloudflare challenge, no public API found |
 | ShaderLabs | **LINK-OUT ONLY** | Wiki and Discord, not a file host |
 | newminecraftservers.net | **INTEGRATE, optional secondary** | Documented public API that its terms allow; new, small operator |
+| Lunar Client ServerMappings | **INTEGRATE** | Open data under MIT, "free to use for anything you wish" |
+| LabyMod server-media | **NOT USED** | The repository has no licence |
+| craftdex.net | **NOT USED** | Offers its data to developers, but its `robots.txt` forbids those very paths |
 | findmcserver.com (official Mojang/GamerSafer list) | **LINK-OUT ONLY** | Terms forbid extraction by methods not expressly permitted |
 | topg.org | **LINK-OUT ONLY** | Has a public MCP endpoint aimed at AI apps, not launchers; ask first |
 | minecraft-mp.com, minecraftservers.org, minecraft-server-list.com, minecraftserver.buzz, mclist.io | **LINK-OUT ONLY** | Vote/owner APIs only, or no API |
@@ -255,13 +258,23 @@ All `[VERIFIED docs]`.
 - Read strictly, no: publishing the key in a repo, or in a binary it can be extracted from, discloses it to third parties.
 - In practice, Prism and ATLauncher both commit their keys in plain text in public source, and tell forks to replace or blank them. Prism disables the feature when the key is empty and has a user override setting. `[VERIFIED source]` Their keys were issued to them. **Pumice must never use them.**
 
-**Recommendation**
+**Decision (27 December 2026): no key at all, through `api.curse.tools`**
 
-1. No key in the repository. The build reads `PUMICE_CURSEFORGE_KEY` (for example with `option_env!`) from a CI secret, for official builds only.
-2. Before shipping it, tell Overwolf in the application that Pumice is open source and distributed as a desktop app, so the key is extractable, and get their answer in writing.
-3. A user-supplied key in settings overrides the built-in one and is stored in the OS keychain.
-4. With no key: hide CurseForge search, keep importing CurseForge zips possible up to the point where files must be resolved, and explain why.
-5. Attach the key only to `api.curseforge.com` and `edge.forgecdn.net`. Strip it on redirects to other hosts; custom headers are usually not stripped by HTTP clients. `[UNVERIFIED]` for reqwest specifically.
+The maintainer of Pumice decided that nobody should have to get a key. Pumice therefore asks the public mirror
+`https://api.curse.tools/v1/...`, which answers the same paths and shapes as the official API without a key.
+
+- What it answers `[VERIFIED live]`: search (including Bukkit plugins, class 5, `gameVersions` and `modLoaderTypes`), projects one by one
+  and in bulk, files, categories, descriptions, changelogs, fingerprints. 0.5 to 1.8 s per question.
+- Its `robots.txt` allows everything for everybody. `[VERIFIED live]` I found **no documentation, no terms and no promise** that it stays. `[VERIFIED live]`
+- **The tension, plainly:** whoever runs it holds a key, and the terms in 2.3 forbid key holders to pass it on or to put a proxy in front.
+  Overwolf can close it any day, and may not like launchers that use it. Pumice holds no key, so it breaks no agreement of its own, but it
+  does depend on somebody else's. The clean way is still an own agreement with Overwolf (section 10).
+- So Pumice is built to lose it: short time limits, two attempts, a rest of one minute after two failures, answers kept in memory for five
+  minutes and never on disk, and no other source ever waits for it.
+- People who have a key of their own can enter it under "Advanced". Then the official host is asked and the mirror is not. The key is kept
+  in the keychain and goes to `api.curseforge.com` and `edge.forgecdn.net` only.
+- Never used: keys of other launchers.
+- Files come from the CDN of CurseForge itself, at the address the API gives, and are checked against its hashes.
 
 ### 2.5 IDs and enums
 
@@ -391,13 +404,20 @@ OpenAPI: <https://hangar.papermc.io/v3/api-docs/public>. Base `https://hangar.pa
 - There is **no text search and no file download** action. `external_download_url` is filled for some resources. `[VERIFIED docs + live]`
 - Plain-text latest version: `https://api.spigotmc.org/legacy/update.php?resource={id}`. `[VERIFIED live]`
 - Site terms ban scraping and "any robot, spider, crawler, scraper or other automated means or interface not provided by us". `[VERIFIED docs]` So use only this API, never the HTML.
-- Verdict: LINK-OUT ONLY. Use `getResource` for update checks on plugins the user already has.
+- Verdict: not used. Spiget answers the same questions and more.
 
 **Spiget** `https://api.spiget.org/v2`: alive (93,045 resources; last fetch the same day). `[VERIFIED live]`
 
 - `GET /search/resources/{q}?field=name&size=&page=&sort=-downloads`, `/resources/{id}`, `/resources/{id}/versions/latest`, `/resources/{id}/download` (302 for external files). `[VERIFIED live]`
 - [Terms](https://legal.inventivetalent.org/terms) allow private and commercial use with an identifying `User-Agent`, but say the plugin data belongs to others and "we can't grant you any rights to it". `[VERIFIED docs]` No numeric rate limit found. `[UNVERIFIED]`
-- Verdict: LINK-OUT ONLY. Optional search that opens the SpigotMC page. Never offer premium resources.
+- Decision (27 December 2026): INTEGRATE for free resources. The plugins belong to their authors, who publish them for download; Pumice shows who
+  made them, links the page and changes nothing. Paid resources are never downloaded, only linked.
+- **Only the newest file** is on `https://cdn.spiget.org/file/spiget-resources/{id}.jar` (ranges work, 404 when it does not have it). Older versions
+  redirect to spigotmc.org, which is behind a bot check: Pumice opens the page and does not try to get past it. `[VERIFIED live]`
+- Resources with an external link: a GitHub release, Modrinth or Hangar is followed; anything else is a page to open. `[VERIFIED live]`
+- Spiget publishes **no hashes**. Pumice checks that the file is a readable jar with a `plugin.yml` or `paper-plugin.yml` and records its own hash.
+  Releases on GitHub do carry a `sha256` digest, which is checked. `[VERIFIED live]`
+- Ask with `fields=`: icons come as base64 in every record otherwise. `X-Page-Count` tells the number of pages. `[VERIFIED live]`
 
 **dev.bukkit.org** is CurseForge's Bukkit site. `robots.txt` disallows `/api/`. `[VERIFIED live]` Use CurseForge class 5. `[VERIFIED mirror]`
 
@@ -560,10 +580,26 @@ A vanilla server has `"content":{"kind":"vanilla","supported_game_versions":[..]
 
 Risks: a young site with one operator. Put it behind a feature switch, credit and link each listing, query only on user action, and exclude `cracked` by default.
 
+### 8.2b Lunar Client ServerMappings: INTEGRATE
+
+- Data: <https://github.com/LunarClient/ServerMappings>, MIT. Its documentation says: "You are free to use this data for anything you wish. As long
+  as it abides by our terms of service", and offers `https://servermappings.lunarclientcdn.com/servers.json` for exactly this. `[VERIFIED docs + live]`
+- One file of 750 KB with 1,512 servers, an `ETag`, and `max-age=300`. Pumice reads it again after six hours at the earliest, and only when somebody searches.
+- Per server: name, addresses, game versions, regions (continents only), languages, game types, website, pictures, descriptions in many languages.
+  `offline: true` means "accepts players without an account", not "down". `[VERIFIED docs]`
+- **No live numbers.** Pumice pings the servers of the page that is shown, so searching here contacts those servers directly, as the multiplayer list
+  of the game does. Servers that do not answer within two seconds are left out.
+- It has no ranking, dates or votes: the order changes every week so that everybody gets a turn, and it takes no part in "newest" and "most popular".
+
+**Without repeats.** The same address in any spelling is one server (case, port 25565, a dot at the end). A shared name, or addresses that differ only
+in a front such as `play.` or `mc.`, are only a hint: they are joined when both lead to the same target (SRV record, then IP address and port).
+
 ### 8.3 Everything else
 
 | Site | robots.txt | Terms | API | Verdict |
 |---|---|---|---|---|
+| **LabyMod server-media** ([repository](https://github.com/LabyMod/server-media)) | - | No licence, so no permission `[VERIFIED live]` | JSON files | **NOT USED** until it has one |
+| **craftdex.net** | Forbids `/servers` and every `.json` for everybody `[VERIFIED live]` | A page offers JSON "for bot and tool developers" `[VERIFIED live]` | The file answered 500 `[VERIFIED live]` | **NOT USED**: the two contradict each other. Worth asking |
 | **findmcserver.com** (Mojang + GamerSafer) | Cloudflare content-signal text, no rules `[VERIFIED live]` | "Own non-commercial purposes"; no obtaining information "using any method not expressly permitted by GamerSafer" ([terms](https://findmcserver.com/terms-of-service)) `[VERIFIED docs]` | None documented. The site has internal JSON routes, which are not permission `[VERIFIED live]` | **LINK-OUT ONLY**. Best partner to ask: Mojang-reviewed badges, languages, locations. Contact: <https://findmcserver.com/contact> |
 | **topg.org** | Disallows `/search`, `/dashboard` and similar `[VERIFIED live]` | No bulk copying through the connector ([terms](https://topg.org/tos), 2026-12-24) `[VERIFIED docs]` | Public MCP at `https://topg.org/mcp/public`, tool `search_servers` with `query, game, tag, country, online_only, sort, limit` (max 25) `[VERIFIED live]`. Meant for AI apps `[VERIFIED docs]` | **LINK-OUT ONLY**. Good filters, so ask permission for launcher use |
 | **minecraft-mp.com** | Disallows `/search/`, `/embed/` `[VERIFIED live]` | Silent on scraping `[VERIFIED docs]` | [API](https://minecraft-mp.com/help/api/) needs a per-server key: votes, voters, own details. No listing `[VERIFIED docs]` | **LINK-OUT ONLY** (country, version and type pages) |
@@ -670,9 +706,9 @@ root compound (empty name)
 
 ## 10. Open items
 
-1. Apply for a CurseForge key and get a written answer about open-source distribution.
+1. Ask Overwolf for an agreement that fits an open-source launcher, so that Pumice does not have to depend on the mirror (2.4).
 2. Ask Modrinth whether v3 server search may be used by a third-party launcher until those fields reach v2.
 3. Ask GamerSafer (findmcserver.com) and TopG for permission to use their listing data.
 4. Publish the repository, then put its URL in the `User-Agent` (PaperMC requires a contact).
 5. Re-test the CurseForge CDN for 401 before release.
-6. Retry the CurseForge calls on the official host once we have a key; this document used a mirror for response shapes. Pumice itself must not use that mirror.
+6. Retry the CurseForge calls on the official host once somebody has a key; everything here was seen through the mirror.
