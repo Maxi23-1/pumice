@@ -49,6 +49,10 @@ cd apps/desktop && npm run typecheck && npm test && npm run i18n
 Copy `apps/desktop/src/locales/en` to a folder named after your language, translate the values, keep `{placeholders}`
 as they are, add the language to `LANGUAGES` in `apps/desktop/src/lib/i18n.ts`, and run `npm run i18n`.
 
+Error messages have no keys: `errors.json` in each language maps the English text to its translation. The list of
+all of them is `apps/desktop/scripts/error-texts.json`. After changing a text in the Rust code, run
+`node scripts/collect-texts.mjs` in `apps/desktop` and update the translations.
+
 ## Themes and plugins
 
 * Themes: [docs/themes.md](docs/themes.md). Send yours to the gallery with a pull request to `themes/`.

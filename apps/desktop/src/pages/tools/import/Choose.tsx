@@ -1,7 +1,7 @@
 // The instances of one launcher: tick what to bring, then watch it arrive.
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { call } from "../../../api/client";
-import { ago, bytes, duration, t, tx } from "../../../lib/i18n";
+import { ago, bytes, duration, sayError, t, tx } from "../../../lib/i18n";
 import { useRaw } from "../../../lib/query";
 import { navigate } from "../../../lib/router";
 import { activeTasks, instanceById } from "../../../lib/state";
@@ -212,7 +212,7 @@ function Done(props: { result: ImportResult }) {
               <span class="ti-text">
                 <b class="truncate">{i.name}</b>
                 <Show when={i.error || i.warnings.length}>
-                  <span class="muted">{i.error ? `${i.error.message} ${i.error.hint ?? ""}` : i.warnings.map(tx).join(". ")}</span>
+                  <span class="muted">{i.error ? [i.error.message, i.error.hint ?? ""].map(sayError).join(" ") : i.warnings.map(tx).join(". ")}</span>
                 </Show>
               </span>
               <Show when={i.instance}>

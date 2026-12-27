@@ -56,6 +56,10 @@ export type ErrorCode =
   | "corrupt"
   | "external"
   | "cancelled"
+  /**
+   * The system trash does not take this file or folder. Nothing was deleted.
+   */
+  | "trash_unavailable"
 export type ClientIdSource =
   /**
    * `modules.accounts.clientId` in the settings.
@@ -2284,7 +2288,7 @@ export interface Methods {
    * Destructive.
    */
   "hosting.content.remove": {
-    params: ContentPathsParams;
+    params: RemoveContentParams;
     result: ContentEntry[];
   };
   /**
@@ -2336,7 +2340,7 @@ export interface Methods {
    * Destructive.
    */
   "hosting.deleteBackup": {
-    params: BackupRef;
+    params: DeleteBackupParams;
     result: Ok_;
   };
   /**
@@ -2569,7 +2573,7 @@ export interface Methods {
    * Destructive.
    */
   "instances.delete": {
-    params: IdParams;
+    params: InstanceDeleteParams;
     result: Ok_;
   };
   /**
@@ -2610,7 +2614,7 @@ export interface Methods {
     result: Ok_;
   };
   /**
-   * Read the instances folder again after outside changes.
+   * Read the instances and the settings again after outside changes, such as those of the command line.
    */
   "instances.reload": {
     params: NoParams;
@@ -3033,7 +3037,7 @@ export interface Methods {
    * Destructive.
    */
   "respack.delete": {
-    params: RespackProjectId;
+    params: RespackProjectDelete;
     result: Ok_;
   };
   /**
@@ -3304,7 +3308,7 @@ export interface Methods {
    * Destructive.
    */
   "skins.delete": {
-    params: SkinParams;
+    params: SkinDeleteParams;
     result: Ok_;
   };
   /**
@@ -3556,7 +3560,7 @@ export interface Methods {
    * Destructive.
    */
   "themes.delete": {
-    params: ThemeId;
+    params: ThemeDelete;
     result: Ok_;
   };
   /**
@@ -3920,7 +3924,7 @@ export interface Methods {
    * Destructive.
    */
   "worlds.delete": {
-    params: WorldRef2;
+    params: WorldDeleteParams;
     result: Ok_;
   };
   /**
@@ -3929,7 +3933,7 @@ export interface Methods {
    * Destructive.
    */
   "worlds.deleteBackup": {
-    params: WorldBackupRef;
+    params: WorldBackupDeleteParams;
     result: Ok_;
   };
   /**
@@ -5130,6 +5134,10 @@ export interface RemoveParams {
    * Only tell what would happen.
    */
   dryRun?: boolean;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface RemoveResult {
   removed: ContentEntry[];
@@ -5963,12 +5971,16 @@ export interface MissingDependency {
    */
   url?: string | null;
 }
-export interface ContentPathsParams {
+export interface RemoveContentParams {
   server: string;
   /**
    * Paths from `hosting.content.list`.
    */
   paths: string[];
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface ServerSearchParams {
   server: string;
@@ -6068,10 +6080,18 @@ export interface DeleteServerParams {
    * Also move the backups to the trash.
    */
   withBackups?: boolean;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
-export interface BackupRef {
+export interface DeleteBackupParams {
   server: string;
   backup: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface DuplicateServerParams {
   server: string;
@@ -6375,6 +6395,10 @@ export interface OtherProperty {
   key: string;
   value: string;
 }
+export interface BackupRef {
+  server: string;
+  backup: string;
+}
 export interface HostRestored {
   restored: HostBackup;
   /**
@@ -6620,6 +6644,10 @@ export interface UndoParams {
    * Also remove instances that were played or changed since.
    */
   force?: boolean;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface UndoResult {
   /**
@@ -6700,6 +6728,16 @@ export interface Overrides {
    * Account id used for this instance instead of the active one.
    */
   account?: string | null;
+}
+export interface InstanceDeleteParams {
+  /**
+   * Instance id. The CLI also accepts the exact name.
+   */
+  id: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface IdParams {
   /**
@@ -8590,8 +8628,12 @@ export interface PackFormatRange {
    */
   max: PackFormat2;
 }
-export interface RespackProjectId {
+export interface RespackProjectDelete {
   id: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 /**
  * One pack format and the releases that use it.
@@ -8873,6 +8915,10 @@ export interface RespackUpdateParams {
 }
 export interface ScreenshotDeleteParams {
   items: ScreenshotRef[];
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface ScreenshotRef {
   instance: string;
@@ -9686,11 +9732,15 @@ export interface CurrentSkin {
    */
   visibility: Text;
 }
-export interface SkinParams {
+export interface SkinDeleteParams {
   /**
    * Wardrobe id (sha1).
    */
   skin: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface ExportParams2 {
   /**
@@ -10364,8 +10414,12 @@ export interface ThemeFileAdded {
    */
   name: string;
 }
-export interface ThemeId {
+export interface ThemeDelete {
   id: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface ThemeExport {
   id: string;
@@ -11493,10 +11547,25 @@ export interface WorldRef2 {
    */
   world: string;
 }
-export interface WorldBackupRef {
+export interface WorldDeleteParams {
+  instance: string;
+  /**
+   * Folder name inside `saves`.
+   */
+  world: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
+}
+export interface WorldBackupDeleteParams {
   instance: string;
   world: string;
   backup: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface DeleteChunksParams {
   instance: string;
@@ -11814,6 +11883,10 @@ export interface DatapackRef {
    * Id such as `file/pack.zip`.
    */
   id: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
 }
 export interface WorldRenameParams {
   instance: string;
@@ -11828,6 +11901,11 @@ export interface WorldRepairParams {
   instance: string;
   world: string;
   fixes: WorldFix[];
+}
+export interface WorldBackupRef {
+  instance: string;
+  world: string;
+  backup: string;
 }
 export interface RestoredBackup {
   world: WorldInfo;

@@ -75,6 +75,7 @@ export async function setLanguage(id: string) {
       .map(async ([p, load]) => flatten(await load(), nsOf(p), next)),
   );
   plural = new Intl.PluralRules(id);
+  speak = undefined;
   setDict(id === "en" ? en : next);
   setLanguageSignal(id);
   document.documentElement.lang = id;
@@ -97,6 +98,55 @@ export function tx(text: { key: string; en: string; args?: Record<string, unknow
   if (typeof text === "string") return text;
   const tpl = text.key ? (dict()[`backend.${text.key}`] ?? en[`backend.${text.key}`]) : undefined;
   return tpl ? format(tpl, text.args as Args) : text.en;
+}
+
+/**
+ * Translates messages by their English text. `texts` maps templates such as `{name} is running`.
+ */
+export function speaker(texts: Dict): (message: string) => string {
+  const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = Object.entries(texts)
+    .filter(([from]) => /\{\w+\}/.test(from))
+    .map(([from, to]) => {
+      const parts = from.split(/\{(\w+)\}/);
+      return {
+        re: new RegExp(`^${parts.map((p, i) => (i % 2 ? "([\\s\\S]+?)" : literal(p))).join("")}$`),
+        names: parts.filter((_, i) => i % 2),
+        to,
+        words: parts.reduce((n, p, i) => (i % 2 ? n : n + p.length), 0),
+      };
+    })
+    // The template with the most words of its own says the most about a message.
+    .sort((a, b) => b.words - a.words);
+
+  const say = (message: string): string => {
+    const exact = texts[message];
+    if (exact) return exact;
+    for (const p of patterns) {
+      const m = p.re.exec(message);
+      // What fills a hole is often a reason, which is a message too.
+      if (m) return p.to.replace(/\{(\w+)\}/g, (whole, name: string) => (p.names.includes(name) ? say(m[p.names.indexOf(name) + 1]!) : whole));
+    }
+    // `what was tried: why it failed`
+    for (let i = message.indexOf(": "); i > 0; i = message.indexOf(": ", i + 1)) {
+      const said = `${say(message.slice(0, i))}: ${say(message.slice(i + 2))}`;
+      if (said !== message) return said;
+    }
+    return message;
+  };
+  return say;
+}
+
+let speak: ((message: string) => string) | undefined;
+
+/**
+ * Translate an error message or hint of the core. Errors carry finished English sentences, for the
+ * command line and for logs, so they are looked up by their text.
+ */
+export function sayError(message: string): string {
+  if (language() === "en") return message;
+  speak ??= speaker(Object.fromEntries(Object.entries(dict()).flatMap(([k, v]) => (k.startsWith("errors.") ? [[k.slice(7), v]] : []))));
+  return speak(message);
 }
 
 export function format(template: string, args?: Args): string {

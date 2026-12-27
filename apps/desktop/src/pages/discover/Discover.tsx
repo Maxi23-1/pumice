@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, untrack } from "solid-js";
 import type { SearchHit } from "../../api/types";
 import { copyText, openExternal } from "../../lib/files";
-import { t, tx } from "../../lib/i18n";
+import { sayError, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { location_, navigate, query, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
@@ -427,7 +427,7 @@ function Looked(props: { reports: Report[]; usable: Source[]; text: string; retr
         {(r) => (
           <div class="wide">
             <Callout tone="warn" title={t("discover.siteFailed", { site: sourceName(r.provider) })} actions={<Button size="s" icon="rotate-cw" onClick={props.retry}>{t("common.retry")}</Button>}>
-              {r.error!.message}
+              {sayError(r.error!.message)}
             </Callout>
           </div>
         )}

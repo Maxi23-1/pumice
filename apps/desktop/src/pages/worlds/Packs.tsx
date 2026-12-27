@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { call } from "../../api/client";
 import type { Datapack } from "../../api/types";
 import { pickFile, useFileDrop } from "../../lib/files";
-import { bytes, t } from "../../lib/i18n";
+import { bytes, sayError, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
 import { toTrash } from "../../lib/trash";
@@ -53,7 +53,7 @@ export default function Packs(props: TabProps) {
             {nameOf(p)}
           </b>
           <span class="muted wl-small clamp-2" classList={{ "wd-bad": !!p.problem }}>
-            {p.problem ?? [p.meta?.description, p.size == null ? "" : bytes(p.size)].filter(Boolean).join(" · ")}
+            {(p.problem && sayError(p.problem)) ?? [p.meta?.description, p.size == null ? "" : bytes(p.size)].filter(Boolean).join(" · ")}
           </span>
         </div>
         <Show when={row.movable && p.enabled && on().length > 1}>

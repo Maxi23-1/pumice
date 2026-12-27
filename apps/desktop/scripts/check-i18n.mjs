@@ -16,9 +16,20 @@ const load = (lang) => {
 const holes = (s) => [...s.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort().filter((x, i, a) => a.indexOf(x) === i).join();
 
 const en = load("en");
+const errors = JSON.parse(readFileSync(new URL("error-texts.json", import.meta.url), "utf8"));
 const problems = [];
 for (const lang of readdirSync(join(src, "locales")).filter((l) => l !== "en")) {
   const other = load(lang);
+  const said = {};
+  for (const k of Object.keys(other).filter((k) => k.startsWith("errors."))) {
+    said[k.slice(7)] = other[k];
+    delete other[k];
+  }
+  const untold = errors.filter((e) => !(e in said));
+  const old = Object.keys(said).filter((e) => !errors.includes(e));
+  if (untold.length) problems.push(`${lang}: ${untold.length} error texts missing, for example ${JSON.stringify(untold.slice(0, 3))}`);
+  if (old.length) problems.push(`${lang}: ${old.length} unknown error texts, for example ${JSON.stringify(old.slice(0, 3))}`);
+  for (const e of errors) if (e in said && holes(e) !== holes(said[e])) problems.push(`${lang}: placeholders differ in the error ${JSON.stringify(e)}`);
   const missing = Object.keys(en).filter((k) => !(k in other));
   const extra = Object.keys(other).filter((k) => !(k in en));
   if (missing.length) problems.push(`${lang}: ${missing.length} missing, for example ${missing.slice(0, 5).join(", ")}`);

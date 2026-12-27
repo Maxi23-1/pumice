@@ -18,7 +18,7 @@ import {
 } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError } from "../api/client";
-import { hasKey, t } from "../lib/i18n";
+import { hasKey, sayError, t } from "../lib/i18n";
 import { type IconName, icons } from "./icon-data";
 import { iconSet } from "./icon-set";
 
@@ -719,7 +719,7 @@ export const Skeleton = (props: { h?: string; w?: string; r?: string }) => (
 export function errorText(e: unknown): { title: string; hint?: string } {
   if (e instanceof ApiError) {
     const key = e.key && `backend.${e.key}`;
-    return { title: key && hasKey(key) ? t(key) : e.message, hint: e.hint };
+    return { title: key && hasKey(key) ? t(key) : sayError(e.message), hint: e.hint && sayError(e.hint) };
   }
   return { title: e instanceof Error ? e.message : String(e) };
 }

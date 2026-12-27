@@ -932,7 +932,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/ContentPathsParams"
+        "$ref": "#/$defs/RemoveContentParams"
       },
       "result": {
         "type": "array",
@@ -1020,7 +1020,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/BackupRef"
+        "$ref": "#/$defs/DeleteBackupParams"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -1441,7 +1441,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/IdParams"
+        "$ref": "#/$defs/InstanceDeleteParams"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -1517,7 +1517,7 @@
       "yields": null
     },
     "instances.reload": {
-      "doc": "Read the instances folder again after outside changes.",
+      "doc": "Read the instances and the settings again after outside changes, such as those of the command line.",
       "scope": "instances:read",
       "destructive": false,
       "task": false,
@@ -2286,7 +2286,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/RespackProjectId"
+        "$ref": "#/$defs/RespackProjectDelete"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -2806,7 +2806,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/SkinParams"
+        "$ref": "#/$defs/SkinDeleteParams"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -3272,7 +3272,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/ThemeId"
+        "$ref": "#/$defs/ThemeDelete"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -3933,7 +3933,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/WorldRef2"
+        "$ref": "#/$defs/WorldDeleteParams"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -3946,7 +3946,7 @@
       "destructive": true,
       "task": false,
       "params": {
-        "$ref": "#/$defs/WorldBackupRef"
+        "$ref": "#/$defs/WorldBackupDeleteParams"
       },
       "result": {
         "$ref": "#/$defs/Ok_"
@@ -4673,20 +4673,29 @@
       "description": "Two fields are boxed to keep every `Result` small."
     },
     "ErrorCode": {
-      "type": "string",
-      "enum": [
-        "internal",
-        "invalid_input",
-        "not_found",
-        "conflict",
-        "network",
-        "auth_required",
-        "permission_denied",
-        "unsupported",
-        "io",
-        "corrupt",
-        "external",
-        "cancelled"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "internal",
+            "invalid_input",
+            "not_found",
+            "conflict",
+            "network",
+            "auth_required",
+            "permission_denied",
+            "unsupported",
+            "io",
+            "corrupt",
+            "external",
+            "cancelled"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "trash_unavailable",
+          "description": "The system trash does not take this file or folder. Nothing was deleted."
+        }
       ],
       "description": "Stable error categories. The CLI maps each one to a fixed exit code, so do not reorder\nor repurpose them."
     },
@@ -7619,6 +7628,11 @@
           "type": "boolean",
           "description": "Only tell what would happen.",
           "default": false
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -10018,7 +10032,7 @@
         "needed_by"
       ]
     },
-    "ContentPathsParams": {
+    "RemoveContentParams": {
       "type": "object",
       "properties": {
         "server": {
@@ -10030,6 +10044,11 @@
             "type": "string"
           },
           "description": "Paths from `hosting.content.list`."
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -10289,13 +10308,18 @@
           "type": "boolean",
           "description": "Also move the backups to the trash.",
           "default": false
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
         "server"
       ]
     },
-    "BackupRef": {
+    "DeleteBackupParams": {
       "type": "object",
       "properties": {
         "server": {
@@ -10303,6 +10327,11 @@
         },
         "backup": {
           "type": "string"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -11324,6 +11353,21 @@
         "value"
       ]
     },
+    "BackupRef": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": "string"
+        },
+        "backup": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "server",
+        "backup"
+      ]
+    },
     "HostRestored": {
       "type": "object",
       "properties": {
@@ -12154,6 +12198,11 @@
           "type": "boolean",
           "description": "Also remove instances that were played or changed since.",
           "default": false
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -12535,6 +12584,23 @@
             "max_mb"
           ]
         }
+      ]
+    },
+    "InstanceDeleteParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Instance id. The CLI also accepts the exact name."
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
+        }
+      },
+      "required": [
+        "id"
       ]
     },
     "IdParams": {
@@ -18682,11 +18748,16 @@
       ],
       "description": "Inclusive range of formats."
     },
-    "RespackProjectId": {
+    "RespackProjectDelete": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -19711,6 +19782,11 @@
           "items": {
             "$ref": "#/$defs/ScreenshotRef"
           }
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -21978,12 +22054,17 @@
       ],
       "description": "What an account looks like now."
     },
-    "SkinParams": {
+    "SkinDeleteParams": {
       "type": "object",
       "properties": {
         "skin": {
           "type": "string",
           "description": "Wardrobe id (sha1)."
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -24372,11 +24453,16 @@
         "name"
       ]
     },
-    "ThemeId": {
+    "ThemeDelete": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -27572,7 +27658,28 @@
       ],
       "description": "A world folder of an instance."
     },
-    "WorldBackupRef": {
+    "WorldDeleteParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "world": {
+          "type": "string",
+          "description": "Folder name inside `saves`."
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
+        }
+      },
+      "required": [
+        "instance",
+        "world"
+      ]
+    },
+    "WorldBackupDeleteParams": {
       "type": "object",
       "properties": {
         "instance": {
@@ -27583,6 +27690,11 @@
         },
         "backup": {
           "type": "string"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -28500,6 +28612,11 @@
         "id": {
           "type": "string",
           "description": "Id such as `file/pack.zip`."
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
         }
       },
       "required": [
@@ -28552,6 +28669,25 @@
         "instance",
         "world",
         "fixes"
+      ]
+    },
+    "WorldBackupRef": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "world": {
+          "type": "string"
+        },
+        "backup": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "instance",
+        "world",
+        "backup"
       ]
     },
     "RestoredBackup": {

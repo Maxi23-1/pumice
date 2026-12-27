@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import { call } from "../../api/client";
 import type { AccountInfo, CurrentSkin, GameLayers, WardrobeSkin } from "../../api/types";
 import { pickFiles } from "../../lib/files";
-import { t, tx } from "../../lib/i18n";
+import { sayError, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { instanceById, instances } from "../../lib/state";
 import { loaderName } from "../../shell/loaders";
@@ -156,7 +156,7 @@ export function WearDialog(props: { skin: WardrobeSkin; account: AccountInfo; cu
       const bad = r.instances.filter((i) => !i.ok);
       if (bad.length) {
         // Stay open: the list is the best place to say which ones and why.
-        setFailed(new Map(bad.map((i) => [i.instance, i.error?.message ?? t("common.unknown")])));
+        setFailed(new Map(bad.map((i) => [i.instance, i.error ? sayError(i.error.message) : t("common.unknown")])));
         setChosen(r.instances.filter((i) => i.ok).map((i) => i.instance));
         return;
       }

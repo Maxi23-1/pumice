@@ -1,5 +1,7 @@
-// Collects the English text of every `text!("key", "template")` in the Rust crates, and the
-// `.key("...")` of errors, into src/locales/en/backend.json.
+// Collects the English texts of the Rust crates for translators:
+// - every `text!("key", "template")` goes to src/locales/en/backend.json;
+// - errors have no key. Their messages and hints go to scripts/error-texts.json, and the English
+//   template itself is the key in src/locales/<lang>/errors.json.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +29,27 @@ for (const f of files) {
     out[key] = en;
   }
 }
+
+const errors = new Set();
+const string = String.raw`"((?:[^"\\]|\\[\s\S])*)"`;
+const made = [
+  new RegExp(String.raw`Error::\w+\(\s*(?:[\w:]+,\s*)?(?:format!\(\s*)?${string}`, "g"),
+  new RegExp(String.raw`\.(?:hint|ctx|with_ctx|context)\(\s*(?:\|\|\s*)?(?:format!\(\s*)?${string}`, "g"),
+  new RegExp(String.raw`\b(?:refused?|invalid)\(\s*(?:format!\(\s*)?${string}`, "g"),
+];
+// `{}`, `{name}` and `{name:?}` become `{1}`, `{name}` and `{name}`.
+const plain = (s) => {
+  let n = 0;
+  return unescape(s).replace(/\{(\w*)(?::[^{}]*)?\}/g, (_, name) => `{${name || ++n}}`).replace(/\{\{/g, "{").replace(/\}\}/g, "}");
+};
+for (const f of files) {
+  if (/pumice-(cli|bench)/.test(f)) continue;
+  const src = readFileSync(f, "utf8").split(/^\s*#\[cfg\(test\)\]/m)[0];
+  for (const re of made) for (const m of src.matchAll(re)) if (/\p{L}{3}/u.test(m[1].replace(/\{.*?\}/g, ""))) errors.add(plain(m[1]));
+}
+writeFileSync(new URL("error-texts.json", import.meta.url), JSON.stringify([...errors].sort(), null, 2) + "\n");
+console.log(`${errors.size} error texts`);
+
 const sorted = Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 writeFileSync(new URL("../src/locales/en/backend.json", import.meta.url), JSON.stringify(sorted, null, 2) + "\n");
 console.log(`${Object.keys(sorted).length} backend texts`);

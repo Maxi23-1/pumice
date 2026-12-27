@@ -2,7 +2,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { call } from "../../api/client";
 import type { ContentEntry, InstallItem, InstallOutcome, RemoveResult } from "../../api/types";
-import { t } from "../../lib/i18n";
+import { sayError, t } from "../../lib/i18n";
 import { runTask, waitTask } from "../../lib/state";
 import { toTrash } from "../../lib/trash";
 import { Checkbox, confirm, toast, toastError } from "../../ui/kit";
@@ -261,7 +261,7 @@ export async function addFiles(d: InstData, paths: string[]) {
     await reload(d);
     const ok = list.filter((f) => f.outcome === "installed");
     if (ok.length) toast({ tone: "ok", title: t("instance.added", { what: what(ok.length, ok[0]!.entry?.name ?? "") }) });
-    for (const f of list.filter((x) => x.outcome === "failed")) toast({ tone: "danger", title: f.error?.message ?? t("instance.addFailed"), body: f.error?.hint ?? undefined });
+    for (const f of list.filter((x) => x.outcome === "failed")) toast({ tone: "danger", title: f.error ? sayError(f.error.message) : t("instance.addFailed"), body: f.error?.hint ? sayError(f.error.hint) : undefined });
     for (const f of list.filter((x) => x.outcome === "handoff")) {
       if (f.method === "worlds.import") {
         await runTask("worlds.import", { instance: d.id, source: f.path });
