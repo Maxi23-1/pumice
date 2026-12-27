@@ -37,7 +37,7 @@ const DEFAULTS: [&str; 18] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Layout {
+pub enum Layout {
     /// Before 1.8: one 64x32 picture for everyone.
     Single,
     /// 1.8 to 1.19.2: Steve or Alex.
@@ -53,10 +53,20 @@ struct Target {
     format: u32,
 }
 
-/// One picture inside a pack.
-struct Slot {
-    path: String,
-    variant: SkinVariant,
+/// One built-in picture of the game, and the arms it is drawn with.
+pub struct Slot {
+    pub path: String,
+    pub variant: SkinVariant,
+}
+
+/// Paths of all built-in skins inside a client jar.
+pub fn slots(layout: Layout) -> Vec<String> {
+    let texture = |name: &str| format!("assets/minecraft/textures/entity/{name}.png");
+    match layout {
+        Layout::Single => vec![texture("steve")],
+        Layout::Two => vec![texture("alex"), texture("steve")],
+        Layout::Eighteen => DEFAULTS.iter().map(|n| texture(&format!("player/{n}"))).collect(),
+    }
 }
 
 /// `java.util.UUID.hashCode()`
@@ -66,7 +76,8 @@ fn java_hash(uuid: Uuid) -> i32 {
     ((x >> 32) as i32) ^ (x as i32)
 }
 
-fn slot(uuid: Uuid, layout: Layout) -> Slot {
+/// The built-in skin the game picks for a player.
+pub fn slot(uuid: Uuid, layout: Layout) -> Slot {
     let texture = |name: &str| format!("assets/minecraft/textures/entity/{name}.png");
     match layout {
         Layout::Single => Slot { path: texture("steve"), variant: SkinVariant::Classic },

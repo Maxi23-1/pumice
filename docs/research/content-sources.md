@@ -717,3 +717,23 @@ root compound (empty name)
 4. Publish the repository, then put its URL in the `User-Agent` (PaperMC requires a contact).
 5. Re-test the CurseForge CDN for 401 before release.
 6. Retry the CurseForge calls on the official host once somebody has a key; everything here was seen through the mirror.
+
+---
+
+## 11. Skins
+
+Checked on 2026-12-27 with real requests. Only sites with a public API meant for other programs take part.
+
+| Site | What it offers | Terms | Verdict |
+|---|---|---|---|
+| **Photo2Skin** | `GET https://app.photo2skin.com/api/library/skins?sort=&tag=&q=&page=`, 60 a page, 5,877 skins; picture at `/library/skins/{id}/skin.png` `[VERIFIED live]` | [Developers](https://app.photo2skin.com/developers): "Read-only and free", no account, "keep it under a request a second and cache what you can", link to the page of the skin `[VERIFIED docs]` | **USED**. Popular, newest, search, tags. Up to a quarter of a page are HD skins, which the game refuses: left out |
+| **MC Skins Free** | `GET https://mcskinsfree.com/api/skins?sort=&tag=&q=&sd=1&cursor=`, [schema](https://mcskinsfree.com/api/openapi.json); 129 skins of 64x64; pictures on `static.mcskinsfree.com` `[VERIFIED live]` | The schema calls it "the public JSON API", 120 requests a minute without an account. "Every published skin is free to download and to play with" ([terms](https://mcskinsfree.com/en/terms)). robots.txt keeps crawlers out of `/api/`; Pumice only asks when a person looks `[VERIFIED docs]` | **USED** |
+| **MineSkin** | `GET https://api.mineskin.org/v2/skins?size=&filter=&after=`; pictures on `textures.minecraft.net` `[VERIFIED live]` | "Other users can load and use public skins through MineSkin and its API" ([terms](https://mineskin.org/legal/terms)) `[VERIFIED docs]` | **USED for search and themes**. Its plain list is what programs of servers upload, and one naked skin was among 32 of them. Pumice looks at each picture and drops heads without a body, test cards and bare bodies |
+| **Mojang** | Name to UUID to skin, see accounts-and-services.md | - | **USED** for the skin of a player by name |
+| Mineatar, MCCatalog, Crafatar and similar | Pictures of a player by name or UUID. Their galleries are not part of the API `[VERIFIED docs]` | - | **NOT USED**: Mojang answers the same question |
+| NameMC, The Skindex, Planet Minecraft | Cloudflare challenge (403) for programs `[VERIFIED live]` | - | **NOT USED** |
+| NovaSkin, needcoolshoes, minecraftskins.net, mcskins.top, skinsmc.org, laby.net | Web pages only; no API found `[VERIFIED live]` | No permission found for other programs | **NOT USED** |
+| skins.9minecraft.net | 38,051 skins as web pages, no API `[VERIFIED live]` | robots.txt allows all, but no terms and no word on where the skins come from | **NOT USED** |
+| Hugging Face sets with 1 and 20 million skins | Rows over an API `[VERIFIED live]` | Licence "other", collected without asking the authors | **NOT USED** |
+
+None of them marks adult content; they remove it. Pumice also leaves out names and tags with such words.

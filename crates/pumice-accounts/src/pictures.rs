@@ -1,5 +1,6 @@
 //! Asset providers: `head`, `skin` and `skin-body`.
 
+use crate::catalogue;
 use crate::pixels;
 use crate::skins::{look_of, texture};
 use crate::wardrobe;
@@ -32,6 +33,7 @@ async fn head(ctx: Ctx, r: AssetRequest) -> Result<Asset> {
 async fn skin(ctx: Ctx, r: AssetRequest) -> Result<Asset> {
     match r.seg(0)? {
         "account" => encoded(&look_of(&ctx, stem(r.seg(1)?)).await?.0, false),
+        "catalogue" => Ok(png(catalogue::picture(&ctx, stem(&r.rest(1))).await?, true)),
         "cape" => Ok(png(texture(&ctx, stem(r.seg(1)?), 2).await?, true)),
         sha1 => {
             let sha1 = stem(sha1).to_owned();
@@ -45,6 +47,11 @@ async fn body(ctx: Ctx, r: AssetRequest) -> Result<Asset> {
     if r.seg(0)? == "account" {
         let (skin, variant) = look_of(&ctx, stem(r.seg(1)?)).await?;
         return encoded(&pixels::body(&skin, variant, height), false);
+    }
+    if r.seg(0)? == "catalogue" {
+        let skin = pixels::decode(&catalogue::picture(&ctx, stem(&r.rest(1))).await?)?;
+        let variant = pixels::detect_variant(&skin);
+        return encoded(&pixels::body(&skin, variant, height), true);
     }
     let sha1 = stem(r.seg(0)?).to_owned();
     // Not immutable: the arm width can be edited.

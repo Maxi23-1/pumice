@@ -70,10 +70,11 @@ function work() {
   if (queue.length) pump = requestAnimationFrame(work);
 }
 
-/** A picture of a skin from the front and from behind. */
-export function SkinThumb(props: { sha1: string; variant: SkinVariant; width: number; height: number }) {
+/** A picture of a skin from the front and from behind. `flat` is for computers that cannot draw in 3D. */
+export function SkinThumb(props: { path: string; flat: string; variant: SkinVariant; width: number; height: number }) {
   let el!: HTMLCanvasElement;
   const [flat, setFlat] = createSignal(false);
+  const [ready, setReady] = createSignal(false);
   users++;
   onCleanup(() => {
     if (--users) return;
@@ -82,10 +83,12 @@ export function SkinThumb(props: { sha1: string; variant: SkinVariant; width: nu
     queue = [];
   });
   createEffect(() => {
-    const { sha1, variant, width, height } = props;
+    const { path, variant, width, height } = props;
     let gone = false;
     onCleanup(() => (gone = true));
-    loadImage(`/skin/${sha1}.png`).then(
+    // Pictures of a busy site come a little later.
+    const patient = () => loadImage(path).catch(() => new Promise<void>((go) => setTimeout(go, 6000)).then(() => (gone ? Promise.reject() : loadImage(path))));
+    patient().then(
       (img) => {
         queue.push(() => {
           if (gone) return;
@@ -104,6 +107,7 @@ export function SkinThumb(props: { sha1: string; variant: SkinVariant; width: nu
             };
             shot(Math.PI + 0.5, 0.45, 0.1, 0.84);
             shot(0.5, -0.02, 0, 1);
+            setReady(true);
           } catch {
             setFlat(true);
           }
@@ -114,8 +118,8 @@ export function SkinThumb(props: { sha1: string; variant: SkinVariant; width: nu
     );
   });
   return (
-    <Show when={!flat()} fallback={<img class="wd-thumb pixelated" src={assetUrl(`/skin-body/${props.sha1}.png?s=128`)} alt="" loading="lazy" style={{ width: "auto", height: `${props.height - 20}px` }} />}>
-      <canvas ref={el} class="wd-thumb" style={{ width: `${props.width}px`, height: `${props.height}px` }} aria-hidden="true" />
+    <Show when={!flat()} fallback={<img class="wd-thumb pixelated" src={assetUrl(props.flat)} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} loading="lazy" style={{ width: "auto", height: `${props.height - 20}px` }} />}>
+      <canvas ref={el} class="wd-thumb" data-ready={ready() ? "" : undefined} style={{ width: `${props.width}px`, height: `${props.height}px` }} aria-hidden="true" />
     </Show>
   );
 }

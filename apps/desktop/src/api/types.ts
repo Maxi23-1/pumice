@@ -1555,6 +1555,33 @@ export type LeftOutReason =
    * It holds, or may hold, a login.
    */
   | "private"
+export type SkinCategory =
+  | "girls"
+  | "boys"
+  | "anime"
+  | "fantasy"
+  | "knights"
+  | "heroes"
+  | "gaming"
+  | "animals"
+  | "cute"
+  | "hoodies"
+  | "horror"
+  | "robots"
+  | "mobs"
+  | "christmas"
+export type SkinSort = "popular" | "new"
+/**
+ * Where a skin comes from.
+ */
+export type SkinSite =
+  | "photo2skin"
+  | "mcSkinsFree"
+  | "mineskin"
+  /**
+   * What the player with that name wears now.
+   */
+  | "player"
 export type SourceStatus =
   | "ready"
   /**
@@ -3672,7 +3699,7 @@ export interface Methods {
     result: TaskInfo;
   };
   /**
-   * Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.
+   * Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address, a player name or an id of `skins.catalogue`. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.
    */
   "skins.add": {
     params: AddParams;
@@ -3693,6 +3720,13 @@ export interface Methods {
   "skins.capes": {
     params: CurrentParams;
     result: Cape[];
+  };
+  /**
+   * Skins that people share on Photo2Skin, MC Skins Free and MineSkin, and the skins of players by name. Page through it with `cursor`; keep one with `skins.add`.
+   */
+  "skins.catalogue": {
+    params: CatalogueParams;
+    result: CataloguePage;
   };
   /**
    * The skin and cape an account wears, and who can see them.
@@ -10776,6 +10810,10 @@ export interface AddParams {
    * A PNG picture in Base64.
    */
   data?: string | null;
+  /**
+   * Id of a skin found with `skins.catalogue`.
+   */
+  catalogue?: string | null;
   name?: string | null;
   /**
    * Detected from the picture when omitted.
@@ -10846,6 +10884,50 @@ export interface CurrentParams {
    * Ask the Minecraft services instead of using what is known.
    */
   refresh?: boolean;
+}
+export interface CatalogueParams {
+  /**
+   * Words to look for. The skin of the player with that name comes first.
+   */
+  query?: string;
+  category?: SkinCategory | null;
+  sort?: SkinSort;
+  /**
+   * Only this site.
+   */
+  site?: SkinSite | null;
+  /**
+   * `next` of the page before.
+   */
+  cursor?: string | null;
+}
+export interface CataloguePage {
+  skins: CatalogueSkin[];
+  /**
+   * For the next page. Empty at the end.
+   */
+  next?: string | null;
+  /**
+   * Sites that did not answer.
+   */
+  unavailable: SkinSite[];
+}
+export interface CatalogueSkin {
+  /**
+   * For `skins.add`. The picture is `assetUrl("/skin/catalogue/<id>.png")`.
+   */
+  id: string;
+  site: SkinSite;
+  /**
+   * Many skins have no name.
+   */
+  name?: string | null;
+  author?: string | null;
+  variant: SkinVariant;
+  /**
+   * Its page on the site, where the author gets the credit.
+   */
+  page?: string | null;
 }
 /**
  * What an account looks like now.

@@ -1,10 +1,13 @@
 //! The `skins.*` methods, and the skins that accounts wear.
 
 use crate::accounts::pick;
+use crate::builtin;
+use crate::catalogue;
 use crate::chain::{self, MINECRAFT, Profile, texture_id, valid_texture_id};
 use crate::http::{self, Reply};
 use crate::options::Options;
 use crate::pack::{self, Wearer};
+use crate::person;
 use crate::pixels::{self, Layers};
 use crate::records::{AccountKind, Cape, Record, SkinVariant, WornSkin};
 use crate::session::{self, apply_profile, changed};
@@ -55,14 +58,14 @@ pub async fn texture(ctx: &Ctx, id: &str, attempts: u32) -> Result<Vec<u8>> {
     .await
 }
 
-struct PublicSkin {
-    name: String,
-    texture: String,
-    variant: SkinVariant,
+pub struct PublicSkin {
+    pub name: String,
+    pub texture: String,
+    pub variant: SkinVariant,
 }
 
 /// The skin of any player, by UUID. `None` for players with a built-in skin.
-async fn public_skin(ctx: &Ctx, uuid: &str) -> Result<Option<PublicSkin>> {
+pub async fn public_skin(ctx: &Ctx, uuid: &str) -> Result<Option<PublicSkin>> {
     #[derive(Deserialize)]
     struct Answer {
         name: String,
@@ -91,7 +94,7 @@ async fn public_skin(ctx: &Ctx, uuid: &str) -> Result<Option<PublicSkin>> {
     }))
 }
 
-async fn player_uuid(ctx: &Ctx, name: &str) -> Result<String> {
+pub async fn player_uuid(ctx: &Ctx, name: &str) -> Result<String> {
     let name = name.trim();
     // Some very old accounts have names shorter than three characters.
     if name.is_empty() || name.len() > 25 || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
@@ -111,15 +114,14 @@ async fn player_uuid(ctx: &Ctx, name: &str) -> Result<String> {
     }
 }
 
-/// The skin to draw for an account or a player. Never fails for a valid UUID: a generated skin
-/// stands in for what cannot be known.
+/// The skin to draw for an account or a player. Never fails for a valid UUID: what cannot be
+/// known is replaced by the skin the game gives to that player.
 pub async fn look_of(ctx: &Ctx, who: &str) -> Result<(RgbaImage, SkinVariant)> {
     let record = state(ctx).records.get()?.find(who).ok().cloned();
     let uuid = uuid::Uuid::try_parse(record.as_ref().map_or(who, |r| &r.id))
         .map_err(|_| Error::not_found("There is no such account or player"))?;
-    let stand_in = || (pixels::generated(uuid), SkinVariant::Classic);
     if let Some(r) = record {
-        let Some(worn) = r.skin else { return Ok(stand_in()) };
+        let Some(worn) = r.skin else { return Ok(built_in(ctx, uuid).await) };
         if let Some(sha1) = worn.sha1.clone() {
             let c = ctx.clone();
             if let Ok(image) = fsx::blocking(move || wardrobe::image(&c, &sha1)).await {
@@ -129,17 +131,17 @@ pub async fn look_of(ctx: &Ctx, who: &str) -> Result<(RgbaImage, SkinVariant)> {
         // Not in the wardrobe, or deleted from it.
         return Ok(match texture(ctx, &worn.texture, 1).await.and_then(|b| pixels::decode(&b)) {
             Ok(image) => (image, worn.variant),
-            Err(_) => stand_in(),
+            Err(_) => built_in(ctx, uuid).await,
         });
     }
     // Name-based UUIDs belong to offline players, whom Mojang does not know.
     if uuid.get_version_num() == 3 {
-        return Ok(stand_in());
+        return Ok(built_in(ctx, uuid).await);
     }
     let st = state(ctx);
     let key = uuid.to_string();
     if st.unknown_players.lock().get(&key).is_some_and(|until| *until > std::time::Instant::now()) {
-        return Ok(stand_in());
+        return Ok(built_in(ctx, uuid).await);
     }
     let found = tokio::time::timeout(Duration::from_secs(8), async {
         let s = public_skin(ctx, &key).await.ok()??;
@@ -149,14 +151,26 @@ pub async fn look_of(ctx: &Ctx, who: &str) -> Result<(RgbaImage, SkinVariant)> {
     .await
     .ok()
     .flatten();
-    Ok(found.unwrap_or_else(|| {
+    if let Some(found) = found {
+        return Ok(found);
+    }
+    {
         let mut unknown = st.unknown_players.lock();
         if unknown.len() > 2000 {
             unknown.clear();
         }
         unknown.insert(key, std::time::Instant::now() + Duration::from_secs(300));
-        stand_in()
-    }))
+    }
+    Ok(built_in(ctx, uuid).await)
+}
+
+/// The skin the game gives to this player when there is no other.
+async fn built_in(ctx: &Ctx, uuid: uuid::Uuid) -> (RgbaImage, SkinVariant) {
+    let c = ctx.clone();
+    match fsx::blocking(move || Ok(builtin::look(&c, uuid))).await {
+        Ok(look) => look,
+        Err(_) => (person::draw(uuid, SkinVariant::Classic), SkinVariant::Classic),
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -297,11 +311,16 @@ pub struct CurrentSkin {
     pub visibility: Text,
 }
 
-fn current(r: &Record) -> CurrentSkin {
+async fn current(ctx: &Ctx, r: &Record) -> CurrentSkin {
+    let variant = match (&r.skin, uuid::Uuid::try_parse(&r.id)) {
+        (Some(s), _) => s.variant,
+        (None, Ok(uuid)) => built_in(ctx, uuid).await.1,
+        (None, Err(_)) => SkinVariant::default(),
+    };
     CurrentSkin {
         account: r.id.clone(),
         skin: r.skin.as_ref().and_then(|s| s.sha1.clone()),
-        variant: r.skin.as_ref().map(|s| s.variant).unwrap_or_default(),
+        variant,
         cape: r.capes.iter().find(|c| c.active).map(|c| c.id.clone()),
         capes: r.capes.clone(),
         instances: r.skin_instances.clone(),
@@ -346,6 +365,9 @@ struct AddParams {
     /// A PNG picture in Base64.
     #[serde(default)]
     data: Option<String>,
+    /// Id of a skin found with `skins.catalogue`.
+    #[serde(default)]
+    catalogue: Option<String>,
     #[serde(default)]
     name: Option<String>,
     /// Detected from the picture when omitted.
@@ -511,8 +533,8 @@ pub struct InstanceLayers {
 // Implementations
 
 async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
-    let (bytes, name, variant) = match (&p.path, &p.url, &p.player, &p.data) {
-        (Some(path), None, None, None) => {
+    let (bytes, name, variant) = match (&p.path, &p.url, &p.player, &p.data, &p.catalogue) {
+        (Some(path), None, None, None, None) => {
             let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let path = path.clone();
             let bytes = fsx::blocking(move || {
@@ -525,7 +547,7 @@ async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
             .await?;
             (bytes, name, None)
         }
-        (None, Some(url), None, None) => {
+        (None, Some(url), None, None, None) => {
             let id = texture_id(url.trim()).ok_or_else(|| {
                 Error::invalid("Only addresses on textures.minecraft.net can be used")
                     .key("error.skins.badUrl")
@@ -533,21 +555,22 @@ async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
             })?;
             (texture(&ctx, &id, 3).await?, String::new(), None)
         }
-        (None, None, Some(player), None) => {
+        (None, None, Some(player), None, None) => {
             let uuid = player_uuid(&ctx, player).await?;
             let s = public_skin(&ctx, &uuid)
                 .await?
                 .ok_or_else(|| Error::not_found(format!("{player} wears one of the built-in skins")).key("error.skins.builtIn"))?;
             (texture(&ctx, &s.texture, 3).await?, s.name, Some(s.variant))
         }
-        (None, None, None, Some(data)) => {
+        (None, None, None, Some(data), None) => {
             if data.len() as u64 > pixels::MAX_FILE * 4 / 3 + 4 {
                 return Err(Error::invalid("This picture is far too big to be a skin").key("error.skins.size"));
             }
             let bytes = STANDARD.decode(data).map_err(|_| Error::invalid("The picture is not valid Base64"))?;
             (bytes, String::new(), None)
         }
-        _ => return Err(Error::invalid("Give exactly one of `path`, `url`, `player` or `data`")),
+        (None, None, None, None, Some(id)) => (catalogue::picture(&ctx, id).await?, String::new(), None),
+        _ => return Err(Error::invalid("Give exactly one of `path`, `url`, `player`, `data` or `catalogue`")),
     };
     let name = p.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&name).to_owned();
     let draft = Draft {
@@ -669,7 +692,7 @@ async fn apply(ctx: Ctx, p: ApplyParams) -> Result<TaskInfo> {
         }
         let c = ctx.clone();
         fsx::blocking(move || wardrobe::change(&c, &skin.sha1, |s| s.last_used = Some(now_ms()))).await?;
-        Ok(SkinChange { current: current(&pick(&ctx, Some(&r.id))?), instances: changes })
+        Ok(SkinChange { current: current(&ctx, &pick(&ctx, Some(&r.id))?).await, instances: changes })
     }))
 }
 
@@ -705,7 +728,7 @@ async fn reset(ctx: Ctx, p: ResetParams) -> Result<TaskInfo> {
         } else {
             changes = undress(&ctx, &r.id, only.as_deref()).await?;
         }
-        Ok(SkinChange { current: current(&pick(&ctx, Some(&r.id))?), instances: changes })
+        Ok(SkinChange { current: current(&ctx, &pick(&ctx, Some(&r.id))?).await, instances: changes })
     }))
 }
 
@@ -735,7 +758,7 @@ async fn set_cape(ctx: Ctx, p: SetCapeParams) -> Result<TaskInfo> {
         }
         let profile = take_profile(&ctx, &r.id, &reply, &t).await?;
         store_profile(&ctx, &r.id, profile, None).await?;
-        Ok(SkinChange { current: current(&pick(&ctx, Some(&r.id))?), instances: vec![] })
+        Ok(SkinChange { current: current(&ctx, &pick(&ctx, Some(&r.id))?).await, instances: vec![] })
     }))
 }
 
@@ -795,7 +818,7 @@ pub fn register(r: &mut Registry) {
     r.add("skins.list", Scope::AccountsRead, "The local wardrobe, most recently used first.", |ctx: Ctx, _: NoParams| {
         fsx::blocking(move || wardrobe::list(&ctx))
     });
-    r.add("skins.add", Scope::AccountsWrite, "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.", add);
+    r.add("skins.add", Scope::AccountsWrite, "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address, a player name or an id of `skins.catalogue`. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.", add);
     r.add(
         "skins.update",
         Scope::AccountsWrite,
@@ -838,7 +861,7 @@ pub fn register(r: &mut Registry) {
         "skins.current",
         Scope::AccountsRead,
         "The skin and cape an account wears, and who can see them.",
-        |ctx: Ctx, p: CurrentParams| async move { Ok(current(&looked_up(&ctx, &p).await?)) },
+        |ctx: Ctx, p: CurrentParams| async move { Ok(current(&ctx, &looked_up(&ctx, &p).await?).await) },
     );
     r.add("skins.capes", Scope::AccountsRead, "The capes an account owns.", |ctx: Ctx, p: CurrentParams| async move {
         Ok(looked_up(&ctx, &p).await?.capes)

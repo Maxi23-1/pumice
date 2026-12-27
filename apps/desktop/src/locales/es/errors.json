@@ -206,7 +206,6 @@
   "Give a session, an instance or a date, or set `all`.": "Indica una sesión, una instancia o una fecha, o usa `all`.",
   "Give an instance or a path.": "Indica una instancia o una ruta.",
   "Give either a group, or `from`, `to` and `items`": "Indica un grupo, o bien `from`, `to` e `items`",
-  "Give exactly one of `path`, `url`, `player` or `data`": "Indica exactamente uno de estos: `path`, `url`, `player` o `data`",
   "Give exactly one of path, url and id": "Indica exactamente uno de estos: path, url o id",
   "Give one source for the pack: a file, an address, a code or a project": "Indica un solo origen para el modpack: un archivo, una dirección, un código o un proyecto",
   "Give the full path of Java, not \"{1}\"": "Indica la ruta completa de Java, no “{1}”",
@@ -1183,5 +1182,11 @@
   "This problem is not there any more": "Este problema ya no existe",
   "This picture could not be read": "No se pudo leer esta imagen",
   "This picture is too large": "Esta imagen es demasiado grande",
-  "Use one of less than 8 MB.": "Usa una de menos de 8 MB."
+  "Use one of less than 8 MB.": "Usa una de menos de 8 MB.",
+  "Give exactly one of `path`, `url`, `player`, `data` or `catalogue`": "Indica exactamente uno de estos: `path`, `url`, `player`, `data` o `catalogue`",
+  "The skin gallery": "La galería de skins",
+  "This is not a page of the skin catalogue": "Esta no es una página del catálogo de skins",
+  "This site needs a short break": "Este sitio necesita una pausa corta",
+  "This site took too long to answer": "Este sitio tardó demasiado en responder",
+  "This skin is not in the catalogue": "Esta skin no está en el catálogo"
 }

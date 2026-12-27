@@ -1,5 +1,7 @@
 //! Per-process state of the crate, created on first use.
 
+use crate::builtin::Builtin;
+use crate::catalogue::Catalogue;
 use crate::records::Records;
 use crate::vault::SecretStore;
 use crate::wiring::Wiring;
@@ -17,6 +19,8 @@ pub struct State {
     pub unknown_players: Mutex<HashMap<String, Instant>>,
     /// Serialises changes of the wardrobe index.
     pub wardrobe: Mutex<()>,
+    pub builtin: Mutex<Builtin>,
+    pub catalogue: Catalogue,
 }
 
 impl State {
@@ -34,5 +38,7 @@ pub fn state(ctx: &Ctx) -> Arc<State> {
         refreshing: Mutex::default(),
         unknown_players: Mutex::default(),
         wardrobe: Mutex::default(),
+        builtin: Mutex::default(),
+        catalogue: Catalogue::default(),
     })
 }

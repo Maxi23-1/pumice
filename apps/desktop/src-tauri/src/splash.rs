@@ -18,10 +18,10 @@ const PICTURE: &[u8] = include_bytes!("../../src/assets/wordmark.webp");
 /// In pixels of a screen at 100 %.
 const WIDTH: u32 = 340;
 /// Something went wrong if the window is still not there. Then the picture must not stay either.
-const GIVE_UP_MS: u32/// The window was faster than the picture.
-static LATE: AtomicBool = AtomicBool::new(false);
- = 12_000;
+const GIVE_UP_MS: u32 = 12_000;
 
+/// The window was faster than the picture.
+static LATE: AtomicBool = AtomicBool::new(false);
 /// Id of the thread with the picture. Zero before and after.
 static THREAD: AtomicU32 = AtomicU32::new(0);
 
