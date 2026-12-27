@@ -1,5 +1,6 @@
 {
   "tab_overview": "Overview",
+  "tab_mods": "Mods",
   "tab_content": "Content",
   "tab_worlds": "Worlds",
   "tab_logs": "Logs",
@@ -396,6 +397,7 @@
   "closeSearch": "Close the search",
 
   "set_look": "Look and name",
+  "set_graphics": "Graphics",
   "set_memory": "Memory and Java",
   "set_start": "Window and start",
   "set_version": "Version",

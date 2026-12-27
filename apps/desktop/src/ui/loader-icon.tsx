@@ -21,17 +21,23 @@ const COLOURS: Record<string, string> = {
   waterfall: "#78a4fb",
   sponge: "#f9e580",
   geyser: "#5bd38a",
+  horizon: "#f0a868",
   iris: "#6fb7ff",
   discord: "#5865f2",
 };
+/** Our own drawing for Rust Edition: a sun of blocks over the edge of the world. Not the logo of the Horizon project. */
+const HORIZON =
+  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 7h8v2h2v5H6V9h2z"/><path d="M11 2h2v3h-2zM3 5h2v2H3zM19 5h2v2h-2zM1 11h3v2H1zM20 11h3v2h-3z" opacity=".7"/><path d="M1 16h22v2H1z"/><path d="M4 20h16v2H4z" opacity=".55"/></svg>';
+const mark = (name: string) => (name === "horizon" ? HORIZON : loaderIcons[name]);
+
 /** Things without a mark of their own. */
-const FALLBACK: Record<string, IconName> = { vanilla: "box", horizon: "hammer", datapack: "braces", minecraft: "box" };
+const FALLBACK: Record<string, IconName> = { vanilla: "box", datapack: "braces", minecraft: "box" };
 
 export function LoaderIcon(props: { name: string | null | undefined; size?: number; plain?: boolean }) {
   const name = () => (props.name ?? "vanilla").toLowerCase();
   const px = () => `${props.size ?? 20}px`;
   return (
-    <Show when={loaderIcons[name()]} fallback={<Icon name={FALLBACK[name()] ?? "server"} size={props.size ?? 20} />}>
+    <Show when={mark(name())} fallback={<Icon name={FALLBACK[name()] ?? "server"} size={props.size ?? 20} />}>
       {(svg) => (
         <span
           class="loader-icon"

@@ -5,7 +5,7 @@ import type { ContentEntry, InstallPlan, Instance } from "../../../api/types";
 import { t, tx } from "../../../lib/i18n";
 import { navigate } from "../../../lib/router";
 import { instances, runTask, waitTask } from "../../../lib/state";
-import { loaderName } from "../../../shell/loaders";
+import { editionName } from "../../../shell/loaders";
 import { InstanceIcon } from "../../../ui/art";
 import { Button, Checkbox, Dialog, Empty, ErrorNote, Icon, Spinner, toast, toastError } from "../../../ui/kit";
 import type { InstData } from "../data";
@@ -92,7 +92,7 @@ export function MoveDialog(props: { d: InstData; entries: ContentEntry[]; onClos
                   <span class="grow">
                     <b class="truncate">{i.name}</b>
                     <span class="muted">
-                      {loaderName(i.loader?.kind)} {i.mcVersion}
+                      {editionName(i)} {i.mcVersion}
                     </span>
                   </span>
                   <Show when={to() === i.id}>

@@ -51,7 +51,8 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 * **The world impact check knows blocks, block entities, entities and items in player inventories and containers it can read.** Data that a mod
   keeps in its own files is not counted.
 * **With three runs per side, the lab finds about six in ten real differences of 20 %.** More runs find more. It rarely claims a difference that is not there.
-* **Horizon is experimental**: it is a rewrite of the game by another project, plays one version and runs no mods.
+* **Rust Edition is the work of another project** (Horizon, unofficial). It plays the Minecraft version it was made for, runs its own mods and no Java mods, and has no timeline, sharing or lab in Pumice.
+* **Mods of Rust Edition with full access are compiled on your computer.** The first one downloads about 2 GB of tools and takes some minutes. After an update of the game, some wait until their author updates them.
 * Texts are complete in the languages listed in the settings; several were translated without a native speaker checking them.
 * The app is not signed or notarised, so Windows and macOS warn on the first start.
 

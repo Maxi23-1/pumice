@@ -1,0 +1,278 @@
+@layer page {
+  .rust {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .rust .ins-section {
+    margin-top: 10px;
+  }
+  .rust-top,
+  .rust-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rust-small {
+    font-size: var(--p-text-s);
+  }
+
+  /* ---- installed ---- */
+  .rust-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 14px;
+  }
+  .rust-row + .rust-row {
+    border-top: 1px solid var(--p-line);
+  }
+  .rust-row[data-off] > :is(.tile-icon, .rust-row-text) {
+    opacity: 0.55;
+  }
+  .rust-noicon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--p-ink-3);
+  }
+  .rust-row-text {
+    flex: 1 1 240px;
+    min-width: 0;
+    text-align: start;
+    border-radius: var(--p-radius-s);
+  }
+  .rust-row-text:enabled:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rust-row-text > span {
+    min-width: 0;
+  }
+  .rust-row-text .rust-version {
+    flex: none;
+    font-size: var(--p-text-s);
+  }
+  .rust-summary {
+    display: block;
+  }
+  .rust-problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-basis: 100%;
+    padding: 10px 14px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-raise);
+  }
+  .rust-problem .grow {
+    flex-basis: 260px;
+  }
+  .rust-problem details {
+    flex-basis: 100%;
+    color: var(--p-ink-3);
+  }
+  .rust-problem pre {
+    max-height: 220px;
+    margin-top: 8px;
+    overflow: auto;
+    font-size: var(--p-text-s);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---- catalogue ---- */
+  .rust-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .rust-all {
+    align-self: flex-start;
+    color: var(--p-ink-2);
+  }
+  .rust-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+    gap: 13px;
+  }
+  .rust-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 14px 14px;
+    border-radius: var(--p-radius-l);
+    background: var(--p-card);
+    box-shadow: var(--p-elev-1);
+    overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 270px;
+    transition: background-color var(--p-fast);
+  }
+  .rust-tile:hover {
+    background: var(--p-raise);
+  }
+  .rust-open {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .rust-open:focus-visible {
+    outline-offset: -2px;
+  }
+  .rust-tile > :not(.rust-open) {
+    position: relative;
+    pointer-events: none;
+  }
+  .rust-tile-foot > :not(.grow) {
+    pointer-events: auto;
+  }
+  .rust-shot {
+    display: grid;
+    place-items: center;
+    height: 124px;
+    margin: 0 -14px;
+    background: var(--p-raise);
+    overflow: hidden;
+  }
+  .rust-shot > img:not(.tile-icon) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rust-tile-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .rust-tile-name .truncate {
+    display: block;
+  }
+  .rust-tile-about {
+    flex: 1;
+    min-height: 2.8em;
+  }
+  .rust-tile-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--p-control-s);
+  }
+  .rust-tile-foot > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .rust-maybe {
+    color: var(--p-warn);
+  }
+  .rust-have {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--p-control-s);
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-2);
+  }
+  .rust-have[data-tone="ok"] {
+    color: var(--p-ok);
+  }
+  .rust-have[data-tone="danger"] {
+    color: var(--p-danger);
+  }
+
+  /* ---- one of them ---- */
+  .rust-about {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .rust-about h2 {
+    font-size: var(--p-text-xl);
+  }
+  .rust-about p {
+    margin-top: 6px;
+  }
+  .rust-shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .rust-shots button {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--p-radius-m);
+    background: var(--p-raise);
+    overflow: hidden;
+  }
+  .rust-shots img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rust-big {
+    display: block;
+    width: 100%;
+    max-height: 74vh;
+    object-fit: contain;
+  }
+  .rust-more summary,
+  .rust-problem summary {
+    cursor: pointer;
+    font-weight: var(--p-weight-strong);
+  }
+  .rust-more dl {
+    margin-top: 12px;
+  }
+  .rust-more h3 {
+    margin: 18px 0 4px;
+  }
+  .rust-change {
+    padding: 10px 0;
+    border-top: 1px solid var(--p-line);
+  }
+
+  /* ---- settings and notes ---- */
+  .rust-presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 11px;
+  }
+  .rust-presets button {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 16px;
+    text-align: start;
+  }
+  .rust-presets button .icon {
+    margin-bottom: 6px;
+    color: var(--p-accent-text);
+  }
+  .rust-presets button[aria-checked="true"] {
+    background: var(--p-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--p-accent-text);
+  }
+  .rust-news {
+    display: grid;
+    gap: 5px;
+    margin: 0 0 10px;
+    padding-inline-start: 1.2em;
+    list-style: disc;
+  }
+  .rust-what {
+    display: flex;
+    gap: 9px;
+    margin-top: 16px;
+  }
+  .rust-what .icon {
+    margin-top: 0.15em;
+  }
+}

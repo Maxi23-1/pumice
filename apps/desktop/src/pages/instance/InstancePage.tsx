@@ -7,7 +7,7 @@ import { navigate, segments } from "../../lib/router";
 import { gameOf, instanceById, instancesLoaded, look, samples, taskFor } from "../../lib/state";
 import { instanceMenu } from "../../shell/actions";
 import { useCommands } from "../../shell/CommandPalette";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { variablesOf } from "../../theme/apply";
 import { InstanceIcon } from "../../ui/art";
 import { Spark } from "../../ui/charts";
@@ -18,7 +18,7 @@ import { VersionsHost } from "./content/Versions";
 import { createInstData, InstProvider, type InstData } from "./data";
 import { blockOf } from "./look";
 import { PlayButton, useElapsed } from "./PlayButton";
-import { TABS } from "./tabs";
+import { tabOf, tabsOf } from "./rust/tabs";
 import "./instance.css";
 
 export default function InstancePage() {
@@ -57,7 +57,7 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
   let last = props.first;
   const inst = createMemo(() => (last = props.inst() ?? last));
   const d = createInstData(inst);
-  const tab = createMemo(() => TABS.find((x) => x.id === segments()[2]) ?? TABS[0]!);
+  const tab = createMemo(() => tabOf(d, segments()[2]));
   const [stuck, setStuck] = createSignal(false);
   let sentinel!: HTMLDivElement;
   onMount(() => {
@@ -72,7 +72,7 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
     const vars = variablesOf({ ...look(), accent: color });
     return Object.fromEntries(Object.entries(vars).filter(([k]) => k.startsWith("--p-accent") || k.startsWith("--b-accent")));
   });
-  useCommands(() => TABS.map((x) => ({ id: `inst:${x.id}`, title: `${inst().name}: ${t(`instance.tab_${x.id}`)}`, group: t("shell.goTo"), icon: x.icon, run: () => navigate(d.at(x.id)) })));
+  useCommands(() => tabsOf(d).map((x) => ({ id: `inst:${x.id}`, title: `${inst().name}: ${t(`instance.tab_${x.id}`)}`, group: t("shell.goTo"), icon: x.icon, run: () => navigate(d.at(x.id)) })));
   return (
     <InstProvider value={d}>
       <div class="page ins" data-tab={tab().id} data-part="instance" style={accent()}>
@@ -83,7 +83,7 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
             label={t("instance.tabs")}
             value={tab().id}
             onChange={(id) => navigate(d.at(id === "overview" ? "" : id))}
-            tabs={TABS.map((x) => ({
+            tabs={tabsOf(d).map((x) => ({
               value: x.id,
               label: t(`instance.tab_${x.id}`),
               icon: x.icon,
@@ -147,7 +147,7 @@ function Hero(props: { d: InstData; small: boolean }) {
             <div class="meta">
               <span>
                 <Icon name="box" size={16} />
-                {loaderName(i().loader?.kind)} {i().mcVersion}
+                {editionName(i())} {i().mcVersion}
               </span>
               <Show when={!props.small}>
                 <span>

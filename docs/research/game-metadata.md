@@ -835,7 +835,7 @@ horizon-client --resources PREPARED --game-dir INSTANCE --home INSTANCE --width 
 ### 5.3 Mods
 
 - `.hmod` files in `horizon-mods/`: content mods and sandboxed WebAssembly mods.
-- **Native mods** (`horizon-native-mods/`) are Rust source compiled on the player's computer against the exact game build, with full system access. Only their launcher can build them.
+- **Native mods** (`horizon-native-mods/`) are Rust source compiled on the player's computer against the exact game build, with full system access. Their launcher builds them, also from its command line (5.6).
 - **Fabric, Forge and NeoForge jars do not work.** Resource packs, data packs and vanilla worlds do.
 - Mods are off until enabled with `mod.<id>:true` in `horizon-mods.txt`.
 - It has its own shader format. Iris packs go through a separate loader.
@@ -845,17 +845,26 @@ horizon-client --resources PREPARED --game-dir INSTANCE --home INSTANCE --width 
 - `%APPDATA%\horizon`: default game home. Like `.minecraft`: `saves/`, `options.txt`, `servers.dat`, `logs/`, `horizon-mods/`, `horizon-native-mods/`, `config/`, plus `.horizon-cache/`.
 - `%APPDATA%\horizon-launcher`: `versions/nightly-<date>-<commit>/`, `minecraft/` (own copy of assets, libraries, versions), `server-jars/`, `instances.json`, `settings.json`, `accounts.json` and `account-session.lock` (**never read these two**).
 
-### 5.5 Recommendation: support it as a separate instance type
+### 5.5 How Pumice supports it
 
-Yes, as an **experimental, opt-in** type, because the project publishes and documents exactly this use.
+As a separate kind of instance (`game: horizon`), shown as **Rust Edition**, "by Horizon, unofficial". The code is in `crates/pumice-game/src/horizon/` and can be removed without touching anything else.
 
-- Model it as an engine, not a mod loader: `engine: "java" | "horizon"`. It has no Java launch, no classpath and no JVM arguments. Java is only needed for preparing.
-- Reuse the vanilla store: Pumice already has the client jar, libraries and assets in a compatible layout. Only the server jar is extra.
-- Take the Minecraft version from `--launch-api`. The user cannot choose it.
-- Pin the installed build and keep the previous one. Upstream deletes builds after a week.
-- Back up `saves/` before opening a vanilla world with it.
-- Hide the Java mod browser. Offer content and WASM mods later. Say that native mods need the official Horizon launcher.
-- Label it "unofficial community project, not made by Mojang". Link to the source and the LGPL text, and download from their releases instead of re-hosting.
+- The Launch API starts the game and prepares the files. The Minecraft version comes from the build.
+- An instance follows the newest build, or stays on one. The one before is kept. An update that would break a mod that works today is not taken.
+- Worlds saved by the Java Edition (no `LastSavedCommit` in `level.dat`) are backed up before the first start with them.
+- Java mods are refused with an explanation. Porting them is possible with the project's tools, but the result depends on the mod, so it is not offered.
+
+### 5.6 Lists, catalogue and command line
+
+VERIFIED on Windows x64 with the build of 2026-12-25, unless noted.
+
+- **Signed lists**: `https://dl.playhorizon.dev/dist/{roles-N,releases,registry}.json`. An envelope `{payload, signatures[]}` with an Ed25519 signature over `horizon dist v2 <kind>\n` and the payload. The root key signs the roles, the roles sign the lists. `releases.json` names every build with the checksum of each file. Builds older than about a week are listed without files.
+- **Catalogue**: `registry.json` pins one index by checksum (6.6 MB, 587 projects: 433 native mods, 116 other mods, 27 shaders, 6 resource packs, 4 modpacks). A native mod names the exact build it was made for, so many need a new version after an update of the game.
+- **Their launcher as a tool**: `horizon-launcher` (LGPL-3.0, 31 MB) has a command line for installing builds, installing mods with checks, and `native-build`. With `HORIZON_LAUNCHER_HOME`, `HORIZON_HOME`, `HORIZON_LAUNCHER_LOCATION_FILE` and `HORIZON_LAUNCHER_NO_SELF_UPDATE=1` it uses only the folders it is given and needs no sign-in for this.
+- **Native build**: three mods took 298 s the first time, with the download of Rust 1.99.1 (1.7 GB on disk) and the mod tools (98 MB).
+- **Prepared files inside the tool's `versions` folder** are refused by the game ("isn't registered in run-leases", exit code 78) unless the tool put them there. Pumice keeps them outside and leaves a link for `native-build`.
+- **It reports "somebody is playing"** to a server by default. `HORIZON_TELEMETRY_URL=off` and `HORIZON_NO_HEARTBEAT=1` stop that; Pumice always sets both.
+- The log has the format of the Java Edition. Loading is over at `Horizon: resources loaded in`.
 
 Risks: the API can change without notice, there is no stable channel, and legal pressure could remove the project. Keep the code isolated so it can be removed.
 

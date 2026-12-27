@@ -10,6 +10,8 @@ import { useInst } from "./data";
 import * as ops from "./ops";
 import { Section } from "./parts";
 import { discover, type Problem } from "./problems";
+import { Attention as RustAttention } from "./rust/Notes";
+import { isRust } from "./rust/tabs";
 
 export function ProblemRow(props: { p: Problem }) {
   return (
@@ -35,7 +37,9 @@ export default function Overview() {
   return (
     <div class="ins-over">
       <div class="ins-over-main">
-        <Attention />
+        <Show when={isRust(d)} fallback={<Attention />}>
+          <RustAttention />
+        </Show>
         <Jump />
         <Shots />
         <Notes />
@@ -48,12 +52,12 @@ export default function Overview() {
               each={
                 [
                   ["", "folder-open", "folderGame"],
-                  ["mods", "blocks", "folderMods"],
+                  [isRust(d) ? "horizon-mods" : "mods", "blocks", "folderMods"],
                   ["resourcepacks", "palette", "folderPacks"],
                   ["screenshots", "image", "folderShots"],
                   ["config", "sliders-horizontal", "folderConfig"],
                   ["logs", "scroll-text", "folderLogs"],
-                ] as [string, IconName, string][]
+                ].filter(([sub]) => sub !== "config" || !isRust(d)) as [string, IconName, string][]
               }
             >
               {([sub, icon, key]) => (
@@ -281,7 +285,7 @@ function Facts() {
   // Adding up thousands of files can wait until the page is on screen.
   const idle = setTimeout(() => void call("instances.diskUsage", { id: d.id }).then((u) => setUsage(u.instanceBytes), () => undefined), 900);
   onCleanup(() => clearTimeout(idle));
-  const count = (k: string) => d.content()?.filter((i) => i.entry.kind === k).length ?? 0;
+  const count = (k: string) => (isRust(d) ? d.rust()?.items.filter((i) => i.kind === (k === "shaderpack" ? "shader" : k)).length : undefined) ?? d.content()?.filter((i) => i.entry.kind === k).length ?? 0;
   const last = () => stats()?.recent[0];
   const rows = createMemo(() => {
     const out: [string, string, string?][] = [];

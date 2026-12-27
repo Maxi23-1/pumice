@@ -1,5 +1,6 @@
 {
   "tab_overview": "Resumen",
+  "tab_mods": "Mods",
   "tab_content": "Contenido",
   "tab_worlds": "Mundos",
   "tab_logs": "Registros",
@@ -396,6 +397,7 @@
   "closeSearch": "Cerrar la búsqueda",
 
   "set_look": "Aspecto y nombre",
+  "set_graphics": "Gráficos",
   "set_memory": "Memoria y Java",
   "set_start": "Ventana e inicio",
   "set_version": "Versión",

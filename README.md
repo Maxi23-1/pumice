@@ -39,6 +39,7 @@ what was checked, and what others do better.
 
 **Play.** Every Java version of Minecraft from the first alphas to today's snapshots, with Fabric, Forge, NeoForge, Quilt and
 OptiFine. The right Java downloads itself. Memory and Java options follow your computer and your mods, and each choice says why.
+Also Rust Edition, the unofficial rewrite by the Horizon project, with its own versions and its own catalogue of mods.
 
 **Find.** Modrinth, CurseForge and Hangar in one search, with filters you can save: loader, version, tags, licence, size, age,
 popularity, shader performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot work together

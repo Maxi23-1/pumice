@@ -6,7 +6,7 @@ import { navigate, segments } from "../lib/router";
 import { instanceById, instances, runTask } from "../lib/state";
 import { InstanceIcon } from "../ui/art";
 import { Button, Dialog, Icon, toast, toastError } from "../ui/kit";
-import { loaderName } from "./loaders";
+import { editionName } from "./loaders";
 
 const nameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
@@ -60,7 +60,7 @@ export function DropHost() {
                       {i.name}
                     </b>
                     <span class="muted" style={{ "font-size": "var(--p-text-s)" }}>
-                      {loaderName(i.loader?.kind)} {i.mcVersion}
+                      {editionName(i)} {i.mcVersion}
                     </span>
                   </span>
                   <Icon name="plus" />

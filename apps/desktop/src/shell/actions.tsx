@@ -65,7 +65,8 @@ export function instanceMenu(i: Instance): MenuEntry[] {
     { label: i.pinned ? t("shell.unpin") : t("shell.pin"), icon: i.pinned ? "pin-off" : "pin", onSelect: () => call("instances.update", { id: i.id, pinned: !i.pinned }) },
     { label: t("common.rename"), icon: "pencil", onSelect: () => rename(i) },
     { label: t("common.duplicate"), icon: "copy", onSelect: () => duplicate(i) },
-    { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
+    // What friends would get is a list of Java mods.
+    i.game !== "horizon" && { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
     { label: t("common.openFolder"), icon: "folder-open", onSelect: () => openFolder(i.id) },
     { separator: true },
     { label: t("common.delete"), icon: "trash-2", tone: "danger", disabled: running, onSelect: () => remove(i) },

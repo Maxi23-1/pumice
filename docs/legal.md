@@ -34,6 +34,7 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | Hangar, PaperMC, Purpur | Server software and plugins | Public APIs |
 | Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
 | Eclipse Adoptium, Azul | Java builds | |
+| Horizon (dl.playhorizon.dev, GitHub) | Rust Edition: the game, its mods and the tool that builds them | An unofficial project, LGPL-3.0. Only for accounts that own Minecraft: Java Edition, as the project asks. Its signal that somebody is playing is switched off |
 | playit.gg | Optional tunnel | You install their program and accept their terms |
 
 Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
