@@ -28,7 +28,8 @@ const MEASURE_EVERY_MS: i64 = 5000;
 #[serde(rename_all = "camelCase")]
 struct RunFile {
     pid: u32,
-    /// Seconds since the epoch. Process ids are used again; together they are unique.
+    /// Seconds since the epoch; on Linux, ticks since the computer started. Process ids are used
+    /// again; together they are unique.
     started: u64,
     started_at: i64,
     port: u16,
@@ -48,6 +49,12 @@ pub(crate) struct Program {
 #[derive(Default)]
 pub(crate) struct Stand(pub parking_lot::Mutex<Option<Program>>);
 
+#[cfg(target_os = "linux")]
+fn process_start(pid: u32) -> Option<u64> {
+    pumice_base::child::started(pid)
+}
+
+#[cfg(not(target_os = "linux"))]
 fn process_start(pid: u32) -> Option<u64> {
     let pid = sysinfo::Pid::from_u32(pid);
     let mut s = sysinfo::System::new().ok()?;

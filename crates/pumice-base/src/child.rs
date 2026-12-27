@@ -49,6 +49,20 @@ fn changes(vars: impl Iterator<Item = (OsString, OsString)>, appdir: Option<&OsS
     out
 }
 
+/// When a process started, to tell it from a later one with the same number. Linux knows it in
+/// clock ticks since the computer started. Turned into a time of day it would move whenever the
+/// clock is set, and a running game would look like another program.
+#[cfg(target_os = "linux")]
+pub fn started(pid: u32) -> Option<u64> {
+    start_ticks(&std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
+}
+
+/// The 22nd value. The second one is the name of the program, which may contain anything.
+#[cfg(any(target_os = "linux", test))]
+fn start_ticks(stat: &str) -> Option<u64> {
+    stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
+}
+
 /// Hand an address to the browser of the system. No shell is involved, so `&` in it is safe.
 pub fn open_url(url: &str) -> Result<()> {
     if !url.starts_with("https://") {
@@ -95,6 +109,15 @@ mod tests {
         }
         assert_eq!((of("HOME"), of("XDG_DATA_DIRS")), (None, None));
         assert_eq!(changes(vars(), None).len(), 1, "elsewhere only the private ones go");
+    }
+
+    #[test]
+    fn finds_the_start_of_a_process() {
+        let stat = "625 (java (x) 1 2) S 1 625 625 0 -1 4194560 9 0 0 0 5 1 0 0 20 0 61 0 14351 5000 900 18446744073709551615";
+        assert_eq!(start_ticks(stat), Some(14351));
+        assert_eq!(start_ticks("625 (java"), None);
+        #[cfg(target_os = "linux")]
+        assert!(started(std::process::id()).is_some_and(|t| t > 0) && started(u32::MAX).is_none());
     }
 
     #[test]

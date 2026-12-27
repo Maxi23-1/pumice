@@ -193,15 +193,22 @@ pub fn new_state(instance: &str, target: Option<QuickPlay>, account: Option<Stri
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProcId {
     pub pid: u32,
-    /// Seconds since the epoch.
+    /// Seconds since the epoch; on Linux, ticks since the computer started.
     pub started: u64,
+}
+
+pub fn started(p: &sysinfo::Process) -> u64 {
+    #[cfg(target_os = "linux")]
+    return pumice_base::child::started(p.pid().as_u32()).unwrap_or(0);
+    #[cfg(not(target_os = "linux"))]
+    p.start_time()
 }
 
 impl ProcId {
     pub fn of(pid: u32) -> Option<Self> {
         let mut s = System::new().ok()?;
         s.refresh_processes_specifics(ProcessesToUpdate::Some(&[Pid::from_u32(pid)]), true, ProcessRefreshKind::nothing());
-        s.process(Pid::from_u32(pid)).map(|p| Self { pid, started: p.start_time() })
+        s.process(Pid::from_u32(pid)).map(|p| Self { pid, started: started(p) })
     }
 
     pub fn alive(&self) -> bool {

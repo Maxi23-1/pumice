@@ -197,13 +197,15 @@ pub fn end(game: ProcId) {
     let mut i = 0;
     while i < doomed.len() {
         let parent = doomed[i];
-        doomed.extend(sys.processes().values().filter(|p| p.parent() == Some(parent) && p.start_time() >= game.started).map(|p| p.pid()));
+        doomed.extend(
+            sys.processes().values().filter(|p| p.parent() == Some(parent) && session::started(p) >= game.started).map(|p| p.pid()),
+        );
         i += 1;
         if doomed.len() > 1000 {
             break;
         }
     }
-    let same = sys.process(doomed[0]).is_some_and(|p| p.start_time().abs_diff(game.started) <= 1);
+    let same = sys.process(doomed[0]).is_some_and(|p| session::started(p).abs_diff(game.started) <= 1);
     if same {
         for p in doomed.into_iter().filter_map(|p| sys.process(p)) {
             p.kill();
