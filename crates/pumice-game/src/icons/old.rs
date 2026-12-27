@@ -232,7 +232,7 @@ pub fn names(item: &Item) -> Vec<String> {
         }
         "wool" | "carpet" | "stained_glass" | "stained_glass_pane" | "concrete" | "concrete_powder" | "bed" => {
             // Numbered beds, from before 1.12, are all red.
-            let color = if id == "bed" && d == 0 && !matches!(numbered, None) { "red" } else { color };
+            let color = if id == "bed" && d == 0 && numbered.is_some() { "red" } else { color };
             add(&format!("{color}_{id}"));
             add(&format!("{}_{id}", own_color(color)));
         }

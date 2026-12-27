@@ -38,11 +38,15 @@ struct Choice {
     at: Instant,
 }
 
+/// A version and an instance, as asked for.
+type Asked = (Option<String>, Option<String>);
+type Pictures = HashMap<u64, Option<Arc<Vec<u8>>>>;
+
 #[derive(Default)]
 struct State {
-    choices: Mutex<HashMap<(Option<String>, Option<String>), Choice>>,
+    choices: Mutex<HashMap<Asked, Choice>>,
     /// Bytes in use, and pictures by key. `None` for items these files do not know.
-    pictures: Mutex<(usize, HashMap<u64, Option<Arc<Vec<u8>>>>)>,
+    pictures: Mutex<(usize, Pictures)>,
 }
 
 fn hash(v: impl Hash) -> u64 {
