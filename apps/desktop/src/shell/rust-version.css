@@ -1,0 +1,44 @@
+@layer page {
+  .rust-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rust-pick-ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 9px;
+  }
+  .rust-pick-ways button {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: var(--p-radius-m);
+    text-align: start;
+    background: var(--p-card);
+    box-shadow: inset 0 0 0 1px var(--p-line);
+    transition: background-color var(--p-fast);
+  }
+  .rust-pick-ways button:hover {
+    background: var(--p-raise);
+  }
+  .rust-pick-ways button[aria-checked="true"] {
+    background: var(--p-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--p-accent-text);
+  }
+  .rust-pick-ways .icon {
+    flex: none;
+    color: var(--p-accent-text);
+  }
+  .rust-pick-ways button > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .rust-pick-ways .muted {
+    font-size: var(--p-text-s);
+    line-height: 1.4;
+  }
+}

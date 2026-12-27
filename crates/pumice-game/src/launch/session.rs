@@ -236,6 +236,8 @@ pub struct Record {
     pub silent: bool,
     #[serde(default)]
     pub lwjgl2: bool,
+    #[serde(default)]
+    pub rust: bool,
 }
 
 pub fn folder(ctx: &App) -> PathBuf {

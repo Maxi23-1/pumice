@@ -6,6 +6,7 @@ import { t } from "../../../lib/i18n";
 import { navigate, segments } from "../../../lib/router";
 import { Button, Icon, type IconName, Setting, Skeleton } from "../../../ui/kit";
 import { type InstData, useInst } from "../data";
+import { isRust } from "../rust/tabs";
 import "../../settings/settings.css";
 
 const PAGES: { id: string; icon: IconName; component: ReturnType<typeof lazy> }[] = [
@@ -17,13 +18,23 @@ const PAGES: { id: string; icon: IconName; component: ReturnType<typeof lazy> }[
   { id: "manage", icon: "wrench", component: lazy(() => import("./Manage")) },
 ];
 
+/** Rust Edition has no Java, so nothing about memory and commands, but graphics of its own. */
+const RUST_PAGES: typeof PAGES = PAGES.filter((p) => p.id !== "expert").map((p) =>
+  p.id === "memory"
+    ? { id: "graphics", icon: "sun", component: lazy(() => import("../rust/Graphics")) }
+    : p.id === "version"
+      ? { ...p, component: lazy(() => import("../rust/Version")) }
+      : p,
+);
+
 export default function Settings() {
   const d = useInst();
-  const page = createMemo(() => PAGES.find((p) => p.id === segments()[3]) ?? PAGES[0]!);
+  const pages = () => (isRust(d) ? RUST_PAGES : PAGES);
+  const page = createMemo(() => pages().find((p) => p.id === segments()[3]) ?? pages()[0]!);
   return (
     <div class="set ins-set">
       <nav class="set-nav" aria-label={t("instance.tab_settings")}>
-        <For each={PAGES}>
+        <For each={pages()}>
           {(p) => (
             <button type="button" class="menu-item" aria-current={p.id === page().id ? "page" : undefined} onClick={() => navigate(d.at(`settings/${p.id}`))}>
               <Icon name={p.icon} />

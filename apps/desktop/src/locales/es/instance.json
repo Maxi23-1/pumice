@@ -1,5 +1,6 @@
 {
   "tab_overview": "Resumen",
+  "tab_mods": "Mods",
   "tab_content": "Contenido",
   "tab_worlds": "Mundos",
   "tab_logs": "Registros",
@@ -380,6 +381,7 @@
   "notMods": "No son tus mods",
   "closeSearch": "Cerrar la búsqueda",
   "set_look": "Aspecto y nombre",
+  "set_graphics": "Gráficos",
   "set_memory": "Memoria y Java",
   "set_start": "Ventana e inicio",
   "set_version": "Versión y cargador",
@@ -516,5 +518,6 @@
   "changeTo": "Cambiar a {version}",
   "pickOther": "Primero elige otra cosa",
   "versionChanged": "Ahora está en {version}",
-  "seeMods": "Ver mods"
+  "seeMods": "Ver mods",
+  "versionNow": "Ahora"
 }

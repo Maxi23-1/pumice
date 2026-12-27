@@ -8,7 +8,7 @@ import { navigate, pathname } from "../../lib/router";
 import { gameOf, instanceById, instances, runTask, waitTask } from "../../lib/state";
 import { toTrash } from "../../lib/trash";
 import { openFolder, play } from "../../shell/actions";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { InstanceIcon } from "../../ui/art";
 import { Button, Callout, Checkbox, confirm, Dialog, Icon, type MenuEntry, prompt, SearchField, Segmented, toast } from "../../ui/kit";
 import { cleanName, compareVersions, openDialog, sizeOf, worldPath } from "./shared";
@@ -174,7 +174,7 @@ export function InstancePicker(props: { value?: string; onChange: (id: string) =
                     {i.name}
                   </span>
                   <span class="muted wl-small">
-                    {loaderName(i.loader?.kind)} {i.mcVersion}
+                    {editionName(i)} {i.mcVersion}
                   </span>
                 </span>
                 <Show when={note()}>{(n) => <span class="wl-note" data-warn={n().warn ? "" : undefined}>{n().text}</span>}</Show>

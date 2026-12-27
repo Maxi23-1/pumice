@@ -312,6 +312,18 @@ async fn reports_what_cannot_work() {
 }
 
 #[tokio::test]
+async fn rust_edition_takes_no_java_mods() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = app(dir.path(), None);
+    let (f, _) = Fake::new(&ctx, "fake", dir.path()).await;
+    f.publish("a", "1", 1, &[]);
+    ctx.instances.update("i", |i| i.game = pumice_base::instance::GameKind::Horizon).unwrap();
+    let e = run(&ctx, &[want("fake", "a")], true).await.unwrap_err();
+    assert_eq!(e.code, ErrorCode::Unsupported);
+    assert!(mods(&ctx).is_empty());
+}
+
+#[tokio::test]
 async fn known_mods_are_not_installed_twice() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = app(dir.path(), Some(LoaderKind::Fabric));

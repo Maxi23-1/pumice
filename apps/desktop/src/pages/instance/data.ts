@@ -1,7 +1,7 @@
 // What the tabs of an instance share: its content, the health of its mods, updates and the last run.
 import { type Accessor, createContext, createEffect, createMemo, createSignal, on, onCleanup, useContext } from "solid-js";
 import { onEvent } from "../../api/client";
-import type { ContentItem, ContentUpdate, Graph, Instance, SessionItem, UpdateReport } from "../../api/types";
+import type { ContentItem, ContentUpdate, Graph, HorizonContent, HorizonState, Instance, SessionItem, UpdateReport } from "../../api/types";
 import { type Query, useQuery, useRaw } from "../../lib/query";
 import { gameOf } from "../../lib/state";
 import type { Recommendation } from "./api";
@@ -21,6 +21,9 @@ export interface InstData {
   updateFor: (path: string) => ContentUpdate | undefined;
   advice: Query<Recommendation>;
   problems: Accessor<Problem[]>;
+  /** Mods and version of a Rust Edition instance. Empty for the others. */
+  rust: Query<HorizonContent>;
+  rustState: Query<HorizonState>;
   /** Newest recorded run. */
   last: Accessor<SessionItem | undefined>;
   /** The last run crashed and nobody has looked at it yet. */
@@ -46,6 +49,10 @@ const recall = (k: string) => {
 export function createInstData(inst: Accessor<Instance>): InstData {
   const id = inst().id;
   const mine = (e: { type: string; instance?: string | null }) => e.type === "contentChanged" && e.instance === id;
+  // The two editions share worlds and packs, but nothing about mods, Java and memory.
+  const isRust = inst().game === "horizon";
+  const rust = useQuery("horizon.mods", () => isRust && { instance: id }, { on: (e) => mine(e as never) });
+  const rustState = useQuery("horizon.state", () => isRust && { instance: id }, { on: (e) => mine(e as never) });
   const content = useQuery("content.list", () => ({ instance: id }), { on: (e) => mine(e as never) });
   const byPath = createMemo(() => new Map(content()?.map((i) => [i.entry.path, i])));
   const hasMods = createMemo(() => !!content()?.some(isMod));
@@ -57,12 +64,12 @@ export function createInstData(inst: Accessor<Instance>): InstData {
     const list = content()?.filter((i) => i.entry.origin);
     return list && list.map((i) => i.entry.origin!.versionId).sort().join();
   });
-  const updates = useQuery("content.checkUpdates", () => !!known() && { instance: id });
+  const updates = useQuery("content.checkUpdates", () => !isRust && !!known() && { instance: id });
   createEffect(on([known, () => inst().mcVersion, () => inst().loader?.kind], ([now]) => now && void updates.refetch(), { defer: true }));
   const live = createMemo(() => (updates()?.updates ?? []).filter((u) => byPath().get(u.path)?.entry.origin?.versionId !== u.version.id && byPath().has(u.path)));
   const forPath = createMemo(() => new Map(live().map((u) => [u.path, u])));
 
-  const advice = useRaw<Recommendation>("tuning.recommend", () => ({ instance: id, _: JSON.stringify([inst().overrides, inst().mcVersion, inst().java]) }), {
+  const advice = useRaw<Recommendation>("tuning.recommend", () => !isRust && { instance: id, _: JSON.stringify([inst().overrides, inst().mcVersion, inst().java]) }, {
     on: (e) => mine(e as never),
   });
   const sessions = useQuery("stats.sessions", () => ({ instance: id, limit: 1 }), {
@@ -92,6 +99,8 @@ export function createInstData(inst: Accessor<Instance>): InstData {
     updateFor: (p) => forPath().get(p),
     advice,
     problems: () => problems(),
+    rust,
+    rustState,
     last,
     crash: () => {
       const s = fresh() ?? last();
@@ -107,6 +116,6 @@ export function createInstData(inst: Accessor<Instance>): InstData {
       }
     },
   };
-  const problems = createMemo(() => problemsOf(d));
+  const problems = createMemo(() => (isRust ? [] : problemsOf(d)));
   return d;
 }

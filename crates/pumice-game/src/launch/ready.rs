@@ -5,12 +5,16 @@
 //! - since 1.7: "Sound engine started" and the picture atlases are created, in either order,
 //! - Alpha 1.0 to 1.6: only the sound library reports, sometimes followed by texture animations,
 //! - before that there is no sound and hardly any output.
+//!
+//! Rust Edition says it in one line, "first frame after".
 
 /// Watches log messages until the main menu or a world is there.
 #[derive(Debug, Default)]
 pub struct Ready {
     /// From before the game had sound.
     silent: bool,
+    /// Rust Edition.
+    rust: bool,
     /// The sound library is there.
     sound: bool,
     /// 1.7 or newer, so atlases will come.
@@ -28,6 +32,8 @@ const QUIET: i64 = 1500;
 const QUIET_OLD: i64 = 2000;
 /// From before the game had sound. Such a version is there almost at once.
 const QUIET_SILENT: i64 = 2000;
+/// Rust Edition, in case the line about the first frame changes one day.
+const QUIET_RUST: i64 = 15_000;
 
 impl Ready {
     /// `silent` for versions from before sound was added.
@@ -35,9 +41,22 @@ impl Ready {
         Self { silent, ..Self::default() }
     }
 
+    pub fn rust() -> Self {
+        Self { rust: true, ..Self::default() }
+    }
+
     /// Look at one message. Returns the moment, once it is certain.
     pub fn line(&mut self, msg: &str, t: i64) -> Option<i64> {
         if self.done {
+            return None;
+        }
+        if self.rust {
+            if msg.starts_with("Horizon: first frame after ") {
+                return self.finish(t);
+            }
+            if msg.starts_with("Horizon: resources loaded in ") {
+                self.last = Some(t);
+            }
             return None;
         }
         // In a world there is no doubt left.
@@ -78,6 +97,7 @@ impl Ready {
     /// The end of loading, if it was long enough ago to be sure.
     fn due(&self, now: i64) -> Option<i64> {
         let quiet = match (self.sound, self.atlas) {
+            _ if self.rust => QUIET_RUST,
             _ if self.silent => QUIET_SILENT,
             (true, true) => QUIET,
             (true, false) if !self.engine => QUIET_OLD,
@@ -182,6 +202,18 @@ mod tests {
         assert_eq!(run(false, &[(1000, "Reloading ResourceManager: vanilla"), (2000, "Sound engine started")]), None, "no atlas, no menu");
         assert_eq!(run(false, &[]), None);
         assert_eq!(run(true, &[]), None);
+    }
+
+    #[test]
+    fn rust_edition() {
+        let mut r = Ready::rust();
+        assert_eq!(r.line("Horizon 0.1.0", 0), None);
+        assert_eq!(r.line("Horizon: resources loaded in 11.8s; 37840 block states, 1686 items", 16_000), None);
+        assert_eq!(r.idle(18_000), None);
+        assert_eq!(r.line("Horizon: first frame after 2078 ms", 19_000), Some(19_000));
+        let mut other = Ready::rust();
+        other.line("Horizon: resources loaded in 11.8s; 37840 block states, 1686 items", 16_000);
+        assert_eq!(other.idle(32_000), Some(16_000));
     }
 
     #[test]

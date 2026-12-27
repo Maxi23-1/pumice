@@ -254,6 +254,7 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
                 });
                 continue;
             };
+            install::runs_here(inst, w.kind.filter(|k| card.kinds.contains(k)).unwrap_or(card.kind), &card.title)?;
             if let Some(c) = chosen
                 .iter_mut()
                 .find(|c| (c.card.provider == card.provider && c.card.project_id == card.project_id) || same(&c.card, &card))

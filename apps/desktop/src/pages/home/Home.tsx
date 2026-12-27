@@ -9,7 +9,7 @@ import { recentMenu } from "../../shell/menus";
 import { coverMenu, instanceMenu, play, stop, type Target } from "../../shell/actions";
 import { PluginSlot } from "../../shell/PluginSlots";
 import { openCreate } from "../../shell/create";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { InstanceIcon } from "../../ui/art";
 import { Cover, Landscape } from "../../ui/landscape";
 import { Badge, Button, Empty, Icon, MenuButton, openMenu, Progress, SearchField, Segmented, Select } from "../../ui/kit";
@@ -87,7 +87,7 @@ function Hero() {
                 <div class="meta">
                   <span>
                     <Icon name="box" size={16} />
-                    {loaderName(i().loader?.kind)} {i().mcVersion}
+                    {editionName(i())} {i().mcVersion}
                   </span>
                   <span>
                     <Icon name="clock" size={16} />
@@ -166,7 +166,7 @@ function Library() {
   const home = () => ui().home;
   const shown = createMemo(() => {
     const f = filter().trim().toLowerCase();
-    const list = instances().filter((i) => !f || `${i.name} ${i.mcVersion} ${loaderName(i.loader?.kind)} ${(i.tags ?? []).join(" ")} ${i.group ?? ""}`.toLowerCase().includes(f));
+    const list = instances().filter((i) => !f || `${i.name} ${i.mcVersion} ${editionName(i)} ${(i.tags ?? []).join(" ")} ${i.group ?? ""}`.toLowerCase().includes(f));
     const by = home().sort;
     return [...list].sort((a, b) =>
       by === "name" ? a.name.localeCompare(b.name) : by === "created" ? b.createdAt - a.createdAt : by === "time" ? (b.playTimeSecs ?? 0) - (a.playTimeSecs ?? 0) : (b.lastPlayed ?? b.createdAt) - (a.lastPlayed ?? a.createdAt),
@@ -177,7 +177,7 @@ function Library() {
     if (by === "none") return [{ name: "", items: shown() }];
     const map = new Map<string, Instance[]>();
     for (const i of shown()) {
-      const k = by === "group" ? (i.group ?? t("home.ungrouped")) : by === "loader" ? loaderName(i.loader?.kind) : i.mcVersion;
+      const k = by === "group" ? (i.group ?? t("home.ungrouped")) : by === "loader" ? editionName(i) : i.mcVersion;
       map.set(k, [...(map.get(k) ?? []), i]);
     }
     return [...map].map(([name, items]) => ({ name, items }));
@@ -259,7 +259,7 @@ function Card(props: { inst: Instance; view: "grid" | "list" | "covers" }) {
       <div class="text">
         <b class="truncate">{i().name}</b>
         <span class="truncate" style={{ display: "block" }}>
-          {loaderName(i().loader?.kind)} {i().mcVersion}
+          {editionName(i())} {i().mcVersion}
           <Show when={props.view !== "list" && i().state !== "ready" && !task()}> · {t(`home.state_${i().state}`)}</Show>
         </span>
       </div>

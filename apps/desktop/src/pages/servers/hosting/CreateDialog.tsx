@@ -7,7 +7,7 @@ import { openExternal } from "../../../lib/files";
 import { ago, num, t } from "../../../lib/i18n";
 import { navigate } from "../../../lib/router";
 import { instances, instancesLoaded } from "../../../lib/state";
-import { loaderName } from "../../../shell/loaders";
+import { editionName } from "../../../shell/loaders";
 import { Block, BLOCK_NAMES, InstanceIcon } from "../../../ui/art";
 import { Button, Callout, Checkbox, Dialog, Empty, ErrorNote, Icon, type IconName, SearchField, Skeleton, TextField } from "../../../ui/kit";
 import { cleanName, WorldIcon } from "../../worlds/shared";
@@ -240,7 +240,7 @@ export function Blocks(props: { value: string; onChange: (b: string) => void }) 
 function FromInstance(props: { onPick: (i: Instance | undefined) => void }) {
   const [text, setText] = createSignal("");
   const all = createMemo(() => instances().filter(softwareOf));
-  const shown = () => all().filter((i) => `${i.name} ${i.mcVersion} ${loaderName(i.loader?.kind)}`.toLowerCase().includes(text().trim().toLowerCase()));
+  const shown = () => all().filter((i) => `${i.name} ${i.mcVersion} ${editionName(i)}`.toLowerCase().includes(text().trim().toLowerCase()));
   return (
     <Show
       when={all().length}
@@ -263,7 +263,7 @@ function FromInstance(props: { onPick: (i: Instance | undefined) => void }) {
                 <span class="grow">
                   <b class="truncate">{i.name}</b>
                   <span class="muted truncate">
-                    {loaderName(i.loader?.kind)} {i.mcVersion}
+                    {editionName(i)} {i.mcVersion}
                   </span>
                 </span>
                 <Icon name="chevron-right" />

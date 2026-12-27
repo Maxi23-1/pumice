@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ui-rest"
+description = "Enables the ui_rest command without any pre-configured scope."
+commands.allow = ["ui_rest"]
+
+[[permission]]
+identifier = "deny-ui-rest"
+description = "Denies the ui_rest command without any pre-configured scope."
+commands.deny = ["ui_rest"]

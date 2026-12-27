@@ -14,6 +14,7 @@ import type { CreateTab } from "./create";
 import { LoaderCards } from "./LoaderCards";
 import { loaderName } from "./loaders";
 import { setImage } from "./looks";
+import { RustVersion } from "./RustVersion";
 import "./create.css";
 
 export default function CreateDialog(props: { tab: CreateTab; seed?: Record<string, string>; onClose: () => void }) {
@@ -120,6 +121,7 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
   const [advanced, setAdvanced] = createSignal(false);
   // Not a loader but another program for the same worlds. To the person choosing it is one more kind of game.
   const [horizon, setHorizon] = createSignal(props.seed?.game === "horizon");
+  const [rustBuild, setRustBuild] = createSignal<string>();
   const engine = useQuery("horizon.status", () => (horizon() ? {} : undefined));
 
   const load = async () => {
@@ -162,7 +164,7 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
       const task = await call("game.create", {
         name: title,
         mcVersion: version(),
-        ...(horizon() ? { game: "horizon" as const } : l === "vanilla" ? {} : { loader: { kind: l, ...(loaderVersion() ? { version: loaderVersion() } : {}) } }),
+        ...(horizon() ? { game: "horizon" as const, build: rustBuild() } : l === "vanilla" ? {} : { loader: { kind: l, ...(loaderVersion() ? { version: loaderVersion() } : {}) } }),
         look: { icon: `block:${block()}` },
         install: true,
       });
@@ -212,6 +214,12 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
       </div>
       <Show when={horizon() && engine() && !engine()!.supported}>
         <p class="hint">{engine()!.reason ? tx(engine()!.reason!) : t("create.horizonNo")}</p>
+      </Show>
+      <Show when={horizon() && engine()?.supported}>
+        <div class="label">
+          <span>{t("create.version")}</span>
+          <RustVersion value={rustBuild()} onChange={(b) => void setRustBuild(b)} />
+        </div>
       </Show>
 
       <Show when={!horizon()}>

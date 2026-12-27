@@ -69,7 +69,8 @@ export function instanceMenu(i: Instance): MenuEntry[] {
     { label: t("shell.changeCover"), icon: "image", onSelect: () => changeCover(i.id) },
     { label: t("shell.changeVersion"), icon: "arrow-up-down", disabled: running, onSelect: () => navigate(`${at}/settings/version`) },
     { label: t("common.duplicate"), icon: "copy", onSelect: () => duplicate(i) },
-    { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
+    // What friends would get is a list of Java mods.
+    i.game !== "horizon" && { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
     { label: t("common.openFolder"), icon: "folder-open", onSelect: () => openFolder(i.id) },
     { separator: true },
     { label: t("common.delete"), icon: "trash-2", tone: "danger", disabled: running, onSelect: () => remove(i) },

@@ -7,6 +7,7 @@ import { play } from "../../../shell/actions";
 import { Select, Setting, Switch, TextField, toastError } from "../../../ui/kit";
 import { Group } from "../../settings/parts";
 import { useInst } from "../data";
+import { isRust } from "../rust/tabs";
 import { Follow, override } from "./Settings";
 
 const SIZES = ["854x480", "1280x720", "1600x900", "1920x1080", "2560x1440"];
@@ -77,9 +78,11 @@ export default function Start() {
         </Setting>
       </Group>
       <Group title={t("instance.whilePlaying")}>
-        <Follow title={t("instance.record")} hint={t("instance.recordHint")} own={o().recordPerformance != null} onReset={() => override(d, { recordPerformance: null })}>
-          <Switch checked={o().recordPerformance ?? g()?.recordPerformance ?? false} label={t("instance.record")} onChange={(v) => override(d, { recordPerformance: v })} />
-        </Follow>
+        <Show when={!isRust(d)}>
+          <Follow title={t("instance.record")} hint={t("instance.recordHint")} own={o().recordPerformance != null} onReset={() => override(d, { recordPerformance: null })}>
+            <Switch checked={o().recordPerformance ?? g()?.recordPerformance ?? false} label={t("instance.record")} onChange={(v) => override(d, { recordPerformance: v })} />
+          </Follow>
+        </Show>
         <Follow title={t("instance.priority")} hint={t("instance.priorityHint")} own={o().highPriority != null} onReset={() => override(d, { highPriority: null })}>
           <Switch checked={o().highPriority ?? g()?.highPriority ?? false} label={t("instance.priority")} onChange={(v) => override(d, { highPriority: v })} />
         </Follow>

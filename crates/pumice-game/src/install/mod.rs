@@ -459,10 +459,13 @@ pub struct CreateParams {
     /// Download the game now. Otherwise the first launch does it.
     #[serde(default = "yes")]
     pub install: bool,
-    /// `horizon` creates an experimental Horizon instance. The Minecraft version is then the one
-    /// Horizon supports, whatever `mcVersion` says.
+    /// `horizon` creates a Rust Edition instance. The Minecraft version is then the one its build
+    /// plays, whatever `mcVersion` says.
     #[serde(default)]
     pub game: GameKind,
+    /// Only for `horizon`: id of a build from `horizon.builds`. Without it, the instance follows the newest.
+    #[serde(default)]
+    pub build: Option<String>,
 }
 
 fn yes() -> bool {
@@ -501,11 +504,14 @@ pub struct OptifineParams {
 
 /// Create an instance record from the parameters of `game.create`.
 pub async fn create_record(ctx: &Ctx, p: &CreateParams) -> Result<Arc<Instance>> {
+    let mut choice = None;
     let (mc, loader) = if p.game == GameKind::Horizon {
         if p.loader.is_some() {
-            return Err(Error::invalid("Horizon cannot run mod loaders"));
+            return Err(Error::invalid("Rust Edition has its own mods and does not use mod loaders"));
         }
-        (crate::horizon::minecraft_version(ctx).await?, None)
+        let (mc, build) = crate::horizon::new_instance(ctx, p.build.as_deref()).await?;
+        choice = Some(build);
+        (mc, None)
     } else {
         let mc = meta::manifest(ctx).await?.resolve(&p.mc_version)?.id.clone();
         let loader = match &p.loader {
@@ -524,13 +530,16 @@ pub async fn create_record(ctx: &Ctx, p: &CreateParams) -> Result<Arc<Instance>>
     inst.game = p.game;
     inst.group = p.group.clone().filter(|g| !g.trim().is_empty());
     inst.look = p.look.clone().unwrap_or_default();
+    if let Some(c) = choice {
+        inst.ext.insert("horizon".into(), c);
+    }
     ctx.instances.create(inst)
 }
 
 async fn change_version(ctx: &Ctx, p: ChangeVersionParams) -> Result<TaskInfo> {
     let inst = ctx.instances.find(&p.instance)?;
     if inst.game == GameKind::Horizon {
-        return Err(Error::unsupported("The version of a Horizon instance is chosen by Horizon"));
+        return Err(Error::unsupported("Rust Edition has its own list of versions").hint("Choose one in the settings of the instance."));
     }
     let mc = match &p.mc_version {
         Some(v) => meta::manifest(ctx).await?.resolve(v)?.id.clone(),

@@ -5,7 +5,7 @@ import { pickFiles } from "../../lib/files";
 import { sayError, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { instanceById, instances } from "../../lib/state";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { InstanceIcon } from "../../ui/art";
 import { Button, Callout, Checkbox, Dialog, errorText, Icon, Spinner, Switch, TextField, toast, toastError } from "../../ui/kit";
 import { OUTER, run } from "./parts";
@@ -133,7 +133,7 @@ function InstancePicker(props: { chosen: string[]; onChange: (ids: string[]) => 
                 <Checkbox checked={on()} onChange={flip} label={i.name} />
                 <InstanceIcon instance={i} size={30} />
                 <span class="grow truncate">{i.name}</span>
-                <span class="muted">{props.note?.(i.id) ?? `${loaderName(i.loader?.kind)} ${i.mcVersion}`}</span>
+                <span class="muted">{props.note?.(i.id) ?? `${editionName(i)} ${i.mcVersion}`}</span>
               </div>
             );
           }}

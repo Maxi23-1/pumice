@@ -374,6 +374,66 @@ export type GamePhase =
    */
   | "running"
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal"
+export type HorizonKind = "mod" | "resourcepack" | "shader" | "modpack"
+export type HorizonModState =
+  | "off"
+  /**
+   * It runs with the next start of the game.
+   */
+  | "ready"
+  /**
+   * It has to be built for the current version of the game. The next start does it.
+   */
+  | "waiting"
+  /**
+   * It could not be built, or does not fit. The game runs without it.
+   */
+  | "failed"
+export type InstallState =
+  | "not_installed"
+  | "installing"
+  | "ready"
+  /**
+   * The last install failed or was interrupted. Launching repairs it.
+   */
+  | "broken"
+export type JavaChoice =
+  /**
+   * The version the game asks for, downloaded when missing.
+   */
+  | {
+      mode: "auto";
+    }
+  /**
+   * A specific executable.
+   */
+  | {
+      mode: "path";
+      path: string;
+    }
+export type MemoryChoice =
+  /**
+   * Sized from the RAM of the machine, the mod count and past sessions.
+   */
+  | {
+      mode: "auto";
+    }
+  | {
+      mode: "fixed";
+      min_mb: number;
+      max_mb: number;
+    }
+export type HorizonPreset = "fastest" | "fast" | "balanced" | "quality" | "ultra"
+/**
+ * Whether a project works with the build of the instance.
+ */
+export type HorizonFit =
+  | "works"
+  /**
+   * Made for another build. Adding it checks whether it works here, and says so if not.
+   */
+  | "checked"
+export type HorizonSort = "popular" | "updated" | "name"
 export type HostBackupReason =
   | "manual"
   | "scheduled"
@@ -396,20 +456,6 @@ export type Software =
   | "neoforge"
   | "forge"
   | "vanilla"
-export type JavaChoice =
-  /**
-   * The version the game asks for, downloaded when missing.
-   */
-  | {
-      mode: "auto";
-    }
-  /**
-   * A specific executable.
-   */
-  | {
-      mode: "path";
-      path: string;
-    }
 /**
  * Which Java options are added to the memory size.
  */
@@ -565,26 +611,6 @@ export type ImportMode =
    * The same without worlds, for when disk space is short.
    */
   | "without_worlds"
-export type InstallState =
-  | "not_installed"
-  | "installing"
-  | "ready"
-  /**
-   * The last install failed or was interrupted. Launching repairs it.
-   */
-  | "broken"
-export type MemoryChoice =
-  /**
-   * Sized from the RAM of the machine, the mod count and past sessions.
-   */
-  | {
-      mode: "auto";
-    }
-  | {
-      mode: "fixed";
-      min_mb: number;
-      max_mb: number;
-    }
 export type IconSlot = "icon" | "banner"
 export type Patch =
   /**
@@ -2179,29 +2205,141 @@ export interface Methods {
     result: GameState[];
   };
   /**
-   * Download Horizon, check its signature and prepare the game files for it.
+   * Add things from the catalogue with everything they need, switched on and ready for the next start.
    *
    * Runs as a background task.
    */
-  "horizon.install": {
-    params: NoParams;
+  "horizon.add": {
+    params: HorizonAddParams;
     result: TaskInfo;
+    yields: HorizonContent;
   };
   /**
-   * Whether Horizon works on this computer, what is installed and what is new.
+   * Versions of Rust Edition: the ones that can be downloaded and the installed ones, newest first.
+   */
+  "horizon.builds": {
+    params: HorizonBuildsParams;
+    result: HorizonBuild[];
+  };
+  /**
+   * Make an instance play a certain version, or follow the newest one. Its mods are built again.
+   *
+   * Runs as a background task.
+   */
+  "horizon.choose": {
+    params: HorizonChooseParams;
+    result: TaskInfo;
+    yields: HorizonState;
+  };
+  /**
+   * Make an instance from a modpack of the catalogue.
+   *
+   * Runs as a background task.
+   */
+  "horizon.createFromPack": {
+    params: HorizonPackParams;
+    result: TaskInfo;
+    yields: Instance;
+  };
+  /**
+   * How the game looks: the presets, and which one is set.
+   */
+  "horizon.graphics": {
+    params: InstanceParams;
+    result: HorizonGraphics;
+  };
+  /**
+   * Mods, resource packs and shaders of a Rust Edition instance.
+   */
+  "horizon.mods": {
+    params: InstanceParams;
+    result: HorizonContent;
+  };
+  /**
+   * What came with a version, in few words. `null` when nobody wrote it down.
+   */
+  "horizon.news": {
+    params: HorizonBuildParams;
+    result: HorizonNews | null;
+  };
+  /**
+   * Everything about one mod, pack or shader.
+   */
+  "horizon.project": {
+    params: HorizonProjectParams;
+    result: HorizonProject;
+  };
+  /**
+   * Try again to build the mods that could not be built.
+   *
+   * Runs as a background task.
+   */
+  "horizon.rebuild": {
+    params: InstanceParams;
+    result: TaskInfo;
+    yields: HorizonContent;
+  };
+  /**
+   * Remove a mod, resource pack or shader.
+   *
+   * Runs as a background task.
+   */
+  "horizon.remove": {
+    params: HorizonFileParams;
+    result: TaskInfo;
+    yields: HorizonContent;
+  };
+  /**
+   * Search the mods, packs and shaders made for Rust Edition.
+   */
+  "horizon.search": {
+    params: HorizonSearch;
+    result: HorizonPage;
+  };
+  /**
+   * Set a graphics preset.
+   */
+  "horizon.setGraphics": {
+    params: HorizonGraphicsParams;
+    result: HorizonGraphics;
+  };
+  /**
+   * The version an instance plays, and what could change.
+   */
+  "horizon.state": {
+    params: InstanceParams;
+    result: HorizonState;
+  };
+  /**
+   * Whether Rust Edition works on this computer.
    */
   "horizon.status": {
-    params: HorizonStatusParams;
+    params: NoParams;
     result: HorizonStatus;
   };
   /**
-   * Install the newest Horizon build. The previous one is kept.
+   * Switch a mod, resource pack or shader on or off.
+   */
+  "horizon.toggle": {
+    params: HorizonToggleParams;
+    result: HorizonContent;
+  };
+  /**
+   * Allow or forbid mods that have full access to this computer. For a person who was told what it means.
+   */
+  "horizon.trust": {
+    params: HorizonTrustParams;
+    result: Ok_;
+  };
+  /**
+   * Take newer versions from the catalogue.
    *
    * Runs as a background task.
    */
-  "horizon.update": {
-    params: NoParams;
+  "horizon.updateMods": {
+    params: HorizonUpdateParams;
     result: TaskInfo;
+    yields: HorizonContent;
   };
   /**
    * Accept the Minecraft EULA for a server. Only after the user said so.
@@ -5544,10 +5682,14 @@ export interface CreateParams {
    */
   install?: boolean;
   /**
-   * `horizon` creates an experimental Horizon instance. The Minecraft version is then the one
-   * Horizon supports, whatever `mcVersion` says.
+   * `horizon` creates a Rust Edition instance. The Minecraft version is then the one its build
+   * plays, whatever `mcVersion` says.
    */
   game?: GameKind;
+  /**
+   * Only for `horizon`: id of a build from `horizon.builds`. Without it, the instance follows the newest.
+   */
+  build?: string | null;
 }
 export interface Look {
   /**
@@ -5700,52 +5842,426 @@ export interface OptifineParams {
    */
   path: string;
 }
-export interface HorizonStatusParams {
+export interface HorizonAddParams {
+  instance: string;
   /**
-   * Also ask GitHub for the newest build.
+   * Ids of the catalogue.
    */
-  check?: boolean;
+  ids: string[];
+}
+export interface HorizonContent {
+  items: HorizonMod[];
+  /**
+   * The next start builds something first.
+   */
+  needsBuild: boolean;
+  /**
+   * A person agreed to mods with full access on this computer.
+   */
+  trusted: boolean;
+}
+export interface HorizonMod {
+  id: string;
+  kind: HorizonKind;
+  name: string;
+  summary: string;
+  authors: string[];
+  icon?: string | null;
+  version: string;
+  /**
+   * File relative to the game folder.
+   */
+  file: string;
+  enabled: boolean;
+  state: HorizonModState;
+  /**
+   * Why it does not run, for people. Only with `failed`.
+   */
+  problem?: Text | null;
+  /**
+   * What the tools said about it, for the author.
+   */
+  details?: string | null;
+  /**
+   * It is compiled on this computer and can do anything a program can do.
+   */
+  fullAccess: boolean;
+  /**
+   * Something else needed it.
+   */
+  dependency: boolean;
+  /**
+   * It is in the catalogue, so it can be updated.
+   */
+  listed: boolean;
+  /**
+   * The newest version in the catalogue, when it is another one.
+   */
+  update?: string | null;
+  /**
+   * Page of the project, for reports to the author.
+   */
+  source?: string | null;
+}
+export interface HorizonBuildsParams {
+  /**
+   * Ask the server again, although the list is only some minutes old.
+   */
+  refresh?: boolean;
+}
+/**
+ * One build, as shown to a person.
+ */
+export interface HorizonBuild {
+  /**
+   * Give this to `horizon.choose` and `game.create`.
+   */
+  id: string;
+  /**
+   * Short name that the project itself uses, for example `0342a42`.
+   */
+  number: string;
+  /**
+   * Day it came out, as `2026-12-25`.
+   */
+  date: string;
+  /**
+   * The Minecraft version it plays. Unknown for some old ones.
+   */
+  minecraft?: string | null;
+  installed: boolean;
+  /**
+   * It can still be downloaded. The project deletes builds after about a week.
+   */
+  available: boolean;
+  /**
+   * The newest one.
+   */
+  latest: boolean;
+  /**
+   * Bytes to download.
+   */
+  downloadSize?: number | null;
+  /**
+   * Instances that play it.
+   */
+  usedBy: string[];
+}
+export interface HorizonChooseParams {
+  instance: string;
+  /**
+   * Id of a build. Leave it out to follow the newest one.
+   */
+  build?: string | null;
+}
+/**
+ * What an instance plays, and what could change.
+ */
+export interface HorizonState {
+  /**
+   * It follows the newest build.
+   */
+  follows: boolean;
+  build?: HorizonBuild | null;
+  /**
+   * The build before, to go back to.
+   */
+  previous?: HorizonBuild | null;
+  /**
+   * A newer build that the next start takes.
+   */
+  update?: HorizonBuild | null;
+  /**
+   * Names of the mods that keep the instance on its build, because they do not work with the newer one.
+   */
+  heldBy: string[];
+  heldBuild?: HorizonBuild | null;
+}
+export interface HorizonPackParams {
+  /**
+   * Id of a modpack in the catalogue.
+   */
+  id: string;
+  /**
+   * Name of the new instance. The one of the modpack by default.
+   */
+  name?: string | null;
+}
+export interface Instance {
+  /**
+   * Folder name. Never changes after creation.
+   */
+  id: string;
+  name: string;
+  game?: GameKind;
+  mcVersion: string;
+  loader?: Loader | null;
+  state?: InstallState;
+  java?: JavaChoice;
+  overrides?: Overrides;
+  look?: Look;
+  group?: string | null;
+  tags?: string[];
+  /**
+   * Markdown.
+   */
+  notes?: string;
+  pinned?: boolean;
+  pack?: PackLink | null;
+  createdAt: number;
+  lastPlayed?: number | null;
+  playTimeSecs?: number;
+  launches?: number;
+  /**
+   * Where it was imported from, when it was.
+   */
+  importedFrom?: string | null;
+  /**
+   * Data of other crates and plugins, keyed by owner.
+   */
+  ext?: {
+    [k: string]: unknown;
+  };
+}
+export interface Loader {
+  kind: LoaderKind;
+  /**
+   * Exact loader version. Empty while an install has not resolved it yet.
+   */
+  version?: string;
+}
+/**
+ * Per-instance overrides. `None` means "use the launcher default".
+ */
+export interface Overrides {
+  memory?: MemoryChoice | null;
+  jvmPreset?: string | null;
+  jvmArgs?: string[] | null;
+  gameArgs?: string[] | null;
+  env?: {
+    [k: string]: unknown;
+  };
+  width?: number | null;
+  height?: number | null;
+  fullscreen?: boolean | null;
+  recordPerformance?: boolean | null;
+  highPriority?: boolean | null;
+  preLaunch?: string | null;
+  wrapper?: string | null;
+  postExit?: string | null;
+  /**
+   * Account id used for this instance instead of the active one.
+   */
+  account?: string | null;
+}
+/**
+ * The modpack an instance was created from.
+ */
+export interface PackLink {
+  /**
+   * `modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id.
+   */
+  provider: string;
+  projectId?: string | null;
+  versionId?: string | null;
+  name: string;
+  version?: string | null;
+  /**
+   * For followed instances: the manifest URL checked for updates.
+   */
+  followUrl?: string | null;
+}
+/**
+ * Parameters of methods that only need an instance.
+ */
+export interface InstanceParams {
+  /**
+   * Id or exact name.
+   */
+  instance: string;
+}
+export interface HorizonGraphics {
+  /**
+   * `null` when the settings are the player's own mix.
+   */
+  preset?: HorizonPreset | null;
+  /**
+   * Chunks.
+   */
+  renderDistance?: number | null;
+}
+export interface HorizonBuildParams {
+  build: string;
+}
+/**
+ * What came with a build, in few words.
+ */
+export interface HorizonNews {
+  added: number;
+  fixed: number;
+  /**
+   * Some of the new things, in the project's own words.
+   */
+  highlights: string[];
+}
+export interface HorizonProjectParams {
+  id: string;
+  instance?: string | null;
+}
+export interface HorizonProject {
+  id: string;
+  kind: HorizonKind;
+  name: string;
+  summary: string;
+  authors: string[];
+  /**
+   * Made by the Horizon project itself.
+   */
+  official: boolean;
+  /**
+   * Remote pictures. Show them through `/remote-icon?u=`.
+   */
+  icon?: string | null;
+  picture?: string | null;
+  categories: string[];
+  downloads: number;
+  /**
+   * Day of the newest version, as `2026-12-25`.
+   */
+  updated?: string | null;
+  version: string;
+  /**
+   * It is compiled on this computer and can do anything a program can do.
+   */
+  fullAccess: boolean;
+  fit: HorizonFit;
+  /**
+   * Markdown.
+   */
+  description: string;
+  license: string;
+  /**
+   * Source code and place for reports.
+   */
+  source: string;
+  page: string;
+  screenshots: string[];
+  tags: string[];
+  /**
+   * `client`, `server` or `both`.
+   */
+  side?: string | null;
+  /**
+   * The newest ones.
+   */
+  versions: HorizonVersion[];
+}
+export interface HorizonVersion {
+  version: string;
+  published: string;
+  changelog: string;
+  /**
+   * Minecraft version it was made for.
+   */
+  game: string;
+  size: number;
+}
+export interface HorizonFileParams {
+  instance: string;
+  /**
+   * `file` of `horizon.mods`.
+   */
+  file: string;
+}
+export interface HorizonSearch {
+  query?: string;
+  kind?: HorizonKind;
+  category?: string | null;
+  sort?: HorizonSort;
+  /**
+   * Only what was made for the build of this instance, or works with every one.
+   */
+  readyOnly?: boolean;
+  /**
+   * Instance to compare with.
+   */
+  instance?: string | null;
+  offset?: number;
+  /**
+   * 40 by default, 500 at most.
+   */
+  limit?: number | null;
+}
+export interface HorizonPage {
+  items: HorizonHit[];
+  total: number;
+  /**
+   * Categories of this kind, the biggest first.
+   */
+  categories: HorizonCategory[];
+}
+export interface HorizonHit {
+  id: string;
+  kind: HorizonKind;
+  name: string;
+  summary: string;
+  authors: string[];
+  /**
+   * Made by the Horizon project itself.
+   */
+  official: boolean;
+  /**
+   * Remote pictures. Show them through `/remote-icon?u=`.
+   */
+  icon?: string | null;
+  picture?: string | null;
+  categories: string[];
+  downloads: number;
+  /**
+   * Day of the newest version, as `2026-12-25`.
+   */
+  updated?: string | null;
+  version: string;
+  /**
+   * It is compiled on this computer and can do anything a program can do.
+   */
+  fullAccess: boolean;
+  fit: HorizonFit;
+}
+export interface HorizonCategory {
+  id: string;
+  count: number;
+}
+export interface HorizonGraphicsParams {
+  instance: string;
+  preset: HorizonPreset;
 }
 export interface HorizonStatus {
   /**
-   * There is a build for this computer.
+   * There is a version for this computer.
    */
   supported: boolean;
   reason?: Text | null;
-  installed?: Build | null;
-  /**
-   * The game files were converted for the installed build.
-   */
-  prepared: boolean;
-  /**
-   * Checksum id of the newest build. `null` when it was not asked for or is unknown.
-   */
-  latest?: string | null;
-  updateAvailable: boolean;
   source: string;
   notice: Text;
 }
-/**
- * An installed build. The folder name is the start of the archive's checksum.
- */
-export interface Build {
-  id: string;
+export interface HorizonToggleParams {
+  instance: string;
+  file: string;
+  enabled: boolean;
+}
+export interface HorizonTrustParams {
   /**
-   * Version Horizon gives itself.
+   * Whether mods with full access to the computer may be built and run.
    */
-  version: string;
+  trusted: boolean;
+}
+export interface HorizonUpdateParams {
+  instance: string;
   /**
-   * The Minecraft version it plays. Nobody else can choose it.
+   * Ids of the catalogue. Everything when empty.
    */
-  minecraft: string;
-  javaMajor: number;
-  launchApi: string;
-  installedAt: number;
-  /**
-   * Options the game accepts. Any other one makes it refuse to start.
-   */
-  options?: string[];
-  prepareOptions?: string[];
+  ids?: string[];
 }
 export interface AcceptEulaParams {
   server: string;
@@ -6588,30 +7104,6 @@ export interface SourceInstance {
   sharesWith: string[];
   warnings: Text[];
 }
-export interface Loader {
-  kind: LoaderKind;
-  /**
-   * Exact loader version. Empty while an install has not resolved it yet.
-   */
-  version?: string;
-}
-/**
- * The modpack an instance was created from.
- */
-export interface PackLink {
-  /**
-   * `modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id.
-   */
-  provider: string;
-  projectId?: string | null;
-  versionId?: string | null;
-  name: string;
-  version?: string | null;
-  /**
-   * For followed instances: the manifest URL checked for updates.
-   */
-  followUrl?: string | null;
-}
 export interface SettingsParams {
   launcher: Launcher;
   path?: string | null;
@@ -6669,66 +7161,6 @@ export interface CreateRecord {
   mcVersion: string;
   loader?: Loader | null;
   game?: GameKind;
-}
-export interface Instance {
-  /**
-   * Folder name. Never changes after creation.
-   */
-  id: string;
-  name: string;
-  game?: GameKind;
-  mcVersion: string;
-  loader?: Loader | null;
-  state?: InstallState;
-  java?: JavaChoice;
-  overrides?: Overrides;
-  look?: Look;
-  group?: string | null;
-  tags?: string[];
-  /**
-   * Markdown.
-   */
-  notes?: string;
-  pinned?: boolean;
-  pack?: PackLink | null;
-  createdAt: number;
-  lastPlayed?: number | null;
-  playTimeSecs?: number;
-  launches?: number;
-  /**
-   * Where it was imported from, when it was.
-   */
-  importedFrom?: string | null;
-  /**
-   * Data of other crates and plugins, keyed by owner.
-   */
-  ext?: {
-    [k: string]: unknown;
-  };
-}
-/**
- * Per-instance overrides. `None` means "use the launcher default".
- */
-export interface Overrides {
-  memory?: MemoryChoice | null;
-  jvmPreset?: string | null;
-  jvmArgs?: string[] | null;
-  gameArgs?: string[] | null;
-  env?: {
-    [k: string]: unknown;
-  };
-  width?: number | null;
-  height?: number | null;
-  fullscreen?: boolean | null;
-  recordPerformance?: boolean | null;
-  highPriority?: boolean | null;
-  preLaunch?: string | null;
-  wrapper?: string | null;
-  postExit?: string | null;
-  /**
-   * Account id used for this instance instead of the active one.
-   */
-  account?: string | null;
 }
 export interface InstanceDeleteParams {
   /**
@@ -6825,15 +7257,6 @@ export interface JavaPathParams {
    * The `java` executable, or the folder that contains `bin`.
    */
   path: string;
-}
-/**
- * Parameters of methods that only need an instance.
- */
-export interface InstanceParams {
-  /**
-   * Id or exact name.
-   */
-  instance: string;
 }
 export interface JavaRequirement {
   /**

@@ -8,7 +8,7 @@ import { useQuery } from "../../lib/query";
 import { navigate, query, setQuery } from "../../lib/router";
 import { activeTasks, gameOf, instanceById, instances, instancesLoaded } from "../../lib/state";
 import { openCreate } from "../../shell/create";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { InstanceIcon } from "../../ui/art";
 import { Badge, Button, Dialog, Empty, ErrorNote, Icon, MenuButton, openMenu, Progress, SearchField, Select, Skeleton } from "../../ui/kit";
 import { importWorld, playWorld, restore, worldMenu } from "./actions";
@@ -179,7 +179,7 @@ const GroupHead = (props: { inst: Instance; count: number }) => (
       <InstanceIcon instance={props.inst} size={26} />
       <b>{props.inst.name}</b>
       <span class="muted">
-        {loaderName(props.inst.loader?.kind)} {props.inst.mcVersion}
+        {editionName(props.inst)} {props.inst.mcVersion}
       </span>
     </button>
     <span class="muted num">{props.count}</span>
