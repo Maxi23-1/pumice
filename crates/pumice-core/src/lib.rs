@@ -75,7 +75,10 @@ impl Pumice {
             move |name| pumice_accounts::secrets::read(&r.upgrade().ok_or_else(gone)?, name),
             move |name, value| pumice_accounts::secrets::write(&w.upgrade().ok_or_else(gone)?, name, value),
         ));
+        // Plugins call the launcher through the same registry as everybody else.
+        pumice_extend::set_dispatcher(&self.ctx, self.api.clone());
         each_crate!(init(&self.ctx));
+        tokio::spawn(share_crash_rules(self.ctx.clone()));
     }
 
     pub async fn call(&self, method: &str, params: Value) -> Result<Value> {
@@ -88,6 +91,38 @@ impl Pumice {
 
     pub async fn asset(&self, path_and_query: &str) -> Result<Asset> {
         self.assets.serve(&self.ctx, path_and_query).await
+    }
+}
+
+/// Give the crash rules of active plugins to the crash analyser, and take them back when a plugin
+/// is turned off. Waits for the first game or plugin change, so that start-up does no work.
+async fn share_crash_rules(ctx: Ctx) {
+    use pumice_base::events::{Event, GamePhase};
+    let mut rx = ctx.events.subscribe();
+    let mut known: Vec<String> = vec![];
+    let mut fresh = false;
+    loop {
+        match rx.recv().await {
+            Ok(Event::PluginsChanged) => fresh = false,
+            Ok(Event::Game { state }) if state.phase == GamePhase::Preparing => {}
+            Ok(_) => continue,
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+        }
+        if std::mem::replace(&mut fresh, true) {
+            continue;
+        }
+        let c = ctx.clone();
+        let Ok(rules) = fsx::blocking(move || Ok(pumice_extend::crash_rules(&c))).await else { continue };
+        for gone in known.iter().filter(|k| !rules.iter().any(|(id, _)| id == *k)) {
+            let _ = pumice_insight::crash::add_rules(&ctx, gone, &json!([]));
+        }
+        for (id, list) in &rules {
+            if let Err(e) = pumice_insight::crash::add_rules(&ctx, id, list) {
+                tracing::warn!("plugin {id}: {e}");
+            }
+        }
+        known = rules.into_iter().map(|(id, _)| id).collect();
     }
 }
 

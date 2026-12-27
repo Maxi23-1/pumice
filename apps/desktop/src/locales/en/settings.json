@@ -139,9 +139,6 @@
   "noLimit": "No limit",
   "sources": "Content sources",
   "sourcesHint": "Where mods, packs and plugins come from. Sites that do not allow it are only linked.",
-  "linkOnly": "Link only",
-  "needsKey": "Needs a key",
-  "connected": "Connected",
   "setKey": "Set key",
   "website": "Website",
   "keySaved": "Key saved in your system's keychain",
@@ -165,5 +162,8 @@
   "reportHint": "Tell us what happened.",
   "reportButton": "Report it",
   "licences": "Third-party licences",
-  "licencesHint": "The open-source work Pumice builds on."
+  "licencesHint": "The open-source work Pumice builds on.",
+  "source_ready": "Connected",
+  "source_needsKey": "Needs a key",
+  "source_linkOut": "Link only"
 }

@@ -257,7 +257,7 @@
       box-shadow: var(--bk-button);
       &:hover {
         --bk-line: #fff;
-        background: var(--bk-stone) #77777d;
+        background: var(--bk-stone) #747479;
       }
       &:active,
       &[aria-pressed="true"] {
@@ -528,7 +528,7 @@
         &:hover {
           --bk-line: #fff;
           z-index: 1;
-          background: var(--bk-stone) #77777d;
+          background: var(--bk-stone) #747479;
         }
       }
     }
@@ -1285,7 +1285,7 @@
         background: var(--bk-stone) var(--bk-face);
         box-shadow: var(--bk-button);
         &:hover {
-          background: var(--bk-stone) #77777d;
+          background: var(--bk-stone) #747479;
         }
       }
       .play {

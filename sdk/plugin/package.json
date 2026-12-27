@@ -1,0 +1,9 @@
+{
+  "name": "@pumice/plugin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types for Pumice launcher plugins",
+  "license": "MIT",
+  "types": "index.d.ts",
+  "files": ["index.d.ts", "README.md", "THEMES.md", "LICENSE"]
+}

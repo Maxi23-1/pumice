@@ -8,13 +8,27 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
+base64.workspace = true
 futures-util.workspace = true
 parking_lot.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+semver.workspace = true
+sha2.workspace = true
+hex.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
+walkdir.workspace = true
+# CSS tokenizer of Firefox: the sanitizer rebuilds theme CSS from its tokens.
+cssparser = { version = "0.38", default-features = false }
+# QuickJS, one isolated runtime per plugin.
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
+# Verification only and free of dependencies. Signing lives in examples/pumice-sign.rs.
+minisign-verify = "0.3"
 
 [dev-dependencies]
+minisign = "0.11"
+sysinfo.workspace = true
 tempfile.workspace = true

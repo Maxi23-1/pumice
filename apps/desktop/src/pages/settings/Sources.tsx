@@ -2,28 +2,17 @@ import { createSignal, For, Show } from "solid-js";
 import { callRaw } from "../../api/client";
 import { openExternal } from "../../lib/files";
 import { t, tx } from "../../lib/i18n";
-import { useRaw } from "../../lib/query";
+import { useQuery } from "../../lib/query";
 import { Badge, Button, Dialog, TextField, toast } from "../../ui/kit";
 import { Group } from "./parts";
 
-interface Source {
-  id: string;
-  name: string;
-  website: string;
-  integrated: boolean;
-  status?: string;
-  note?: { key: string; en: string } | string | null;
-}
+const TONE = { ready: "ok", needsKey: "warn", linkOut: undefined } as const;
 
 /** Where content comes from, and the CurseForge key. */
 export function SourcesGroup() {
-  const list = useRaw<Source[] | { sources: Source[] }>("sources.list");
+  const list = useQuery("sources.list");
   const [asking, setAsking] = createSignal(false);
   const [key, setKey] = createSignal("");
-  const sources = () => {
-    const v = list();
-    return Array.isArray(v) ? v : (v?.sources ?? []);
-  };
   const save = async () => {
     await callRaw("sources.setCurseforgeKey", { key: key().trim() || null });
     setKey("");
@@ -33,17 +22,15 @@ export function SourcesGroup() {
   };
   return (
     <Group title={t("settings.sources")} hint={t("settings.sourcesHint")}>
-      <For each={sources()}>
+      <For each={list()}>
         {(s) => (
           <div class="setting">
             <div class="text">
               <b>{s.name}</b>
-              <span>{tx(s.note)}</span>
+              <span>{tx(s.reason) || s.kinds.map((k) => t(`shell.kind_${k}`)).join(", ")}</span>
             </div>
             <div class="control">
-              <Show when={s.integrated} fallback={<Badge>{t("settings.linkOnly")}</Badge>}>
-                <Badge tone={s.status === "needsKey" ? "warn" : "ok"}>{s.status === "needsKey" ? t("settings.needsKey") : t("settings.connected")}</Badge>
-              </Show>
+              <Badge tone={TONE[s.status]}>{t(`settings.source_${s.status}`)}</Badge>
               <Show when={s.id === "curseforge"}>
                 <Button size="s" icon="key-round" onClick={() => void setAsking(true)}>
                   {t("settings.setKey")}

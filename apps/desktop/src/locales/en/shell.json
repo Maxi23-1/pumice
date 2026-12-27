@@ -77,5 +77,13 @@
   "playedWeek": "{time} played",
   "latestShot": "Latest screenshot",
   "shortcuts": "Shortcuts",
-  "editPanel": "Edit panel"
+  "editPanel": "Edit panel",
+  "kind_mod": "Mods",
+  "kind_modpack": "Modpacks",
+  "kind_resourcepack": "Resource packs",
+  "kind_shaderpack": "Shaders",
+  "kind_datapack": "Data packs",
+  "kind_plugin": "Server plugins",
+  "kind_world": "Worlds",
+  "kind_server": "Servers"
 }

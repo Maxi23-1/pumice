@@ -57,7 +57,7 @@ export const BUILTIN: Theme[] = [
         "--p-line-strong": "#6c6c73",
         "--p-ink": "#ffffff",
         "--p-ink-2": "#dcdce0",
-        "--p-ink-3": "#b2b2b8",
+        "--p-ink-3": "#b6b6bc",
         "--p-side": "#38383c",
       },
     },
