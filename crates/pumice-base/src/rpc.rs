@@ -115,10 +115,17 @@ pub struct Method {
     result: SchemaFn,
     params_ref: SchemaFn,
     result_ref: SchemaFn,
+    yields_ref: Option<SchemaFn>,
     handler: Handler,
 }
 
 impl Method {
+    /// Declare what the task leaves in `TaskInfo::result`, so that clients get a type for it.
+    pub fn yields<T: JsonSchema>(&mut self) -> &mut Self {
+        self.yields_ref = Some(|g| g.subschema_for::<T>());
+        self
+    }
+
     pub fn destructive(&mut self) -> &mut Self {
         self.destructive = true;
         self
@@ -181,6 +188,7 @@ impl Registry {
                 result: |g| R::json_schema(g),
                 params_ref: |g| g.subschema_for::<P>(),
                 result_ref: |g| g.subschema_for::<R>(),
+                yields_ref: None,
                 handler,
             },
         );
@@ -211,6 +219,7 @@ impl Registry {
                     "task": m.task,
                     "params": (m.params_ref)(&mut g),
                     "result": (m.result_ref)(&mut g),
+                    "yields": m.yields_ref.map(|f| f(&mut g)),
                 }),
             );
         }

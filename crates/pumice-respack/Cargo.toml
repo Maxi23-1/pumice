@@ -1,6 +1,6 @@
 [package]
 name = "pumice-respack"
-description = "Resource pack merging."
+description = "Resource pack inspection and merging."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,13 +8,17 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
-futures-util.workspace = true
+flate2.workspace = true
+image.workspace = true
 parking_lot.workspace = true
+regex.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+walkdir.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

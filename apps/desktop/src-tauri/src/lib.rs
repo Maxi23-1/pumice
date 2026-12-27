@@ -15,12 +15,10 @@ use window::Shell;
 
 pub fn run() {
     let started = Instant::now();
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("PUMICE_LOG").unwrap_or_else(|_| "warn".into()))
-        .with_writer(std::io::stderr)
-        .init();
+    let paths = Paths::resolve(None);
+    pumice_core::init_logging(Some(&paths));
 
-    let pumice = match Pumice::open(Paths::resolve(None)) {
+    let pumice = match Pumice::open(paths) {
         Ok(p) => p,
         Err(e) => {
             // Nothing works without a data folder, and there is no window yet to say so.

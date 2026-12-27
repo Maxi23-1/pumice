@@ -55,7 +55,8 @@ Build with your own target folder so that parallel builds do not block each othe
 | game | `versions`, `game`, `java`, `tuning`, `horizon` |
 | accounts | `accounts`, `skins` |
 | content | `content`, `sources` |
-| packs | `packs`, `share`, `importers`, `sync`, `timeline` |
+| packs | `packs`, `share`, `importers` |
+| history | `timeline`, `sync`, `lab` |
 | worlds | `worlds`, `nbt`, `servers`, `serverlist`, `screenshots` |
 | hosting | `hosting`, `tunnels` |
 | insight | `crash`, `stats`, `perf`, `bisect` |
@@ -99,4 +100,4 @@ pub mod modrinth, curseforge { version, project and hash lookups, `download(&ver
 ```
 
 Before any crate changes an instance's content it calls `pumice_base::hooks::before_change(ctx, instance, reason)`;
-the timeline (in `pumice-packs`) subscribes and takes the snapshot.
+the timeline (in `pumice-history`) subscribes and takes the snapshot.

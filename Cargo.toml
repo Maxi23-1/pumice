@@ -24,6 +24,7 @@ pumice-hosting = { path = "crates/pumice-hosting" }
 pumice-insight = { path = "crates/pumice-insight" }
 pumice-respack = { path = "crates/pumice-respack" }
 pumice-extend = { path = "crates/pumice-extend" }
+pumice-history = { path = "crates/pumice-history" }
 pumice-core = { path = "crates/pumice-core" }
 
 # shared third-party

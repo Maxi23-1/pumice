@@ -2,7 +2,7 @@
 // kept fresh by events.
 import { batch, createMemo, createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
-import { call, callRaw, onEvent } from "../api/client";
+import { call, callRaw, type Method, onEvent, type Params, type Yields } from "../api/client";
 import type { GameState, Instance, LogLine, Settings, TaskInfo } from "../api/types";
 import { applyLook, type Look, onSystemMode } from "../theme/apply";
 import { BUILTIN, type Theme } from "../theme/themes";
@@ -165,6 +165,12 @@ export function waitTask(info: TaskInfo): Promise<TaskInfo> {
     if (now.state !== "running") return settle(now);
     waiters.set(info.id, [...(waiters.get(info.id) ?? []), settle]);
   });
+}
+
+/** Start a background method, wait for it and return what it produced. */
+export async function runTask<M extends Method>(method: M, params: Params<M>): Promise<Yields<M>> {
+  const info = (await callRaw(method, params)) as TaskInfo;
+  return (await waitTask(info)).result as Yields<M>;
 }
 
 // Live log lines are kept only for sessions somebody is looking at.

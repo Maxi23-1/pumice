@@ -1,12 +1,16 @@
 //! One place that knows every crate. Front ends depend on this and on nothing else.
 
 mod builtin;
+mod maintenance;
+
+pub use maintenance::init_logging;
 
 pub use pumice_accounts as accounts;
 pub use pumice_base as base;
 pub use pumice_content as content;
 pub use pumice_extend as extend;
 pub use pumice_game as game;
+pub use pumice_history as history;
 pub use pumice_hosting as hosting;
 pub use pumice_insight as insight;
 pub use pumice_packs as packs;
@@ -31,6 +35,7 @@ macro_rules! each_crate {
         pumice_accounts::$f($($arg),*);
         pumice_content::$f($($arg),*);
         pumice_packs::$f($($arg),*);
+        pumice_history::$f($($arg),*);
         pumice_worlds::$f($($arg),*);
         pumice_hosting::$f($($arg),*);
         pumice_insight::$f($($arg),*);
@@ -42,6 +47,7 @@ macro_rules! each_crate {
 pub fn registry() -> Registry {
     let mut r = Registry::default();
     builtin::register(&mut r);
+    maintenance::register(&mut r);
     each_crate!(register(&mut r));
     r
 }

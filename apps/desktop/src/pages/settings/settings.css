@@ -155,6 +155,7 @@
   }
 
   .order {
+    width: min(100%, 480px);
     display: flex;
     flex-direction: column;
     gap: 6px;

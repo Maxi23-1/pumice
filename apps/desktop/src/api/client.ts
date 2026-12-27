@@ -5,6 +5,8 @@ import type { ApiEvent, Methods } from "./types";
 export type Method = keyof Methods;
 export type Params<M extends Method> = Methods[M]["params"];
 export type Result<M extends Method> = Methods[M]["result"];
+/** What the background task started by `M` leaves behind. */
+export type Yields<M extends Method> = Methods[M] extends { yields: infer Y } ? Y : unknown;
 
 /** Error raised by the core. `code` is stable; `message` is English. */
 export class ApiError extends Error {

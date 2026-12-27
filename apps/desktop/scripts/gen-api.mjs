@@ -12,8 +12,9 @@ for (const [name, m] of Object.entries(doc.methods)) {
     type: "object",
     description: `${m.doc}${flags ? `\n\n${flags}` : ""}`,
     additionalProperties: false,
-    properties: { params: m.params, result: m.result },
-    required: ["params", "result"],
+    // `yields` is what a background task leaves in TaskInfo.result.
+    properties: { params: m.params, result: m.result, ...(m.yields ? { yields: m.yields } : {}) },
+    required: ["params", "result", ...(m.yields ? ["yields"] : [])],
   };
   methods.required.push(name);
 }

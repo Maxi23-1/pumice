@@ -3536,7 +3536,6 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
- "tracing-subscriber",
  "uuid",
 ]
 
@@ -3570,6 +3569,7 @@ dependencies = [
  "pumice-content",
  "pumice-extend",
  "pumice-game",
+ "pumice-history",
  "pumice-hosting",
  "pumice-insight",
  "pumice-packs",
@@ -3582,6 +3582,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -3602,7 +3603,6 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -3660,6 +3660,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumice-history"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "parking_lot 0.13.0",
+ "pumice-base",
+ "pumice-content",
+ "pumice-insight",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "tokio",
+ "toml",
+ "tracing",
+ "walkdir 3.1.1",
+]
+
+[[package]]
 name = "pumice-hosting"
 version = "0.1.0"
 dependencies = [
@@ -3696,15 +3716,26 @@ dependencies = [
 name = "pumice-packs"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
+ "directories",
+ "flate2",
  "futures-util",
+ "hex",
  "parking_lot 0.13.0",
  "pumice-base",
+ "pumice-content",
+ "pumice-game",
  "schemars 1.2.3",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "tokio",
+ "toml",
  "tracing",
+ "url",
+ "walkdir 3.1.1",
+ "zip",
 ]
 
 [[package]]

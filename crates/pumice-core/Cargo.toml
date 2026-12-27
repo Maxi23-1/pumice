@@ -12,6 +12,7 @@ pumice-game.workspace = true
 pumice-accounts.workspace = true
 pumice-content.workspace = true
 pumice-packs.workspace = true
+pumice-history.workspace = true
 pumice-worlds.workspace = true
 pumice-hosting.workspace = true
 pumice-insight.workspace = true
@@ -23,6 +24,7 @@ serde_json.workspace = true
 sysinfo.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+tracing-subscriber.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

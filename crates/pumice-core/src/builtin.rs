@@ -308,7 +308,7 @@ pub fn register_assets(a: &mut AssetRegistry) {
     });
 }
 
-fn hardware() -> (u64, String) {
+pub(crate) fn hardware() -> (u64, String) {
     use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
     let kind = RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()).with_cpu(CpuRefreshKind::nothing());
     let Ok(s) = System::new_with_specifics(kind) else { return (0, String::new()) };
