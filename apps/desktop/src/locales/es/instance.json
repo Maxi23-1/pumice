@@ -11,7 +11,6 @@
   "timelineEmpty": "Todavía no hay nada aquí",
   "performanceEmpty": "Todavía no hay nada aquí",
   "shareEmpty": "Todavía no hay nada aquí",
-
   "gone": "Esta instancia ya no está aquí",
   "goneBody": "Se eliminó o se movió. Si la mandaste a la papelera, puedes restaurarla desde ahí.",
   "goHome": "Ir a la biblioteca",
@@ -30,7 +29,6 @@
   "crashed": "El juego falló {when}",
   "crashedBody": "Pumice revisó lo que pasó y puede ayudarte a arreglarlo.",
   "seeWhat": "Ver qué pasó",
-
   "attention": "Dale un vistazo",
   "otherWays": "Otras formas de arreglarlo",
   "showMore": "Mostrar {count} más",
@@ -63,7 +61,6 @@
   "folderShots": "Capturas",
   "folderConfig": "Opciones de los mods",
   "folderLogs": "Registros",
-
   "p_missing": "{name} necesita {other}, que no está instalado.",
   "p_disabled": "{name} necesita {other}, que está desactivado.",
   "p_range": "{name} necesita {other} {wanted}. Tienes {have}.",
@@ -91,7 +88,6 @@
   "downloadAgain": "Descargar de nuevo",
   "memoryAuto": "Elegir por mí",
   "fixed": "Arreglado",
-
   "kinds": "Tipo de contenido",
   "kind_mod": "Mods",
   "kind_resourcepack": "Paquetes de recursos",
@@ -155,7 +151,6 @@
   "website": "Sitio web",
   "whoNeeds": "Quién lo necesita",
   "actions": "Opciones",
-
   "before": "antes de {v}",
   "until": "{a} o más reciente, pero antes de {b}",
   "between": "de {a} a {b}",
@@ -190,7 +185,6 @@
   "stillUnknown": "{count, one: # sigue sin reconocerse, other: # siguen sin reconocerse}",
   "notIdentified": "Nadie conoce estos archivos",
   "notIdentifiedBody": "Siguen funcionando. Solo que Pumice no puede buscarles actualizaciones.",
-
   "impactLooking": "Revisando qué perderían tus mundos…",
   "impactFailed": "No se pudieron revisar tus mundos. Si este mod agrega bloques o ítems, haz un respaldo primero.",
   "impactNone": "Tus mundos no tienen nada de él. Quedan como están.",
@@ -210,7 +204,6 @@
   "backupFirst": "{count, one: Hacer primero un respaldo de ese mundo, other: Hacer primero un respaldo de esos mundos}",
   "backedUp": "Respaldo hecho",
   "backupLabel": "Antes de quitar {name}",
-
   "moveTitle": "Llevar {what} a otra instancia",
   "noOther": "No hay otra instancia",
   "instanceToUse": "A dónde",
@@ -220,7 +213,6 @@
   "move": "Mover",
   "moved": "{count, one: # elemento movido, other: # elementos movidos} a {name}",
   "copied": "{count, one: # elemento copiado, other: # elementos copiados} a {name}",
-
   "versionsOf": "Versiones de {name}",
   "searchVersions": "Buscar versiones",
   "otherGames": "También para otras versiones de Minecraft",
@@ -233,7 +225,6 @@
   "changes": "Cambios",
   "useThis": "Usar esta",
   "noChangelog": "El autor no escribió qué cambió.",
-
   "updates": "Actualizaciones",
   "updatesHint": "Lee qué cambió y toma lo que te guste.",
   "takeUpdates": "{count, one: Actualizar #, other: Actualizar #}",
@@ -251,7 +242,6 @@
   "breakingTip": "El texto de esta actualización habla de algo que no se conserva",
   "alsoInstalls": "También instala: {list}",
   "updatesUndo": "Después de actualizar puedes volver atrás con un clic.",
-
   "graphHint": "Apunta a un mod para ver sus conexiones. Haz clic para verlo de cerca.",
   "graphSearch": "Buscar un mod",
   "graphEmpty": "No hay mods para dibujar",
@@ -270,7 +260,6 @@
   "doesNotWork": "No funcionan juntos",
   "wants": "Pide {v}",
   "anyVersion": "Cualquier versión",
-
   "overlapsTitle": "{count, one: Un par para tener en cuenta, other: # pares para tener en cuenta}",
   "overlapsFine": "Tus mods se llevan bien",
   "overlapsBody": "Los mods funcionan cambiando piezas del juego. Cuando dos cambian la misma pieza, casi siempre encajan, y los autores prueban juntos los más populares. Mira aquí solo cuando algo se comporte raro.",
@@ -299,10 +288,8 @@
   "patch_modify": "cambia un valor",
   "patch_wrap": "lo envuelve",
   "patch_inject": "agrega código",
-
   "worldsTab": "Mundos",
   "serversTab": "Servidores",
-
   "runningNow": "En juego ahora",
   "earlier": "Anteriores",
   "reports": "Reportes de fallos",
@@ -334,7 +321,6 @@
   "logWaiting": "Esperando la primera línea…",
   "follow": "Seguir",
   "toEnd": "Ir al final",
-
   "backToLog": "Volver al registro",
   "whatHappened": "Qué pasó",
   "sure_high": "Pumice está bastante seguro",
@@ -360,7 +346,6 @@
   "c_os": "Sistema",
   "c_mods": "Mods",
   "c_exit": "Código de salida",
-
   "findForMe": "Buscar el mod culpable por mí",
   "findForMeBody": "Pumice desactiva la mitad de tus mods y tú inicias el juego. Unos inicios después, queda uno solo.",
   "startSearch": "Empezar la búsqueda",
@@ -394,11 +379,10 @@
   "foundIt": "Lo encontramos",
   "notMods": "No son tus mods",
   "closeSearch": "Cerrar la búsqueda",
-
   "set_look": "Aspecto y nombre",
   "set_memory": "Memoria y Java",
   "set_start": "Ventana e inicio",
-  "set_version": "Versión",
+  "set_version": "Versión y cargador",
   "set_expert": "Experto",
   "set_manage": "Reparar y eliminar",
   "followsGlobal": "Igual que en todas",
@@ -435,7 +419,6 @@
   "block_frost": "Escarcha",
   "block_geode": "Geoda",
   "block_petal": "Pétalo",
-
   "memory": "Memoria",
   "memoryFor": "Memoria para el juego",
   "memoryHint": "Si es muy poca, va a tirones. Si es demasiada, no va más rápido.",
@@ -460,7 +443,6 @@
   "presetDetails": "Detalles",
   "presetInUse": "En uso",
   "noFlags": "No se usan opciones adicionales.",
-
   "window": "Ventana",
   "fullscreen": "Pantalla completa",
   "fullscreenHint": "Ocupa toda la pantalla cuando inicia el juego.",
@@ -482,7 +464,6 @@
   "recordHint": "Guarda los FPS y la memoria de cada sesión para compararlos después.",
   "priority": "Darle más atención al juego",
   "priorityHint": "Tu computadora pone el juego por delante de otros programas.",
-
   "expertNote": "Nada de esto hace falta para jugar. Un valor equivocado puede impedir que el juego inicie; la flecha deja todo como estaba.",
   "arguments": "Opciones de Java y del juego",
   "jvmArgs": "Opciones de Java",
@@ -504,7 +485,6 @@
   "command": "Comando de inicio",
   "commandHint": "Lo que ejecuta Pumice, sin los datos de tu cuenta.",
   "showCommand": "Mostrarlo",
-
   "care": "Mantenimiento",
   "repair": "Reparar",
   "repairHint": "Revisa todos los archivos del juego y descarga los dañados. Los mods y mundos se quedan.",
@@ -518,8 +498,6 @@
   "danger": "Despedida",
   "delete": "Eliminar esta instancia",
   "deleteHint": "Todo va a la papelera, incluidos los mundos.",
-
-  "versionNow": "Ahora",
   "changeVersionTitle": "Cambiar la versión",
   "changeVersionHint": "Pumice revisa primero tus mods y te dice cuáles te acompañan.",
   "current": "ahora",
@@ -528,8 +506,6 @@
   "loader": "Cargador de mods",
   "loaderVersion": "Versión del cargador de mods",
   "recommended": "recomendada",
-  "noMods": "sin mods",
-  "notYet": "no para esta versión",
   "loaderNotYet": "{loader} todavía no está listo para Minecraft {version}.",
   "yourMods": "Tus mods y paquetes de datos",
   "fateFits": "{count, one: # te acompaña, other: # te acompañan}",

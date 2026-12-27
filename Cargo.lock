@@ -3636,6 +3636,8 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "tracing",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]

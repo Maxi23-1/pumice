@@ -43,7 +43,6 @@
   "importBody": "我们在这台电脑上找了找其他启动器。选择要复制的内容。",
   "importNone": "没有找到其他启动器",
   "importNoneBody": "以后可以在“工具”中导入文件夹。",
-  "importRun": "导入所选内容",
   "importSafe": "导入只是复制。其他启动器保持原样，每次导入也都可以撤销。",
   "imported": "已导入 {count} 个实例",
   "importUndo": "改变主意了？在“工具”的“导入”中撤销。",

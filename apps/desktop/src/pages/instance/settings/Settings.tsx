@@ -10,9 +10,9 @@ import "../../settings/settings.css";
 
 const PAGES: { id: string; icon: IconName; component: ReturnType<typeof lazy> }[] = [
   { id: "look", icon: "palette", component: lazy(() => import("./Look")) },
+  { id: "version", icon: "box", component: lazy(() => import("./Version")) },
   { id: "memory", icon: "memory-stick", component: lazy(() => import("./Memory")) },
   { id: "start", icon: "monitor", component: lazy(() => import("./Start")) },
-  { id: "version", icon: "box", component: lazy(() => import("./Version")) },
   { id: "expert", icon: "code", component: lazy(() => import("./Expert")) },
   { id: "manage", icon: "wrench", component: lazy(() => import("./Manage")) },
 ];

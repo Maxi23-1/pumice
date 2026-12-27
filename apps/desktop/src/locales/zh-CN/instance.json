@@ -11,7 +11,6 @@
   "timelineEmpty": "这里还什么都没有",
   "performanceEmpty": "这里还什么都没有",
   "shareEmpty": "这里还什么都没有",
-
   "gone": "这个实例已经不在了",
   "goneBody": "它被删除或移走了。如果你把它移到了回收站，可以从那里恢复。",
   "goHome": "前往游戏库",
@@ -30,7 +29,6 @@
   "crashed": "游戏崩溃了（{when}）",
   "crashedBody": "Pumice 查看了发生的情况，可以帮你解决。",
   "seeWhat": "看看发生了什么",
-
   "attention": "值得留意",
   "otherWays": "其他解决办法",
   "showMore": "再显示 {count} 个",
@@ -63,7 +61,6 @@
   "folderShots": "截图",
   "folderConfig": "模组设置",
   "folderLogs": "日志",
-
   "p_missing": "{name} 需要 {other}，但它没有安装。",
   "p_disabled": "{name} 需要 {other}，但它已关闭。",
   "p_range": "{name} 需要 {other} {wanted}。你的是 {have}。",
@@ -91,7 +88,6 @@
   "downloadAgain": "重新下载",
   "memoryAuto": "帮我选择",
   "fixed": "已解决",
-
   "kinds": "内容类型",
   "kind_mod": "模组",
   "kind_resourcepack": "资源包",
@@ -155,7 +151,6 @@
   "website": "网站",
   "whoNeeds": "谁需要它",
   "actions": "选项",
-
   "before": "{v} 之前的版本",
   "until": "{a} 或更新，但早于 {b}",
   "between": "{a} 到 {b}",
@@ -190,7 +185,6 @@
   "stillUnknown": "还有 {count} 个未知",
   "notIdentified": "没有人认识这些文件",
   "notIdentifiedBody": "它们照样能用，只是 Pumice 无法为它们查找更新。",
-
   "impactLooking": "正在检查你的世界会失去什么…",
   "impactFailed": "无法检查你的世界。如果这个模组会添加方块或物品，请先备份。",
   "impactNone": "你的世界里没有它的内容，不会有变化。",
@@ -210,7 +204,6 @@
   "backupFirst": "{count, =1: 先备份那个世界, other: 先备份那些世界}",
   "backedUp": "已备份",
   "backupLabel": "移除 {name} 之前",
-
   "moveTitle": "把 {what} 带到其他实例",
   "noOther": "没有其他实例",
   "instanceToUse": "目标实例",
@@ -220,7 +213,6 @@
   "move": "移动",
   "moved": "已把 {count} 项内容移动到 {name}",
   "copied": "已把 {count} 项内容复制到 {name}",
-
   "versionsOf": "{name} 的版本",
   "searchVersions": "搜索版本",
   "otherGames": "包括其他 Minecraft 版本",
@@ -233,7 +225,6 @@
   "changes": "更新内容",
   "useThis": "使用这个",
   "noChangelog": "作者没有写更新内容。",
-
   "updates": "更新",
   "updatesHint": "看看改了什么，挑你喜欢的更新。",
   "takeUpdates": "更新 {count} 个",
@@ -251,7 +242,6 @@
   "breakingTip": "这次更新的说明提到有些内容无法保留",
   "alsoInstalls": "还会安装：{list}",
   "updatesUndo": "更新后可以一键回退。",
-
   "graphHint": "指向一个模组可以查看它的关联。点击可以看得更细。",
   "graphSearch": "查找模组",
   "graphEmpty": "没有可以绘制的模组",
@@ -270,7 +260,6 @@
   "doesNotWork": "不能一起使用",
   "wants": "需要 {v}",
   "anyVersion": "任意版本",
-
   "overlapsTitle": "有 {count} 对模组值得记住",
   "overlapsFine": "你的模组相处得很好",
   "overlapsBody": "模组通过修改游戏的一部分来工作。两个模组修改同一部分时，几乎总能相安无事，热门模组的作者也会互相测试。只有出现奇怪的情况时，才需要看这里。",
@@ -299,10 +288,8 @@
   "patch_modify": "修改数值",
   "patch_wrap": "包装",
   "patch_inject": "添加代码",
-
   "worldsTab": "世界",
   "serversTab": "服务器",
-
   "runningNow": "正在运行",
   "earlier": "更早",
   "reports": "崩溃报告",
@@ -334,7 +321,6 @@
   "logWaiting": "正在等待第一行…",
   "follow": "跟随",
   "toEnd": "到末尾",
-
   "backToLog": "返回日志",
   "whatHappened": "发生了什么",
   "sure_high": "Pumice 很有把握",
@@ -360,7 +346,6 @@
   "c_os": "系统",
   "c_mods": "模组",
   "c_exit": "退出代码",
-
   "findForMe": "帮我找出问题模组",
   "findForMeBody": "Pumice 会关闭一半模组，由你启动游戏。启动几次之后，就只剩下一个了。",
   "startSearch": "开始查找",
@@ -394,7 +379,6 @@
   "foundIt": "找到了",
   "notMods": "不是模组的问题",
   "closeSearch": "关闭查找",
-
   "set_look": "外观和名称",
   "set_memory": "内存和 Java",
   "set_start": "窗口和启动",
@@ -435,7 +419,6 @@
   "block_frost": "寒霜",
   "block_geode": "晶洞",
   "block_petal": "花瓣",
-
   "memory": "内存",
   "memoryFor": "游戏内存",
   "memoryHint": "太少会卡顿，太多也不会更快。",
@@ -460,7 +443,6 @@
   "presetDetails": "详情",
   "presetInUse": "使用中",
   "noFlags": "没有使用额外选项。",
-
   "window": "窗口",
   "fullscreen": "全屏",
   "fullscreenHint": "游戏启动时占满整个屏幕。",
@@ -482,7 +464,6 @@
   "recordHint": "保存每次运行的帧率和内存，方便以后比较。",
   "priority": "更多地照顾游戏",
   "priorityHint": "电脑会优先处理游戏，再处理其他程序。",
-
   "expertNote": "玩游戏不需要动这里的任何东西。填错了可能导致游戏无法启动；点箭头可以全部恢复。",
   "arguments": "Java 和游戏的选项",
   "jvmArgs": "Java 选项",
@@ -504,7 +485,6 @@
   "command": "启动命令",
   "commandHint": "Pumice 实际运行的内容，不含你的账号数据。",
   "showCommand": "显示",
-
   "care": "维护",
   "repair": "修复",
   "repairHint": "检查所有游戏文件，重新下载损坏的部分。模组和世界会保留。",
@@ -518,8 +498,6 @@
   "danger": "告别",
   "delete": "删除这个实例",
   "deleteHint": "所有内容都会移到回收站，包括世界。",
-
-  "versionNow": "当前",
   "changeVersionTitle": "更换版本",
   "changeVersionHint": "Pumice 会先检查你的模组，告诉你哪些可以一起换。",
   "current": "当前",
@@ -528,8 +506,6 @@
   "loader": "模组加载器",
   "loaderVersion": "模组加载器的版本",
   "recommended": "推荐",
-  "noMods": "不用模组",
-  "notYet": "不支持这个版本",
   "loaderNotYet": "{loader} 还不支持 Minecraft {version}。",
   "yourMods": "你的模组和数据包",
   "fateFits": "{count} 个可以一起换",

@@ -6,8 +6,9 @@ import { t } from "../../../lib/i18n";
 import { useRaw } from "../../../lib/query";
 import { navigate } from "../../../lib/router";
 import { gameOf, runTask, taskFor } from "../../../lib/state";
-import { LOADERS, loaderName } from "../../../shell/loaders";
-import { Button, Callout, Checkbox, ErrorNote, Icon, Progress, Select, Skeleton, Switch, toast, toastError } from "../../../ui/kit";
+import { LoaderCards } from "../../../shell/LoaderCards";
+import { loaderName } from "../../../shell/loaders";
+import { Button, Callout, Checkbox, ErrorNote, Progress, Select, Skeleton, Switch, toast, toastError } from "../../../ui/kit";
 import { Group } from "../../settings/parts";
 import { type GameVersion, type LoaderList, run } from "../api";
 import { useInst } from "../data";
@@ -104,22 +105,12 @@ export default function Version() {
 
   return (
     <>
-      <Group title={t("instance.versionNow")} bare>
-        <div class="card ins-now-version" data-pad>
-          <Icon name="box" size={28} />
-          <div class="grow">
-            <b>Minecraft {i().mcVersion}</b>
-            <div class="muted">
-              {loaderName(i().loader?.kind)} {i().loader?.version}
-            </div>
-          </div>
-        </div>
-      </Group>
       <Group title={t("instance.changeVersionTitle")} hint={t("instance.changeVersionHint")} bare>
         <div class="card col gap-l" data-pad>
           <Show when={versions.error()}>
             <ErrorNote error={versions.error()} retry={versions.refetch} />
           </Show>
+          <LoaderCards value={loader()} available={(k) => (loaders() ? available(k) : undefined)} onPick={(k) => k !== "horizon" && (setLoader(k), setBuild(""))} />
           <div class="ins-version-pick">
             <div class="label">
               <span>Minecraft</span>
@@ -131,27 +122,17 @@ export default function Version() {
                 <span class="soft">{t("instance.showSnapshots")}</span>
               </label>
             </div>
-            <div class="label">
-              <span>{t("instance.loader")}</span>
-              <Select
-                value={loader()}
-                label={t("instance.loader")}
-                onChange={(v) => (setLoader(v), setBuild(""))}
-                options={[
-                  { value: "vanilla" as const, label: t("shell.vanilla"), hint: t("instance.noMods") },
-                  ...LOADERS.filter((l) => available(l.id) || l.id === loader()).map((l) => ({ value: l.id as LoaderKind, label: l.name, hint: available(l.id) ? "" : t("instance.notYet") })),
-                  ...(loader() === "optifine" ? [{ value: "optifine" as const, label: "OptiFine" }] : []),
-                ]}
-              />
-              <Show when={loader() !== "vanilla" && builds()?.versions.length}>
+            <Show when={loader() !== "vanilla" && builds()?.versions.length}>
+              <div class="label">
+                <span>{t("instance.loaderVersion")}</span>
                 <Select
                   value={build() || (moves() ? (builds()!.recommended ?? builds()!.versions[0]!.version) : (i().loader?.version ?? ""))}
                   label={t("instance.loaderVersion")}
                   onChange={setBuild}
                   options={buildList().slice(0, 200).map((v) => ({ value: v.version, label: v.version, hint: v.version === builds()!.recommended ? t("instance.recommended") : v.stable ? "" : "beta" }))}
                 />
-              </Show>
-            </div>
+              </div>
+            </Show>
           </div>
           <Show when={moves() && loader() !== "vanilla" && loaders() && !available(loader() as LoaderKind)}>
             <Callout tone="warn">{t("instance.loaderNotYet", { loader: loaderName(loader()), version: mc() })}</Callout>

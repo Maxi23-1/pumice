@@ -43,7 +43,6 @@
   "importBody": "Procuramos outros launchers neste computador. Escolha o que copiar.",
   "importNone": "Nenhum outro launcher encontrado",
   "importNoneBody": "Você pode importar uma pasta depois, em Ferramentas.",
-  "importRun": "Importar selecionados",
   "importSafe": "São só cópias. Seus outros launchers ficam exatamente como estão, e cada importação pode ser desfeita.",
   "imported": "{count, one: # instância importada, other: # instâncias importadas}",
   "importUndo": "Mudou de ideia? Desfaça em Ferramentas, Importar.",

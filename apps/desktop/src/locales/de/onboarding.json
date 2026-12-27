@@ -43,7 +43,6 @@
   "importBody": "Wir haben auf diesem Computer nach anderen Launchern gesucht. Wähle aus, was kopiert werden soll.",
   "importNone": "Kein anderer Launcher gefunden",
   "importNoneBody": "Du kannst später unter Werkzeuge einen Ordner importieren.",
-  "importRun": "Auswahl importieren",
   "importSafe": "Importiert werden Kopien. Deine anderen Launcher bleiben genau so, wie sie sind, und jeder Import lässt sich rückgängig machen.",
   "imported": "{count, one: # Instanz importiert, other: # Instanzen importiert}",
   "importUndo": "Doch nicht? Mach es unter Werkzeuge, Import rückgängig.",

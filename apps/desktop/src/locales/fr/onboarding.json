@@ -43,7 +43,6 @@
   "importBody": "On a cherché d'autres launchers sur cet ordinateur. Choisis ce que tu veux copier.",
   "importNone": "Aucun autre launcher trouvé",
   "importNoneBody": "Tu pourras importer un dossier plus tard depuis les Outils.",
-  "importRun": "Importer la sélection",
   "importSafe": "Les imports sont des copies. Tes autres launchers restent exactement comme ils sont, et chaque import peut être annulé.",
   "imported": "{count, one: # instance importée, other: # instances importées}",
   "importUndo": "Tu as changé d'avis ? Annule depuis Outils, Import.",

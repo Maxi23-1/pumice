@@ -11,7 +11,6 @@
   "timelineEmpty": "Nothing here yet",
   "performanceEmpty": "Nothing here yet",
   "shareEmpty": "Nothing here yet",
-
   "gone": "This instance is not here any more",
   "goneBody": "It was deleted or moved. If you moved it to the trash, you can restore it from there.",
   "goHome": "Go to the library",
@@ -30,7 +29,6 @@
   "crashed": "The game crashed {when}",
   "crashedBody": "Pumice looked at what happened and can help you fix it.",
   "seeWhat": "See what happened",
-
   "attention": "Worth a look",
   "otherWays": "Other ways to fix it",
   "showMore": "Show {count} more",
@@ -63,7 +61,6 @@
   "folderShots": "Screenshots",
   "folderConfig": "Mod settings",
   "folderLogs": "Logs",
-
   "p_missing": "{name} needs {other}, which is not installed.",
   "p_disabled": "{name} needs {other}, which is switched off.",
   "p_range": "{name} needs {other} {wanted}. You have {have}.",
@@ -91,7 +88,6 @@
   "downloadAgain": "Download again",
   "memoryAuto": "Choose for me",
   "fixed": "Fixed",
-
   "kinds": "Kind of content",
   "kind_mod": "Mods",
   "kind_resourcepack": "Resource packs",
@@ -155,7 +151,6 @@
   "website": "Website",
   "whoNeeds": "Who needs it",
   "actions": "Options",
-
   "before": "before {v}",
   "until": "{a} or newer, but before {b}",
   "between": "{a} to {b}",
@@ -190,7 +185,6 @@
   "stillUnknown": "{count, one: # is still unknown, other: # are still unknown}",
   "notIdentified": "Nobody knows these files",
   "notIdentifiedBody": "They still work. Pumice just cannot look for updates.",
-
   "impactLooking": "Checking what your worlds would lose…",
   "impactFailed": "Your worlds could not be checked. If this mod adds blocks or items, back them up first.",
   "impactNone": "Your worlds hold nothing from it. They stay as they are.",
@@ -210,7 +204,6 @@
   "backupFirst": "{count, one: Back up that world first, other: Back up those worlds first}",
   "backedUp": "Backed up",
   "backupLabel": "Before taking out {name}",
-
   "moveTitle": "Take {what} to another instance",
   "noOther": "There is no other instance",
   "instanceToUse": "Where to",
@@ -220,7 +213,6 @@
   "move": "Move",
   "moved": "{count, one: # item, other: # items} moved to {name}",
   "copied": "{count, one: # item, other: # items} copied to {name}",
-
   "versionsOf": "Versions of {name}",
   "searchVersions": "Search versions",
   "otherGames": "For other Minecraft versions too",
@@ -233,7 +225,6 @@
   "changes": "Changes",
   "useThis": "Use this",
   "noChangelog": "The author did not write what changed.",
-
   "updates": "Updates",
   "updatesHint": "Read what changed and take what you like.",
   "takeUpdates": "{count, one: Update #, other: Update #}",
@@ -251,7 +242,6 @@
   "breakingTip": "The text of this update talks about something that does not carry over",
   "alsoInstalls": "Also installs: {list}",
   "updatesUndo": "After updating you can go back with one click.",
-
   "graphHint": "Point at a mod to see its ties. Click to look closer.",
   "graphSearch": "Find a mod",
   "graphEmpty": "There are no mods to draw",
@@ -270,7 +260,6 @@
   "doesNotWork": "Does not work together",
   "wants": "Wants {v}",
   "anyVersion": "Any version",
-
   "overlapsTitle": "{count, one: One pair to keep in mind, other: # pairs to keep in mind}",
   "overlapsFine": "Your mods get along",
   "overlapsBody": "Mods work by changing pieces of the game. When two change the same piece, they nearly always fit together, and authors test the popular ones side by side. Look here only when something acts strange.",
@@ -299,10 +288,8 @@
   "patch_modify": "changes a value",
   "patch_wrap": "wraps it",
   "patch_inject": "adds code",
-
   "worldsTab": "Worlds",
   "serversTab": "Servers",
-
   "runningNow": "Running now",
   "earlier": "Earlier",
   "reports": "Crash reports",
@@ -334,7 +321,6 @@
   "logWaiting": "Waiting for the first line…",
   "follow": "Follow",
   "toEnd": "To the end",
-
   "backToLog": "Back to the log",
   "whatHappened": "What happened",
   "sure_high": "Pumice is quite sure",
@@ -360,7 +346,6 @@
   "c_os": "System",
   "c_mods": "Mods",
   "c_exit": "Exit code",
-
   "findForMe": "Find the guilty mod for me",
   "findForMeBody": "Pumice switches off half of your mods and you start the game. A few starts later, one is left.",
   "startSearch": "Start the search",
@@ -394,11 +379,10 @@
   "foundIt": "Found it",
   "notMods": "It is not your mods",
   "closeSearch": "Close the search",
-
   "set_look": "Look and name",
   "set_memory": "Memory and Java",
   "set_start": "Window and start",
-  "set_version": "Version",
+  "set_version": "Version and loader",
   "set_expert": "Expert",
   "set_manage": "Repair and delete",
   "followsGlobal": "Same as everywhere",
@@ -435,7 +419,6 @@
   "block_frost": "Frost",
   "block_geode": "Geode",
   "block_petal": "Petal",
-
   "memory": "Memory",
   "memoryFor": "Memory for the game",
   "memoryHint": "Too little makes it stutter. Too much does not make it faster.",
@@ -460,7 +443,6 @@
   "presetDetails": "Details",
   "presetInUse": "In use",
   "noFlags": "No extra options are used.",
-
   "window": "Window",
   "fullscreen": "Full screen",
   "fullscreenHint": "Fills the whole screen when the game starts.",
@@ -482,7 +464,6 @@
   "recordHint": "Keeps the frame rate and memory of every run, to compare later.",
   "priority": "Give the game more attention",
   "priorityHint": "Your computer puts the game before other programs.",
-
   "expertNote": "Nothing here is needed for playing. A wrong value can stop the game from starting; the arrow puts everything back.",
   "arguments": "Options for Java and the game",
   "jvmArgs": "Java options",
@@ -504,7 +485,6 @@
   "command": "Start command",
   "commandHint": "What Pumice runs, without your account data.",
   "showCommand": "Show it",
-
   "care": "Care",
   "repair": "Repair",
   "repairHint": "Checks every game file and downloads what is damaged. Mods and worlds stay.",
@@ -518,8 +498,6 @@
   "danger": "Goodbye",
   "delete": "Delete this instance",
   "deleteHint": "Everything goes to the trash, worlds included.",
-
-  "versionNow": "Now",
   "changeVersionTitle": "Change the version",
   "changeVersionHint": "Pumice checks your mods first and tells you which ones come along.",
   "current": "now",
@@ -528,8 +506,6 @@
   "loader": "Mod loader",
   "loaderVersion": "Version of the mod loader",
   "recommended": "recommended",
-  "noMods": "without mods",
-  "notYet": "not for this version",
   "loaderNotYet": "{loader} is not ready for Minecraft {version} yet.",
   "yourMods": "Your mods and data packs",
   "fateFits": "{count, one: # comes along, other: # come along}",

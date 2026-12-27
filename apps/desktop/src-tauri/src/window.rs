@@ -77,6 +77,7 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     let win = builder.build()?;
     let handle = app.clone();
     win.on_window_event(move |e| {
+        crate::trim::follow(&handle, e);
         if let WindowEvent::CloseRequested { .. } = e
             && stays_in_tray(&handle.state::<Pumice>())
         {

@@ -5,6 +5,7 @@ mod commands;
 mod events;
 mod leave;
 mod scheme;
+mod trim;
 mod updates;
 mod window;
 
@@ -65,6 +66,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("pumice-asset", scheme::handle)
         .manage(pumice)
         .manage(Shell::new(started))
+        .manage(trim::Watch::default())
         .invoke_handler(tauri::generate_handler![
             commands::rpc,
             commands::subscribe,
@@ -82,8 +84,9 @@ pub fn run() {
                 handle.state::<Pumice>().init();
                 window::follow_games(handle).await;
             });
+            // Copies made for tests must not take the links away from the installed one.
             #[cfg(any(windows, target_os = "linux"))]
-            {
+            if std::env::var_os("PUMICE_NO_LINKS").is_none() {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 // Portable copies are not registered by an installer.
                 let _ = app.deep_link().register_all();

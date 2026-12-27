@@ -1,5 +1,5 @@
 import { useQuery } from "../lib/query";
-import { createEffect, createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
 import { call } from "../api/client";
 import type { GameVersion, LoaderKind, LoaderList } from "../api/types";
 import { t, tx } from "../lib/i18n";
@@ -8,11 +8,11 @@ import { waitTask } from "../lib/state";
 import type { OwnImage } from "../lib/image";
 import { Block, randomBlock } from "../ui/art";
 import { IconPicker } from "../ui/icon-picker";
-import { LoaderIcon } from "../ui/loader-icon";
 import { Button, Checkbox, Dialog, ErrorNote, Icon, Select, Skeleton, Tabs, TextField, toast, toastError } from "../ui/kit";
 import { pickFile } from "../lib/files";
 import type { CreateTab } from "./create";
-import { LOADERS, loaderName } from "./loaders";
+import { LoaderCards } from "./LoaderCards";
+import { loaderName } from "./loaders";
 import { setImage } from "./looks";
 import "./create.css";
 
@@ -203,22 +203,12 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
 
       <div class="label">
         <span>{t("create.loader")}</span>
-        <div class="create-loaders" role="radiogroup" aria-label={t("create.loader")}>
-          <Kind id="vanilla" name={t("shell.vanilla")} hint={t("create.vanillaHint")} on={!horizon() && loader() === "vanilla"} pick={() => (setHorizon(false), setLoader("vanilla"))} />
-          <For each={LOADERS}>
-            {(l) => (
-              <Kind
-                id={l.id}
-                name={l.name}
-                hint={loaders() && !available(l.id) ? t("create.notAvailable") : t(`create.${l.id}Hint`)}
-                on={!horizon() && loader() === l.id}
-                off={!horizon() && !!loaders() && !available(l.id)}
-                pick={() => (setHorizon(false), setLoader(l.id), setLoaderVersion(""))}
-              />
-            )}
-          </For>
-          <Kind id="horizon" name={t("create.rust")} hint={t("create.rustHint")} on={horizon()} pick={() => void setHorizon(true)} />
-        </div>
+        <LoaderCards
+          rust
+          value={horizon() ? "horizon" : loader()}
+          available={(k) => (loaders() && !horizon() ? available(k) : undefined)}
+          onPick={(k) => (setHorizon(k === "horizon"), k !== "horizon" && (setLoader(k), setLoaderVersion("")))}
+        />
       </div>
       <Show when={horizon() && engine() && !engine()!.supported}>
         <p class="hint">{engine()!.reason ? tx(engine()!.reason!) : t("create.horizonNo")}</p>
@@ -273,13 +263,3 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
     </form>
   );
 }
-
-const Kind = (p: { id: string; name: string; hint: string; on: boolean; off?: boolean; pick: () => void }) => (
-  <button type="button" role="radio" aria-checked={p.on} disabled={p.off} onClick={p.pick}>
-    <LoaderIcon name={p.id} size={26} />
-    <span class="grow">
-      <b>{p.name}</b>
-      <span class="muted">{p.hint}</span>
-    </span>
-  </button>
-);
