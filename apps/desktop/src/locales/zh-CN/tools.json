@@ -377,9 +377,7 @@
     "item_mods_files": "模组",
     "item_datapacks": "数据包",
     "item_screenshots": "截图",
-    "item_schematics": "原理图",
-    "everyone": "我的所有实例",
-    "everyoneHint": "包括以后新建的"
+    "item_schematics": "原理图"
   },
   "storage": {
     "title": "磁盘空间",

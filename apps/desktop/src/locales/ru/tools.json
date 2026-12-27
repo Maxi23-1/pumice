@@ -377,9 +377,7 @@
     "item_mods_files": "Моды",
     "item_datapacks": "Наборы данных",
     "item_screenshots": "Скриншоты",
-    "item_schematics": "Схемы",
-    "everyone": "Все мои сборки",
-    "everyoneHint": "Даже те, что появятся позже"
+    "item_schematics": "Схемы"
   },
   "storage": {
     "title": "Место на диске",

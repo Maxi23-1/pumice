@@ -1159,5 +1159,6 @@
   "task.content.awaitFile": "Descarga {name} en el navegador",
   "task.packs.await": "Esperando descargas para {name}",
   "task.packs.awaitLeft": "Faltan {count} archivos por descargar",
-  "task.packs.manual": "Añadiendo a {name} los archivos descargados"
+  "task.packs.manual": "Añadiendo a {name} los archivos descargados",
+  "compat.why.twice": "Los dos archivos tienen el mismo identificador, y Quilt se detiene cuando encuentra eso."
 }

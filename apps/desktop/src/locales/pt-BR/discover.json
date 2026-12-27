@@ -141,7 +141,6 @@
   "pausedHint": "Até agora, poucos resultados passam pelos seus filtros.",
   "end": "Isso é tudo.",
   "noSource": "Nenhum site conectado tem {kind}",
-  "noSourceHint": "O CurseForge tem e precisa de uma chave gratuita. Você também pode procurar no navegador e trazer o arquivo para o Pumice.",
   "noLoader": "{name} ainda não pode rodar mods",
   "noLoaderHint": "Ela não tem carregador de mods. Adicione o Fabric ou outro nas configurações dela, ou escolha outra instância.",
   "shaderFirst": "{name} precisa de mais uma coisa para usar shaders",

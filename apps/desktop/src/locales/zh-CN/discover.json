@@ -141,7 +141,6 @@
   "pausedHint": "目前符合筛选的结果很少。",
   "end": "全部都在这里了。",
   "noSource": "已连接的网站都没有{kind}",
-  "noSourceHint": "CurseForge 上有，但需要免费密钥。你也可以在浏览器中查找，再把文件放进 Pumice。",
   "noLoader": "{name} 还不能运行模组",
   "noLoaderHint": "它没有模组加载器。请在它的设置中添加 Fabric 或其他加载器，或者选择别的实例。",
   "shaderFirst": "{name} 还缺一样东西才能用光影",

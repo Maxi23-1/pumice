@@ -1180,5 +1180,8 @@
   "Switch off one of them instead.": "Desactiva uno de ellos en su lugar.",
   "The game is not among the files": "El juego no está entre los archivos",
   "This is not a setting that can switch off a part of a mod": "Esta no es una opción que pueda desactivar una parte de un mod",
-  "This problem is not there any more": "Este problema ya no existe"
+  "This problem is not there any more": "Este problema ya no existe",
+  "This picture could not be read": "No se pudo leer esta imagen",
+  "This picture is too large": "Esta imagen es demasiado grande",
+  "Use one of less than 8 MB.": "Usa una de menos de 8 MB."
 }

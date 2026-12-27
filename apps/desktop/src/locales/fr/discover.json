@@ -141,7 +141,6 @@
   "pausedHint": "Peu de résultats passent tes filtres pour l'instant.",
   "end": "C'est tout.",
   "noSource": "Aucun site connecté ne propose ceci : {kind}",
-  "noSourceHint": "CurseForge en a et demande une clé gratuite. Tu peux aussi chercher dans ton navigateur et apporter le fichier à Pumice.",
   "noLoader": "{name} ne peut pas encore utiliser de mods",
   "noLoaderHint": "Elle n'a pas de chargeur de mods. Ajoute Fabric ou un autre dans ses paramètres, ou choisis une autre instance.",
   "shaderFirst": "Il manque une chose à {name} pour les shaders",

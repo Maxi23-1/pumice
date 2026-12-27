@@ -377,9 +377,7 @@
     "item_mods_files": "Mods",
     "item_datapacks": "Pacotes de dados",
     "item_screenshots": "Capturas de tela",
-    "item_schematics": "Esquemas",
-    "everyone": "Todas as minhas instâncias",
-    "everyoneHint": "Inclusive as que você criar depois"
+    "item_schematics": "Esquemas"
   },
   "storage": {
     "title": "Espaço em disco",

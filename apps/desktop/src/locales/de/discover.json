@@ -141,7 +141,6 @@
   "pausedHint": "Bisher kommen nur wenige Treffer durch deine Filter.",
   "end": "Das ist alles.",
   "noSource": "Keine verbundene Website hat {kind}",
-  "noSourceHint": "CurseForge hat sie und braucht einen kostenlosen Schlüssel. Du kannst auch im Browser suchen und die Datei zu Pumice bringen.",
   "noLoader": "{name} kann noch keine Mods laden",
   "noLoaderHint": "Der Instanz fehlt ein Mod-Loader. Füge in ihren Einstellungen Fabric oder einen anderen hinzu oder wähle eine andere Instanz.",
   "shaderFirst": "{name} braucht für Shader noch etwas",

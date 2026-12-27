@@ -377,9 +377,7 @@
     "item_mods_files": "Mods",
     "item_datapacks": "Datenpakete",
     "item_screenshots": "Screenshots",
-    "item_schematics": "Baupläne",
-    "everyone": "Alle meine Instanzen",
-    "everyoneHint": "Auch die, die du später erstellst"
+    "item_schematics": "Baupläne"
   },
   "storage": {
     "title": "Speicherplatz",
