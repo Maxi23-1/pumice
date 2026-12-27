@@ -34,6 +34,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | SpigotMC through Spiget | Search, Vault from Spiget, ViaVersion and SkinsRestorer from their GitHub releases, updates |
 | Server directory | Three lists at once, with their repeats joined (`play.` addresses, several addresses of one server) and players counted by our own ping |
 | Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. A merge of two packs (5,109 files, 0.9 s) was looked at in the game: colours from one, textures from the other |
+| Skin catalogue | Browse, search and categories from Photo2Skin, MC Skins Free and MineSkin, plus the skin of any player by name, against the real sites. Wearing a found skin was tested with an offline account only. None of the sites marks adult content; Pumice filters by words and looks at the pictures of MineSkin, which can miss something |
 | World editor, map and backups | Copies of a 26.2 and a 1.21.1 world: 24,659 chunks read, and about 310 data files written back byte for byte |
 | Command line | Creating, starting, listing and closing a game; crash analysis; timeline |
 <!-- tested:end -->

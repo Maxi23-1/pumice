@@ -31,6 +31,7 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | Mojang | Game files, versions, Java, accounts, skins | Minecraft EULA |
 | Modrinth | Content and server directory | Public API |
 | NewMinecraftServers, Lunar Client ServerMappings | Server directory | Public API; open data under MIT. Pumice pings the servers it shows from the second one |
+| Photo2Skin, MC Skins Free, MineSkin | Skins to look at and wear | Public APIs, asked only while you look at the catalogue. Skins belong to their authors; each one links to its page |
 | CurseForge | Content | Asked through `api.curse.tools`, a public mirror run by third parties, unless you enter a key of your own. Files come from CurseForge itself. Authors can opt out of downloads by other programs, and that is respected. The terms of CurseForge do not foresee such mirrors, so this source may disappear |
 | Spiget | Plugins from SpigotMC | Public API, not run by SpigotMC. Free plugins only; paid ones are links |
 | Hangar, PaperMC, Purpur, Leaf, Pufferfish, DivineMC, Leaves, Canvas, Sponge, Arclight, MohistMC | Server software and plugins | Public interfaces of each project; downloaded on your click, never bundled |
