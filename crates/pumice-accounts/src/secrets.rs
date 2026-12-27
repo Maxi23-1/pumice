@@ -1,19 +1,10 @@
 //! Named secrets for the rest of the launcher, such as a CurseForge API key.
 //!
-//! Crates that must not depend on this one take a [`Reader`] and a [`Writer`]; the core passes
-//! [`reader`] and [`writer`] to them.
+//! Crates that must not depend on this one get [`read`] and [`write`] passed in by the core.
 
 use crate::secret::Secret;
 use crate::state::state;
 use pumice_base::prelude::*;
-use std::future::Future;
-use std::pin::Pin;
-
-type Fut<T> = Pin<Box<dyn Future<Output = Result<T>> + Send>>;
-/// `(ctx, name)` -> the secret, if it was ever saved.
-pub type Reader = Arc<dyn Fn(Ctx, String) -> Fut<Option<String>> + Send + Sync>;
-/// `(ctx, name, value)`; `None` deletes it.
-pub type Writer = Arc<dyn Fn(Ctx, String, Option<String>) -> Fut<()> + Send + Sync>;
 
 /// Keeps these names apart from account tokens, which cannot be read through this module.
 fn key(name: &str) -> Result<String> {
@@ -38,17 +29,16 @@ pub async fn delete(ctx: &Ctx, name: &str) -> Result<()> {
     fsx::blocking(move || vault.delete(&key)).await
 }
 
-pub fn reader() -> Reader {
-    Arc::new(|ctx, name| Box::pin(async move { Ok(get(&ctx, &name).await?.map(Secret::into_inner)) }))
+/// Blocking version of [`get`], for code that has no `Ctx` type of its own to await on.
+pub fn read(ctx: &Ctx, name: &str) -> Result<Option<String>> {
+    Ok(state(ctx).vault.get(&key(name)?)?.map(Secret::into_inner))
 }
 
-pub fn writer() -> Writer {
-    Arc::new(|ctx, name, value| {
-        Box::pin(async move {
-            match value {
-                Some(v) => put(&ctx, &name, v.into()).await,
-                None => delete(&ctx, &name).await,
-            }
-        })
-    })
+/// Blocking version of [`put`] and [`delete`]: no value deletes the secret.
+pub fn write(ctx: &Ctx, name: &str, value: Option<&str>) -> Result<()> {
+    let (vault, key) = (&state(ctx).vault, key(name)?);
+    match value {
+        Some(v) => vault.put(&key, &v.to_string().into()),
+        None => vault.delete(&key),
+    }
 }

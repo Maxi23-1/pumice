@@ -317,12 +317,11 @@ async fn without_a_keychain_the_sign_in_lasts_until_exit() {
 async fn other_crates_can_keep_secrets() {
     let lab = Lab::new().await;
     lab.sign_in().await.unwrap();
-    let (read, write) = (secrets::reader(), secrets::writer());
-    assert_eq!(read(lab.ctx.clone(), "curseforge".into()).await.unwrap(), None);
-    write(lab.ctx.clone(), "curseforge".into(), Some("SECRET-key".into())).await.unwrap();
-    assert_eq!(read(lab.ctx.clone(), "curseforge".into()).await.unwrap().as_deref(), Some("SECRET-key"));
-    write(lab.ctx.clone(), "curseforge".into(), None).await.unwrap();
-    assert_eq!(read(lab.ctx.clone(), "curseforge".into()).await.unwrap(), None);
+    assert_eq!(secrets::read(&lab.ctx, "curseforge").unwrap(), None);
+    secrets::write(&lab.ctx, "curseforge", Some("SECRET-key")).unwrap();
+    assert_eq!(secrets::read(&lab.ctx, "curseforge").unwrap().as_deref(), Some("SECRET-key"));
+    secrets::write(&lab.ctx, "curseforge", None).unwrap();
+    assert_eq!(secrets::read(&lab.ctx, "curseforge").unwrap(), None);
     // Account tokens are out of reach.
     assert!(secrets::get(&lab.ctx, &format!("account:{UUID}")).await.is_err());
 }

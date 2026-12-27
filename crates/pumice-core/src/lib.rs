@@ -67,6 +67,14 @@ impl Pumice {
 
     /// Start background listeners. Needs a running Tokio runtime.
     pub fn init(&self) {
+        // The content crate keeps its CurseForge key in the keychain that the accounts crate owns.
+        // Weak references: the context owns these closures.
+        let (r, w) = (Arc::downgrade(&self.ctx), Arc::downgrade(&self.ctx));
+        let gone = || Error::internal("The launcher is closing");
+        self.ctx.set_ext(pumice_content::source::SecretStore::new(
+            move |name| pumice_accounts::secrets::read(&r.upgrade().ok_or_else(gone)?, name),
+            move |name, value| pumice_accounts::secrets::write(&w.upgrade().ok_or_else(gone)?, name, value),
+        ));
         each_crate!(init(&self.ctx));
     }
 
