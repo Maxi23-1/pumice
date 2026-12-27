@@ -88,6 +88,7 @@
   "compat.why.started": "But the game has already started {count} times with these files on this computer.",
   "compat.why.taken": "{mixin} looks for {name} in {target}, but {other} has replaced that code.",
   "compat.why.tested": "The search for the cause of a crash ended at these files.",
+  "compat.why.twice": "Both files have the same id, and Quilt stops when it finds that.",
   "compat.why.unfinished": "{place} lacks {name}, which {class} asks for in this version.",
   "compat.why.whole": "{a} and {b} both replace all of {method} in {target}.",
   "content.plan.blocked": "{name} can only be downloaded from its website.",

@@ -88,6 +88,7 @@
   "compat.why.started": "Pero el juego ya arrancó {count} veces con estos archivos en este equipo.",
   "compat.why.taken": "{mixin} busca {name} en {target}, pero {other} ha sustituido ese código.",
   "compat.why.tested": "La búsqueda de la causa de un cierre terminó en estos archivos.",
+  "compat.why.twice": "Los dos archivos tienen el mismo identificador, y Quilt se detiene cuando encuentra eso.",
   "compat.why.unfinished": "A {place} le falta {name}, que {class} exige en esta versión.",
   "compat.why.whole": "{a} y {b} sustituyen {method} entero en {target}.",
   "content.plan.blocked": "{name} solo se puede descargar desde su sitio web.",
