@@ -4,6 +4,7 @@
 //! is most of the launcher's memory, is destroyed when the game is up and created again when the
 //! game ends or the user asks for it.
 
+use crate::leave::Quit;
 use parking_lot::Mutex;
 use pumice_core::Pumice;
 use pumice_core::base::events::{Event, GamePhase};
@@ -21,11 +22,12 @@ pub struct Shell {
     shown: AtomicBool,
     hibernating: AtomicBool,
     tray: Mutex<Option<TrayIcon>>,
+    pub quit: Mutex<Quit>,
 }
 
 impl Shell {
     pub fn new(started: Instant) -> Self {
-        Self { started, shown: AtomicBool::new(false), hibernating: AtomicBool::new(false), tray: Mutex::new(None) }
+        Self { started, shown: AtomicBool::new(false), hibernating: AtomicBool::new(false), tray: Mutex::new(None), quit: Mutex::default() }
     }
 
     pub fn stays_alive(&self, app: &AppHandle) -> bool {
@@ -96,6 +98,11 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
 
 /// Bring the window back, whatever state it is in.
 pub fn wake(app: &AppHandle, route: Option<String>) {
+    let shell = app.state::<Shell>();
+    shell.quit.lock().come_back();
+    if let Some(t) = shell.tray.lock().as_ref() {
+        let _ = t.set_tooltip(Some("Pumice"));
+    }
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.show();
         let _ = w.unminimize();
@@ -109,7 +116,18 @@ pub fn wake(app: &AppHandle, route: Option<String>) {
         tracing::error!("cannot open the window: {e}");
     }
     if !stays_in_tray(&app.state::<Pumice>()) {
-        app.state::<Shell>().tray.lock().take();
+        shell.tray.lock().take();
+    }
+}
+
+/// Out of sight, but not gone: the tray icon says why the process still lives.
+pub fn step_back(app: &AppHandle) {
+    ensure_tray(app);
+    if let Some(t) = app.state::<Shell>().tray.lock().as_ref() {
+        let _ = t.set_tooltip(Some("Pumice is finishing its work and closes then"));
+    }
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.hide();
     }
 }
 

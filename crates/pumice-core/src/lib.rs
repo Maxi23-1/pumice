@@ -1,6 +1,7 @@
 //! One place that knows every crate. Front ends depend on this and on nothing else.
 
 mod builtin;
+mod leave;
 mod maintenance;
 
 pub use maintenance::init_logging;
@@ -62,7 +63,12 @@ pub fn assets() -> AssetRegistry {
 impl Pumice {
     /// Build the core. Cheap: no network, no database, no instance scan.
     pub fn open(paths: Paths) -> Result<Self> {
-        Ok(Self { ctx: App::new(paths)?, api: Arc::new(registry()), assets: Arc::new(assets()) })
+        let ctx = App::new(paths)?;
+        // The game crate is above the ones that have to know this.
+        pumice_base::hooks::on_in_use(&ctx, |ctx, id| {
+            pumice_game::launch::is_running(ctx, id) || ctx.ext::<pumice_insight::stats::tracker::Live>().is_running(id)
+        });
+        Ok(Self { ctx, api: Arc::new(registry()), assets: Arc::new(assets()) })
     }
 
     /// Start background listeners. Needs a running Tokio runtime.
@@ -98,8 +104,22 @@ impl Pumice {
         pumice_hosting::live::all(&self.ctx).iter().any(|l| l.is_active())
     }
 
-    /// Save and stop what must not go on without the launcher. Call it before the process ends.
+    /// Tasks that would leave something half done if the process ended now.
+    pub fn unfinished(&self) -> Vec<TaskInfo> {
+        leave::unfinished(&self.ctx)
+    }
+
+    /// Finish the work in progress, then save and stop what must not go on without the launcher.
+    /// Call it before the process ends.
     pub async fn shutdown(&self) {
+        leave::finish(&self.ctx, leave::DOWNLOADS_MAY_TAKE).await;
+        self.stop_servers().await;
+        // Servers make a backup when they stop.
+        leave::finish(&self.ctx, leave::DOWNLOADS_MAY_TAKE).await;
+    }
+
+    /// Only the servers, for somebody who does not want to wait for the rest.
+    pub async fn stop_servers(&self) {
         pumice_hosting::shutdown(&self.ctx).await;
     }
 }

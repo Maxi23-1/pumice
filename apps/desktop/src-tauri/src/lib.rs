@@ -3,6 +3,7 @@
 
 mod commands;
 mod events;
+mod leave;
 mod scheme;
 mod updates;
 mod window;
@@ -80,12 +81,13 @@ pub fn run() {
     app.run(|app, event| match event {
         RunEvent::ExitRequested { api, code, .. } => {
             // The last window closing is not the end while hibernating or living in the tray.
-            if code.is_none() && app.state::<Shell>().stays_alive(app) {
+            let stays = code.is_none() && app.state::<Shell>().stays_alive(app);
+            if stays || leave::requested(app, code) {
                 api.prevent_exit();
             }
         }
-        // Servers save their worlds first. The windows are gone already, so nobody waits for this.
-        RunEvent::Exit => tauri::async_runtime::block_on(app.state::<Pumice>().shutdown()),
+        // Usually there is nothing left to do. A restart comes here directly.
+        RunEvent::Exit => tauri::async_runtime::block_on(leave::last_words(app)),
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => window::wake(app, None),
         _ => {}
