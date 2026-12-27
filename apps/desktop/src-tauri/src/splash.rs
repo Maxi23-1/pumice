@@ -85,10 +85,10 @@ fn run() -> Option<()> {
         let mut shown = false;
         if !bitmap.is_null() && !bits.is_null() {
             let target = std::slice::from_raw_parts_mut(bits.cast::<u8>(), (wide * high * 4) as usize);
-            for (to, from) in target.chunks_exact_mut(4).zip(small.pixels()) {
+            for (to, from) in target.as_chunks_mut::<4>().0.iter_mut().zip(small.pixels()) {
                 let [r, g, b, a] = from.0;
                 let dim = |c: u8| (u16::from(c) * u16::from(a) / 255) as u8;
-                to.copy_from_slice(&[dim(b), dim(g), dim(r), a]);
+                *to = [dim(b), dim(g), dim(r), a];
             }
             let old = SelectObject(memory, bitmap);
             let instance = GetModuleHandleW(null());
