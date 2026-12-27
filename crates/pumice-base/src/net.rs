@@ -1,0 +1,615 @@
+//! HTTP: JSON with a disk cache, and parallel downloads that resume and verify.
+
+use crate::db::Db;
+use crate::error::{Error, ErrorCode, Result, ResultExt};
+use crate::fsx;
+use crate::settings::SettingsStore;
+use crate::tasks::{TaskCtx, Unit};
+use futures_util::StreamExt;
+use md5::Md5;
+use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
+use serde::{Serialize, de::DeserializeOwned};
+use sha1::Sha1;
+use sha2::{Digest, Sha256, Sha512};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+use tokio::io::AsyncWriteExt;
+use tokio::sync::Mutex;
+use tokio::time::Instant;
+
+const ATTEMPTS: u32 = 5;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hash {
+    Md5(String),
+    Sha1(String),
+    Sha256(String),
+    Sha512(String),
+}
+
+impl Hash {
+    pub fn hex(&self) -> &str {
+        match self {
+            Hash::Md5(s) | Hash::Sha1(s) | Hash::Sha256(s) | Hash::Sha512(s) => s,
+        }
+    }
+}
+
+enum Hasher {
+    Md5(Md5),
+    Sha1(Sha1),
+    Sha256(Sha256),
+    Sha512(Box<Sha512>),
+}
+
+impl Hasher {
+    fn new(h: &Hash) -> Self {
+        match h {
+            Hash::Md5(_) => Hasher::Md5(Md5::new()),
+            Hash::Sha1(_) => Hasher::Sha1(Sha1::new()),
+            Hash::Sha256(_) => Hasher::Sha256(Sha256::new()),
+            Hash::Sha512(_) => Hasher::Sha512(Box::new(Sha512::new())),
+        }
+    }
+    fn update(&mut self, b: &[u8]) {
+        match self {
+            Hasher::Md5(h) => h.update(b),
+            Hasher::Sha1(h) => h.update(b),
+            Hasher::Sha256(h) => h.update(b),
+            Hasher::Sha512(h) => h.update(b),
+        }
+    }
+    fn finish(self) -> String {
+        match self {
+            Hasher::Md5(h) => hex::encode(h.finalize()),
+            Hasher::Sha1(h) => hex::encode(h.finalize()),
+            Hasher::Sha256(h) => hex::encode(h.finalize()),
+            Hasher::Sha512(h) => hex::encode(h.finalize()),
+        }
+    }
+}
+
+/// One file to fetch.
+#[derive(Debug, Clone)]
+pub struct Download {
+    /// Tried in order; later entries are mirrors.
+    pub urls: Vec<String>,
+    pub dest: PathBuf,
+    pub size: Option<u64>,
+    pub hash: Option<Hash>,
+    pub executable: bool,
+}
+
+impl Download {
+    pub fn new(url: impl Into<String>, dest: impl Into<PathBuf>) -> Self {
+        Self { urls: vec![url.into()], dest: dest.into(), size: None, hash: None, executable: false }
+    }
+    pub fn size(mut self, size: impl Into<Option<u64>>) -> Self {
+        self.size = size.into();
+        self
+    }
+    pub fn hash(mut self, hash: impl Into<Option<Hash>>) -> Self {
+        self.hash = hash.into();
+        self
+    }
+    pub fn sha1(self, sha1: impl Into<String>) -> Self {
+        self.hash(Hash::Sha1(sha1.into()))
+    }
+    pub fn sha512(self, sha512: impl Into<String>) -> Self {
+        self.hash(Hash::Sha512(sha512.into()))
+    }
+    pub fn mirror(mut self, url: impl Into<String>) -> Self {
+        self.urls.push(url.into());
+        self
+    }
+    pub fn executable(mut self, yes: bool) -> Self {
+        self.executable = yes;
+        self
+    }
+
+    /// Cheap presence check: right size, or simply present when the size is unknown.
+    pub fn is_present(&self) -> bool {
+        match std::fs::metadata(&self.dest) {
+            Ok(m) if m.is_file() => self.size.is_none_or(|s| s == m.len()),
+            _ => false,
+        }
+    }
+
+    /// Full check, reading and hashing the file.
+    pub fn is_intact(&self) -> bool {
+        self.is_present() && self.hash.as_ref().is_none_or(|h| hash_file(&self.dest, h).is_ok_and(|x| x.eq_ignore_ascii_case(h.hex())))
+    }
+}
+
+/// Hash a file with the algorithm of `like`.
+pub fn hash_file(path: &Path, like: &Hash) -> Result<String> {
+    use std::io::Read;
+    let mut f = std::fs::File::open(path)?;
+    let mut h = Hasher::new(like);
+    let mut buf = vec![0u8; 256 * 1024];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            return Ok(h.finish());
+        }
+        h.update(&buf[..n]);
+    }
+}
+
+/// Token bucket shared by all downloads.
+struct Limiter {
+    next: Mutex<Instant>,
+}
+
+impl Limiter {
+    async fn take(&self, bytes: usize, bps: u64) {
+        if bps == 0 {
+            return;
+        }
+        let until = {
+            let mut next = self.next.lock().await;
+            let now = Instant::now();
+            let at = (*next).max(now);
+            *next = at + Duration::from_secs_f64(bytes as f64 / bps as f64);
+            at
+        };
+        tokio::time::sleep_until(until).await;
+    }
+}
+
+pub struct Net {
+    client: OnceLock<Client>,
+    settings: Arc<SettingsStore>,
+    db: Arc<Db>,
+    limiter: Limiter,
+}
+
+impl Net {
+    pub fn new(settings: Arc<SettingsStore>, db: Arc<Db>) -> Self {
+        Self { client: OnceLock::new(), settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) } }
+    }
+
+    /// Built on first use: loading root certificates is not free, and a launcher that only shows
+    /// its library never needs them.
+    pub fn client(&self) -> &Client {
+        self.client.get_or_init(|| {
+            Client::builder()
+                .user_agent(crate::USER_AGENT)
+                .connect_timeout(Duration::from_secs(12))
+                .read_timeout(Duration::from_secs(30))
+                .pool_idle_timeout(Duration::from_secs(30))
+                .pool_max_idle_per_host(8)
+                .http2_adaptive_window(true)
+                .build()
+                .expect("static HTTP client configuration is valid")
+        })
+    }
+
+    pub fn request(&self, method: Method, url: &str) -> RequestBuilder {
+        self.client().request(method, url)
+    }
+
+    /// Send with retries for transient failures. Only for requests that can be repeated.
+    pub async fn send(&self, req: RequestBuilder) -> Result<Response> {
+        self.send_attempts(req, 4).await
+    }
+
+    async fn send_attempts(&self, req: RequestBuilder, attempts: u32) -> Result<Response> {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let this = req.try_clone().ok_or_else(|| Error::internal("The request body cannot be repeated"))?;
+            let wait = match this.send().await {
+                Ok(r) if r.status().is_success() || r.status() == StatusCode::NOT_MODIFIED => return Ok(r),
+                Ok(r) if attempt < attempts && is_transient(r.status()) => retry_after(&r).unwrap_or(backoff(attempt)),
+                Ok(r) => return Err(status_error(r).await),
+                Err(e) if attempt < attempts && (e.is_connect() || e.is_timeout() || e.is_request()) => backoff(attempt),
+                Err(e) => return Err(e.into()),
+            };
+            tokio::time::sleep(wait).await;
+        }
+    }
+
+    pub async fn get_bytes(&self, url: &str) -> Result<bytes::Bytes> {
+        Ok(self.send(self.request(Method::GET, url)).await?.bytes().await?)
+    }
+
+    pub async fn get_text(&self, url: &str) -> Result<String> {
+        Ok(self.send(self.request(Method::GET, url)).await?.text().await?)
+    }
+
+    pub async fn get_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
+        let bytes = self.get_bytes(url).await?;
+        serde_json::from_slice(&bytes).with_ctx(|| format!("Unexpected answer from {}", host(url)))
+    }
+
+    pub async fn post_json<B: Serialize, T: DeserializeOwned>(&self, url: &str, body: &B) -> Result<T> {
+        let r = self.send(self.request(Method::POST, url).json(body)).await?;
+        let bytes = r.bytes().await?;
+        serde_json::from_slice(&bytes).with_ctx(|| format!("Unexpected answer from {}", host(url)))
+    }
+
+    /// GET with a disk cache. Fresh entries are served without a request; stale ones are
+    /// revalidated by ETag; and when the network is down, a stale answer beats no answer.
+    pub async fn get_text_cached(&self, url: &str, ttl: Duration) -> Result<String> {
+        self.text_cached(url, ttl, |r| r).await
+    }
+
+    pub async fn get_json_cached<T: DeserializeOwned>(&self, url: &str, ttl: Duration) -> Result<T> {
+        let text = self.get_text_cached(url, ttl).await?;
+        serde_json::from_str(&text).with_ctx(|| format!("Unexpected answer from {}", host(url)))
+    }
+
+    /// Same as [`Self::get_text_cached`], with a hook to add headers such as an API key.
+    /// Headers are not part of the cache key and are never stored.
+    pub async fn text_cached(
+        &self,
+        url: &str,
+        ttl: Duration,
+        with: impl Fn(RequestBuilder) -> RequestBuilder,
+    ) -> Result<String> {
+        let cached = self.db.cache_get(url)?;
+        if let Some((text, _, true)) = &cached {
+            return Ok(text.clone());
+        }
+        let mut req = with(self.request(Method::GET, url));
+        if let Some((_, Some(etag), _)) = &cached {
+            req = req.header(header::IF_NONE_MATCH, etag);
+        }
+        let ttl_ms = ttl.as_millis() as i64;
+        // With a stale copy in hand, do not make an offline user wait for retries.
+        let sent = match &cached {
+            Some(_) => self.send_attempts(req.timeout(Duration::from_secs(8)), 1).await,
+            None => self.send(req).await,
+        };
+        match sent {
+            Ok(r) if r.status() == StatusCode::NOT_MODIFIED => {
+                let (text, etag, _) = cached.ctx("The server sent an empty answer")?;
+                self.db.cache_put(url, &text, etag.as_deref(), ttl_ms)?;
+                Ok(text)
+            }
+            Ok(r) => {
+                let etag = r.headers().get(header::ETAG).and_then(|v| v.to_str().ok()).map(str::to_owned);
+                let text = r.text().await?;
+                self.db.cache_put(url, &text, etag.as_deref(), ttl_ms)?;
+                Ok(text)
+            }
+            Err(e) if e.code == ErrorCode::Network => match cached {
+                Some((text, ..)) => {
+                    tracing::info!("offline, using a stale copy of {}", host(url));
+                    Ok(text)
+                }
+                None => Err(e),
+            },
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn concurrency(&self) -> usize {
+        match self.settings.get().network.concurrency {
+            0 => (std::thread::available_parallelism().map_or(8, |n| n.get()) * 2).clamp(8, 32),
+            n => (n as usize).clamp(1, 64),
+        }
+    }
+
+    /// Fetch everything that is missing, in parallel. Progress is reported in bytes on `task`.
+    /// Files already present with the right size are skipped without reading them.
+    pub async fn fetch_all(&self, items: Vec<Download>, task: &TaskCtx) -> Result<()> {
+        self.fetch_all_with(items, task, false).await
+    }
+
+    /// `verify` re-hashes files that are already present, for repairs.
+    pub async fn fetch_all_with(&self, items: Vec<Download>, task: &TaskCtx, verify: bool) -> Result<()> {
+        let mut missing = fsx::blocking(move || {
+            // Checking thousands of small asset files is quick, but not free: keep it off the runtime.
+            Ok(items
+                .into_iter()
+                .filter(|d| if verify { !d.is_intact() } else { !d.is_present() })
+                .collect::<Vec<_>>())
+        })
+        .await?;
+        missing.sort_by(|a, b| a.dest.cmp(&b.dest));
+        missing.dedup_by(|a, b| a.dest == b.dest);
+        // Biggest first: a large file started last would leave the other slots idle at the end.
+        missing.sort_by_key(|d| std::cmp::Reverse(d.size.unwrap_or(u64::MAX)));
+        task.total(missing.iter().map(|d| d.size.unwrap_or(0)).sum(), Unit::Bytes);
+
+        let mut stream =
+            futures_util::stream::iter(missing).map(|d| async move { self.fetch(&d, task).await }).buffer_unordered(self.concurrency());
+        while let Some(r) = stream.next().await {
+            r?;
+        }
+        task.finish_phase();
+        Ok(())
+    }
+
+    /// Fetch one file, resuming a partial download, trying mirrors and verifying the hash.
+    pub async fn fetch(&self, d: &Download, task: &TaskCtx) -> Result<()> {
+        if let Some(p) = d.dest.parent() {
+            tokio::fs::create_dir_all(p).await.with_ctx(|| format!("Creating {}", p.display()))?;
+        }
+        let mut last = Error::network("No download address");
+        for attempt in 0..ATTEMPTS {
+            task.check()?;
+            let url = &d.urls[attempt as usize % d.urls.len().max(1)];
+            let mut credited = 0;
+            let outcome = tokio::select! {
+                r = self.fetch_once(d, url, task, &mut credited) => r,
+                _ = task.cancelled() => return Err(Error::cancelled()),
+            };
+            match outcome {
+                Ok(()) => return Ok(()),
+                Err(e) => {
+                    task.retreat(credited);
+                    let hopeless = d.urls.len() == 1
+                        && matches!(e.code, ErrorCode::NotFound | ErrorCode::AuthRequired | ErrorCode::Io);
+                    tracing::debug!(%url, attempt, "download failed: {e}");
+                    last = e;
+                    if hopeless {
+                        break;
+                    }
+                    if attempt + 1 < ATTEMPTS {
+                        tokio::time::sleep(backoff(attempt + 1)).await;
+                    }
+                }
+            }
+        }
+        Err(last.context(format!(
+            "Downloading {}",
+            d.dest.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
+        )))
+    }
+
+    async fn fetch_once(&self, d: &Download, url: &str, task: &TaskCtx, credited: &mut u64) -> Result<()> {
+        let part = part_path(&d.dest);
+        // Resuming is only safe when the end result can be checked.
+        let resumable = d.hash.is_some();
+        let have = if resumable { tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0) } else { 0 };
+        let have = if d.size.is_some_and(|s| have > s) { 0 } else { have };
+
+        let mut hasher = d.hash.as_ref().map(Hasher::new);
+        let mut offset = 0;
+        let complete = have > 0 && d.size == Some(have);
+        let mut response = None;
+        if !complete {
+            let mut req = self.request(Method::GET, url);
+            if have > 0 {
+                req = req.header(header::RANGE, format!("bytes={have}-"));
+            }
+            let r = req.send().await?;
+            match r.status() {
+                StatusCode::PARTIAL_CONTENT => offset = have,
+                s if s.is_success() => {}
+                StatusCode::RANGE_NOT_SATISFIABLE => {
+                    let _ = tokio::fs::remove_file(&part).await;
+                    return Err(Error::network("The partial file did not match, starting again"));
+                }
+                s if is_transient(s) => {
+                    if let Some(w) = retry_after(&r) {
+                        tokio::time::sleep(w).await;
+                    }
+                    return Err(Error::network(format!("{} answered {s}", host(url))));
+                }
+                _ => return Err(status_error(r).await),
+            }
+            response = Some(r);
+        } else {
+            offset = have;
+        }
+
+        if offset > 0 {
+            // Feed what is already on disk to the hasher.
+            if let Some(h) = hasher.take() {
+                let p = part.clone();
+                hasher = Some(
+                    fsx::blocking(move || {
+                        use std::io::Read;
+                        let mut h = h;
+                        let mut f = std::fs::File::open(&p)?.take(offset);
+                        let mut buf = vec![0u8; 256 * 1024];
+                        loop {
+                            let n = f.read(&mut buf)?;
+                            if n == 0 {
+                                return Ok(h);
+                            }
+                            h.update(&buf[..n]);
+                        }
+                    })
+                    .await?,
+                );
+            }
+            task.advance(offset);
+            *credited += offset;
+        }
+
+        let mut written = offset;
+        if let Some(r) = response {
+            let mut f = tokio::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(offset == 0)
+                .append(false)
+                .open(&part)
+                .await
+                .with_ctx(|| format!("Creating {}", part.display()))?;
+            if offset > 0 {
+                use tokio::io::AsyncSeekExt;
+                f.seek(std::io::SeekFrom::Start(offset)).await?;
+            }
+            let mut f = tokio::io::BufWriter::with_capacity(128 * 1024, f);
+            let limit = self.settings.get().network.limit_bps;
+            let mut body = r.bytes_stream();
+            let mut failure: Option<Error> = None;
+            while let Some(chunk) = body.next().await {
+                let chunk = match chunk {
+                    Ok(c) => c,
+                    Err(e) => {
+                        failure = Some(e.into());
+                        break;
+                    }
+                };
+                self.limiter.take(chunk.len(), limit).await;
+                if let Some(h) = &mut hasher {
+                    h.update(&chunk);
+                }
+                f.write_all(&chunk).await?;
+                written += chunk.len() as u64;
+                task.advance(chunk.len() as u64);
+                *credited += chunk.len() as u64;
+            }
+            // Flush before reporting a dropped connection: what arrived is what the next attempt
+            // resumes from.
+            f.flush().await?;
+            if let Some(e) = failure {
+                return Err(e);
+            }
+        }
+
+        let bad = match (&d.hash, hasher, d.size) {
+            (Some(want), Some(h), _) => !h.finish().eq_ignore_ascii_case(want.hex()),
+            (_, _, Some(size)) => written != size,
+            _ => false,
+        };
+        if bad {
+            let _ = tokio::fs::remove_file(&part).await;
+            return Err(Error::corrupt("The downloaded file does not match its checksum")
+                .hint("A proxy or antivirus may be changing downloads."));
+        }
+        #[cfg(unix)]
+        if d.executable {
+            use std::os::unix::fs::PermissionsExt;
+            tokio::fs::set_permissions(&part, std::fs::Permissions::from_mode(0o755)).await?;
+        }
+        let (from, to) = (part, d.dest.clone());
+        fsx::blocking(move || {
+            fsx::rename_retry(&from, &to).with_ctx(|| format!("Finishing {}", to.display()))
+        })
+        .await
+    }
+}
+
+fn part_path(dest: &Path) -> PathBuf {
+    let mut name = dest.file_name().unwrap_or_default().to_os_string();
+    name.push(".part");
+    dest.with_file_name(name)
+}
+
+fn is_transient(s: StatusCode) -> bool {
+    s.is_server_error() || matches!(s, StatusCode::TOO_MANY_REQUESTS | StatusCode::REQUEST_TIMEOUT)
+}
+
+fn retry_after(r: &Response) -> Option<Duration> {
+    let secs: u64 = r.headers().get(header::RETRY_AFTER)?.to_str().ok()?.parse().ok()?;
+    Some(Duration::from_secs(secs.min(30)))
+}
+
+fn backoff(attempt: u32) -> Duration {
+    // Spread retries out so that hundreds of parallel downloads do not come back together.
+    let jitter = (crate::now_ms() as u64 ^ (attempt as u64 * 7919)) % 200;
+    Duration::from_millis(250 * 2u64.pow(attempt.min(6)) / 2 + jitter)
+}
+
+async fn status_error(r: Response) -> Error {
+    let status = r.status();
+    let host = host(r.url().as_str());
+    let body = r.text().await.unwrap_or_default();
+    let detail = serde_json::from_str::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| {
+            ["description", "errorMessage", "error_description", "message", "error"]
+                .iter()
+                .find_map(|k| v.get(k).and_then(|x| x.as_str()).map(str::to_owned))
+        })
+        .unwrap_or_default();
+    let message = if detail.is_empty() { format!("{host} answered {status}") } else { format!("{host}: {detail}") };
+    let code = match status.as_u16() {
+        404 | 410 => ErrorCode::NotFound,
+        401 | 403 => ErrorCode::AuthRequired,
+        400 | 405 | 409 | 422 => ErrorCode::External,
+        _ => ErrorCode::Network,
+    };
+    Error::new(code, message).details(serde_json::json!({ "status": status.as_u16() }))
+}
+
+fn host(url: &str) -> String {
+    url::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_owned)).unwrap_or_else(|| "the server".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// A tiny server that drops the connection halfway through the first answer.
+    async fn flaky(body: Vec<u8>) -> (String, Arc<AtomicU32>, Arc<Mutex<Vec<String>>>) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let hits = Arc::new(AtomicU32::new(0));
+        let ranges = Arc::new(Mutex::new(vec![]));
+        let (h, rs) = (hits.clone(), ranges.clone());
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = l.accept().await.unwrap();
+                let n = h.fetch_add(1, Ordering::SeqCst);
+                let mut buf = vec![0; 4096];
+                let len = s.read(&mut buf).await.unwrap();
+                let req = String::from_utf8_lossy(&buf[..len]).to_ascii_lowercase();
+                let start = req
+                    .lines()
+                    .find_map(|l| l.strip_prefix("range: bytes="))
+                    .and_then(|r| r.trim().trim_end_matches('-').parse::<usize>().ok());
+                rs.lock().await.push(format!("{start:?}"));
+                let from = start.unwrap_or(0);
+                let status = if start.is_some() { "206 Partial Content" } else { "200 OK" };
+                let head = format!("HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len() - from);
+                s.write_all(head.as_bytes()).await.unwrap();
+                let end = if n == 0 { body.len() / 2 } else { body.len() };
+                s.write_all(&body[from..end]).await.unwrap();
+                let _ = s.shutdown().await;
+            }
+        });
+        (format!("http://{addr}/file"), hits, ranges)
+    }
+
+    fn net(dir: &Path) -> Net {
+        Net::new(Arc::new(SettingsStore::load(dir.join("settings.json"))), Arc::new(Db::in_memory()))
+    }
+
+    #[tokio::test]
+    async fn resumes_after_a_dropped_connection() {
+        let dir = tempfile::tempdir().unwrap();
+        let body: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        let sha1 = hex::encode(<Sha1 as Digest>::digest(&body));
+        let (url, hits, ranges) = flaky(body.clone()).await;
+        let d = Download::new(url, dir.path().join("a/b.bin")).size(body.len() as u64).sha1(sha1);
+        net(dir.path()).fetch(&d, &TaskCtx::silent()).await.unwrap();
+        assert_eq!(std::fs::read(&d.dest).unwrap(), body);
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
+        assert_eq!(ranges.lock().await[1], "Some(100000)", "the second request must continue, not restart");
+        assert!(d.is_intact());
+        assert!(!part_path(&d.dest).exists());
+    }
+
+    #[tokio::test]
+    async fn rejects_a_wrong_hash() {
+        let dir = tempfile::tempdir().unwrap();
+        let (url, hits, _) = flaky(vec![1; 10]).await;
+        hits.store(1, Ordering::SeqCst);
+        let d = Download::new(url, dir.path().join("x")).sha1("0".repeat(40));
+        let e = net(dir.path()).fetch_once(&d, &d.urls[0], &TaskCtx::silent(), &mut 0).await.unwrap_err();
+        assert_eq!(e.code, ErrorCode::Corrupt);
+        assert!(!d.dest.exists() && !part_path(&d.dest).exists());
+    }
+
+    #[tokio::test]
+    async fn stale_cache_is_used_offline() {
+        let dir = tempfile::tempdir().unwrap();
+        let n = net(dir.path());
+        let url = "http://127.0.0.1:1/never";
+        n.db.cache_put(url, "{\"a\":1}", None, -1).unwrap();
+        let v: serde_json::Value = n.get_json_cached(url, Duration::from_secs(1)).await.unwrap();
+        assert_eq!(v["a"], 1);
+    }
+}

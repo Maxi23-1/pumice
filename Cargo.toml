@@ -1,0 +1,78 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Maxi23-1/pumice"
+homepage = "https://github.com/Maxi23-1/pumice"
+
+[workspace.dependencies]
+# first-party crates
+pumice-base = { path = "crates/pumice-base" }
+pumice-game = { path = "crates/pumice-game" }
+pumice-accounts = { path = "crates/pumice-accounts" }
+pumice-content = { path = "crates/pumice-content" }
+pumice-packs = { path = "crates/pumice-packs" }
+pumice-worlds = { path = "crates/pumice-worlds" }
+pumice-hosting = { path = "crates/pumice-hosting" }
+pumice-insight = { path = "crates/pumice-insight" }
+pumice-respack = { path = "crates/pumice-respack" }
+pumice-extend = { path = "crates/pumice-extend" }
+pumice-core = { path = "crates/pumice-core" }
+
+# shared third-party
+anyhow = "1"
+base64 = "0.23"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4.6", features = ["derive", "env", "wrap_help"] }
+flate2 = "1.1"
+futures-util = "0.3"
+hex = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+md-5 = "0.11"
+parking_lot = "0.13"
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "json", "stream", "gzip", "brotli", "multipart", "query", "form", "charset", "system-proxy"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+schemars = { version = "1", features = ["preserve_order"] }
+semver = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+sha1 = "0.11"
+sha2 = "0.11"
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "sync", "time", "io-util", "io-std", "net", "signal"] }
+tokio-util = { version = "0.7", features = ["rt", "io", "codec"] }
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+walkdir = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+# Quick optimised build for local checks and CI smoke tests.
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.ico binary
+*.icns binary
+*.jar binary
+*.dat binary
+*.mca binary
+*.nbt binary
+*.zip binary
