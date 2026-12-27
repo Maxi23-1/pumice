@@ -3486,7 +3486,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-accounts"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "base64 0.23.1",
  "chacha20poly1305",
@@ -3513,7 +3513,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-base"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "bytes",
  "chrono",
@@ -3543,7 +3543,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-bench"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "clap",
  "pumice-core",
@@ -3557,7 +3557,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-cli"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "axum",
  "clap",
@@ -3574,7 +3574,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-content"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "futures-util",
  "hex",
@@ -3595,7 +3595,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-core"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "base64 0.23.1",
  "pumice-accounts",
@@ -3621,7 +3621,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-desktop"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "parking_lot 0.13.0",
  "pumice-core",
@@ -3641,7 +3641,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-extend"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "base64 0.23.1",
  "cssparser",
@@ -3667,7 +3667,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-game"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -3696,7 +3696,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-history"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "futures-util",
  "parking_lot 0.13.0",
@@ -3719,7 +3719,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-hosting"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "futures-util",
  "hex",
@@ -3753,7 +3753,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-insight"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "parking_lot 0.13.0",
  "pumice-base",
@@ -3771,7 +3771,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-packs"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "base64 0.23.1",
  "directories",
@@ -3798,7 +3798,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-respack"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "flate2",
  "image",
@@ -3817,7 +3817,7 @@ dependencies = [
 
 [[package]]
 name = "pumice-worlds"
-version = "0.1.2"
+version = "0.1.22"
 dependencies = [
  "base64 0.23.1",
  "flate2",

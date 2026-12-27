@@ -37,8 +37,8 @@ export function SoftwareSelect(props: { value: Software; onChange: (s: Software)
         <Icon name={open() ? "chevron-up" : "chevron-down"} />
       </button>
       <Show when={open()}>
-        <div class="hst-kinds">
-          <SearchField value={text()} onInput={setText} placeholder={t("hosting.softwareSearch")} autofocus />
+        <div class="hst-kinds" ref={(el) => setTimeout(() => el.querySelector("input")?.focus())}>
+          <SearchField value={text()} onInput={setText} placeholder={t("hosting.softwareSearch")} />
           <div class="hst-kinds-list" role="radiogroup" aria-label={t("hosting.software")}>
             <For each={GROUPS}>
               {(g) => (
