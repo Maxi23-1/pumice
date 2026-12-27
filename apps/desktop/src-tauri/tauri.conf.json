@@ -46,7 +46,11 @@
     }
   },
   "plugins": {
-    "deep-link": { "desktop": { "schemes": ["pumice"] } }
+    "deep-link": { "desktop": { "schemes": ["pumice"] } },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdGMjE5Q0QyMEZFQjc2RkIKUldUN2R1c1AwcHdoZjVEeWlOTFo0N2RyYm5aRGxyK2hsUVFiNE1YSlF1a2wvc3RMSjFEVGF2SFEK",
+      "endpoints": ["https://github.com/Maxi23-1/pumice/releases/latest/download/latest.json"]
+    }
   },
   "bundle": {
     "active": true,
