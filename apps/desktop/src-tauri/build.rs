@@ -5,6 +5,7 @@ fn main() {
         "rpc",
         "subscribe",
         "ui_ready",
+        "ui_rest",
         "open_url",
         "update_check",
         "update_install",

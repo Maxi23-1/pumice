@@ -71,6 +71,7 @@ pub fn run() {
             commands::rpc,
             commands::subscribe,
             commands::ui_ready,
+            commands::ui_rest,
             commands::open_url,
             updates::update_check,
             updates::update_install,

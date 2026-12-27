@@ -30,6 +30,12 @@ pub fn ui_ready(app: AppHandle, shell: State<'_, Shell>) -> u64 {
     shell.show(&app)
 }
 
+/// Nobody has touched the window for a while.
+#[tauri::command]
+pub fn ui_rest(app: AppHandle) {
+    crate::trim::rest(&app);
+}
+
 /// Open a web page in the default browser. Only https, so that a crafted project description can
 /// not launch local programs.
 #[tauri::command]

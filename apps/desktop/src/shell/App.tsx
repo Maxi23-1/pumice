@@ -14,7 +14,7 @@ import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
 import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
-import { ready } from "./window";
+import { ready, watchRest } from "./window";
 import Home from "../pages/home/Home";
 
 // Every page except Home is its own chunk, fetched the first time it is opened.
@@ -49,6 +49,7 @@ export function App() {
     requestAnimationFrame(() => requestAnimationFrame(() => void ready()));
   };
   onMount(start);
+  onMount(watchRest);
   return (
     <>
       <Switch>

@@ -16,6 +16,7 @@
     "dialog:allow-save",
     "allow-rpc",
     "allow-subscribe",
+    "allow-ui-rest",
     "allow-ui-ready",
     "allow-open-url",
     "allow-update-check",

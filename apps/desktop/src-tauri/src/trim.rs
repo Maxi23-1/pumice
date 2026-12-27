@@ -48,6 +48,26 @@ pub fn follow(app: &AppHandle, e: &WindowEvent) {
     }
 }
 
+/// Tidy up while the window stays in front: what earlier pages left behind goes, and the next click
+/// is as fast as always.
+pub fn rest(app: &AppHandle) {
+    let watch = app.state::<Watch>();
+    let turn = watch.turn.load(Ordering::Relaxed);
+    let Some(w) = app.get_webview_window("main") else { return };
+    if watch.hidden.load(Ordering::Relaxed) || !w.is_focused().unwrap_or(false) {
+        return;
+    }
+    set(&w, false, true);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        // Unless something else decided meanwhile.
+        if app.state::<Watch>().turn.load(Ordering::Relaxed) == turn {
+            back(&app);
+        }
+    });
+}
+
 fn back(app: &AppHandle) {
     app.state::<Watch>().hidden.store(false, Ordering::Relaxed);
     if let Some(w) = app.get_webview_window("main") {
