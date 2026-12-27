@@ -4,7 +4,7 @@ Written on 27 December 2026. This page says plainly what works, what nobody has 
 experience differs, please open an issue.
 
 **Tested** means that somebody ran it for real, on the computer described in [performance.md](performance.md) (Windows 11,
-x64), not only that there are automated tests. Automated tests run on Windows, Linux and macOS for every change.
+x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Automated tests run on Windows, Linux and macOS for every change.
 
 ## Tested for real
 
@@ -15,6 +15,8 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 | Fabric 26.4.1, NeoForge 1.21.1, Forge 1.20.1, 1.12.2 and 1.7.10 | The same, with a picture of the menu. Quilt 26.4.1 by its log |
 | Java 8, 17, 21 and 25 | Downloaded, verified and used by the versions above. The presets were accepted by Java 8, 17, 21, 22 and 25 |
 | The app itself, on Windows | First start with every step of the welcome, in Spanish and English; a world opened with one click in Fabric 26.4.1 with Sodium, Iris and six more; the window went away while the game ran, and came back to the same page when it closed |
+| Quitting in the middle of work | The window was closed while a modpack with 48 files was being installed. The installation finished, and then the app ended |
+| Linux | On Ubuntu 24.04 inside Windows (WSL): the command line tool installed Minecraft 1.21.1 with Fabric, Java and Sodium and started it. The window of the AppImage opened with the welcome page |
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
 | The lab | Six runs of the real game in five minutes: 1,834 frames per second with Sodium and 1,232 without. With two runs per side it said, rightly, that this is too few to be sure |
 | The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
@@ -33,7 +35,8 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 | Sign in with Microsoft, official skins and capes, online play with a Microsoft account | Microsoft has to approve the application id of a new launcher first. The code follows the published flow and is tested against a local copy of the servers. See [microsoft-login.md](microsoft-login.md) |
 | CurseForge search, downloads and updates | Needs an API key that belongs to the project. Written against the documentation and tested with recorded answers |
 | Tunnels: playit.gg with an account, bore against its public server, opening the port of a router | They open the computer to the internet, so they were not tried unattended |
-| macOS and Linux beyond the automated tests: installers, the web view, keychains, tray | No such computer was at hand |
+| macOS beyond the automated tests: installers, the web view, the keychain, the tray | No such computer was at hand |
+| Linux on a real desktop: `.deb` and `.rpm` packages, keychain, tray, graphics drivers | Only the AppImage and the command line tool were tried, see above |
 | Windows on ARM | Built and unit tested by GitHub only |
 | Imports from Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and others | Only the Modrinth App was imported for real. The importers follow their documented formats and are tested with files made after them |
 | Spigot servers (built with BuildTools), Purpur and Folia servers | Not started. Quilt and Forge servers were started only up to the question about the EULA |
