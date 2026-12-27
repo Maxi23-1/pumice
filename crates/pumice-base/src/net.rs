@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256, Sha512};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
@@ -26,6 +27,14 @@ const ATTEMPTS: u32 = 5;
 const MAX_UNKNOWN: u64 = 8 << 30;
 /// Catalogues sometimes round sizes; the checksum decides in the end.
 const SLACK: u64 = 1 << 20;
+/// Connections that share the downloads. Over HTTP/2 everything from one host would otherwise go
+/// through a single one, and one lost packet would hold up every file.
+const LANES: usize = 4;
+/// Files from this size on are fetched in [`PIECES`] parts at once.
+const SPLIT_FROM: u64 = if cfg!(test) { 400_000 } else { 24 << 20 };
+const PIECES: u64 = 4;
+/// A connection opened early is worth nothing once the pool has closed it.
+const WARM_FOR: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hash {
@@ -167,6 +176,11 @@ impl Limiter {
 
 pub struct Net {
     client: OnceLock<Client>,
+    lanes: [OnceLock<Client>; LANES],
+    turn: AtomicUsize,
+    warm: parking_lot::Mutex<HashMap<String, Instant>>,
+    /// Catalogue answers on their way, so that two askers cause one request.
+    asking: parking_lot::Mutex<HashMap<String, Weak<Mutex<()>>>>,
     settings: Arc<SettingsStore>,
     db: Arc<Db>,
     limiter: Limiter,
@@ -176,23 +190,54 @@ pub struct Net {
 
 impl Net {
     pub fn new(settings: Arc<SettingsStore>, db: Arc<Db>) -> Self {
-        Self { client: OnceLock::new(), settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) }, active: Default::default() }
+        Self {
+            client: OnceLock::new(),
+            lanes: Default::default(),
+            turn: AtomicUsize::new(0),
+            warm: Default::default(),
+            asking: Default::default(),
+            settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) }, active: Default::default() }
+    }
+
+    fn build() -> Client {
+        Client::builder()
+            .user_agent(crate::USER_AGENT)
+            .connect_timeout(Duration::from_secs(12))
+            .read_timeout(Duration::from_secs(30))
+            .pool_idle_timeout(Duration::from_secs(90))
+            .pool_max_idle_per_host(8)
+            .http2_adaptive_window(true)
+            .build()
+            .expect("static HTTP client configuration is valid")
     }
 
     /// Built on first use: loading root certificates is not free, and a launcher that only shows
     /// its library never needs them.
     pub fn client(&self) -> &Client {
-        self.client.get_or_init(|| {
-            Client::builder()
-                .user_agent(crate::USER_AGENT)
-                .connect_timeout(Duration::from_secs(12))
-                .read_timeout(Duration::from_secs(30))
-                .pool_idle_timeout(Duration::from_secs(30))
-                .pool_max_idle_per_host(8)
-                .http2_adaptive_window(true)
-                .build()
-                .expect("static HTTP client configuration is valid")
-        })
+        self.client.get_or_init(Self::build)
+    }
+
+    /// The next connection for a download.
+    fn lane(&self) -> &Client {
+        self.lanes[self.turn.fetch_add(1, Ordering::Relaxed) % LANES].get_or_init(Self::build)
+    }
+
+    /// Open a connection to the server of `url` before it is needed: finding it and agreeing on keys
+    /// takes longer than fetching a small file. Best effort, at most once a minute per host.
+    pub async fn warm(&self, url: &str) {
+        let host = host(url);
+        {
+            let mut warm = self.warm.lock();
+            if warm.get(&host).is_some_and(|t| t.elapsed() < WARM_FOR) {
+                return;
+            }
+            warm.insert(host, Instant::now());
+        }
+        self.turn.store(0, Ordering::Relaxed);
+        let first = self.lanes[0].get_or_init(Self::build);
+        if let Err(e) = first.head(url).timeout(Duration::from_secs(8)).send().await {
+            tracing::debug!("no early connection: {e}");
+        }
     }
 
     pub fn request(&self, method: Method, url: &str) -> RequestBuilder {
@@ -253,6 +298,12 @@ impl Net {
     /// Same as [`Self::get_text_cached`], with a hook to add headers such as an API key.
     /// Headers are not part of the cache key and are never stored.
     pub async fn text_cached(&self, url: &str, ttl: Duration, with: impl Fn(RequestBuilder) -> RequestBuilder) -> Result<String> {
+        if let Some((text, _, true)) = self.db.cache_get(url)? {
+            return Ok(text);
+        }
+        // Whoever asks second waits for the answer of the first.
+        let turn = turn_of(&self.asking, url.to_string());
+        let _turn = turn.lock().await;
         let cached = self.db.cache_get(url)?;
         if let Some((text, _, true)) = &cached {
             return Ok(text.clone());
@@ -330,7 +381,7 @@ impl Net {
         if let Some(p) = d.dest.parent() {
             tokio::fs::create_dir_all(p).await.with_ctx(|| format!("Creating {}", p.display()))?;
         }
-        let turn = self.turn(&d.dest);
+        let turn = turn_of(&self.active, d.dest.clone());
         let _turn = match turn.try_lock() {
             Ok(g) => g,
             Err(_) => {
@@ -377,18 +428,6 @@ impl Net {
         Err(last.context(format!("Downloading {}", d.dest.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())))
     }
 
-    /// The lock of one destination.
-    fn turn(&self, dest: &Path) -> Arc<Mutex<()>> {
-        let mut active = self.active.lock();
-        if let Some(m) = active.get(dest).and_then(Weak::upgrade) {
-            return m;
-        }
-        active.retain(|_, w| w.strong_count() > 0);
-        let m = Arc::new(Mutex::new(()));
-        active.insert(dest.to_path_buf(), Arc::downgrade(&m));
-        m
-    }
-
     async fn fetch_once(&self, d: &Download, url: &str, task: &TaskCtx, credited: &mut u64) -> Result<()> {
         let part = part_path(&d.dest);
         // Resuming is only safe when the end result can be checked.
@@ -396,12 +435,21 @@ impl Net {
         let have = if resumable { tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0) } else { 0 };
         let have = if d.size.is_some_and(|s| have > s) { 0 } else { have };
 
+        if have == 0
+            && let (Some(size), true) = (d.size, resumable)
+            && size >= SPLIT_FROM
+            && self.concurrency() > 1
+            && self.fetch_split(url, &part, size, task, credited).await?
+        {
+            return self.finish(d, part, size, None).await;
+        }
+
         let mut hasher = d.hash.as_ref().map(Hasher::new);
         let mut offset = 0;
         let complete = have > 0 && d.size == Some(have);
         let mut response = None;
         if !complete {
-            let mut req = self.request(Method::GET, url);
+            let mut req = self.lane().get(url);
             if have > 0 {
                 req = req.header(header::RANGE, format!("bytes={have}-"));
             }
@@ -418,6 +466,11 @@ impl Net {
                         tokio::time::sleep(w).await;
                     }
                     return Err(Error::network(format!("{} answered {s}", host(url))));
+                }
+                // Some servers know the file but not parts of it.
+                _ if have > 0 => {
+                    let _ = tokio::fs::remove_file(&part).await;
+                    return Err(Error::network(format!("{} does not continue downloads, starting again", host(url))));
                 }
                 _ => return Err(status_error(r).await),
             }
@@ -503,8 +556,79 @@ impl Net {
             }
         }
 
+        self.finish(d, part, written, hasher).await
+    }
+
+    /// Fetch a big file in parts, over several connections. False when the server only sends whole files.
+    async fn fetch_split(&self, url: &str, part: &Path, size: u64, task: &TaskCtx, credited: &mut u64) -> Result<bool> {
+        let step = size.div_ceil(PIECES);
+        let bounds: Vec<(u64, u64)> = (0..PIECES).map(|i| (i * step, ((i + 1) * step).min(size))).collect();
+        let ask = |(from, to): (u64, u64)| async move {
+            let r = self.lane().get(url).header(header::RANGE, format!("bytes={from}-{}", to - 1)).send().await?;
+            let range = r.headers().get(header::CONTENT_RANGE).and_then(|v| v.to_str().ok()).unwrap_or_default();
+            let fits = r.status() == StatusCode::PARTIAL_CONTENT && range == format!("bytes {from}-{}/{size}", to - 1);
+            Ok::<_, Error>(fits.then_some(r))
+        };
+        // The first answer tells whether this works at all, and where a redirect leads.
+        let Some(first) = ask(bounds[0]).await? else { return Ok(false) };
+
+        let seg = part.with_extension("seg");
+        let file = tokio::fs::File::create(&seg).await.with_ctx(|| format!("Creating {}", seg.display()))?;
+        file.set_len(size).await?;
+        drop(file);
+        let mut split = Split {
+            seg: seg.clone(),
+            part: part.to_path_buf(),
+            got: bounds.iter().map(|_| AtomicU64::new(0)).collect(),
+            len: bounds.iter().map(|(a, b)| b - a).collect(),
+            done: false,
+        };
+        let limit = self.settings.get().network.limit_bps;
+        let total = AtomicU64::new(0);
+        let mut first = Some(first);
+        let jobs = bounds.iter().enumerate().map(|(i, b)| {
+            let (first, seg, got, total) = (first.take(), &seg, &split.got[i], &total);
+            async move {
+                use tokio::io::AsyncSeekExt;
+                let r = match first {
+                    Some(r) => r,
+                    None => ask(*b).await?.ok_or_else(|| Error::network(format!("{} stopped sending parts", host(url))))?,
+                };
+                let mut f = tokio::fs::OpenOptions::new().write(true).open(seg).await?;
+                f.seek(std::io::SeekFrom::Start(b.0)).await?;
+                let (mut body, mut n) = (r.bytes_stream(), 0u64);
+                while let Some(chunk) = body.next().await {
+                    let chunk = chunk?;
+                    if n + chunk.len() as u64 > b.1 - b.0 {
+                        return Err(too_big(url));
+                    }
+                    self.limiter.take(chunk.len(), limit).await;
+                    f.write_all(&chunk).await?;
+                    n += chunk.len() as u64;
+                    got.store(n, Ordering::Relaxed);
+                    total.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+                    task.advance(chunk.len() as u64);
+                }
+                f.flush().await?;
+                if n < b.1 - b.0 { Err(Error::network(format!("{} closed the connection", host(url)))) } else { Ok(()) }
+            }
+        });
+        let ended = futures_util::future::try_join_all(jobs).await;
+        *credited += total.load(Ordering::Relaxed);
+        ended?;
+        tokio::fs::rename(&seg, part).await?;
+        split.done = true;
+        Ok(true)
+    }
+
+    /// Check what arrived and give it its name. Without a `hasher` that saw the bytes, they are read again.
+    async fn finish(&self, d: &Download, part: PathBuf, written: u64, hasher: Option<Hasher>) -> Result<()> {
         let bad = match (&d.hash, hasher, d.size) {
             (Some(want), Some(h), _) => !h.finish().eq_ignore_ascii_case(want.hex()),
+            (Some(want), None, _) => {
+                let (p, like) = (part.clone(), want.clone());
+                !fsx::blocking(move || hash_file(&p, &like)).await?.eq_ignore_ascii_case(want.hex())
+            }
             (_, _, Some(size)) => written != size,
             _ => false,
         };
@@ -521,6 +645,52 @@ impl Net {
         }
         let (from, to) = (part, d.dest.clone());
         fsx::blocking(move || fsx::rename_retry(&from, &to).with_ctx(|| format!("Finishing {}", to.display()))).await
+    }
+}
+
+/// The lock of one destination or address.
+fn turn_of<K: std::hash::Hash + Eq>(all: &parking_lot::Mutex<HashMap<K, Weak<Mutex<()>>>>, key: K) -> Arc<Mutex<()>> {
+    let mut all = all.lock();
+    if let Some(m) = all.get(&key).and_then(Weak::upgrade) {
+        return m;
+    }
+    all.retain(|_, w| w.strong_count() > 0);
+    let m = Arc::new(Mutex::new(()));
+    all.insert(key, Arc::downgrade(&m));
+    m
+}
+
+/// A download in several parts. Whatever ends it, what arrived without a gap from the start is kept
+/// where the next attempt continues.
+struct Split {
+    seg: PathBuf,
+    part: PathBuf,
+    /// Bytes received per part, and how many each one has.
+    got: Vec<AtomicU64>,
+    len: Vec<u64>,
+    done: bool,
+}
+
+impl Drop for Split {
+    fn drop(&mut self) {
+        if self.done {
+            return;
+        }
+        let mut whole = 0;
+        for (got, len) in self.got.iter().zip(&self.len) {
+            let n = got.load(Ordering::Relaxed);
+            whole += n;
+            if n < *len {
+                break;
+            }
+        }
+        let keep = || {
+            std::fs::OpenOptions::new().write(true).open(&self.seg)?.set_len(whole)?;
+            std::fs::rename(&self.seg, &self.part)
+        };
+        if whole == 0 || keep().is_err() {
+            let _ = std::fs::remove_file(&self.seg);
+        }
     }
 }
 
@@ -638,7 +808,7 @@ impl reqwest::dns::Resolve for PublicDns {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::atomic::AtomicU32;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     /// A tiny server that drops the connection halfway through the first answer.
@@ -736,6 +906,77 @@ mod tests {
         let e = n.fetch(&d, &TaskCtx::silent()).await.unwrap_err();
         assert_eq!(e.key.as_deref(), Some(TOO_BIG));
         assert!(!part_path(&d.dest).exists(), "refused before the first byte");
+    }
+
+    /// Answers ranges the way file servers do. The part that starts at `drop` ends early, once.
+    async fn ranged(body: Vec<u8>, drop: usize) -> (String, Arc<Mutex<Vec<String>>>) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let seen = Arc::new(Mutex::new(vec![]));
+        let (body, log, dropped) = (Arc::new(body), seen.clone(), Arc::new(AtomicU32::new(0)));
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = l.accept().await.unwrap();
+                let (body, log, dropped) = (body.clone(), log.clone(), dropped.clone());
+                tokio::spawn(async move {
+                    let mut buf = vec![0; 4096];
+                    let len = s.read(&mut buf).await.unwrap();
+                    let req = String::from_utf8_lossy(&buf[..len]).to_ascii_lowercase();
+                    let range = req.lines().find_map(|l| l.strip_prefix("range: bytes=")).unwrap_or("0-").trim().to_string();
+                    log.lock().await.push(range.clone());
+                    let (from, to) = range.split_once('-').unwrap();
+                    let from: usize = from.parse().unwrap();
+                    let to = to.parse::<usize>().map_or(body.len(), |t| t + 1);
+                    let head = format!(
+                        "HTTP/1.1 206 Partial Content\r\ncontent-length: {}\r\ncontent-range: bytes {from}-{}/{}\r\nconnection: close\r\n\r\n",
+                        to - from,
+                        to - 1,
+                        body.len()
+                    );
+                    s.write_all(head.as_bytes()).await.unwrap();
+                    let cut = from == drop && dropped.fetch_add(1, Ordering::SeqCst) == 0;
+                    // The other parts get to finish first, so that the outcome is always the same.
+                    if cut {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                    }
+                    let _ = s.write_all(&body[from..if cut { from + 1000 } else { to }]).await;
+                    let _ = s.shutdown().await;
+                });
+            }
+        });
+        (format!("http://{addr}/file"), seen)
+    }
+
+    #[tokio::test]
+    async fn big_files_come_in_parts() {
+        let dir = tempfile::tempdir().unwrap();
+        let body: Vec<u8> = (0..1_000_003u32).map(|i| (i % 247) as u8).collect();
+        let sha1 = hex::encode(<Sha1 as Digest>::digest(&body));
+        let (url, seen) = ranged(body.clone(), usize::MAX).await;
+        let d = Download::new(url, dir.path().join("a.jar")).size(body.len() as u64).sha1(sha1.clone());
+        net(dir.path()).fetch(&d, &TaskCtx::silent()).await.unwrap();
+        assert_eq!(std::fs::read(&d.dest).unwrap(), body);
+        assert_eq!(seen.lock().await.len(), PIECES as usize);
+
+        // The third part breaks: the first two and what came of it are kept.
+        let (url, seen) = ranged(body.clone(), 500_002).await;
+        let d = Download::new(url, dir.path().join("b.jar")).size(body.len() as u64).sha1(sha1);
+        net(dir.path()).fetch(&d, &TaskCtx::silent()).await.unwrap();
+        assert_eq!(std::fs::read(&d.dest).unwrap(), body);
+        assert_eq!(seen.lock().await.last().unwrap(), "501002-");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2, "nothing is left behind");
+    }
+
+    #[tokio::test]
+    async fn the_same_question_is_asked_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let (url, hits, _) = flaky(b"{\"a\":1}".to_vec()).await;
+        hits.store(1, Ordering::SeqCst);
+        let n = net(dir.path());
+        let ttl = Duration::from_secs(60);
+        let (a, b) = tokio::join!(n.get_text_cached(&url, ttl), n.get_text_cached(&url, ttl));
+        assert_eq!(a.unwrap(), b.unwrap());
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
