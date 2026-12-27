@@ -179,6 +179,19 @@
       },
       "yields": null
     },
+    "app.saveFile": {
+      "doc": "Write a picture, table or text that the interface made to a place the user chose.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/SaveFileParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
     "app.storage": {
       "doc": "Measure the disk space used by each area. Files shared between instances count once per place they appear in.",
       "scope": "system",
@@ -2733,7 +2746,7 @@
       "yields": null
     },
     "skins.add": {
-      "doc": "Add a skin to the wardrobe from a PNG file, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.",
+      "doc": "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.",
       "scope": "accounts:write",
       "destructive": false,
       "task": false,
@@ -4898,6 +4911,23 @@
         "totalRamMb",
         "cpu",
         "cpuThreads"
+      ]
+    },
+    "SaveFileParams": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Where to write, as the user chose it in a dialog."
+        },
+        "data": {
+          "type": "string",
+          "description": "Contents in Base64."
+        }
+      },
+      "required": [
+        "path",
+        "data"
       ]
     },
     "Area": {
@@ -12604,7 +12634,7 @@
             "string",
             "null"
           ],
-          "description": "Image file to copy into the instance, or null to remove the icon."
+          "description": "Image file to copy into the instance, or null to remove the icon. A full path, or a path inside the\ngame folder such as `screenshots/2026-12-24_20.00.00.png`."
         },
         "slot": {
           "$ref": "#/$defs/IconSlot",
@@ -21695,6 +21725,14 @@
             "null"
           ],
           "description": "Copy the current skin of this player.",
+          "default": null
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A PNG picture in Base64.",
           "default": null
         },
         "name": {

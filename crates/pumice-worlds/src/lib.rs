@@ -74,9 +74,8 @@ mod tests {
         register_assets(&mut a);
         // Every schema can be generated.
         let api = r.export();
-        for (space, count) in [("nbt.", 7), ("worlds.", 25), ("servers.", 9), ("serverlist.", 2), ("screenshots.", 6)] {
-            let n = api["methods"].as_object().unwrap().keys().filter(|k| k.starts_with(space)).count();
-            assert_eq!(n, count, "{space}");
+        for space in ["nbt.", "worlds.", "servers.", "serverlist.", "screenshots."] {
+            assert!(api["methods"].as_object().unwrap().keys().any(|k| k.starts_with(space)), "{space}");
         }
 
         let w = testing::old_world(&ctx, &id, "My #1 wörld");

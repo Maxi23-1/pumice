@@ -129,6 +129,12 @@ export type ContentKind =
    * Server plugin (Paper, Spigot, Velocity).
    */
   | "plugin"
+export type BodyFormat =
+  | "markdown"
+  /**
+   * Must be sanitised before it is shown.
+   */
+  | "html"
 export type Channel = "release" | "beta" | "alpha"
 /**
  * Where a piece of content is meant to run.
@@ -293,12 +299,6 @@ export type PatchKind =
    * Adds code. Stacks.
    */
   | "inject"
-export type BodyFormat =
-  | "markdown"
-  /**
-   * Must be sanitised before it is shown.
-   */
-  | "html"
 export type SortBy = "relevance" | "downloads" | "follows" | "newest" | "updated"
 /**
  * One criterion of a search, named in answers that explain who applied it.
@@ -771,6 +771,23 @@ export type TagKind =
   | "end"
 export type NbtChangeKind = "added" | "removed" | "changed"
 export type Compression = "none" | "gzip" | "zlib"
+export type ExportFormat =
+  /**
+   * Modrinth `.mrpack`, readable by most launchers.
+   */
+  | "mrpack"
+  /**
+   * CurseForge zip.
+   */
+  | "curseforge"
+  /**
+   * Pumice's own `.pumice`, which rebuilds the instance exactly.
+   */
+  | "pumice"
+  /**
+   * For Prism and MultiMC. Holds the mods themselves, so it is for your own use.
+   */
+  | "multimc"
 export type ExportGroupKind =
   | "mods"
   | "resourcepacks"
@@ -805,6 +822,32 @@ export type PrivacyRisk =
    * Players you met, commands you typed, logs.
    */
   | "personal"
+export type PackFormat =
+  | "atlauncher"
+  /**
+   * Modrinth `.mrpack`.
+   */
+  | "mrpack"
+  /**
+   * CurseForge zip with a `manifest.json`.
+   */
+  | "curseforge"
+  /**
+   * Pumice's own format, also used by followed instances.
+   */
+  | "pumice"
+  /**
+   * Exported by Prism, MultiMC and their relatives.
+   */
+  | "multimc"
+  /**
+   * A share code.
+   */
+  | "share"
+  /**
+   * A plain zip of a game folder.
+   */
+  | "folder"
 export type BlockReason =
   /**
    * The author only allows downloads from the website.
@@ -1361,6 +1404,7 @@ export type SourceStatus =
    * Can only be opened in the browser.
    */
   | "linkOut"
+export type ExportFormat2 = "json" | "csv"
 export type TrendMetric =
   /**
    * Milliseconds from the start of the process to the main menu.
@@ -1825,6 +1869,13 @@ export interface Methods {
    */
   "app.openDataFolder": {
     params: NoParams;
+    result: Ok_;
+  };
+  /**
+   * Write a picture, table or text that the interface made to a place the user chose.
+   */
+  "app.saveFile": {
+    params: SaveFileParams;
     result: Ok_;
   };
   /**
@@ -3216,7 +3267,7 @@ export interface Methods {
     result: TaskInfo;
   };
   /**
-   * Add a skin to the wardrobe from a PNG file, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.
+   * Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.
    */
   "skins.add": {
     params: AddParams;
@@ -4266,6 +4317,16 @@ export interface AppInfo {
   cpu: string;
   cpuThreads: number;
 }
+export interface SaveFileParams {
+  /**
+   * Where to write, as the user chose it in a dialog.
+   */
+  path: string;
+  /**
+   * Contents in Base64.
+   */
+  data: string;
+}
 export interface Area {
   /**
    * `instances`, `store`, `assets`, `libraries`, `versions`, `java`, `cache`, `backups` or `servers`.
@@ -4424,7 +4485,7 @@ export interface ChangelogParams {
 }
 export interface Changelog {
   text: string;
-  format: unknown;
+  format: BodyFormat;
 }
 export interface CheckUpdatesParams {
   instance: string;
@@ -6673,7 +6734,8 @@ export interface OpenFolder {
 export interface SetIcon {
   id: string;
   /**
-   * Image file to copy into the instance, or null to remove the icon.
+   * Image file to copy into the instance, or null to remove the icon. A full path, or a path inside the
+   * game folder such as `screenshots/2026-12-24_20.00.00.png`.
    */
   path?: string | null;
   /**
@@ -7350,6 +7412,7 @@ export interface Followed {
 }
 export interface ExportParams {
   instance: string;
+  format: ExportFormat;
   /**
    * Paths, folders or globs (`config/**`). Empty takes the suggested choice of the preview.
    */
@@ -7374,15 +7437,14 @@ export interface ExportParams {
    */
   embed?: string[];
   identify?: boolean;
-  format: unknown;
 }
 export interface PreviewParams {
   instance: string;
+  format: ExportFormat;
   /**
    * Look up files of unknown origin first. Needs the network.
    */
   identify?: boolean;
-  format: unknown;
 }
 export interface ExportPreview {
   groups: ExportGroup[];
@@ -7457,6 +7519,7 @@ export interface PackSource {
   version?: string | null;
 }
 export interface PackInfo {
+  format: PackFormat;
   name: string;
   version?: string | null;
   summary: string;
@@ -7485,7 +7548,6 @@ export interface PackInfo {
    * Set when a catalogue could not be asked, so the lists above are incomplete.
    */
   incomplete?: Error | null;
-  format: unknown;
 }
 export interface PackFileInfo {
   /**
@@ -8387,6 +8449,17 @@ export interface RespackTargetInput {
    * Take the version of this instance.
    */
   instance?: string | null;
+  /**
+   * A pack format, when no version is given or to override its format.
+   */
+  format?: PackFormat2 | null;
+}
+/**
+ * A resource pack format. Minor versions exist since format 65.
+ */
+export interface PackFormat2 {
+  major: number;
+  minor?: number;
 }
 export interface RespackProject {
   id: string;
@@ -8417,11 +8490,11 @@ export interface RespackTarget {
    * Game version, when the target was chosen by version.
    */
   mcVersion?: string | null;
+  format: PackFormat2;
   /**
    * The version is newer than what this launcher knows, so the format is an estimate.
    */
   guessed?: boolean;
-  format: unknown;
 }
 export interface RespackSource {
   /**
@@ -8511,13 +8584,6 @@ export interface PackFormatRange {
    */
   max: PackFormat2;
 }
-/**
- * A resource pack format. Minor versions exist since format 65.
- */
-export interface PackFormat2 {
-  major: number;
-  minor?: number;
-}
 export interface RespackProjectId {
   id: string;
 }
@@ -8525,11 +8591,11 @@ export interface RespackProjectId {
  * One pack format and the releases that use it.
  */
 export interface PackFormatInfo {
+  format: PackFormat2;
   /**
    * Releases only, oldest first.
    */
   versions: string[];
-  format: unknown;
 }
 export interface RespackFromInstanceParams {
   instance: string;
@@ -9515,6 +9581,10 @@ export interface AddParams {
    * Copy the current skin of this player.
    */
   player?: string | null;
+  /**
+   * A PNG picture in Base64.
+   */
+  data?: string | null;
   name?: string | null;
   /**
    * Detected from the picture when omitted.
@@ -9754,6 +9824,7 @@ export interface StatsDeleted {
   deleted: number;
 }
 export interface StatsExportParams {
+  format?: ExportFormat2;
   instance?: string | null;
 }
 export interface StatsExport {

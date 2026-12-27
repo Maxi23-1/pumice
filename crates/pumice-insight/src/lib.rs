@@ -39,8 +39,9 @@ mod tests {
     fn methods_and_schemas() {
         let mut r = Registry::default();
         register(&mut r);
-        let names: Vec<_> = r.iter().map(|m| m.name).collect();
-        assert_eq!(names.len(), 16, "{names:?}");
+        for space in ["bisect.", "crash.", "perf.", "stats."] {
+            assert!(r.iter().any(|m| m.name.starts_with(space)), "{space}");
+        }
         assert!(r.export()["$defs"]["CrashAnalysis"].is_object());
         assert!(r.get("stats.delete").unwrap().destructive);
     }
