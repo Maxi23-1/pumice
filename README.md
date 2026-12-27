@@ -57,7 +57,7 @@ others do better.
 
 | | |
 |---|---|
-| ![Merging resource packs](docs/images/merge.webp) | **Merge resource packs.** See every conflict side by side and choose the winner for each texture. The result is a normal pack you can share. |
+| ![Merging resource packs](docs/images/merge.webp) | **Merge resource packs.** See every conflict side by side and choose the winner for each texture. The result is a normal pack you can share. Right click in an instance does it in one step. |
 | **Settings that follow you.** Change a key, the volume or your server list in one instance, and all the others have it, also those you make later, even between Minecraft 1.12 and today. You choose what is shared. | ![Shared settings](docs/images/sync.webp) |
 
 ### Your own server, without knowing how
@@ -96,8 +96,11 @@ with your pack. You choose what goes in, and Pumice warns about private things.
 
 **Join servers.** Your server lists in one place, and thousands of public servers from several directories in one list, without repeats.
 
-**Skins and screenshots.** A 3D wardrobe with both skin layers and a pixel editor, and a gallery that knows where and when each picture was
-taken.
+**Make texture packs.** Paint blocks, items and creatures and see them in 3D while you do, change texts and sounds, and put the pack into an instance
+with one click. The pictures come from your own copy of the game.
+
+**Skins and screenshots.** A 3D wardrobe with both skin layers and a pixel editor, thousands of skins from three galleries to try on, and a gallery
+that knows where and when each picture was taken.
 
 ![Wardrobe](docs/images/wardrobe.webp)
 
