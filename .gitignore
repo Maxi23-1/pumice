@@ -11,3 +11,4 @@ dist
 /.pumice-dev
 .env
 .env.*
+__pycache__/

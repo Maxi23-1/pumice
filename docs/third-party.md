@@ -9,6 +9,7 @@ installers, see [legal.md](legal.md).
 - Text font: [Onest](https://github.com/simpals/onest), SIL Open Font License 1.1, packaged by Fontsource.
 - Pixel font of the Blocks style: our own drawing, in `apps/desktop/scripts/blocks/glyphs.txt`.
 - Textures and landscapes: made by our own code.
+- Landscapes and instance icons: our own, rendered with Blender by the scripts in [`art/`](../art/README.md).
 - Icons: [Lucide](https://lucide.dev), ISC licence. The pixel icons of the Blocks style are our own redrawing of them.
 - Marks of mod loaders and server software: [modrinth/code](https://github.com/modrinth/code/tree/main/packages/assets), GPL-3.0. They stand for the projects they name, which own them.
 - Discord mark: [Simple Icons](https://simpleicons.org), CC0.
