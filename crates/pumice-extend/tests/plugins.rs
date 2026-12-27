@@ -266,7 +266,7 @@ async fn promises_timers_and_storage() {
          setTimeout((x) => out.push(x), 30, 'late'); setTimeout(() => out.push('soon'), 1);
          const gone = setTimeout(() => out.push('never'), 5); clearTimeout(gone);
          let n = 0; const i = setInterval(() => { out.push('tick'); if (++n === 2) clearInterval(i) }, 50);
-         await sleep(220);
+         while (n < 2) await sleep(10);
          return [out, await Promise.all([1, Promise.resolve(2)]), start]",
     )
     .await;
