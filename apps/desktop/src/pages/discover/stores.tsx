@@ -7,7 +7,7 @@ import { ago, bytes, compact, date, t } from "../../lib/i18n";
 import { appSettings, instanceById, setSettings } from "../../lib/state";
 import { Badge, Button, Checkbox, Dialog, tooltip } from "../../ui/kit";
 import type { Item } from "./install";
-import { goesInside, keyOf } from "./model";
+import { goesInside, keyOf, RUST } from "./model";
 import { StoreMark, storeName } from "./store-mark";
 import "./stores.css";
 
@@ -49,6 +49,9 @@ onEvent((e) => {
   }
 });
 
+/** A map is on one site, and what is made for Rust Edition is only in its own catalogue. */
+const single = (i: Item) => i.kind === "world" || i.provider === RUST;
+
 export function storesOf(item: Item, instance?: string): Promise<StoreList> {
   const { provider, projectId, kind } = item;
   const alsoOn = (item.alsoOn ?? []).map((x) => ({ provider: x.provider, projectId: x.projectId }));
@@ -65,6 +68,7 @@ export const preparedPlan = (instance: string, items: Item[]) => (items.length =
 /** Somebody is about to press "Add": have the answers ready. Failures are told when they press it. */
 export function prefetch(instance: string | undefined, item: Item) {
   const quiet = () => {};
+  if (single(item)) return;
   if (item.versionId ? !instance : item.kind !== "modpack" && !(instance && goesInside(item.kind))) return;
   if (!item.versionId && contentSettings().store !== item.provider) void storesOf(item, instance).catch(quiet);
   if (instance && item.kind !== "modpack") void prepare(instance, item).catch(quiet);
@@ -99,7 +103,7 @@ const decided = new Set<string>();
  * and nothing was decided before. Undefined when people changed their mind.
  */
 export async function fromStore(item: Item, instance?: string): Promise<Item | undefined> {
-  if (item.versionId || contentSettings().store === item.provider || decided.has(keyOf(item))) return item;
+  if (single(item) || item.versionId || contentSettings().store === item.provider || decided.has(keyOf(item))) return item;
   // When the comparison fails, installing from where they are still works.
   const list = await storesOf(item, instance).catch(() => undefined);
   if (!list) return item;
@@ -234,7 +238,7 @@ function Facts(props: { option: StoreOption }) {
 export function StoreSwitch(props: { hit: SearchHit; instance?: string; onPick: (to: { provider: string; projectId: string }) => void }) {
   const [list] = createResource(
     () => ({ hit: props.hit, instance: props.instance }),
-    (p) => storesOf(p.hit, p.instance).catch(() => undefined),
+    (p) => (single(p.hit) ? undefined : storesOf(p.hit, p.instance).catch(() => undefined)),
   );
   onMount(() => prefetch(props.instance, props.hit));
   // Always in the same order, or the buttons would change places with every visit.

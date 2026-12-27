@@ -31,8 +31,6 @@
   "ask": "Preguntarme",
   "servers": "Listas de servidores",
   "serversHint": "De dónde salen los servidores públicos que puedes encontrar.",
-  "links": "Otros sitios",
-  "linksHint": "No permiten descargar desde un launcher, así que se abren en tu navegador.",
   "advanced": "Avanzado",
   "ownKey": "Tu propia clave de CurseForge",
   "ownKeyHint": "No hace falta. Con una, Pumice pregunta directamente a CurseForge en lugar de a un espejo de la comunidad.",
@@ -40,5 +38,8 @@
   "ownKeyOn": "En uso",
   "removeKey": "Quitar",
   "keyRemoved": "Clave quitada",
-  "lastOne": "Tiene que quedar una fuente activada"
+  "lastOne": "Tiene que quedar una fuente activada",
+  "about_horizon": "Mods, shaders y paquetes hechos para Rust Edition.",
+  "about_github": "Mapas que sus autores publican con una licencia abierta.",
+  "about_hielkemaps": "Mapas de parkour, desde la página de su autor."
 }

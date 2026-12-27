@@ -531,11 +531,19 @@
   }
   .disc-ideas {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
   }
+  /* Narrow windows have less room, not more lines. */
   .disc-ideas[data-small] {
-    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .disc-ideas[data-small] .disc-idea {
+    gap: 9px;
+    padding: 9px 10px;
+  }
+  .disc-ideas[data-small] .muted {
+    display: none;
   }
   .disc-idea {
     display: flex;

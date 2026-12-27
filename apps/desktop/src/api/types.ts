@@ -347,6 +347,8 @@ export type FileOutcome =
    * Not something that lives inside an instance's folders; call `method` with the path.
    */
   | "handoff"
+export type GameMode = "survival" | "creative" | "adventure" | "spectator"
+export type Difficulty = "peaceful" | "easy" | "normal" | "hard"
 export type Risk =
   /**
    * Both mods work on the class, in ways that normally stack.
@@ -1561,10 +1563,6 @@ export type SourceStatus =
    * Works after the user adds an API key.
    */
   | "needsKey"
-  /**
-   * Can only be opened in the browser.
-   */
-  | "linkOut"
 export type ExportFormat2 = "json" | "csv"
 export type TrendMetric =
   /**
@@ -1826,8 +1824,6 @@ export type BackupReason =
    * Made by the launcher or a plugin on its own.
    */
   | "automatic"
-export type GameMode = "survival" | "creative" | "adventure" | "spectator"
-export type Difficulty = "peaceful" | "easy" | "normal" | "hard"
 export type GameruleKind = "bool" | "int" | "text"
 export type WorldFix =
   /**
@@ -2220,11 +2216,28 @@ export interface Methods {
     yields: InstalledFile[];
   };
   /**
+   * Download a map and unpack it as a world of an instance.
+   *
+   * Runs as a background task.
+   */
+  "content.installWorld": {
+    params: InstallWorldParams;
+    result: TaskInfo;
+    yields: WorldInfo[];
+  };
+  /**
    * What is installed in an instance.
    */
   "content.list": {
     params: ListParams;
     result: ContentItem[];
+  };
+  /**
+   * Maps from a catalogue whose worlds are in an instance.
+   */
+  "content.maps": {
+    params: MapsParams;
+    result: MapRecord[];
   };
   /**
    * Game code patched by more than one mod, riskiest first.
@@ -3771,7 +3784,7 @@ export interface Methods {
     result: WardrobeSkin;
   };
   /**
-   * Catalogues of content, with what each one needs or why it is only linked.
+   * Catalogues of content, with what each one needs.
    */
   "sources.list": {
     params: NoParams;
@@ -5558,6 +5571,65 @@ export interface InstalledFile {
   method?: string | null;
   error?: Error | null;
 }
+export interface InstallWorldParams {
+  instance: string;
+  provider: string;
+  /**
+   * Id or slug.
+   */
+  projectId: string;
+  /**
+   * Leave out to get the best version for the instance.
+   */
+  versionId?: string | null;
+  /**
+   * Go ahead although the map was made for a newer version of the game.
+   */
+  force?: boolean;
+  /**
+   * The file has to be downloaded by a person in the browser: wait until it appears.
+   */
+  byHand?: boolean;
+  /**
+   * Folder to look in with `byHand`. Defaults to the Downloads folder.
+   */
+  folder?: string | null;
+}
+/**
+ * What a list of worlds shows.
+ */
+export interface WorldInfo {
+  instance: string;
+  /**
+   * Folder name inside `saves`. Identifies the world.
+   */
+  folder: string;
+  name: string;
+  /**
+   * Game version it was last saved with. Unknown before 1.9.
+   */
+  version?: string | null;
+  dataVersion?: number | null;
+  snapshot?: boolean;
+  gameMode?: GameMode | null;
+  difficulty?: Difficulty | null;
+  hardcore: boolean;
+  cheats: boolean;
+  modded: boolean;
+  lastPlayed?: number | null;
+  /**
+   * Asset address of icon.png.
+   */
+  icon?: string | null;
+  /**
+   * Open in a game right now.
+   */
+  open: boolean;
+  /**
+   * Why level.dat cannot be read. `worlds.repair` may help.
+   */
+  problem?: string | null;
+}
 export interface ListParams {
   instance: string;
   /**
@@ -5604,6 +5676,22 @@ export interface PackMeta {
    */
   minFormat?: number;
   maxFormat?: number;
+}
+export interface MapsParams {
+  instance: string;
+}
+/**
+ * A map from a catalogue that is in an instance.
+ */
+export interface MapRecord {
+  provider: string;
+  projectId: string;
+  versionId: string;
+  /**
+   * Folders of its worlds.
+   */
+  folders: string[];
+  addedAt: number;
 }
 export interface MixinsParams {
   instance: string;
@@ -10985,11 +11073,7 @@ export interface SourceInfo {
   status: SourceStatus;
   kinds: ContentKind[];
   /**
-   * Address of a search on the website, with `{query}` where the text goes.
-   */
-  searchUrl: string;
-  /**
-   * Why it needs a key or cannot be integrated.
+   * Why it needs a key.
    */
   reason?: Text | null;
   /**
@@ -11004,6 +11088,10 @@ export interface SourceInfo {
    * Added by a launcher plugin.
    */
   plugin: boolean;
+  /**
+   * What goes inside an instance is only for instances of this game. Null when any can use it.
+   */
+  game?: GameKind | null;
 }
 export interface CurseforgeKeyParams {
   /**
@@ -12749,41 +12837,6 @@ export interface WorldDuplicateParams {
    * Name of the copy. Defaults to "<name> (copy)".
    */
   name?: string | null;
-}
-/**
- * What a list of worlds shows.
- */
-export interface WorldInfo {
-  instance: string;
-  /**
-   * Folder name inside `saves`. Identifies the world.
-   */
-  folder: string;
-  name: string;
-  /**
-   * Game version it was last saved with. Unknown before 1.9.
-   */
-  version?: string | null;
-  dataVersion?: number | null;
-  snapshot?: boolean;
-  gameMode?: GameMode | null;
-  difficulty?: Difficulty | null;
-  hardcore: boolean;
-  cheats: boolean;
-  modded: boolean;
-  lastPlayed?: number | null;
-  /**
-   * Asset address of icon.png.
-   */
-  icon?: string | null;
-  /**
-   * Open in a game right now.
-   */
-  open: boolean;
-  /**
-   * Why level.dat cannot be read. `worlds.repair` may help.
-   */
-  problem?: string | null;
 }
 export interface WorldExportParams {
   instance: string;

@@ -824,9 +824,6 @@
   "snapshot.reason.horizonMods": "Antes de cambiar los mods",
   "snapshot.reason.optifine": "Antes de agregar OptiFine",
   "snapshot.reason.version": "Antes de cambiar de {from} a {to}",
-  "source.findmcserver.reason": "Sus términos no permiten que otras aplicaciones lean su lista.",
-  "source.planetminecraft.reason": "No tiene una API pública y bloquea el acceso automático.",
-  "source.shaderlabs.reason": "Es una wiki sobre shaders, no un lugar para descargarlos.",
   "sync.conflict.many": "{count} cosas cambiaron en dos instancias. Se dejaron los cambios más recientes.",
   "sync.conflict.one": "{title} cambió en {a} y en {b}. Se dejó el cambio más reciente.",
   "sync.conflict.title": "Sincronización de “{name}”",
@@ -1161,5 +1158,7 @@
   "task.packs.await": "Esperando descargas para {name}",
   "task.packs.awaitLeft": "Faltan {count} archivos por descargar",
   "task.packs.manual": "Agregando a {name} los archivos descargados",
-  "compat.why.twice": "Los dos archivos tienen el mismo identificador, y Quilt se detiene cuando encuentra eso."
+  "shaders.horizon": "Rust Edition carga los shaders por sí sola.",
+  "task.content.installWorld": "Agregando {name} a {instance}",
+  "task.content.unpack": "Descomprimiendo"
 }
