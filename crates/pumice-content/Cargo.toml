@@ -9,12 +9,23 @@ repository.workspace = true
 [dependencies]
 pumice-base.workspace = true
 futures-util.workspace = true
+hex.workspace = true
+image.workspace = true
 parking_lot.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
 tokio.workspace = true
+toml.workspace = true
 tracing.workspace = true
+url.workspace = true
+# Same version as pumice-base: reading jars that are nested inside other jars, from memory.
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lints.clippy]
+# The size of `pumice_base::Error` is decided there, not here.
+result_large_err = "allow"

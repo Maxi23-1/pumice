@@ -1,9 +1,11 @@
 //! The `pumice` command.
 
+mod mcp;
 mod out;
 mod serve;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
+use out::Mode;
 use pumice_core::Pumice;
 use pumice_core::base::paths::Paths;
 use pumice_core::base::prelude::*;
@@ -14,6 +16,15 @@ struct Cli {
     /// Use another data folder.
     #[arg(long, global = true, env = "PUMICE_HOME")]
     home: Option<PathBuf>,
+    /// Print JSON: results on stdout, progress and errors as JSON lines on stderr.
+    #[arg(long, global = true, env = "PUMICE_JSON", value_parser = clap::builder::FalseyValueParser::new())]
+    json: bool,
+    /// No progress.
+    #[arg(long, short, global = true)]
+    quiet: bool,
+    /// Start long operations and return at once with the task. Useful only with a running `serve` or `mcp`.
+    #[arg(long, global = true, hide = true)]
+    detach: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -23,13 +34,24 @@ enum Command {
     /// Explore the API that the interface, the CLI and plugins share.
     #[command(subcommand)]
     Api(Api),
-    /// Call an API method directly.
+    /// Call an API method directly. Always prints JSON.
     Call {
         method: String,
-        /// JSON parameters.
+        /// JSON parameters, or `-` to read them from standard input.
         #[arg(default_value = "{}")]
         params: String,
     },
+    /// Serve AI assistants over the Model Context Protocol (stdio).
+    Mcp {
+        /// What the assistant may do.
+        #[arg(long, value_enum, default_value = "write")]
+        access: mcp::Access,
+    },
+    /// Print launcher events as JSON lines until interrupted. Only sees work done by this process.
+    #[command(hide = true)]
+    Events,
+    /// Print a completion script for your shell.
+    Completions { shell: clap_complete::Shell },
     /// Serve the API over HTTP on 127.0.0.1.
     Serve {
         #[arg(long, default_value_t = 4777)]
@@ -47,41 +69,78 @@ enum Command {
 enum Api {
     /// List every method.
     List,
+    /// Show the parameters and the result of one method.
+    Describe { method: String },
     /// Print the whole schema.
     Export,
 }
 
 fn main() {
     let cli = Cli::parse();
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("PUMICE_LOG").unwrap_or_else(|_| "warn".into()))
-        .with_writer(std::io::stderr)
-        .init();
+    pumice_core::init_logging(None);
+    let json = cli.json;
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("the async runtime starts");
-    if let Err(e) = rt.block_on(run(cli)) {
-        eprintln!("{}", serde_json::to_string(&e).unwrap_or_else(|_| e.to_string()));
+    let result = rt.block_on(run(cli));
+    // Background listeners must not keep the process alive.
+    rt.shutdown_background();
+    if let Err(e) = result {
+        if json {
+            eprintln!("{}", serde_json::to_string(&json!({ "error": e })).unwrap_or_else(|_| e.to_string()));
+        } else {
+            eprintln!("error: {}", e.message);
+            if let Some(h) = &e.hint {
+                eprintln!("  {h}");
+            }
+        }
         std::process::exit(e.code.exit_code());
     }
 }
 
 async fn run(cli: Cli) -> Result<()> {
-    if let Command::Api(api) = &cli.command {
-        let r = pumice_core::registry();
-        match api {
-            Api::List => r.iter().for_each(|m| println!("{:<28} {}", m.name, m.doc)),
-            Api::Export => out::pretty(&r.export()),
+    let mode = Mode { json: cli.json, quiet: cli.quiet, detach: cli.detach };
+    // These need no data folder.
+    match &cli.command {
+        Command::Api(api) => return explore(api, mode),
+        Command::Completions { shell } => {
+            clap_complete::generate(*shell, &mut Cli::command(), "pumice", &mut std::io::stdout());
+            return Ok(());
         }
-        return Ok(());
+        _ => {}
     }
     let p = Pumice::open(Paths::resolve(cli.home))?;
     p.init();
     match cli.command {
-        Command::Api(_) => unreachable!("handled above"),
+        Command::Api(_) | Command::Completions { .. } => unreachable!("handled above"),
         Command::Call { method, params } => {
-            let params = serde_json::from_str(&params).ctx("Parameters")?;
-            out::pretty(&p.call(&method, params).await?);
+            let params = if params == "-" { std::io::read_to_string(std::io::stdin())? } else { params };
+            let params = serde_json::from_str(&params).map_err(|e| Error::invalid(format!("The parameters are not JSON: {e}")))?;
+            out::pretty(&out::call(&p, &method, params, Mode { json: true, ..mode }).await?);
+        }
+        Command::Mcp { access } => mcp::run(p, access).await?,
+        Command::Events => {
+            let mut rx = p.ctx.events.subscribe();
+            while let Ok(e) = rx.recv().await {
+                out::line(&e);
+            }
         }
         Command::Serve { port, token, origin } => serve::run(p, port, token, origin).await?,
+    }
+    Ok(())
+}
+
+fn explore(api: &Api, mode: Mode) -> Result<()> {
+    let r = pumice_core::registry();
+    match api {
+        Api::List if mode.json => out::pretty(&r.iter().map(|m| json!({ "method": m.name, "doc": m.doc })).collect::<Vec<_>>()),
+        Api::List => r.iter().for_each(|m| out::text(format!("{:<28} {}", m.name, m.doc))),
+        Api::Export => out::pretty(&r.export()),
+        Api::Describe { method } => {
+            let m = r.get(method).ok_or_else(|| Error::not_found(format!("Unknown method {method}")).hint("Run `pumice api list`."))?;
+            out::pretty(&json!({
+                "method": m.name, "doc": m.doc, "permission": m.scope, "destructive": m.destructive, "longRunning": m.task,
+                "params": m.params_schema(), "result": m.result_schema(),
+            }));
+        }
     }
     Ok(())
 }
