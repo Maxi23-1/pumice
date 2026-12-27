@@ -7,8 +7,9 @@ import { instanceById, runningGames, samples, ui, type WidgetId } from "../lib/s
 import { Head, InstanceIcon } from "../ui/art";
 import { Spark } from "../ui/charts";
 import { Button, Icon, type MenuEntry, openMenu } from "../ui/kit";
-import { play, stop } from "./actions";
+import { instanceMenu, play, stop } from "./actions";
 import { openCreate } from "./create";
+import { serverMenuOf, shotMenu } from "./menus";
 import { PluginSlot } from "./PluginSlots";
 
 export function SidePanel() {
@@ -121,7 +122,7 @@ function RunningWidget() {
             const inst = () => instanceById(g.instance);
             const last = () => samples(g.session).at(-1);
             return (
-              <div class="slot col" style={{ gap: "10px" }}>
+              <div class="slot col" style={{ gap: "10px" }} onContextMenu={(e) => inst() && openMenu(e, instanceMenu(inst()!))}>
                 <div class="row gap-s">
                   <Show when={inst()}>{(i) => <InstanceIcon instance={i()} size={32} />}</Show>
                   <b class="truncate grow">{inst()?.name}</b>
@@ -159,7 +160,7 @@ function ServersWidget() {
           {(s, i) => {
             const live = () => status()?.[i()];
             return (
-              <button type="button" class="menu-item" onClick={() => play(s.instances[0]!, { type: "server", address: s.address })}>
+              <button type="button" class="menu-item" onClick={() => play(s.instances[0]!, { type: "server", address: s.address })} onContextMenu={(e) => openMenu(e, serverMenuOf(s.address))}>
                 <span class="dot" data-tone={live() ? (live()!.online ? "ok" : "danger") : undefined} />
                 <span class="truncate">{s.name}</span>
                 <span class="end num">{live()?.online ? t("shell.playersOnline", { n: live()!.players?.online ?? 0, max: live()!.players?.max ?? 0 }) : live() ? t("shell.offline") : ""}</span>
@@ -210,7 +211,7 @@ function ShotWidget() {
     <Show when={shots()?.items?.[0]}>
       {(s) => (
         <Slot title={t("shell.latestShot")}>
-          <button type="button" style={{ display: "block", width: "100%" }} onClick={() => navigate("/gallery")}>
+          <button type="button" style={{ display: "block", width: "100%" }} onClick={() => navigate(`/gallery?open=${encodeURIComponent(s().file)}`)} onContextMenu={(e) => openMenu(e, shotMenu(s()))}>
             <img src={assetUrl(`${s().url}&w=560`)} alt="" style={{ width: "100%", "aspect-ratio": "16/9", "object-fit": "cover", "border-radius": "var(--p-radius-m)" }} />
           </button>
         </Slot>

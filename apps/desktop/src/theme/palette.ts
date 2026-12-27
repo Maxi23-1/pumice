@@ -52,7 +52,7 @@ export const COLOR_TOKENS = [
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 export type Palette = Record<ColorToken, string>;
 
-export const DEFAULT_SEED: Seed = { accent: "#f5b83d", tint: 0.18, contrast: 0.5 };
+export const DEFAULT_SEED: Seed = { accent: "#4c9dff", tint: 0.18, contrast: 0.5 };
 
 export function buildPalette(seed: Seed, mode: Mode): Palette {
   const a = hexToLch(seed.accent);
@@ -147,6 +147,7 @@ function hexToTriplet(hex: string): string {
 
 /** Accent choices offered in onboarding and settings. */
 export const ACCENTS = [
+  { id: "sky", hex: "#4c9dff" },
   { id: "glowstone", hex: "#f5b83d" },
   { id: "copper", hex: "#e8784a" },
   { id: "redstone", hex: "#e5484d" },

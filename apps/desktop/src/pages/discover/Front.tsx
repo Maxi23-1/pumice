@@ -4,10 +4,10 @@ import type { Instance, SearchHit } from "../../api/types";
 import { t } from "../../lib/i18n";
 import { setQuery } from "../../lib/router";
 import { Block, RemoteIcon } from "../../ui/art";
-import { Button, Checkbox, Icon, Skeleton, useWidth } from "../../ui/kit";
-import { Card, type CardContext } from "./cards";
+import { Button, Checkbox, Icon, Segmented, Skeleton } from "../../ui/kit";
+import type { CardContext } from "./cards";
 import { add } from "./install";
-import { asKind, type Filters, goesInside, isVisual, keyOf, type Kind, modLoaders, readFilters, toParams, writeFilters } from "./model";
+import { asKind, type Filters, goesInside, keyOf, type Kind, modLoaders, readFilters, toParams, writeFilters } from "./model";
 import { search, type Session } from "./search";
 
 interface Collection {
@@ -19,66 +19,71 @@ interface Collection {
 /** Plain filters with a good name. What is inside is decided by the catalogues, not by us. */
 const COLLECTIONS: Record<Kind, Collection[]> = {
   mod: [
-    { id: "fast", block: "ember", filters: { include: ["optimization"], sort: "downloads" } },
-    { id: "client", block: "frost", filters: { env: "client", sort: "downloads" } },
-    { id: "places", block: "meadow", filters: { include: ["worldgen"], sort: "downloads" } },
-    { id: "creatures", block: "petal", filters: { include: ["mobs"], sort: "downloads" } },
-    { id: "building", block: "timber", filters: { include: ["decoration"], sort: "downloads" } },
-    { id: "machines", block: "aurum", filters: { include: ["technology"], sort: "downloads" } },
-    { id: "magic", block: "geode", filters: { include: ["magic"], sort: "downloads" } },
-    { id: "tiny", block: "stone", filters: { size: 524288, alone: true, sort: "downloads" } },
+    { id: "fast", block: "bolt", filters: { include: ["optimization"], sort: "downloads" } },
+    { id: "client", block: "shield", filters: { env: "client", sort: "downloads" } },
+    { id: "places", block: "island", filters: { include: ["worldgen"], sort: "downloads" } },
+    { id: "creatures", block: "bee", filters: { include: ["mobs"], sort: "downloads" } },
+    { id: "building", block: "castle", filters: { include: ["decoration"], sort: "downloads" } },
+    { id: "machines", block: "gear", filters: { include: ["technology"], sort: "downloads" } },
+    { id: "magic", block: "potion", filters: { include: ["magic"], sort: "downloads" } },
+    { id: "tiny", block: "slime", filters: { size: 524288, alone: true, sort: "downloads" } },
   ],
   modpack: [
-    { id: "packLight", block: "frost", filters: { include: ["lightweight"], sort: "downloads" } },
-    { id: "packFast", block: "ember", filters: { include: ["optimization"], sort: "downloads" } },
-    { id: "packAdventure", block: "meadow", filters: { include: ["adventure"], sort: "downloads" } },
-    { id: "packQuests", block: "aurum", filters: { include: ["quests"], sort: "downloads" } },
-    { id: "packFriends", block: "petal", filters: { include: ["multiplayer"], sort: "downloads" } },
-    { id: "packEverything", block: "gem", filters: { include: ["kitchen-sink"], sort: "downloads" } },
+    { id: "packLight", block: "rocket", filters: { include: ["lightweight"], sort: "downloads" } },
+    { id: "packFast", block: "flame", filters: { include: ["optimization"], sort: "downloads" } },
+    { id: "packAdventure", block: "map", filters: { include: ["adventure"], sort: "downloads" } },
+    { id: "packQuests", block: "trophy", filters: { include: ["quests"], sort: "downloads" } },
+    { id: "packFriends", block: "heart", filters: { include: ["multiplayer"], sort: "downloads" } },
+    { id: "packEverything", block: "cake", filters: { include: ["kitchen-sink"], sort: "downloads" } },
   ],
   shaderpack: [
-    { id: "shPotato", block: "stone", filters: { include: ["potato"], sort: "downloads" } },
+    { id: "shPotato", block: "pumpkin", filters: { include: ["potato"], sort: "downloads" } },
     { id: "shLow", block: "meadow", filters: { include: ["low"], sort: "downloads" } },
     { id: "shMedium", block: "tide", filters: { include: ["medium"], sort: "downloads" } },
-    { id: "shHigh", block: "ember", filters: { include: ["high"], sort: "downloads" } },
-    { id: "shVanilla", block: "timber", filters: { include: ["vanilla-like"], sort: "downloads" } },
-    { id: "shPhoto", block: "void", filters: { include: ["screenshot"], sort: "downloads" } },
+    { id: "shHigh", block: "lantern", filters: { include: ["high"], sort: "downloads" } },
+    { id: "shVanilla", block: "grass", filters: { include: ["vanilla-like"], sort: "downloads" } },
+    { id: "shPhoto", block: "moon", filters: { include: ["screenshot"], sort: "downloads" } },
   ],
   resourcepack: [
-    { id: "rpVanilla", block: "meadow", filters: { include: ["vanilla-like"], sort: "downloads" } },
+    { id: "rpVanilla", block: "grass", filters: { include: ["vanilla-like"], sort: "downloads" } },
     { id: "rpLight", block: "stone", filters: { include: ["16x"], sort: "downloads" } },
     { id: "rpSharp", block: "gem", filters: { include: ["64x"], sort: "downloads" } },
-    { id: "rpReal", block: "tide", filters: { include: ["realistic"], sort: "downloads" } },
-    { id: "rpGui", block: "geode", filters: { include: ["gui"], sort: "downloads" } },
-    { id: "rpSound", block: "petal", filters: { include: ["audio"], sort: "downloads" } },
+    { id: "rpReal", block: "frost", filters: { include: ["realistic"], sort: "downloads" } },
+    { id: "rpGui", block: "book", filters: { include: ["gui"], sort: "downloads" } },
+    { id: "rpSound", block: "note", filters: { include: ["audio"], sort: "downloads" } },
   ],
   datapack: [
-    { id: "places", block: "meadow", filters: { include: ["worldgen"], sort: "downloads" } },
-    { id: "dpRules", block: "aurum", filters: { include: ["game-mechanics"], sort: "downloads" } },
-    { id: "dpAdventure", block: "dune", filters: { include: ["adventure"], sort: "downloads" } },
-    { id: "dpHandy", block: "timber", filters: { include: ["utility"], sort: "downloads" } },
+    { id: "places", block: "island", filters: { include: ["worldgen"], sort: "downloads" } },
+    { id: "dpRules", block: "key", filters: { include: ["game-mechanics"], sort: "downloads" } },
+    { id: "dpAdventure", block: "sword", filters: { include: ["adventure"], sort: "downloads" } },
+    { id: "dpHandy", block: "pickaxe", filters: { include: ["utility"], sort: "downloads" } },
   ],
   plugin: [
-    { id: "plManage", block: "stone", filters: { include: ["management"], sort: "downloads" } },
+    { id: "plManage", block: "shield", filters: { include: ["management"], sort: "downloads" } },
     { id: "plEconomy", block: "aurum", filters: { include: ["economy"], sort: "downloads" } },
-    { id: "plGames", block: "petal", filters: { include: ["minigame"], sort: "downloads" } },
-    { id: "plSocial", block: "tide", filters: { include: ["social"], sort: "downloads" } },
+    { id: "plGames", block: "crown", filters: { include: ["minigame"], sort: "downloads" } },
+    { id: "plSocial", block: "heart", filters: { include: ["social"], sort: "downloads" } },
   ],
   world: [],
 };
 
 const NONE = readFilters(new URLSearchParams());
+export type Top = "downloads" | "updated" | "newest";
+/** The lists people can leaf through without having searched for anything. */
+const TOPS: Record<Top, Partial<Filters>> = {
+  downloads: { sort: "downloads" },
+  updated: { sort: "updated", min: 100000 },
+  newest: { sort: "newest", min: 1000 },
+};
+export const topOf = (v: string | null): Top => (v === "updated" || v === "newest" ? v : "downloads");
+export const topFilters = (top: Top): Filters => ({ ...NONE, ...TOPS[top] });
 
-export function Front(props: { kind: Kind; instance: Instance | undefined; match: boolean; providers: string[]; ctx: CardContext }) {
-  const run = (f: Partial<Filters>) => search(toParams(props.kind, "", { ...NONE, ...f }, props.instance, props.match), props.providers);
-  const [measure, width] = useWidth();
-  const small = () => width() > 0 && width() < 700;
-  const pictures = () => isVisual(props.kind);
-  const columns = () => Math.max(1, Math.min(4, Math.floor((width() + 12) / (pictures() ? 282 : 300))));
+export function Front(props: { kind: Kind; instance: Instance | undefined; match: boolean; providers: string[]; ctx: CardContext; top: Top; width: number }) {
+  const small = () => props.width > 0 && props.width < 700;
   return (
-    <div ref={measure}>
-      <Show when={props.kind === "mod" && props.instance && modLoaders(props.instance).length && width()}>
-        <Starter instance={props.instance!} session={run({ include: ["optimization"], sort: "downloads" })} ctx={props.ctx} />
+    <>
+      <Show when={props.kind === "mod" && props.instance && modLoaders(props.instance).length && props.width}>
+        <Starter instance={props.instance!} session={search(toParams(props.kind, "", { ...NONE, include: ["optimization"], sort: "downloads" }, props.instance, props.match), props.providers)} ctx={props.ctx} />
       </Show>
       <Show when={COLLECTIONS[props.kind].length}>
         <section class="section">
@@ -89,7 +94,7 @@ export function Front(props: { kind: Kind; instance: Instance | undefined; match
             <For each={COLLECTIONS[props.kind]}>
               {(c) => (
                 <button type="button" class="disc-idea" data-part="collection" onClick={() => setQuery(writeFilters(c.filters))}>
-                  <Block name={c.block} seed={c.id} size={52} />
+                  <Block name={c.block} size={54} />
                   <span class="grow">
                     <b>{t(`discover.idea_${c.id}`)}</b>
                     <span class="muted">{t(`discover.idea_${c.id}_hint`)}</span>
@@ -100,39 +105,19 @@ export function Front(props: { kind: Kind; instance: Instance | undefined; match
           </div>
         </section>
       </Show>
-      <Show when={width()}>
-        <Row title={t("discover.popular")} session={run({ sort: "downloads" })} all={{ sort: "downloads" }} columns={columns()} rows={2} pictures={pictures()} ctx={props.ctx} kind={props.kind} />
-        <Row title={t("discover.fresh")} hint={t("discover.freshHint")} session={run({ sort: "updated", min: 100000 })} all={{ sort: "updated", min: 100000 }} columns={columns()} rows={1} pictures={pictures()} ctx={props.ctx} kind={props.kind} />
-        <Row title={t("discover.brandNew")} hint={t("discover.brandNewHint")} session={run({ sort: "newest", min: 1000 })} all={{ sort: "newest", min: 1000 }} columns={columns()} rows={1} pictures={pictures()} ctx={props.ctx} kind={props.kind} />
-      </Show>
-    </div>
-  );
-}
-
-function Row(props: { title: string; hint?: string; session: Session; all: Partial<Filters>; columns: number; rows: number; pictures: boolean; ctx: CardContext; kind: Kind }) {
-  const n = () => props.columns * props.rows;
-  const hits = createMemo(() => props.session.hits().slice(0, n()));
-  const waiting = () => !hits().length && props.session.busy();
-  return (
-    <Show when={hits().length || waiting()}>
-      <section class="section">
-        <header>
-          <h2>{props.title}</h2>
-          <Show when={props.hint}>
-            <span class="muted truncate">{props.hint}</span>
-          </Show>
-          <span class="grow" />
-          <Button size="s" tone="ghost" iconEnd="chevron-right" onClick={() => setQuery(writeFilters(props.all))}>
-            {t("discover.seeAll")}
-          </Button>
-        </header>
-        <div class="disc-grid" data-pictures={props.pictures ? "" : undefined} style={{ "grid-template-columns": `repeat(${props.columns}, minmax(0, 1fr))` }}>
-          <For each={hits()} fallback={<For each={Array.from({ length: n() })}>{() => <Skeleton h="100%" r="var(--p-radius-l)" />}</For>}>
-            {(h) => <Card hit={h} ctx={props.ctx} view="grid" pictures={props.pictures} />}
-          </For>
-        </div>
-      </section>
-    </Show>
+      <div class="disc-tops">
+        <Segmented
+          label={t("discover.ideas")}
+          value={props.top}
+          onChange={(v) => setQuery({ top: v === "downloads" ? null : v })}
+          options={[
+            { value: "downloads", label: t("discover.popular"), icon: "flame" },
+            { value: "updated", label: t("discover.fresh"), icon: "refresh-cw" },
+            { value: "newest", label: t("discover.brandNew"), icon: "sparkles" },
+          ]}
+        />
+      </div>
+    </>
   );
 }
 

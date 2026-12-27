@@ -70,6 +70,13 @@
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 8px;
   }
+  .tg-pick[hidden] {
+    display: none;
+  }
+  .tg-all {
+    width: 100%;
+    margin-bottom: 8px;
+  }
   .tg-when {
     display: grid;
     gap: 8px;

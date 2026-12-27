@@ -37,7 +37,7 @@ export function Dock() {
         onSelect: () => setUi({ dock: { side: s } }),
       })),
       { separator: true },
-      { label: t("shell.labels"), checked: ui().dock.labels, onSelect: () => setUi({ dock: { labels: !ui().dock.labels } }) },
+      { label: t("shell.labels"), checked: ui().dock.names, onSelect: () => setUi({ dock: { names: !ui().dock.names } }) },
       { label: t("shell.customize"), icon: "sliders-horizontal", onSelect: () => navigate("/settings/layout") },
     ]);
   const Item = (p: { id: string; icon: IconName; label: string; path: string }) => (
@@ -47,10 +47,10 @@ export function Dock() {
       aria-current={here() === p.id ? "page" : undefined}
       aria-label={p.label}
       onClick={() => navigate(p.path)}
-      ref={(el) => tooltip(el, () => (ui().dock.labels ? undefined : p.label), side)}
+      ref={(el) => tooltip(el, () => (ui().dock.names ? undefined : p.label), side)}
     >
       <Icon name={p.icon} />
-      <Show when={ui().dock.labels}>
+      <Show when={ui().dock.names}>
         <span class="truncate" style={{ "--n": [...p.label].length }}>
           {p.label}
         </span>
@@ -58,7 +58,7 @@ export function Dock() {
     </button>
   );
   return (
-    <nav class="dock" data-part="dock" data-labels={ui().dock.labels} aria-label={t("shell.navigation")} onContextMenu={layoutMenu}>
+    <nav class="dock" data-part="dock" data-labels={ui().dock.names} aria-label={t("shell.navigation")} onContextMenu={layoutMenu}>
       <For each={items()}>{(n) => <Item id={n} icon={ICONS[n]} label={t(`shell.nav_${n}`)} path={n === "home" ? "/" : `/${n}`} />}</For>
       <div class="dock-sep" />
       <div class="dock-pins" hidden={!pins().length}>
@@ -73,7 +73,7 @@ export function Dock() {
               onContextMenu={(e) => openMenu(e, instanceMenu(i))}
               ref={(el) => tooltip(el, () => i.name, side)}
             >
-              <InstanceIcon instance={i} size={36} />
+              <InstanceIcon instance={i} size={38} />
               <Show when={gameOf(i.id)}>
                 <span class="dot" data-tone="ok" />
               </Show>

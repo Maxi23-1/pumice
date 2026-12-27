@@ -8,6 +8,7 @@ import { CommandPalette } from "./CommandPalette";
 import { CreateHost } from "./create";
 import { Dock } from "./Dock";
 import { DropHost } from "./DropHost";
+import { LooksHost } from "./looks";
 import { useUpdateCheck } from "../lib/updates";
 import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
@@ -117,6 +118,7 @@ function Shell() {
       <DropHost />
       <CommandPalette />
       <CreateHost />
+      <LooksHost />
       <PluginHost />
     </div>
   );

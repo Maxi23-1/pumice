@@ -11,7 +11,7 @@ import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, MenuButton, Sea
 import { act, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { exportText, favorites, favoritesError, importText, loadFavorites } from "./favorites";
 import { ActiveFilters, change, FilterPanel, panelOpen, setPanelOpen } from "./Filters";
-import { Front, hasFront } from "./Front";
+import { Front, hasFront, topFilters, topOf } from "./Front";
 import { BasketBar, InstallHost, InstancePick, packWorld, useInstalled } from "./install";
 import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, readFilters, rowHeight, setView, SORTS, toParams, viewOf } from "./model";
 import { Notes } from "./Notes";
@@ -30,8 +30,9 @@ export default function Discover() {
   const text = createMemo(() => (query().get("q") ?? "").trim());
   const filters = createMemo(() => readFilters(query()));
   const active = createMemo(() => countFilters(filters()));
-  // Plugins run on servers, never in an instance, so that tab is only there for people who look around.
-  const kinds = () => KINDS.filter((k) => k !== "plugin" || !inst() || kind() === "plugin");
+  // Plugins run on servers, so that tab is only there for people who made one here.
+  const hosted = useQuery("hosting.list", undefined, { on: ["hostingChanged"] });
+  const kinds = () => KINDS.filter((k) => k !== "plugin" || kind() === "plugin" || (!inst() && !!hosted()?.length));
 
   const sources = useQuery("sources.list", () => ({}), { on: ["settingsChanged"] });
   const usable = createMemo(() => (sources() ?? []).filter((s) => s.kinds.includes(kind())));
@@ -53,9 +54,11 @@ export default function Discover() {
   };
 
   const front = () => !text() && !active() && filters().sort === "relevance" && hasFront(kind());
+  const top = createMemo(() => topOf(query().get("top")));
   const session = createMemo<Session | undefined>(() => {
-    if (saved() || front() || !sources() || !providers().length) return undefined;
-    const params = toParams(kind(), text(), filters(), inst(), match());
+    if (saved() || !sources() || !providers().length) return undefined;
+    // Before anybody searches there is a list too, as long as people care to scroll.
+    const params = toParams(kind(), front() ? "" : text(), front() ? topFilters(top()) : filters(), inst(), match());
     return untrack(() => search(params, providers()));
   });
   // The last results stay until the next ones are here.
@@ -193,7 +196,7 @@ export default function Discover() {
         <Tabs
           label={t("discover.kinds")}
           value={kind()}
-          onChange={(k) => setQuery({ kind: k === "mod" ? null : k, c: null, x: null, l: null, sl: null, env: null, needs: null, p: null })}
+          onChange={(k) => setQuery({ kind: k === "mod" ? null : k, c: null, x: null, l: null, sl: null, env: null, needs: null, p: null, top: null })}
           tabs={kinds().map((k) => ({ value: k, label: t(`discover.kind_${k}`), icon: KIND_ICON[k] }))}
         />
 
@@ -251,14 +254,13 @@ export default function Discover() {
               </Empty>
               <Looked reports={[]} usable={usable()} text={text()} retry={() => {}} />
             </Match>
-            <Match when={front()}>
-              <Front kind={kind()} instance={goesInside(kind()) ? inst() : undefined} match={match()} providers={providers()} ctx={ctx} />
-              <Looked reports={[]} usable={usable()} text="" retry={() => {}} />
-            </Match>
             <Match when={shown()}>
               {(s) => (
                 <>
-                  <Looked reports={session()!.reports()} usable={usable()} text={text()} retry={() => session()!.retry()} />
+                  <Show when={front()}>
+                    <Front kind={kind()} instance={goesInside(kind()) ? inst() : undefined} match={match()} providers={providers()} ctx={ctx} top={top()} width={width()} />
+                  </Show>
+                  <Looked reports={session()!.reports().filter((r) => !front() || r.error)} usable={usable()} text={text()} retry={() => session()!.retry()} />
                   <div data-stale={stale() ? "" : undefined} class="disc-hits">
                     <Show
                       when={hits().length}

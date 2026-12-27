@@ -4,7 +4,8 @@ import { ago, bytes, date, duration, num, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
 import { play, openFolder } from "../../shell/actions";
-import { Button, Icon, type IconName, MenuButton, Skeleton } from "../../ui/kit";
+import { shotMenu, worldMenuOf } from "../../shell/menus";
+import { Button, Icon, type IconName, MenuButton, openMenu, Skeleton } from "../../ui/kit";
 import { Rich } from "../discover/Rich";
 import { useInst } from "./data";
 import * as ops from "./ops";
@@ -147,7 +148,7 @@ function Jump() {
         <div class="jump">
           <For each={recent()}>
             {(w) => (
-              <button type="button" class="jump-item" disabled={!!w.problem} onClick={() => play(d.id, { type: "world", folder: w.folder })}>
+              <button type="button" class="jump-item" disabled={!!w.problem} onClick={() => play(d.id, { type: "world", folder: w.folder })} onContextMenu={(e) => openMenu(e, worldMenuOf(d.id, w.folder))}>
                 <span class="tile-icon jump-icon">
                   <Icon name="globe" />
                   <img class="pixelated" src={assetUrl(`/world-icon/${encodeURIComponent(d.id)}/${encodeURIComponent(w.folder)}`)} width={40} height={40} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />
@@ -184,7 +185,7 @@ function Shots() {
         <div class="ins-shots">
           <For each={shots()!.items}>
             {(s) => (
-              <button type="button" aria-label={t("instance.shotOf", { when: date(s.takenAt) })} onClick={() => navigate(`/gallery?instance=${encodeURIComponent(d.id)}&open=${encodeURIComponent(s.file)}`)}>
+              <button type="button" aria-label={t("instance.shotOf", { when: date(s.takenAt) })} onClick={() => navigate(`/gallery?instance=${encodeURIComponent(d.id)}&open=${encodeURIComponent(s.file)}`)} onContextMenu={(e) => openMenu(e, shotMenu(s))}>
                 <img src={assetUrl(`${s.url}${s.url.includes("?") ? "&" : "?"}w=320`)} alt="" loading="lazy" decoding="async" />
               </button>
             )}

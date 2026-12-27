@@ -118,8 +118,8 @@ export async function exportShots(list: Screenshot[]) {
   toast({ tone: "ok", title: t("gallery.exported", { count: r.paths.length }) });
 }
 
-export async function copyShot(s: Screenshot) {
-  const png = loadImage(s.url).then(
+const pngOf = (s: Screenshot) =>
+  loadImage(s.url).then(
     (img) =>
       new Promise<Blob>((resolve, reject) => {
         const c = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
@@ -127,11 +127,30 @@ export async function copyShot(s: Screenshot) {
         c.toBlob((b) => (b ? resolve(b) : reject(new Error("The picture is too large"))), "image/png");
       }),
   );
+
+export async function copyShot(s: Screenshot) {
+  const png = pngOf(s);
   // The promise goes in right away: browsers only allow this during the click.
   await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).catch(() => {
     throw new ApiError({ code: "denied", message: t("gallery.copyFailed") });
   });
   toast({ tone: "ok", title: t("gallery.copied") });
+}
+
+/** Whether this computer has a share window of its own. */
+export const canShare = () => {
+  try {
+    return !!navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] });
+  } catch {
+    return false;
+  }
+};
+export async function shareShot(s: Screenshot) {
+  const file = new File([await pngOf(s)], s.file, { type: "image/png" });
+  await navigator.share({ files: [file] }).catch((e) => {
+    // Closing that window is not an error.
+    if ((e as Error).name !== "AbortError") throw e;
+  });
 }
 
 export const showFolder = (s: Screenshot) => openFolder(s.instance, "screenshots");

@@ -52,5 +52,10 @@
   "unknown": "Unknown",
   "selected": "{count, one: # selected, other: # selected}",
   "show": "Show",
-  "hide": "Hide"
+  "hide": "Hide",
+  "badPicture": "This picture could not be read. Try a PNG, JPEG or WebP file.",
+  "icon": "Icon",
+  "ownPhoto": "Your photo",
+  "ownPhotoHint": "Choose a photo, drop one here, or paste it",
+  "background": "Background"
 }

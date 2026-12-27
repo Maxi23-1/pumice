@@ -203,7 +203,7 @@
   "javaGet": "Descargar",
   "javaInstalled": "Java {major} está listo",
   "javaRemove": "¿Quitar Java {major}?",
-  "javaRemoveBody": "Vuelve cuando un juego lo necesita.",
+  "javaRemoveBody": "Vuelve cuando una instancia lo necesita.",
   "javaPick": "Elige un programa java",
   "javaFolder": "Buscar en otra carpeta",
   "javaCheck": "Revisar un Java",

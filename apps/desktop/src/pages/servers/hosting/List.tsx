@@ -57,7 +57,7 @@ export function HostList() {
 function Welcome() {
   return (
     <section class="hst-welcome" data-part="hosting-welcome">
-      <Landscape class="hst-art" seed="your own server" block="meadow" night={document.documentElement.dataset.mode === "dark"} />
+      <Landscape class="hst-art" seed="your own server" cover="village" />
       <div class="hst-welcome-text">
         <h2>{t("hosting.welcomeTitle")}</h2>
         <p>{t("hosting.welcomeBody")}</p>
@@ -103,7 +103,7 @@ function Card(props: { server: ServerView }) {
     <article class="hst-card" data-part="hosting-card" data-phase={st().phase} onContextMenu={(e) => openMenu(e, serverMenu(s()))}>
       <button type="button" class="hst-open" aria-label={s().name} onClick={() => navigate(serverPath(s().id))} />
       <div class="hst-scene" aria-hidden="true">
-        <Landscape seed={s().id} block={blockOf(s())} night={!isActive(s())} />
+        <Landscape seed={s().id} block={blockOf(s())} small />
       </div>
       <span class="hst-state" data-tone={state().tone}>
         <span class="dot" data-tone={state().tone} data-live={state().live ? "" : undefined} />

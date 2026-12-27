@@ -5560,7 +5560,8 @@ export interface Look {
    */
   color?: string | null;
   /**
-   * `file:<name>` inside the instance folder.
+   * `file:<name>` inside the instance folder, or `art:<name>` for one of the landscapes of the
+   * interface. Without one, the interface picks a landscape that suits the icon.
    */
   banner?: string | null;
 }
@@ -6778,6 +6779,10 @@ export interface SetIcon {
    * game folder such as `screenshots/2026-12-24_20.00.00.png`.
    */
   path?: string | null;
+  /**
+   * The image itself in Base64, instead of a path. PNG, JPEG, WebP or GIF, 8 MB at most.
+   */
+  data?: string | null;
   /**
    * `icon` (default) or `banner`.
    */

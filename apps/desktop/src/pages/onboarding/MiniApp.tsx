@@ -25,7 +25,7 @@ export function MiniApp() {
       </div>
       <div class="mini-main">
         <div class="mini-hero">
-          <Landscape seed="onboarding" block="meadow" night={ui().mode !== "light"} />
+          <Landscape seed="onboarding" cover="meadow" small />
           <div>
             <b>Skyblock</b>
             <span class="btn" data-tone="primary" data-size="s">

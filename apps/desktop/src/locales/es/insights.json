@@ -149,7 +149,7 @@
   "time_guess": "Suposición",
 
   "noCrashes": "Sin fallos",
-  "noCrashesBody": "Ninguno de tus juegos falló. Si alguna vez pasa, la razón aparecerá aquí.",
+  "noCrashesBody": "Ninguna de tus instancias falló. Si alguna vez pasa, la razón aparecerá aquí.",
   "crashRate": "{crashes} en {sessions}. Es más o menos 1 de cada {n}.",
   "noCrashSessions": "Ninguna sesión falló. Estos son reportes más antiguos.",
   "causes": "Lo que más salió mal",

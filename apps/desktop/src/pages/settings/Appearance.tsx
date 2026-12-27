@@ -5,7 +5,7 @@ import { t } from "../../lib/i18n";
 import { chooseTheme, loadThemes, refreshLook, setUi, themes, ui } from "../../lib/state";
 import { toTrash } from "../../lib/trash";
 import { effectiveMode, seedOf } from "../../theme/apply";
-import { ACCENTS, buildPalette } from "../../theme/palette";
+import { ACCENTS, buildPalette, DEFAULT_SEED } from "../../theme/palette";
 import type { Theme } from "../../theme/themes";
 import { Button, confirm, Icon, MenuButton, Segmented, Setting, Slider, Switch, toast } from "../../ui/kit";
 import { GalleryButton } from "./gallery";
@@ -70,7 +70,7 @@ export default function Appearance() {
     await toTrash("themes.delete", { id: x.id });
     await loadThemes();
   };
-  const current = () => ui().accent ?? "#f5b83d";
+  const current = () => ui().accent ?? DEFAULT_SEED.accent;
 
   return (
     <Show

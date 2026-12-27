@@ -178,7 +178,7 @@ function Miniature(props: { entry: Entry; mode: Mode }) {
       </div>
       <div class="tg-page">
         <div class="tg-hero">
-          <Landscape seed={props.entry.id} block="meadow" night={mode() === "dark"} />
+          <Landscape seed={props.entry.id} small />
           <span>
             <Icon name="play" size={9} />
           </span>

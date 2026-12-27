@@ -5,18 +5,17 @@ import { ago, duration, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
 import { gameOf, instanceById, instances, instancesLoaded, setUi, taskFor, ui } from "../../lib/state";
-import { instanceMenu, play, stop, type Target } from "../../shell/actions";
+import { recentMenu } from "../../shell/menus";
+import { coverMenu, instanceMenu, play, stop, type Target } from "../../shell/actions";
 import { PluginSlot } from "../../shell/PluginSlots";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
-import { defaultBlock, InstanceIcon } from "../../ui/art";
-import { Landscape } from "../../ui/landscape";
+import { InstanceIcon } from "../../ui/art";
+import { Cover, Landscape } from "../../ui/landscape";
 import { Badge, Button, Empty, Icon, MenuButton, openMenu, Progress, SearchField, Segmented, Select } from "../../ui/kit";
 import "./home.css";
 
 const at = (i: Instance) => `/instance/${encodeURIComponent(i.id)}`;
-const blockOf = (i: Instance) => (i.look?.icon?.startsWith("block:") ? i.look.icon.slice(6) : defaultBlock(i.id));
-const night = () => document.documentElement.dataset.mode === "dark";
 
 export default function Home() {
   return (
@@ -48,7 +47,7 @@ function Section(props: { id: string }) {
 function Welcome() {
   return (
     <div class="hero" style={{ "min-height": "min(64vh, 560px)" }}>
-      <Landscape class="art" seed="welcome" block="meadow" night={night()} />
+      <Landscape class="art" seed="welcome" cover="meadow" />
       <div class="inner">
         <div class="grow">
           <h1>{t("home.welcomeTitle")}</h1>
@@ -78,12 +77,9 @@ function Hero() {
       {(i) => {
         const game = () => gameOf(i().id);
         const task = () => taskFor(i().id);
-        const banner = () => (i().look?.banner?.startsWith("file:") ? assetUrl(`/instance/${encodeURIComponent(i().id)}/${i().look!.banner!.slice(5)}`) : undefined);
         return (
-          <section class="hero" data-part="hero" onContextMenu={(e) => openMenu(e, instanceMenu(i()))}>
-            <Show when={banner()} fallback={<Landscape class="art" seed={i().id} block={blockOf(i())} night={night()} />}>
-              {(b) => <img class="art" src={b()} alt="" />}
-            </Show>
+          <section class="hero" data-part="hero" onContextMenu={(e) => openMenu(e, coverMenu(i()))}>
+            <Cover class="art" instance={i()} />
             <div class="inner">
               <InstanceIcon instance={i()} size={76} />
               <div class="grow">
@@ -144,7 +140,7 @@ function JumpBackIn() {
         <div class="jump">
           <For each={known()}>
             {(r) => (
-              <button type="button" class="jump-item" onClick={() => play(r.instance, target(r))}>
+              <button type="button" class="jump-item" onClick={() => play(r.instance, target(r))} onContextMenu={(e) => openMenu(e, recentMenu(r))}>
                 <span class="tile-icon jump-icon">
                   <Icon name={r.kind === "world" ? "globe" : "server"} />
                   <img class="pixelated" src={assetUrl(icon(r))} width={40} height={40} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />
@@ -249,13 +245,13 @@ function Card(props: { inst: Instance; view: "grid" | "list" | "covers" }) {
   const game = () => gameOf(i().id);
   const task = () => taskFor(i().id);
   return (
-    <div class="inst" data-part="instance-card" data-running={game() ? "" : undefined} data-busy={task() ? "" : undefined} onContextMenu={(e) => openMenu(e, instanceMenu(i()))}>
+    <div class="inst" data-part="instance-card" data-running={game() ? "" : undefined} data-busy={task() ? "" : undefined} onContextMenu={(e) => openMenu(e, props.view === "covers" ? coverMenu(i()) : instanceMenu(i()))}>
       <button type="button" class="open" aria-label={i().name} onClick={() => navigate(at(i()))} onDblClick={() => play(i().id)} />
       <Show
         when={props.view === "covers"}
         fallback={<InstanceIcon instance={i()} size={props.view === "list" ? 36 : 54} />}
       >
-        <Landscape class="cover" seed={i().id} block={blockOf(i())} night={night()} />
+        <Cover class="cover" instance={i()} small />
         <span class="badge-icon">
           <InstanceIcon instance={i()} size={42} />
         </span>

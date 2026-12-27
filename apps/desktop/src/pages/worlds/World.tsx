@@ -56,7 +56,6 @@ export default function World(props: { instance: string; folder: string }) {
     ];
   });
   const block = () => (inst()?.look?.icon?.startsWith("block:") ? inst()!.look!.icon!.slice(6) : defaultBlock(props.instance));
-  const night = () => document.documentElement.dataset.mode === "dark";
   const copySeed = async () => {
     await copyText(details()!.seed!);
     toast({ tone: "ok", title: t("worlds.seedCopied") });
@@ -81,7 +80,7 @@ export default function World(props: { instance: string; folder: string }) {
           return (
             <>
               <section class="wd-hero" data-part="world-hero" data-small={tab() === "overview" ? undefined : ""}>
-                <Landscape class="wd-art" seed={details()?.seed ?? w().folder} block={block()} night={night()} />
+                <Landscape class="wd-art" seed={details()?.seed ?? w().folder} block={block()} />
                 <Button class="wd-back" icon="arrow-left" size="s" onClick={() => (canBack() ? back() : navigate("/worlds"))}>
                   {t("common.back")}
                 </Button>

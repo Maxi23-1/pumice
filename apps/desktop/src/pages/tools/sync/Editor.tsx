@@ -17,7 +17,9 @@ type Often = "live" | "once" | "now";
 
 export function Editor(props: { group?: SyncGroup; onSaved: () => Promise<void> }) {
   const g = props.group;
-  const [members, setMembers] = createSignal<string[]>(g?.members ?? []);
+  const [everyone, setEveryone] = createSignal(g?.everyone ?? false);
+  const [some, setMembers] = createSignal<string[]>(g?.members ?? []);
+  const members = () => (everyone() ? instances().map((i) => i.id) : some());
   const [source, setSource] = createSignal(g?.source ?? "");
   const [picks, setPicks] = createSignal<Picks>(g ? fromItems(g.items) : usual());
   const [often, setOften] = createSignal<Often>(g?.mode ?? "live");
@@ -39,7 +41,7 @@ export function Editor(props: { group?: SyncGroup; onSaved: () => Promise<void> 
   const preview = useRaw<SyncReport>("sync.preview", () => ready() && { from: from(), to: members().filter((m) => m !== from()), items: items() }, { debounce: 250 });
   const toggle = (id: string) => setMembers((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const nameOf = (id: string | undefined) => instances().find((i) => i.id === id)?.name ?? "";
-  const title = () => name().trim() || t("tools.sync.defaultName", { name: nameOf(from()) });
+  const title = () => name().trim() || (everyone() ? t("onboarding.shareName") : t("tools.sync.defaultName", { name: nameOf(from()) }));
   // A choice of nothing must not keep showing the old answer.
   createEffect(on(ready, (r) => !r && preview.set(undefined as unknown as SyncReport), { defer: true }));
 
@@ -48,7 +50,7 @@ export function Editor(props: { group?: SyncGroup; onSaved: () => Promise<void> 
       tell(await task<SyncReport>("sync.copy", { from: from(), to: members().filter((m) => m !== from()), items: items() }));
       return navigate("/tools/sync");
     }
-    const body = { name: title(), mode: often(), members: members(), source: from(), items: items(), deletes: deletes() };
+    const body = { name: title(), mode: often(), everyone: everyone(), members: members(), source: from(), items: items(), deletes: deletes() };
     if (g) await raw("sync.update", { group: g.id, ...body });
     else {
       const made = await raw<SyncGroup>("sync.create", body);
@@ -74,7 +76,15 @@ export function Editor(props: { group?: SyncGroup; onSaved: () => Promise<void> 
               <i>1</i>
               {t("tools.sync.who")}
             </h2>
-            <div class="tg-pick">
+            <button type="button" class="tg-inst tg-all" aria-pressed={everyone()} onClick={() => setEveryone(!everyone())}>
+              <Icon name="infinity" size={24} />
+              <span class="grow">
+                <b>{t("tools.sync.everyone")}</b>
+                <span class="muted">{t("tools.sync.everyoneHint")}</span>
+              </span>
+              <Icon name={everyone() ? "circle-check" : "circle"} />
+            </button>
+            <div class="tg-pick" hidden={everyone()}>
               <For each={instances()}>
                 {(i) => (
                   <button type="button" class="tg-inst" aria-pressed={members().includes(i.id)} onClick={() => toggle(i.id)}>

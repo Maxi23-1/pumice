@@ -22,7 +22,7 @@ export default function Layout() {
           />
         </Setting>
         <Setting title={t("shell.labels")}>
-          <Switch checked={ui().dock.labels} label={t("shell.labels")} onChange={(labels) => setUi({ dock: { labels } })} />
+          <Switch checked={ui().dock.names} label={t("shell.labels")} onChange={(names) => setUi({ dock: { names } })} />
         </Setting>
         <Setting title={t("settings.dockPins")} hint={t("settings.dockPinsHint")}>
           <Switch checked={ui().dock.pins} label={t("settings.dockPins")} onChange={(pins) => setUi({ dock: { pins } })} />

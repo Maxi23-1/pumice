@@ -16,7 +16,11 @@ fn options(cats: &[OptionCategory]) -> Item {
 }
 fn group(ctx: &Ctx, members: &[&str], items: Vec<Item>) -> SyncGroup {
     let members = members.iter().map(|s| s.to_string()).collect();
-    create(ctx, SyncCreateParams { name: "My group".into(), mode: SyncMode::Live, members, source: None, items, deletes: false }).unwrap()
+    create(
+        ctx,
+        SyncCreateParams { name: "My group".into(), mode: SyncMode::Live, members, everyone: false, source: None, items, deletes: false },
+    )
+    .unwrap()
 }
 async fn sync(ctx: &Ctx, g: &SyncGroup) -> SyncReport {
     apply(ctx, &g.id, false, &TaskCtx::silent()).await.unwrap()
@@ -232,6 +236,7 @@ async fn catalogue_and_limits() {
                 name: "x".into(),
                 mode: SyncMode::Live,
                 members: vec!["new".into(), "NEW".into()],
+                everyone: false,
                 source: None,
                 items: vec![Item::Servers],
                 deletes: false
@@ -239,4 +244,30 @@ async fn catalogue_and_limits() {
         )
         .is_err()
     );
+}
+
+#[tokio::test]
+async fn everyone_takes_in_instances_made_later() {
+    let d = tempfile::tempdir().unwrap();
+    let ctx = app(d.path());
+    let p = SyncCreateParams {
+        name: "All".into(),
+        mode: SyncMode::Live,
+        members: vec![],
+        everyone: true,
+        source: None,
+        items: vec![options(&[OptionCategory::Keybinds])],
+        deletes: false,
+    };
+    // Made before there is any instance, as the first start does.
+    let g = create(&ctx, p).unwrap();
+    assert!(g.members.is_empty());
+    instance(&ctx, "one", "1.21.1");
+    put(&ctx, "one", "options.txt", "version:3955\nkey_key.jump:key.keyboard.j\n");
+    live::before_launch(&ctx, "one").await.unwrap();
+    live::after_exit(&ctx, "one").await.unwrap();
+    instance(&ctx, "two", "1.21.1");
+    assert_eq!(load(&ctx, &g.id).unwrap().members.len(), 2);
+    live::before_launch(&ctx, "two").await.unwrap();
+    assert_eq!(opt(&ctx, "two", "key_key.jump").as_deref(), Some("key.keyboard.j"));
 }

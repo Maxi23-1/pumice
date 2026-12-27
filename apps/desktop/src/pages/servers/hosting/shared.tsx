@@ -73,7 +73,7 @@ export const memory = (mb: number) => {
 export const memoryOf = (bytes: number) => memory(bytes / MB);
 
 export const blockOf = (s: Pick<ServerView, "id" | "icon">) => (s.icon?.startsWith("block:") ? s.icon.slice(6) : defaultBlock(s.id));
-export const HostIcon = (props: { server: Pick<ServerView, "id" | "icon">; size: number }) => <Block name={blockOf(props.server)} seed={props.server.id} size={props.size} />;
+export const HostIcon = (props: { server: Pick<ServerView, "id" | "icon">; size: number }) => <Block name={blockOf(props.server)} size={props.size} />;
 
 /** The face of a player. The core draws one of its own for players it does not know. */
 export function Face(props: { uuid?: string | null; name: string; size: number }) {

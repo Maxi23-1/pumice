@@ -69,6 +69,21 @@
   .ins-hero .meta span {
     white-space: nowrap;
   }
+  .ins-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: -4px 0 -4px -10px;
+    padding: 4px 8px 4px 10px;
+    border-radius: 99px;
+    white-space: nowrap;
+    background: rgb(255 255 255 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+    transition: background-color var(--p-fast);
+  }
+  .ins-kind:hover {
+    background: rgb(255 255 255 / 0.28);
+  }
   .ins-hero .ins-play {
     min-width: 148px;
   }
@@ -81,7 +96,7 @@
     flex: none;
     border-radius: 24%;
   }
-  .ins-icon > span {
+  .ins-icon > span:last-child {
     position: absolute;
     inset: 0;
     display: grid;
@@ -91,7 +106,7 @@
     opacity: 0;
     transition: opacity var(--p-fast);
   }
-  .ins-icon:is(:hover, :focus-visible) > span {
+  .ins-icon:is(:hover, :focus-visible) > span:last-child {
     opacity: 1;
   }
   .ins-name {
@@ -1189,35 +1204,8 @@
     gap: 20px;
     padding: 18px;
   }
-  .ins-blocks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-inline-start: -3px;
-  }
-  .ins-blocks > button {
-    padding: 3px;
-    border-radius: 13px;
-  }
-  .ins-blocks > button:hover {
-    background: var(--p-hover);
-  }
-  .ins-blocks > button[aria-checked="true"] {
-    box-shadow: inset 0 0 0 2.5px var(--p-accent-text);
-  }
-  .ins-banner {
-    flex: 1;
-    max-width: 480px;
-    height: 116px;
-    border-radius: var(--p-radius-m);
-    overflow: hidden;
-  }
-  .ins-banner > * {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-    object-position: 50% 78%;
+  .ins-look .icon-grid {
+    max-height: none;
   }
   .ins-advice,
   .ins-memory {

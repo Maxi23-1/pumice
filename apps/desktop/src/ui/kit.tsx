@@ -336,11 +336,13 @@ export function MenuButton(props: ButtonProps & { items: () => MenuEntry[]; alig
 
 const [contextMenu, setContextMenu] = createSignal<{ x: number; y: number; items: MenuEntry[] }>();
 
-/** `onContextMenu={(e) => openMenu(e, [...])}` */
-export function openMenu(e: MouseEvent, items: MenuEntry[]) {
+/** `onContextMenu={(e) => openMenu(e, [...])}`. The entries may come later, from code that is not loaded yet. */
+export function openMenu(e: MouseEvent, items: MenuEntry[] | Promise<MenuEntry[]>) {
   e.preventDefault();
   e.stopPropagation();
-  setContextMenu({ x: e.clientX, y: e.clientY, items });
+  const at = { x: e.clientX, y: e.clientY };
+  if (Array.isArray(items)) setContextMenu({ ...at, items });
+  else items.then((l) => setContextMenu({ ...at, items: l }), toastError);
 }
 
 // ---- fields --------------------------------------------------------------------------------

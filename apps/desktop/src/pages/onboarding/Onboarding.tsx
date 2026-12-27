@@ -1,20 +1,22 @@
 import { createEffect, createMemo, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
 import { callRaw } from "../../api/client";
 import type { TaskInfo } from "../../api/types";
-import { availableLanguages, bytes, chooseLanguage, language, t, tx } from "../../lib/i18n";
+import { availableLanguages, bytes, chooseLanguage, language, percent, t, tx } from "../../lib/i18n";
 import { navigate } from "../../lib/router";
-import { appSettings, instances, loadThemes, setSettings, setUi, themes, ui, waitTask } from "../../lib/state";
+import { appSettings, instances, loadThemes, setSettings, setUi, themes, ui } from "../../lib/state";
 import { AccountsPanel } from "../../shell/AccountsPanel";
 import { openCreate } from "../../shell/create";
 import { TitleBar } from "../../shell/TitleBar";
-import { ACCENTS } from "../../theme/palette";
+import { ACCENTS, DEFAULT_SEED } from "../../theme/palette";
 import { Logo } from "../../ui/art";
 import { Badge, Button, Callout, Checkbox, Empty, Icon, type IconName, Progress, Segmented, Select, Skeleton, toastError } from "../../ui/kit";
 import { GalleryButton } from "../settings/gallery";
+import * as bring from "./bring";
 import { MiniApp } from "./MiniApp";
+import { saveShare, Share } from "./Share";
 import "./onboarding.css";
 
-const STEPS = ["hello", "style", "color", "account", "import", "tune", "done"] as const;
+const STEPS = ["hello", "style", "color", "account", "import", "share", "tune", "done"] as const;
 
 export default function Onboarding() {
   const [at, setAt] = createSignal(0);
@@ -23,6 +25,12 @@ export default function Onboarding() {
   const finish = async (path = "/") => {
     navigate(path, { replace: true });
     await setSettings({ onboarded: true });
+  };
+  const next = () => {
+    // Going on means "yes" to what is on screen. The copies go on in the background.
+    if (step() === "import" && bring.picked().length) void bring.bring();
+    if (step() === "share") void saveShare().catch(toastError);
+    go(1);
   };
   void loadThemes();
   const split = () => ["hello", "style", "color"].includes(step());
@@ -52,6 +60,11 @@ export default function Onboarding() {
               <Match when={step() === "import"}>
                 <Import />
               </Match>
+              <Match when={step() === "share"}>
+                <Heading title={t("onboarding.shareTitle")} body={t("onboarding.shareBody")} />
+                <Share />
+                <Callout icon="undo-2">{t("onboarding.shareSafe")}</Callout>
+              </Match>
               <Match when={step() === "tune"}>
                 <Tune />
               </Match>
@@ -60,6 +73,7 @@ export default function Onboarding() {
               </Match>
             </Switch>
           </div>
+          <Show when={bring.now()}>{(n) => <Bringing name={n().name} task={n().task} />}</Show>
           <footer class="onb-foot">
             <Show when={at() > 0} fallback={<span />}>
               <Button tone="ghost" icon="arrow-left" onClick={() => go(-1)}>
@@ -68,13 +82,13 @@ export default function Onboarding() {
             </Show>
             <Show when={step() !== "done"}>
               <div class="row gap-s">
-                <Show when={["account", "import"].includes(step())}>
+                <Show when={step() === "account" || step() === "share" || (step() === "import" && bring.picked().length)}>
                   <Button tone="ghost" onClick={() => go(1)}>
                     {t("common.skip")}
                   </Button>
                 </Show>
-                <Button tone="primary" size="l" iconEnd="arrow-right" onClick={() => go(1)}>
-                  {at() === 0 ? t("onboarding.start") : t("common.next")}
+                <Button tone="primary" size="l" iconEnd="arrow-right" onClick={next}>
+                  {at() === 0 ? t("onboarding.start") : step() === "import" && bring.picked().length ? t("onboarding.importNext") : t("common.next")}
                 </Button>
               </div>
             </Show>
@@ -186,7 +200,7 @@ function Style() {
 }
 
 function Color() {
-  const current = () => ui().accent ?? "#f5b83d";
+  const current = () => ui().accent ?? DEFAULT_SEED.accent;
   const custom = () => !ACCENTS.some((a) => a.hex === current());
   return (
     <>
@@ -225,52 +239,39 @@ function Color() {
   );
 }
 
-interface Detected {
-  launcher: string;
-  name: string;
-  path: string;
-  instances: number;
-  bytes?: number | null;
-}
+const Bringing = (props: { name: string; task?: TaskInfo }) => (
+  <div class="onb-bring" role="status">
+    <div class="row between gap-s">
+      <b class="truncate">{t("onboarding.importing", { name: props.name })}</b>
+      <span class="muted num">{props.task?.progress != null ? percent(props.task.progress) : ""}</span>
+    </div>
+    <Progress value={props.task?.progress} />
+    <span class="muted truncate">{tx(props.task?.stage) || t("onboarding.importingHint")}</span>
+  </div>
+);
 
 function Import() {
-  const [found, setFound] = createSignal<Detected[]>();
-  const [picked, setPicked] = createSignal<string[]>([]);
-  const [task, setTask] = createSignal<TaskInfo>();
-  const [done, setDone] = createSignal(0);
-  onMount(async () => {
-    try {
-      const list = (await callRaw("importers.detect")) as Detected[];
-      setFound(list.filter((d) => d.instances > 0));
-    } catch {
-      setFound([]);
-    }
-  });
-  const toggle = (p: string) => setPicked((l) => (l.includes(p) ? l.filter((x) => x !== p) : [...l, p]));
-  const run = async () => {
-    for (const d of found()!.filter((x) => picked().includes(x.path))) {
-      try {
-        const x = (await callRaw("importers.run", { launcher: d.launcher, path: d.path })) as TaskInfo;
-        setTask(x);
-        await waitTask(x);
-        setDone((n) => n + d.instances);
-      } catch (e) {
-        toastError(e);
-      }
-    }
-    setTask();
-    setPicked([]);
-  };
+  onMount(() => void bring.look());
   return (
     <>
       <Heading title={t("onboarding.importTitle")} body={t("onboarding.importBody")} />
-      <Show when={found()} fallback={<For each={[1, 2, 3]}>{() => <Skeleton h="64px" r="14px" />}</For>}>
-        <Show when={found()!.length} fallback={<Empty icon="scan-search" title={t("onboarding.importNone")}>{t("onboarding.importNoneBody")}</Empty>}>
+      <Show when={bring.found()} fallback={<For each={[1, 2, 3]}>{() => <Skeleton h="64px" r="14px" />}</For>}>
+        <Show when={bring.found()!.length} fallback={<Empty icon="scan-search" title={t("onboarding.importNone")}>{t("onboarding.importNoneBody")}</Empty>}>
           <div class="list">
-            <For each={found()}>
+            <For each={bring.found()}>
               {(d) => (
-                <button type="button" class="list-row" data-hover style={{ width: "100%" }} onClick={() => toggle(d.path)}>
-                  <Checkbox checked={picked().includes(d.path)} onChange={() => toggle(d.path)} label={d.name} />
+                <button type="button" class="list-row" data-hover style={{ width: "100%" }} onClick={() => bring.toggle(d.path)}>
+                  <Switch>
+                    <Match when={bring.stateOf(d.path) === "done"}>
+                      <Icon name="circle-check" style={{ color: "var(--p-ok)" }} />
+                    </Match>
+                    <Match when={["waiting", "running"].includes(bring.stateOf(d.path) ?? "")}>
+                      <Icon name="loader-circle" spin />
+                    </Match>
+                    <Match when>
+                      <Checkbox checked={bring.picked().includes(d.path)} onChange={() => bring.toggle(d.path)} label={d.name} />
+                    </Match>
+                  </Switch>
                   <span class="grow">
                     <b>{d.name}</b>
                     <span class="muted truncate" style={{ display: "block", "font-size": "var(--p-text-s)" }}>
@@ -282,20 +283,11 @@ function Import() {
               )}
             </For>
           </div>
-          <Show when={task()}>
-            <div class="col gap-s">
-              <span class="muted">{tx(task()!.title)}</span>
-              <Progress value={task()!.progress} />
-            </div>
-          </Show>
-          <Show when={done()}>
-            <Callout tone="ok" title={t("onboarding.imported", { count: done() })}>
+          <Show when={bring.brought()}>
+            <Callout tone="ok" title={t("onboarding.imported", { count: bring.brought() })}>
               {t("onboarding.importUndo")}
             </Callout>
           </Show>
-          <Button tone="soft" icon="folder-input" disabled={!picked().length || !!task()} onClick={run} style={{ "align-self": "flex-start" }}>
-            {t("onboarding.importRun")}
-          </Button>
         </Show>
       </Show>
       <Callout icon="shield-check">{t("onboarding.importSafe")}</Callout>

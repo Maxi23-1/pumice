@@ -489,6 +489,23 @@
     font-size: var(--p-text-s);
     line-height: 1.45;
   }
+  .disc-tile .foot .stats {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 10px;
+    overflow: hidden;
+  }
+  /* The button is never cut. On a narrow card the date gives way. */
+  .disc-tile .foot > :is(.disc-add, .disc-state) {
+    flex: none;
+  }
+  .disc-tile .foot .stats > :last-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .disc-tops {
+    margin: 26px 0 12px;
+  }
   .disc-tile .foot {
     display: flex;
     margin-top: auto;
@@ -669,14 +686,34 @@
     align-items: center;
     gap: 6px;
   }
+  .proj-hero {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .proj-hero > .grow {
+    flex: 1 1 320px;
+  }
+  .proj-hero > .disc-save {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+  }
   .proj-act {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 10px;
-    margin: 14px 0 8px;
+    gap: 8px 10px;
+    max-width: min(420px, 100%);
+    margin-inline-start: auto;
   }
+  /* Below the button, at its end. */
   .proj-act .why {
+    flex-basis: 100%;
+    /* Its length does not make the group wider. */
+    contain: inline-size;
+    font-size: var(--p-text-s);
+    text-align: end;
     color: var(--p-ink-3);
   }
   .proj-cols {

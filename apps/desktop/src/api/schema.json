@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.2",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",
@@ -8937,7 +8937,7 @@
             "string",
             "null"
           ],
-          "description": "`file:<name>` inside the instance folder.",
+          "description": "`file:<name>` inside the instance folder, or `art:<name>` for one of the landscapes of the\ninterface. Without one, the interface picks a landscape that suits the icon.",
           "default": null
         }
       }
@@ -12701,6 +12701,14 @@
             "null"
           ],
           "description": "Image file to copy into the instance, or null to remove the icon. A full path, or a path inside the\ngame folder such as `screenshots/2026-12-24_20.00.00.png`."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The image itself in Base64, instead of a path. PNG, JPEG, WebP or GIF, 8 MB at most.",
+          "default": null
         },
         "slot": {
           "$ref": "#/$defs/IconSlot",

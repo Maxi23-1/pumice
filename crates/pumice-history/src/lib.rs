@@ -87,6 +87,7 @@ mod tests {
             name: "g".into(),
             mode: sync::SyncMode::Live,
             members: vec!["a".into(), "b".into()],
+            everyone: false,
             source: None,
             items: vec![options],
             deletes: false,

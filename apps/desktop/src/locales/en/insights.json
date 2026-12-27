@@ -149,7 +149,7 @@
   "time_guess": "A guess",
 
   "noCrashes": "No crashes",
-  "noCrashesBody": "None of your games crashed. If one ever does, the reason shows up here.",
+  "noCrashesBody": "None of your instances crashed. If one ever does, the reason shows up here.",
   "crashRate": "{crashes} in {sessions}. That is about 1 in {n}.",
   "noCrashSessions": "No session crashed. These are older reports.",
   "causes": "What went wrong most",

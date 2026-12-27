@@ -141,7 +141,8 @@ pub struct Look {
     pub icon: Option<String>,
     /// Accent colour of this instance as `#rrggbb`.
     pub color: Option<String>,
-    /// `file:<name>` inside the instance folder.
+    /// `file:<name>` inside the instance folder, or `art:<name>` for one of the landscapes of the
+    /// interface. Without one, the interface picks a landscape that suits the icon.
     pub banner: Option<String>,
 }
 

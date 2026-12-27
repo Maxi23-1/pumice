@@ -4,40 +4,37 @@
     border-radius: 24%;
     box-shadow: var(--p-elev-2);
   }
-  .create-blocks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .create-blocks button {
-    padding: 3px;
-    border-radius: 10px;
-    transition: transform var(--p-fast);
-  }
-  .create-blocks button:hover {
-    transform: translateY(-2px);
-  }
-  .create-blocks button[aria-checked="true"] {
-    box-shadow: 0 0 0 2px var(--p-accent-text);
-  }
   .create-loaders {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 8px;
   }
   .create-loaders button {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 12px 13px;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 13px;
+    text-align: start;
     border-radius: var(--p-radius-m);
     background: var(--p-card);
     box-shadow: inset 0 0 0 1px var(--p-line);
     transition: background-color var(--p-fast);
   }
-  .create-loaders button span {
+  .create-loaders button .grow {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .create-loaders button .muted {
     font-size: var(--p-text-xs);
     line-height: 1.35;
+  }
+  .create-end {
+    justify-content: flex-end;
+  }
+  /* Two and a half rows, so it is plain that there are more. */
+  .create-form .icon-grid {
+    max-height: 148px;
   }
   .create-loaders button:hover:not(:disabled) {
     background: var(--p-raise);

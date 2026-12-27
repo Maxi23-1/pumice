@@ -25,7 +25,7 @@ export interface UiSettings {
   density: "compact" | "cozy" | "roomy";
   motion: "full" | "off";
   scale: number;
-  dock: { side: "left" | "right" | "bottom" | "top"; labels: boolean; order: NavId[]; hidden: NavId[]; pins: boolean };
+  dock: { side: "left" | "right" | "bottom" | "top"; names: boolean; order: NavId[]; hidden: NavId[]; pins: boolean };
   panel: { open: boolean; side: "right" | "left"; widgets: WidgetId[] };
   home: { sections: HomeSection[]; view: "grid" | "list" | "covers"; sort: "played" | "name" | "created" | "time"; group: "none" | "group" | "loader" | "version" };
   /** Use button and background textures read from the user's own copy of the game. */
@@ -40,7 +40,7 @@ export const UI_DEFAULTS: UiSettings = {
   density: "cozy",
   motion: "full",
   scale: 1,
-  dock: { side: "left", labels: true, order: [...NAV], hidden: [], pins: true },
+  dock: { side: "left", names: false, order: [...NAV], hidden: [], pins: true },
   panel: { open: true, side: "right", widgets: ["account", "running", "servers", "stats"] },
   home: { sections: ["hero", "jump", "library"], view: "grid", sort: "played", group: "none" },
   gameTextures: false,

@@ -3,7 +3,7 @@
   "forward": "Forward",
   "omni": "Search or run a command",
   "omniLong": "Play an instance, open a page, change a theme…",
-  "running": "{count, one: # game running, other: # games running}",
+  "running": "{count, one: # instance running, other: # instances running}",
   "activity": "Activity",
   "idle": "Nothing going on",
   "togglePanel": "Side panel",
@@ -93,5 +93,14 @@
   "dropHint": "Mods, packs, shaders, worlds and modpacks",
   "dropWhere": "{count, one: Where should this file go?, other: Where should these files go?}",
   "dropPack": "It is a modpack",
-  "filesAdded": "{count, one: # file added to {name}, other: # files added to {name}}"
+  "filesAdded": "{count, one: # file added to {name}, other: # files added to {name}}",
+  "iconTitle": "Icon of {name}",
+  "coverTitle": "Cover of {name}",
+  "covers": "Landscapes",
+  "coverShots": "From your screenshots",
+  "coverAuto": "Choose for me",
+  "changeCover": "Change cover",
+  "changeIcon": "Change icon",
+  "changeVersion": "Change version or loader",
+  "openInstance": "Open {name}"
 }

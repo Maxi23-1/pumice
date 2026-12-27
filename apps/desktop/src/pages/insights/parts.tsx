@@ -73,7 +73,7 @@ export function useTrends() {
 
 export function Who(props: { id: string; size?: number }) {
   return (
-    <Show when={instanceById(props.id)} fallback={<Block name="stone" seed={props.id} size={props.size ?? 30} />}>
+    <Show when={instanceById(props.id)} fallback={<Block name="stone" size={props.size ?? 30} />}>
       {(i) => <InstanceIcon instance={i()} size={props.size ?? 30} />}
     </Show>
   );

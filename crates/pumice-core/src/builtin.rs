@@ -84,9 +84,26 @@ struct SetIcon {
     /// Image file to copy into the instance, or null to remove the icon. A full path, or a path inside the
     /// game folder such as `screenshots/2026-12-24_20.00.00.png`.
     path: Option<PathBuf>,
+    /// The image itself in Base64, instead of a path. PNG, JPEG, WebP or GIF, 8 MB at most.
+    #[serde(default)]
+    data: Option<String>,
     /// `icon` (default) or `banner`.
     #[serde(default)]
     slot: IconSlot,
+}
+
+/// Larger pictures only cost memory: the interface makes them smaller before sending them.
+const MAX_IMAGE: usize = 8 * 1024 * 1024;
+
+/// What the first bytes say the picture is. The name somebody gives it is not enough.
+fn image_kind(bytes: &[u8]) -> Option<&'static str> {
+    Some(match bytes {
+        [0x89, b'P', b'N', b'G', ..] => "png",
+        [0xff, 0xd8, 0xff, ..] => "jpg",
+        [b'G', b'I', b'F', b'8', ..] => "gif",
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "webp",
+        _ => return None,
+    })
 }
 
 #[derive(Deserialize, JsonSchema, Default, Clone, Copy)]
@@ -131,12 +148,20 @@ struct CreateRecord {
     game: GameKind,
 }
 
-/// Copy an image into the folder of an instance and take the ones before it away. Returns its name.
-fn place_image(dir: &Path, stem: &str, ext: &str, from: &Path) -> Result<String> {
+enum Picture {
+    File(PathBuf),
+    Bytes(Vec<u8>),
+}
+
+/// Put an image into the folder of an instance and take the ones before it away. Returns its name.
+fn place_image(dir: &Path, stem: &str, ext: &str, from: &Picture) -> Result<String> {
     // The time in the name makes the URL change, so the UI never shows a cached image.
     let name = format!("{stem}-{}.{ext}", now_ms());
     // First the new one: the file may be missing or unreadable, or be the current image itself.
-    fsx::copy_file(from, &dir.join(&name)).with_ctx(|| format!("Copying {}", from.display()))?;
+    match from {
+        Picture::File(from) => fsx::copy_file(from, &dir.join(&name)).with_ctx(|| format!("Copying {}", from.display())).map(drop)?,
+        Picture::Bytes(b) => fsx::write_atomic(&dir.join(&name), b)?,
+    }
     for e in std::fs::read_dir(dir)?.flatten() {
         let old = e.file_name();
         if old.to_string_lossy().starts_with(&format!("{stem}-")) && old != name.as_str() {
@@ -311,20 +336,31 @@ pub fn register(r: &mut Registry) {
         "Set or remove the icon or banner of an instance from an image file.",
         |ctx, p: SetIcon| async move {
             let id = ctx.instances.find(&p.id)?.id.clone();
-            let value = match p.path {
-                None => None,
-                Some(path) => {
+            let stem = match p.slot {
+                IconSlot::Icon => "icon",
+                IconSlot::Banner => "banner",
+            };
+            let dir = ctx.paths.instance(&id);
+            let value = match (p.data, p.path) {
+                (None, None) => None,
+                (Some(data), _) => {
+                    use base64::{Engine, engine::general_purpose::STANDARD};
+                    let too_big = || Error::invalid("This picture is too large").hint("Use one of less than 8 MB.");
+                    if data.len() > MAX_IMAGE * 4 / 3 + 4 {
+                        return Err(too_big());
+                    }
+                    let bytes = STANDARD.decode(data.trim()).map_err(|_| Error::invalid("This picture could not be read"))?;
+                    let ext = image_kind(&bytes).ok_or_else(|| Error::invalid("Use a PNG, JPEG, WebP or GIF image"))?;
+                    let name = fsx::blocking(move || place_image(&dir, stem, ext, &Picture::Bytes(bytes))).await?;
+                    Some(format!("file:{name}"))
+                }
+                (None, Some(path)) => {
                     let path = if path.is_absolute() { path } else { fsx::safe_join(&ctx.paths.game_dir(&id), &path.to_string_lossy())? };
                     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
                     if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif") {
                         return Err(Error::invalid("Use a PNG, JPEG, WebP or GIF image"));
                     }
-                    let stem = match p.slot {
-                        IconSlot::Icon => "icon",
-                        IconSlot::Banner => "banner",
-                    };
-                    let dir = ctx.paths.instance(&id);
-                    let name = fsx::blocking(move || place_image(&dir, stem, &ext, &path)).await?;
+                    let name = fsx::blocking(move || place_image(&dir, stem, &ext, &Picture::File(path))).await?;
                     Some(format!("file:{name}"))
                 }
             };

@@ -129,6 +129,8 @@ export interface SyncGroup {
   name: string;
   mode: "live" | "once";
   members: string[];
+  /** Every instance, also the ones made later. */
+  everyone?: boolean;
   source: string;
   items: SyncItem[];
   paused: boolean;

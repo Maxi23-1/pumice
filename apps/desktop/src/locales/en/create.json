@@ -12,7 +12,7 @@
   "kind_alpha": "Alpha",
   "kind_april_fools": "April Fools",
   "loader": "Mod loader",
-  "vanillaHint": "The game as it is",
+  "vanillaHint": "The game as it is, without mods",
   "fabricHint": "Light, quick to update",
   "neoforgeHint": "Big content mods",
   "forgeHint": "Older big mods",
@@ -35,5 +35,7 @@
   "fromCode": "From a code or a link",
   "fromCodeHint": "Paste what a friend sent you.",
   "otherLaunchers": "From another launcher",
-  "otherLaunchersHint": "Prism, Modrinth, CurseForge, the official one and more"
+  "otherLaunchersHint": "Prism, Modrinth, CurseForge, the official one and more",
+  "rust": "Rust Edition",
+  "rustHint": "Horizon: the game rebuilt for speed"
 }

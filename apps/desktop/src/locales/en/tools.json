@@ -432,5 +432,13 @@
     "folder_screenshots": "Screenshots",
     "folder_logs": "Logs",
     "folder_config": "Settings"
-  }
+  },
+  "sync.everyone": "All my instances",
+  "sync.everyoneHint": "Also the ones you make later",
+  "home.import": "Bring your instances from another launcher, or open a pack or code from a friend.",
+  "import.title": "Bring in your instances",
+  "import.notALauncher": "There are no instances to bring in that folder",
+  "import.from": "Bring instances from {name}",
+  "storage.javaHint": "Downloaded by Pumice. It comes back by itself when an instance needs it.",
+  "storage.javaBody": "It is downloaded again the next time an instance needs it."
 }

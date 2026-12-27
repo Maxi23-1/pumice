@@ -153,7 +153,7 @@ function Hero(props: { server: ServerView }) {
   const phase = () => s().status.phase;
   return (
     <section class="hst-hero" data-part="hosting-hero" onContextMenu={(e) => openMenu(e, serverMenu(s(), { open: false }))}>
-      <Landscape class="hst-art" seed={s().id} block={blockOf(s())} night={!isActive(s())} />
+      <Landscape class="hst-art" seed={s().id} block={blockOf(s())} />
       <Button class="hst-back" size="s" icon="arrow-left" onClick={() => navigate(HOME)}>
         {t("hosting.title")}
       </Button>

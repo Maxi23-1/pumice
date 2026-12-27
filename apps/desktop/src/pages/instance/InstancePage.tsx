@@ -1,22 +1,23 @@
-import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, Suspense } from "solid-js";
+import { createMemo, createSignal, onCleanup, onMount, Show, Suspense } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { assetUrl, call } from "../../api/client";
+import { call } from "../../api/client";
 import type { Instance } from "../../api/types";
 import { ago, bytes, duration, num, t, tx } from "../../lib/i18n";
 import { navigate, segments } from "../../lib/router";
 import { gameOf, instanceById, instancesLoaded, look, samples, taskFor } from "../../lib/state";
-import { instanceMenu } from "../../shell/actions";
+import { coverMenu, instanceMenu } from "../../shell/actions";
 import { useCommands } from "../../shell/CommandPalette";
+import { changeCover, changeIcon } from "../../shell/looks";
 import { loaderName } from "../../shell/loaders";
 import { variablesOf } from "../../theme/apply";
 import { InstanceIcon } from "../../ui/art";
 import { Spark } from "../../ui/charts";
+import { LoaderIcon } from "../../ui/loader-icon";
 import { Button, Empty, Icon, MenuButton, openMenu, Progress, Skeleton, Tabs, tooltip } from "../../ui/kit";
-import { Landscape } from "../../ui/landscape";
+import { Cover } from "../../ui/landscape";
 import { AskHost } from "./ask";
 import { VersionsHost } from "./content/Versions";
 import { createInstData, InstProvider, type InstData } from "./data";
-import { blockOf } from "./look";
 import { PlayButton, useElapsed } from "./PlayButton";
 import { TABS } from "./tabs";
 import "./instance.css";
@@ -121,22 +122,14 @@ const TabSkeleton = () => (
 function Hero(props: { d: InstData; small: boolean }) {
   const d = props.d;
   const i = d.inst;
-  const [night, setNight] = createSignal(document.documentElement.dataset.mode === "dark");
-  createEffect(() => {
-    look();
-    queueMicrotask(() => setNight(document.documentElement.dataset.mode === "dark"));
-  });
-  const banner = () => (i().look?.banner?.startsWith("file:") ? assetUrl(`/instance/${encodeURIComponent(d.id)}/${i().look!.banner!.slice(5)}`) : undefined);
   const work = () => taskFor(d.id);
   const menu = () => instanceMenu(i()).filter((e) => !(e && "label" in e && (e.label === t("common.open") || e.label === t("common.play") || e.label === t("common.stop"))));
   return (
     <>
-      <section class="hero ins-hero" data-small={props.small ? "" : undefined} data-part="hero" onContextMenu={(e) => openMenu(e, menu())}>
-        <Show when={banner()} fallback={<Landscape class="art" seed={d.id} block={blockOf(i())} night={night()} />}>
-          {(b) => <img class="art" src={b()} alt="" />}
-        </Show>
+      <section class="hero ins-hero" data-small={props.small ? "" : undefined} data-part="hero" onContextMenu={(e) => openMenu(e, coverMenu(i(), menu()))}>
+        <Cover class="art" instance={i()} />
         <div class="inner">
-          <button type="button" class="ins-icon" ref={(el) => tooltip(el, () => t("instance.changeLook"))} aria-label={t("instance.changeLook")} onClick={() => navigate(d.at("settings"))}>
+          <button type="button" class="ins-icon" ref={(el) => tooltip(el, () => t("instance.changeLook"))} aria-label={t("instance.changeLook")} onClick={() => changeIcon(d.id)}>
             <InstanceIcon instance={i()} size={props.small ? 46 : 76} />
             <span>
               <Icon name="pencil" size={props.small ? 16 : 22} />
@@ -145,10 +138,11 @@ function Hero(props: { d: InstData; small: boolean }) {
           <div class="grow">
             <NameField d={d} />
             <div class="meta">
-              <span>
-                <Icon name="box" size={16} />
-                {loaderName(i().loader?.kind)} {i().mcVersion}
-              </span>
+              <button type="button" class="ins-kind" ref={(el) => tooltip(el, () => t("shell.changeVersion"))} onClick={() => navigate(d.at("settings/version"))}>
+                <LoaderIcon name={i().game === "horizon" ? "horizon" : (i().loader?.kind ?? "vanilla")} size={16} plain />
+                {i().game === "horizon" ? loaderName("horizon") : loaderName(i().loader?.kind)} {i().mcVersion}
+                <Icon name="chevron-down" size={14} />
+              </button>
               <Show when={!props.small}>
                 <span>
                   <Icon name="clock" size={16} />
@@ -183,6 +177,9 @@ function Hero(props: { d: InstData; small: boolean }) {
               </Show>
             </div>
           </div>
+          <Show when={!props.small}>
+            <Button size="l" icon="image" class="ins-cover-btn" tip={t("shell.changeCover")} onClick={() => changeCover(d.id)} />
+          </Show>
           <MenuButton size={props.small ? "m" : "l"} icon="ellipsis" tip={t("common.more")} items={menu} />
           <PlayButton d={d} size="l" />
         </div>

@@ -1,30 +1,21 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
-import { assetUrl, call } from "../../../api/client";
+import { createMemo, createSignal, For } from "solid-js";
+import { call } from "../../../api/client";
 import type { Look as LookValue } from "../../../api/types";
-import { pickFile } from "../../../lib/files";
 import { t } from "../../../lib/i18n";
 import { instances } from "../../../lib/state";
-import { ACCENTS } from "../../../theme/palette";
-import { Block, BLOCK_NAMES, InstanceIcon } from "../../../ui/art";
-import { Button, Icon, Setting, TextField, toastError, tooltip } from "../../../ui/kit";
-import { Landscape } from "../../../ui/landscape";
+import { CoverPicker, iconImage, iconName, setImage } from "../../../shell/looks";
+import { ACCENTS, DEFAULT_SEED } from "../../../theme/palette";
+import { InstanceIcon } from "../../../ui/art";
+import { IconPicker } from "../../../ui/icon-picker";
+import { Icon, Setting, TextField, toastError, tooltip } from "../../../ui/kit";
 import { Group } from "../../settings/parts";
 import { useInst } from "../data";
-import { blockOf } from "../look";
-
-const IMAGES = ["png", "jpg", "jpeg", "webp", "gif"];
 
 export default function Look() {
   const d = useInst();
   const i = d.inst;
   const look = () => i().look ?? {};
   const set = (patch: Partial<LookValue>) => call("instances.update", { id: d.id, look: { ...look(), ...patch } }).catch(toastError);
-  const image = async (slot: "icon" | "banner") => {
-    const path = await pickFile({ title: t(slot === "icon" ? "instance.pickIcon" : "instance.pickBanner"), extensions: IMAGES });
-    if (path) await call("instances.setImage", { id: d.id, slot, path });
-  };
-  const own = () => !!look().icon?.startsWith("file:") || !!look().icon?.startsWith("https:");
-  const banner = () => (look().banner?.startsWith("file:") ? assetUrl(`/instance/${encodeURIComponent(d.id)}/${look().banner!.slice(5)}`) : undefined);
   const groups = createMemo(() => [...new Set(instances().map((x) => x.group).filter((g): g is string => !!g))].sort());
   const allTags = createMemo(() => [...new Set(instances().flatMap((x) => x.tags ?? []))].filter((x) => !i().tags?.includes(x)).sort());
   const [tag, setTag] = createSignal("");
@@ -40,45 +31,15 @@ export default function Look() {
       <Group title={t("instance.iconTitle")}>
         <div class="ins-look">
           <InstanceIcon instance={i()} size={92} />
-          <div class="grow col">
-            <div class="ins-blocks" role="radiogroup" aria-label={t("instance.iconTitle")}>
-              <For each={BLOCK_NAMES}>
-                {(b) => (
-                  <button type="button" role="radio" aria-checked={!own() && blockOf(i()) === b} aria-label={t(`instance.block_${b}`)} ref={(el) => tooltip(el, () => t(`instance.block_${b}`))} onClick={() => set({ icon: `block:${b}` })}>
-                    <Block name={b} seed={d.id} size={38} />
-                  </button>
-                )}
-              </For>
-            </div>
-            <div class="row gap-s">
-              <Button size="s" icon="image-plus" onClick={() => image("icon")}>
-                {t("instance.ownImage")}
-              </Button>
-              <Show when={own()}>
-                <Button size="s" tone="ghost" icon="trash-2" onClick={() => call("instances.setImage", { id: d.id, slot: "icon", path: null }).then(() => undefined)}>
-                  {t("instance.removeImage")}
-                </Button>
-              </Show>
-            </div>
+          <div class="grow">
+            <IconPicker value={iconName(i())} image={iconImage(i())} onPick={(b) => void set({ icon: `block:${b}` })} onImage={(x) => void setImage(d.id, "icon", x).catch(toastError)} />
           </div>
         </div>
       </Group>
       <Group title={t("instance.bannerTitle")} hint={t("instance.bannerHint")}>
         <div class="ins-look">
-          <div class="ins-banner">
-            <Show when={banner()} fallback={<Landscape seed={d.id} block={blockOf(i())} night={document.documentElement.dataset.mode === "dark"} />}>
-              {(b) => <img src={b()} alt="" />}
-            </Show>
-          </div>
-          <div class="col gap-s">
-            <Button size="s" icon="image-plus" onClick={() => image("banner")}>
-              {t("instance.ownImage")}
-            </Button>
-            <Show when={banner()}>
-              <Button size="s" tone="ghost" icon="undo-2" onClick={() => call("instances.setImage", { id: d.id, slot: "banner", path: null }).then(() => undefined)}>
-                {t("instance.useLandscape")}
-              </Button>
-            </Show>
+          <div class="grow">
+            <CoverPicker instance={i()} />
           </div>
         </div>
       </Group>
@@ -94,7 +55,7 @@ export default function Look() {
               <input
                 ref={custom}
                 type="color"
-                value={look().color ?? "#f5b83d"}
+                value={look().color ?? DEFAULT_SEED.accent}
                 aria-label={t("instance.colorOwn")}
                 onInput={() => {
                   clearTimeout(timer);

@@ -1,5 +1,5 @@
-// Original drawings: the logo, block icons and default instance pictures.
-import { createMemo, For, Show } from "solid-js";
+// Original pictures: the logo, icons and default instance pictures.
+import { createMemo, Show } from "solid-js";
 import { assetUrl, remoteImage } from "../api/client";
 import type { Instance } from "../api/types";
 
@@ -33,7 +33,7 @@ export const Logo = (props: { size?: number }) => (
   </svg>
 );
 
-/** Palettes for the block drawings: top, side, speckles. Colours only; no game textures. */
+/** Colours of land for the drawn charts and patterns: top, side, speckles. No game textures. */
 export const BLOCKS: Record<string, { top: string[]; side: string[]; bg: [string, string]; cap?: boolean }> = {
   meadow: { top: ["#7cb556", "#6da549", "#8bc463"], side: ["#8a6242", "#795436", "#9a7050"], bg: ["#bfe3f5", "#7fc0e8"], cap: true },
   stone: { top: ["#a5a8ab", "#94979b", "#b4b7ba"], side: ["#8b8e92", "#7c7f83", "#9a9da1"], bg: ["#dfe3e8", "#b4bcc6"] },
@@ -48,7 +48,77 @@ export const BLOCKS: Record<string, { top: string[]; side: string[]; bg: [string
   geode: { top: ["#b48be8", "#9c70d6", "#d3b4f7"], side: ["#8459c2", "#724aae", "#a77be0"], bg: ["#efe2ff", "#b796ea"] },
   petal: { top: ["#f3aecb", "#e996b8", "#fbc9dd"], side: ["#b98d6b", "#a77c5b", "#c99e7c"], bg: ["#ffe9f1", "#f5b6cf"], cap: true },
 };
-export const BLOCK_NAMES = Object.keys(BLOCKS);
+
+/** Backgrounds an icon can stand on. */
+export const TONES = {
+  sky: ["#8fd0ff", "#3d7df0"],
+  sea: ["#a8f0fb", "#1b97b8"],
+  mint: ["#b6f2cf", "#2fa57c"],
+  leaf: ["#c4ec9a", "#4f9a45"],
+  lemon: ["#fff0b0", "#f2b632"],
+  sunset: ["#ffd6a1", "#f0824b"],
+  cherry: ["#ffa9a0", "#c23a45"],
+  rose: ["#ffc9da", "#e2568c"],
+  grape: ["#dcc5ff", "#7750d6"],
+  night: ["#46567d", "#151c30"],
+  stone: ["#dbe1ec", "#7f8aa0"],
+  paper: ["#ffffff", "#dfe5ee"],
+} satisfies Record<string, [string, string]>;
+export type Tone = keyof typeof TONES;
+
+/** The pictures in `public/art/icons`, made by `art/icons.py`, each with the background it looks best on. */
+const ICONS: Record<string, Tone> = {
+  meadow: "sky",
+  grass: "sky",
+  petal: "mint",
+  island: "sea",
+  frost: "sea",
+  dune: "sunset",
+  ember: "night",
+  tide: "lemon",
+  timber: "leaf",
+  castle: "sunset",
+  camp: "night",
+  mushroom: "mint",
+  stone: "stone",
+  ore: "lemon",
+  gem: "night",
+  geode: "night",
+  aurum: "leaf",
+  void: "night",
+  sword: "sky",
+  pickaxe: "sunset",
+  axe: "leaf",
+  bow: "mint",
+  shield: "stone",
+  potion: "grape",
+  book: "lemon",
+  map: "sea",
+  key: "grape",
+  lantern: "night",
+  flame: "night",
+  bolt: "grape",
+  rocket: "night",
+  gear: "sunset",
+  train: "sea",
+  robot: "grape",
+  slime: "lemon",
+  bee: "sky",
+  cat: "mint",
+  ghost: "grape",
+  pumpkin: "night",
+  apple: "leaf",
+  cake: "rose",
+  heart: "rose",
+  star: "sky",
+  moon: "night",
+  crown: "cherry",
+  trophy: "cherry",
+  note: "rose",
+};
+export const BLOCK_NAMES = Object.keys(ICONS);
+/** Offered without asking: the little landscapes, which suit any name. */
+const DEFAULTS = ["meadow", "island", "timber", "petal", "castle", "frost", "tide", "mushroom", "gem", "dune", "geode", "camp", "ember", "aurum", "grass", "void"];
 
 const hash = (s: string) => {
   let h = 2166136261;
@@ -56,54 +126,27 @@ const hash = (s: string) => {
   return h >>> 0;
 };
 
-/** An isometric block with 8 by 8 pixel faces, always the same for the same name. */
-export function Block(props: { name: string; seed?: string; size?: number }) {
-  const cells = createMemo(() => {
-    const p = BLOCKS[props.name] ?? BLOCKS.stone!;
-    let s = hash(props.seed ?? props.name) || 1;
-    const rnd = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 16) / 65536;
-    const N = 8;
-    const out: { d: string; fill: string; shade: number }[] = [];
-    // Projection of the unit cube on a 64 px tile.
-    const P = (x: number, y: number, z: number) => `${(32 + (x - y) * 22).toFixed(2)} ${(18.5 + (x + y) * 12 + (1 - z) * 24 - 6).toFixed(2)}`;
-    const pick = (c: string[]) => c[rnd() < 0.62 ? 0 : rnd() < 0.6 ? 1 : 2]!;
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < N; j++) {
-        const [a, b, c, d] = [i / N, (i + 1) / N, j / N, (j + 1) / N];
-        out.push({ d: `M${P(a, c, 1)}L${P(b, c, 1)}L${P(b, d, 1)}L${P(a, d, 1)}z`, fill: pick(p.top), shade: 0 });
-        const drip = p.cap && j < 1 + Math.floor(rnd() * 2.4);
-        const col = drip ? p.top : p.side;
-        out.push({ d: `M${P(a, 1, 1 - c)}L${P(b, 1, 1 - c)}L${P(b, 1, 1 - d)}L${P(a, 1, 1 - d)}z`, fill: pick(col), shade: 0.12 });
-        out.push({ d: `M${P(1, 1 - a, 1 - c)}L${P(1, 1 - b, 1 - c)}L${P(1, 1 - b, 1 - d)}L${P(1, 1 - a, 1 - d)}z`, fill: pick(col), shade: 0.3 });
-      }
-    return { out, bg: p.bg };
-  });
-  const id = `b${hash(props.name + (props.seed ?? "")).toString(36)}`;
+/** `sword@night`: a picture and, optionally, the background somebody chose for it. */
+export const splitIcon = (name: string): { icon: string; tone: Tone } => {
+  const [icon = "", tone = ""] = name.split("@");
+  const known = ICONS[icon] ? icon : "stone";
+  return { icon: known, tone: (tone in TONES ? tone : ICONS[known]) as Tone };
+};
+
+/** One of the built-in pictures on its background. */
+export function Block(props: { name: string; size?: number; class?: string }) {
+  const at = createMemo(() => splitIcon(props.name));
+  const px = () => `${props.size ?? 64}px`;
   return (
-    <svg viewBox="0 0 64 64" width={props.size ?? 64} height={props.size ?? 64} class="tile-icon" shape-rendering="crispEdges" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stop-color={cells().bg[0]} />
-          <stop offset="1" stop-color={cells().bg[1]} />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" fill={`url(#${id})`} />
-      <For each={cells().out}>
-        {(c) => (
-          <>
-            <path d={c.d} fill={c.fill} stroke={c.fill} stroke-width=".35" />
-            <Show when={c.shade}>
-              <path d={c.d} opacity={c.shade} />
-            </Show>
-          </>
-        )}
-      </For>
-    </svg>
+    <span class={`tile-icon art-icon ${props.class ?? ""}`} style={{ width: px(), height: px(), "background-image": `linear-gradient(${TONES[at().tone].join(",")})` }} aria-hidden="true">
+      <img src={`art/icons/${at().icon}.webp`} alt="" loading="lazy" decoding="async" draggable={false} />
+    </span>
   );
 }
 
 /** Stable default picture for an instance without an icon. */
-export const defaultBlock = (id: string) => BLOCK_NAMES[hash(id) % BLOCK_NAMES.length]!;
+export const defaultBlock = (id: string) => DEFAULTS[hash(id) % DEFAULTS.length]!;
+export const randomBlock = () => DEFAULTS[Math.floor(Math.random() * DEFAULTS.length)]!;
 
 export function InstanceIcon(props: { instance: Pick<Instance, "id" | "look">; size?: number }) {
   const size = () => props.size ?? 48;
@@ -118,7 +161,7 @@ export function InstanceIcon(props: { instance: Pick<Instance, "id" | "look">; s
   return (
     <Show
       when={src()}
-      fallback={<Block name={icon()?.startsWith("block:") ? icon()!.slice(6) : defaultBlock(props.instance.id)} seed={props.instance.id} size={size()} />}
+      fallback={<Block name={icon()?.startsWith("block:") ? icon()!.slice(6) : defaultBlock(props.instance.id)} size={size()} />}
     >
       {(s) => <img class="tile-icon" src={s()} width={size()} height={size()} style={{ width: `${size()}px`, height: `${size()}px` }} alt="" loading="lazy" decoding="async" />}
     </Show>

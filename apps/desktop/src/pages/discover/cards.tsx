@@ -130,7 +130,7 @@ export function Card(props: { hit: SearchHit; ctx: CardContext; view: "list" | "
       </span>
       <span ref={(el) => tooltip(el, () => t("discover.updatedAt", { when: ago(h().updatedAt) }))}>
         <Icon name="clock" size={14} />
-        {ago(h().updatedAt)}
+        <span class="truncate">{ago(h().updatedAt)}</span>
       </span>
     </>
   );

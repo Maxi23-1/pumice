@@ -148,7 +148,7 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
           <div class="col hst-details">
             <div class="row hst-look">
               <div class="hst-look-art">
-                <Block name={block()} seed={name() || block()} size={88} />
+                <Block name={block()} size={88} />
               </div>
               <div class="grow col">
                 <label class="label">

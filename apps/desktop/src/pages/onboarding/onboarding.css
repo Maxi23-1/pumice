@@ -92,6 +92,27 @@
     gap: 12px;
     padding-top: 16px;
   }
+  .onb-bring {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 13px 16px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-card);
+    box-shadow: var(--p-elev-1);
+    font-size: var(--p-text-s);
+  }
+  .onb-share {
+    width: 100%;
+    text-align: start;
+  }
+  .onb-share > .icon {
+    color: var(--p-accent-text);
+  }
+  .onb-share .muted {
+    display: block;
+    font-size: var(--p-text-s);
+  }
   .onb-points {
     display: flex;
     flex-direction: column;

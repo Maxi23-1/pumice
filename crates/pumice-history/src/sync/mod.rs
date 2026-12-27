@@ -45,6 +45,9 @@ pub struct SyncGroup {
     pub mode: SyncMode,
     /// Instance ids.
     pub members: Vec<String>,
+    /// Every instance is a member, also the ones made later. `members` then lists them all.
+    #[serde(default)]
+    pub everyone: bool,
     /// The member whose values the others start from.
     pub source: String,
     pub items: Vec<SyncItem>,
@@ -184,8 +187,12 @@ pub struct SyncCreateParams {
     pub name: String,
     #[serde(default)]
     pub mode: SyncMode,
-    /// At least two instances.
+    /// At least two instances, unless `everyone` is set.
+    #[serde(default)]
     pub members: Vec<String>,
+    /// Every instance, also the ones made later.
+    #[serde(default)]
+    pub everyone: bool,
     /// The member whose values the others start from. The first one by default.
     #[serde(default)]
     pub source: Option<String>,
@@ -203,6 +210,8 @@ pub struct SyncUpdateParams {
     pub mode: Option<SyncMode>,
     #[serde(default)]
     pub members: Option<Vec<String>>,
+    #[serde(default)]
+    pub everyone: Option<bool>,
     #[serde(default)]
     pub source: Option<String>,
     #[serde(default)]
@@ -262,9 +271,23 @@ fn id_ok(id: &str) -> Result<&str> {
     if ok { Ok(id) } else { Err(Error::invalid(format!("\"{id}\" is not a sync id"))) }
 }
 
-pub fn load(ctx: &App, id: &str) -> Result<SyncGroup> {
-    fsx::read_json_opt(&root(ctx).join(format!("{}.json", id_ok(id)?)))?
-        .ok_or_else(|| Error::not_found("This sync group does not exist any more"))
+pub fn load(ctx: &Ctx, id: &str) -> Result<SyncGroup> {
+    let mut g: SyncGroup = fsx::read_json_opt(&root(ctx).join(format!("{}.json", id_ok(id)?)))?
+        .ok_or_else(|| Error::not_found("This sync group does not exist any more"))?;
+    gather(ctx, &mut g);
+    Ok(g)
+}
+
+/// Fill in who belongs to a group of everyone. The instance played last speaks first.
+fn gather(ctx: &Ctx, g: &mut SyncGroup) {
+    if !g.everyone {
+        return;
+    }
+    let all: Vec<_> = ctx.instances.list().into_iter().filter(|i| !crate::scratch::is(ctx, &i.id)).collect();
+    if !all.iter().any(|i| i.id == g.source) {
+        g.source = all.iter().max_by_key(|i| i.last_played).map(|i| i.id.clone()).unwrap_or_default();
+    }
+    g.members = all.iter().map(|i| i.id.clone()).collect();
 }
 
 fn save(ctx: &App, g: &SyncGroup) -> Result<()> {
@@ -277,8 +300,9 @@ fn announce(ctx: &App) {
     ctx.events.emit(Event::Custom { topic: "sync".into(), payload: Value::Null });
 }
 
-pub fn groups(ctx: &App) -> Result<Vec<SyncGroup>> {
+pub fn groups(ctx: &Ctx) -> Result<Vec<SyncGroup>> {
     let mut out: Vec<SyncGroup> = json_files::<SyncGroup>(&root(ctx));
+    out.iter_mut().for_each(|g| gather(ctx, g));
     out.sort_by(|a, b| a.created_at.cmp(&b.created_at).then(a.id.cmp(&b.id)));
     Ok(out)
 }
@@ -338,16 +362,21 @@ fn valid(g: &SyncGroup) -> Result<()> {
     if g.name.trim().is_empty() {
         return Err(Error::invalid("The group needs a name"));
     }
-    if g.members.len() < 2 {
-        return Err(Error::invalid("A group needs at least two instances"));
-    }
     if g.items.is_empty() {
         return Err(Error::invalid("Choose something to share"));
+    }
+    g.items.iter().try_for_each(SyncItem::check)?;
+    if g.everyone {
+        // There may be no instance yet. The first one played sets the start.
+        return Ok(());
+    }
+    if g.members.len() < 2 {
+        return Err(Error::invalid("A group needs at least two instances"));
     }
     if !g.members.contains(&g.source) {
         return Err(Error::invalid("The source has to be one of the members"));
     }
-    g.items.iter().try_for_each(SyncItem::check)
+    Ok(())
 }
 
 pub fn create(ctx: &Ctx, p: SyncCreateParams) -> Result<SyncGroup> {
@@ -363,17 +392,19 @@ pub fn create(ctx: &Ctx, p: SyncCreateParams) -> Result<SyncGroup> {
         .map(|i| i.replace('.', "-"))
         .find(|i| !root(ctx).join(format!("{i}.json")).exists())
         .ctx("No free id")?;
-    let g = SyncGroup {
+    let mut g = SyncGroup {
         id,
         name: p.name.trim().into(),
         mode: p.mode,
         members: list,
+        everyone: p.everyone,
         source,
         items: p.items,
         paused: false,
         deletes: p.deletes,
         created_at: now,
     };
+    gather(ctx, &mut g);
     valid(&g)?;
     // A deleted group with the same name may have left something behind.
     fsx::remove_all(&state_file(ctx, &g.id))?;
@@ -388,6 +419,7 @@ pub fn update(ctx: &Ctx, p: SyncUpdateParams) -> Result<SyncGroup> {
     g.items = p.items.unwrap_or(g.items);
     g.paused = p.paused.unwrap_or(g.paused);
     g.deletes = p.deletes.unwrap_or(g.deletes);
+    g.everyone = p.everyone.unwrap_or(g.everyone);
     if let Some(m) = p.members {
         g.members = members(ctx, &m)?;
         let mut st = state(ctx, &g.id)?;
@@ -400,6 +432,7 @@ pub fn update(ctx: &Ctx, p: SyncUpdateParams) -> Result<SyncGroup> {
     } else if !g.members.contains(&g.source) {
         g.source = g.members.first().cloned().unwrap_or_default();
     }
+    gather(ctx, &mut g);
     valid(&g)?;
     save(ctx, &g)?;
     Ok(g)

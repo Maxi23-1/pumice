@@ -1,15 +1,19 @@
 import { useQuery } from "../lib/query";
-import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import { call } from "../api/client";
 import type { GameVersion, LoaderKind, LoaderList } from "../api/types";
 import { t, tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { waitTask } from "../lib/state";
-import { Block, BLOCK_NAMES } from "../ui/art";
+import type { OwnImage } from "../lib/image";
+import { Block, randomBlock } from "../ui/art";
+import { IconPicker } from "../ui/icon-picker";
+import { LoaderIcon } from "../ui/loader-icon";
 import { Button, Checkbox, Dialog, ErrorNote, Icon, Select, Skeleton, Tabs, TextField, toast, toastError } from "../ui/kit";
 import { pickFile } from "../lib/files";
 import type { CreateTab } from "./create";
 import { LOADERS, loaderName } from "./loaders";
+import { setImage } from "./looks";
 import "./create.css";
 
 export default function CreateDialog(props: { tab: CreateTab; seed?: Record<string, string>; onClose: () => void }) {
@@ -103,7 +107,9 @@ function FromCode(props: { onClose: () => void }) {
 
 function NewInstance(props: { seed?: Record<string, string>; onClose: () => void }) {
   const [name, setName] = createSignal(props.seed?.name ?? "");
-  const [block, setBlock] = createSignal(BLOCK_NAMES[Math.floor(Math.random() * BLOCK_NAMES.length)]!);
+  const [block, setBlock] = createSignal(randomBlock());
+  const [photo, setPhoto] = createSignal<OwnImage>();
+  onCleanup(() => photo() && URL.revokeObjectURL(photo()!.preview));
   const [versions, setVersions] = createSignal<GameVersion[]>();
   const [error, setError] = createSignal<unknown>();
   const [all, setAll] = createSignal(false);
@@ -112,8 +118,8 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
   const [loaders, setLoaders] = createSignal<LoaderList[]>();
   const [loaderVersion, setLoaderVersion] = createSignal("");
   const [advanced, setAdvanced] = createSignal(false);
-  // A different program that plays the same worlds, so it is offered quietly and explained.
-  const [horizon, setHorizon] = createSignal(false);
+  // Not a loader but another program for the same worlds. To the person choosing it is one more kind of game.
+  const [horizon, setHorizon] = createSignal(props.seed?.game === "horizon");
   const engine = useQuery("horizon.status", () => (horizon() ? {} : undefined));
 
   const load = async () => {
@@ -144,10 +150,12 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
   const shown = createMemo(() => (versions() ?? []).filter((v) => all() || v.kind === "release" || v.id === version()));
   const available = (k: LoaderKind) => (loaders()?.find((l) => l.kind === k)?.versions.length ?? 0) > 0;
   const current = () => loaders()?.find((l) => l.kind === loader());
-  const placeholder = () => (horizon() ? "Horizon" : loader() === "vanilla" ? `Minecraft ${version()}` : `${loaderName(loader())} ${version()}`);
+  const placeholder = () => (horizon() ? t("create.rust") : loader() === "vanilla" ? `Minecraft ${version()}` : `${loaderName(loader())} ${version()}`);
 
   const create = async () => {
     const title = name().trim() || placeholder();
+    const picture = photo();
+    setPhoto();
     props.onClose();
     const l = loader();
     try {
@@ -158,6 +166,7 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
         look: { icon: `block:${block()}` },
         install: true,
       });
+      if (task.subject && picture) void setImage(task.subject, "icon", picture).catch(toastError);
       if (task.subject) navigate(`/instance/${encodeURIComponent(task.subject)}`);
       await waitTask(task);
       toast({ tone: "ok", title: t("create.ready", { name: title }) });
@@ -168,7 +177,7 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
 
   return (
     <form
-      class="col gap-l"
+      class="col gap-l create-form"
       onSubmit={(e) => {
         e.preventDefault();
         void create();
@@ -179,37 +188,42 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
       </Show>
       <div class="row" style={{ gap: "18px", "align-items": "flex-start" }}>
         <div class="create-art">
-          <Block name={block()} seed={name() || block()} size={96} />
+          <Show when={photo()} fallback={<Block name={block()} size={104} />}>
+            {(p) => <img class="tile-icon" src={p().preview} alt="" width={104} height={104} />}
+          </Show>
         </div>
         <div class="grow col">
           <label class="label">
             <span>{t("create.name")}</span>
             <TextField value={name()} onInput={setName} placeholder={placeholder()} maxLength={64} autofocus />
           </label>
-          <div class="create-blocks" role="radiogroup" aria-label={t("create.icon")}>
-            <For each={BLOCK_NAMES}>
-              {(b) => (
-                <button type="button" role="radio" aria-checked={b === block()} aria-label={b} onClick={() => setBlock(b)}>
-                  <Block name={b} size={28} />
-                </button>
-              )}
-            </For>
-          </div>
+          <IconPicker value={photo() ? undefined : block()} image={photo()?.preview} onPick={(b) => (setPhoto(), setBlock(b))} onImage={(x) => void setPhoto(x)} />
         </div>
       </div>
 
-      <Show when={horizon()}>
-        <div class="card row" data-pad style={{ gap: "14px", "align-items": "flex-start" }}>
-          <Icon name="flask-conical" size={24} />
-          <div class="grow">
-            <b>{t("create.horizonTitle")}</b>
-            <p class="hint">{engine() ? (engine()!.supported ? tx(engine()!.notice) : engine()!.reason ? tx(engine()!.reason!) : t("create.horizonNo")) : t("create.horizonHint")}</p>
-            <Button size="s" icon="arrow-left" onClick={() => void setHorizon(false)}>
-              {t("create.horizonBack")}
-            </Button>
-          </div>
+      <div class="label">
+        <span>{t("create.loader")}</span>
+        <div class="create-loaders" role="radiogroup" aria-label={t("create.loader")}>
+          <Kind id="vanilla" name={t("shell.vanilla")} hint={t("create.vanillaHint")} on={!horizon() && loader() === "vanilla"} pick={() => (setHorizon(false), setLoader("vanilla"))} />
+          <For each={LOADERS}>
+            {(l) => (
+              <Kind
+                id={l.id}
+                name={l.name}
+                hint={loaders() && !available(l.id) ? t("create.notAvailable") : t(`create.${l.id}Hint`)}
+                on={!horizon() && loader() === l.id}
+                off={!horizon() && !!loaders() && !available(l.id)}
+                pick={() => (setHorizon(false), setLoader(l.id), setLoaderVersion(""))}
+              />
+            )}
+          </For>
+          <Kind id="horizon" name={t("create.rust")} hint={t("create.rustHint")} on={horizon()} pick={() => void setHorizon(true)} />
         </div>
+      </div>
+      <Show when={horizon() && engine() && !engine()!.supported}>
+        <p class="hint">{engine()!.reason ? tx(engine()!.reason!) : t("create.horizonNo")}</p>
       </Show>
+
       <Show when={!horizon()}>
       <div class="label">
         <span>{t("create.version")}</span>
@@ -231,24 +245,6 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
         </Show>
       </div>
 
-      <div class="label">
-        <span>{t("create.loader")}</span>
-        <div class="create-loaders" role="radiogroup" aria-label={t("create.loader")}>
-          <button type="button" role="radio" aria-checked={loader() === "vanilla"} onClick={() => setLoader("vanilla")}>
-            <b>{t("shell.vanilla")}</b>
-            <span class="muted">{t("create.vanillaHint")}</span>
-          </button>
-          <For each={LOADERS}>
-            {(l) => (
-              <button type="button" role="radio" aria-checked={loader() === l.id} disabled={!!loaders() && !available(l.id)} onClick={() => (setLoader(l.id), setLoaderVersion(""))}>
-                <b>{l.name}</b>
-                <span class="muted">{loaders() && !available(l.id) ? t("create.notAvailable") : t(`create.${l.id}Hint`)}</span>
-              </button>
-            )}
-          </For>
-        </div>
-      </div>
-
       <Show when={loader() !== "vanilla" && current()?.versions.length}>
         <Show
           when={advanced()}
@@ -268,19 +264,8 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
           </div>
         </Show>
       </Show>
-
       </Show>
-      <div class="row between">
-        <Show
-          when={horizon()}
-          fallback={
-            <Button tone="ghost" size="s" icon="flask-conical" onClick={() => void setHorizon(true)}>
-              {t("create.horizonTry")}
-            </Button>
-          }
-        >
-          <span />
-        </Show>
+      <div class="row create-end">
         <Button tone="primary" size="l" icon="plus" type="submit" disabled={horizon() ? !engine()?.supported : !version()}>
           {t("create.create")}
         </Button>
@@ -289,3 +274,12 @@ function NewInstance(props: { seed?: Record<string, string>; onClose: () => void
   );
 }
 
+const Kind = (p: { id: string; name: string; hint: string; on: boolean; off?: boolean; pick: () => void }) => (
+  <button type="button" role="radio" aria-checked={p.on} disabled={p.off} onClick={p.pick}>
+    <LoaderIcon name={p.id} size={26} />
+    <span class="grow">
+      <b>{p.name}</b>
+      <span class="muted">{p.hint}</span>
+    </span>
+  </button>
+);

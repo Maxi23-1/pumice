@@ -5,6 +5,7 @@ import { t } from "../lib/i18n";
 import { navigate, segments } from "../lib/router";
 import { gameOf, setSettings, waitTask } from "../lib/state";
 import { toTrash } from "../lib/trash";
+import { changeCover, changeIcon } from "./looks";
 import { confirm, type MenuEntry, prompt, toast, toastError } from "../ui/kit";
 
 export type Target = { type: "world"; folder: string } | { type: "server"; address: string };
@@ -64,6 +65,9 @@ export function instanceMenu(i: Instance): MenuEntry[] {
     { separator: true },
     { label: i.pinned ? t("shell.unpin") : t("shell.pin"), icon: i.pinned ? "pin-off" : "pin", onSelect: () => call("instances.update", { id: i.id, pinned: !i.pinned }) },
     { label: t("common.rename"), icon: "pencil", onSelect: () => rename(i) },
+    { label: t("shell.changeIcon"), icon: "smile", onSelect: () => changeIcon(i.id) },
+    { label: t("shell.changeCover"), icon: "image", onSelect: () => changeCover(i.id) },
+    { label: t("shell.changeVersion"), icon: "arrow-up-down", disabled: running, onSelect: () => navigate(`${at}/settings/version`) },
     { label: t("common.duplicate"), icon: "copy", onSelect: () => duplicate(i) },
     { label: t("shell.share"), icon: "share-2", onSelect: () => navigate(`${at}/share`) },
     { label: t("common.openFolder"), icon: "folder-open", onSelect: () => openFolder(i.id) },
@@ -71,6 +75,9 @@ export function instanceMenu(i: Instance): MenuEntry[] {
     { label: t("common.delete"), icon: "trash-2", tone: "danger", disabled: running, onSelect: () => remove(i) },
   ];
 }
+
+/** The same menu, opened from the picture on top: what people want there is another picture. */
+export const coverMenu = (i: Instance, items = instanceMenu(i)): MenuEntry[] => [{ label: t("shell.changeCover"), icon: "image", onSelect: () => changeCover(i.id) }, { separator: true }, ...items.filter((x) => !(x && "icon" in x && x.icon === "image"))];
 
 /** Record the statement of ownership that unlocks offline accounts in builds without sign-in. */
 export const declareOwnership = () => setSettings({ ownsGame: true });

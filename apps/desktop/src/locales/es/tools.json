@@ -432,5 +432,13 @@
     "folder_screenshots": "Capturas",
     "folder_logs": "Registros",
     "folder_config": "Opciones"
-  }
+  },
+  "sync.everyone": "Todas mis instancias",
+  "sync.everyoneHint": "También las que crees después",
+  "home.import": "Trae tus instancias de otro launcher, o abre un modpack o código de un amigo.",
+  "import.title": "Trae tus instancias",
+  "import.notALauncher": "No hay instancias para traer en esa carpeta",
+  "import.from": "Traer instancias de {name}",
+  "storage.javaHint": "Descargado por Pumice. Vuelve solo cuando una instancia lo necesita.",
+  "storage.javaBody": "Se descarga de nuevo la próxima vez que una instancia lo necesite."
 }

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { Portal } from "solid-js/web";
 import { call, remoteImage } from "../../api/client";
 import type { Channel, Dependency, GalleryImage, Instance, Project as ProjectData, SearchHit, Version, VersionList } from "../../api/types";
@@ -8,6 +8,7 @@ import { type Query, useQuery } from "../../lib/query";
 import { navigate, query, segments, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { RemoteIcon } from "../../ui/art";
+import { LoaderIcon } from "../../ui/loader-icon";
 import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, type IconName, MenuButton, Select, Skeleton, Spinner, Tabs, toast, tooltip, VirtualList } from "../../ui/kit";
 import { Card, type CardContext, sourceName } from "./cards";
 import { isFavorite, loadFavorites, toggleFavorite } from "./favorites";
@@ -57,8 +58,8 @@ function ProjectPage(props: { provider: string; id: string }) {
         <Show when={project()} fallback={<Loading />}>
           {(p) => (
             <>
-              <Hero project={p()} />
-              <Actions hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />
+              <Hero project={p()} actions={<Actions hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />} />
+              <Misfit hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />
               <Show when={p().hit.kind === "shaderpack" || p().hit.kind === "mod"}>
                 <Notes kind={p().hit.kind} instance={inst()?.id} />
               </Show>
@@ -120,7 +121,7 @@ function Loading() {
   );
 }
 
-function Hero(props: { project: ProjectData }) {
+function Hero(props: { project: ProjectData; actions: JSX.Element }) {
   const h = () => props.project.hit;
   const saved = () => isFavorite(h());
   return (
@@ -152,15 +153,25 @@ function Hero(props: { project: ProjectData }) {
           </button>
         </div>
       </div>
-      <Button size="l" tone="ghost" icon="bookmark" class="disc-save" data-on={saved() ? "" : undefined} style={{ opacity: 1, "align-self": "flex-start" }} tip={saved() ? t("discover.unsave") : t("discover.saveLater")} onClick={() => toggleFavorite(h())} />
+      {props.actions}
+      <Button tone="ghost" icon="bookmark" class="disc-save" data-on={saved() ? "" : undefined} style={{ opacity: 1 }} tip={saved() ? t("discover.unsave") : t("discover.saveLater")} onClick={() => toggleFavorite(h())} />
     </header>
   );
 }
 
 const byId = (l: VersionList | undefined, id: string | null | undefined) => l?.versions.find((v) => v.id === id);
 
-/** One line that always answers "what happens if I press this?". */
-function Actions(props: { hit: SearchHit; instance: Instance | undefined; versions: Query<VersionList>; installed: Lookup }) {
+interface Target {
+  hit: SearchHit;
+  instance: Instance | undefined;
+  versions: Query<VersionList>;
+  installed: Lookup;
+}
+/** A mod for another version crashes the game; a texture or a shader usually works. */
+const isMisfit = (p: Target) => p.hit.kind === "mod" && !!p.instance && !p.installed(p.hit) && !p.versions.loading() && !!p.versions() && !byId(p.versions(), p.versions()?.recommended);
+
+/** One button and one line that always answer "what happens if I press this?". */
+function Actions(props: Target) {
   const h = () => props.hit;
   const i = () => props.instance;
   const have = () => (i() ? props.installed(h()) : undefined);
@@ -169,11 +180,9 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
   const newer = () => (have() && best() && mine() && best()!.id !== mine()!.id && best()!.publishedAt > mine()!.publishedAt ? best() : undefined);
   const progress = () => progressOf(h().kind === "modpack" ? "" : i()?.id, h());
   const away = () => !h().downloadable || h().kind === "world" || h().kind === "plugin";
-  // A mod for another version crashes the game; a texture or a shader usually works.
-  const misfit = () => h().kind === "mod" && i() && !have() && !props.versions.loading() && props.versions() && !best();
+  const misfit = () => isMisfit(props);
   const swap = (id: string | undefined) => setQuery({ instance: id ?? null, world: null });
   return (
-    <>
       <div class="proj-act" data-part="actions">
         <Switch>
           <Match when={away()}>
@@ -252,11 +261,16 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
           </Match>
         </Switch>
       </div>
-      <Show when={misfit() && modLoaders(i()!).length}>
+  );
+}
+
+function Misfit(props: Target) {
+  return (
+      <Show when={isMisfit(props) && modLoaders(props.instance!).length}>
         <div class="disc-note">
           <Callout
             tone="warn"
-            title={t("discover.notFor", { target: about(i()!) })}
+            title={t("discover.notFor", { target: about(props.instance!) })}
             actions={
               <Show when={query().get("tab") !== "versions"}>
                 <Button size="s" onClick={() => setQuery({ tab: "versions" })}>
@@ -269,10 +283,10 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
           </Callout>
         </div>
       </Show>
-    </>
   );
 }
 
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : "");
 const LINK_ICON: Record<string, IconName> = { source: "code", issues: "bug", wiki: "book-open", discord: "message-square", donate: "heart", website: "globe", other: "link" };
 
 function About(props: { project: ProjectData }) {
@@ -313,7 +327,9 @@ function About(props: { project: ProjectData }) {
               <For each={props.project.links}>
                 {(l) => (
                   <button type="button" onClick={() => openExternal(l.url)} title={l.url}>
-                    <Icon name={LINK_ICON[l.kind] ?? "link"} />
+                    <Show when={l.kind === "discord" || /(^|\.)discord\.(gg|com)$/.test(hostOf(l.url))} fallback={<Icon name={LINK_ICON[l.kind] ?? "link"} />}>
+                      <LoaderIcon name="discord" size={18} />
+                    </Show>
                     <span class="truncate">
                       {t(`discover.link_${l.kind in LINK_ICON ? l.kind : "other"}`)}
                       <Show when={l.kind === "donate" && l.label !== "Other"}>
