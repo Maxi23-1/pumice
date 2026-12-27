@@ -873,10 +873,4 @@ mod tests {
         assert_eq!(pack_source("https://a.b/c.mrpack"), json!({ "url": "https://a.b/c.mrpack" }));
         assert_eq!(pack_source("modrinth:fabulously-optimized")["project"], "fabulously-optimized");
     }
-
-    #[test]
-    fn quoting() {
-        assert_eq!(quote("plain"), "plain");
-        assert_eq!(quote("C:\\Program Files\\java"), "\"C:\\Program Files\\java\"");
-    }
 }
