@@ -115,8 +115,8 @@ pub fn all(c: &Compared, past: &Experience, list: &[Candidate]) -> Vec<Finding> 
         out.iter().filter(|f| f.certainty == Certainty::WillCrash).flat_map(|f| f.mods.first().map(|m| m.path.clone())).collect();
     out.extend(s.known());
     out.extend(s.files());
-    // A mod that the loader already refuses for being made for something else has nothing to add.
-    out.extend(s.pairs().into_iter().filter(|f| f.kind != FindingKind::Game || !refused.contains(&f.mods[0].path)));
+    // When the loader already refuses a mod for what it needs, the code only says the same again.
+    out.extend(s.pairs().into_iter().filter(|f| f.mods.len() > 1 || !refused.contains(&f.mods[0].path)));
     out.extend(s.packages());
     out.extend(s.seen(past));
     for f in &mut out {
@@ -306,7 +306,7 @@ impl Say<'_, '_> {
         }
         for m in &self.c.misfits {
             let Some(c) = self.weigh_misfit(m) else { continue };
-            let other = m.by.or(m.owner).map(file);
+            let other = m.by.map(|b| b.0).or(m.owner).map(file);
             let kind = match (m.by, m.owner) {
                 (Some(_), _) => FindingKind::Clash,
                 (_, Some(_)) => FindingKind::Link,
@@ -388,8 +388,8 @@ impl Say<'_, '_> {
             return None;
         };
         let (a, b) = (w.units[g.unit].file, w.units[owner].file);
-        if g.moved && !self.needs(a, b) {
-            // Such mods often know the old and the new name and choose while they run.
+        // Such mods often know the old and the new form and choose while they run.
+        if (g.moved || g.spare) && !self.needs(a, b) {
             return None;
         }
         Some(match (self.needs(a, b), g.what) {
@@ -424,7 +424,18 @@ impl Say<'_, '_> {
     fn weigh_misfit(&self, m: &Misfit) -> Option<Certainty> {
         let u = &self.c.world.units[m.unit];
         // A target that is not there is only skipped.
-        if m.what == issue::NO_CLASS || self.applies(m.unit, m.mixin) != Some(true) {
+        if m.what == issue::NO_CLASS {
+            return None;
+        }
+        match self.applies(m.unit, m.mixin) {
+            Some(true) => {}
+            // A plugin mostly asks whether the other mod is there, which it is. It could also ask for its version.
+            None if m.by.is_none() && m.owner.is_some_and(|o| self.needs(u.file, self.c.world.units[o].file)) => {
+                return Some(Certainty::Probably);
+            }
+            _ => return None,
+        }
+        if m.by.is_some_and(|(unit, mixin)| self.applies(unit, mixin) != Some(true)) {
             return None;
         }
         // A mixin that may fail is only left out. Finding too few places is always fatal.
@@ -528,7 +539,16 @@ impl Say<'_, '_> {
     fn gap(&self, g: &Gap) -> Text {
         let place = if g.at.is_empty() { dots(&g.from) } else { format!("{}.{}", dots(&g.from), g.at) };
         let class = dots(&g.class);
+        // Java looks for a method with exactly these types. Another one of that name does not help.
+        let changed = matches!(g.what, Lack::Method | Lack::Field) && self.c.world.has_name(&g.class, &g.name);
         match g.what {
+            _ if changed => text!(
+                "compat.why.changed",
+                "{place} uses {name} of {class}, which has changed its form.",
+                place = place,
+                name = format!("{}{}", g.name, if g.what == Lack::Method { short_desc(&g.desc) } else { String::new() }),
+                class = class
+            ),
             Lack::Class => {
                 text!("compat.why.class", "{place} uses {class}, which does not exist here.", place = place, class = class)
             }
@@ -579,7 +599,7 @@ impl Say<'_, '_> {
                 mixin = mixin,
                 name = m.name.clone(),
                 target = target,
-                other = self.who(self.c.world.units[by].file).name
+                other = self.who(self.c.world.units[by.0].file).name
             ),
             (_, issue::NO_POINT) => text!(
                 "compat.why.point",

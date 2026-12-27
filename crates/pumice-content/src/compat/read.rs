@@ -40,6 +40,8 @@ pub mod layer {
         "net.neoforged.neoforgespi.locating.IModFileCandidateLocator",
         "net.neoforged.neoforgespi.locating.IDependencyLocator",
         "net.neoforged.neoforgespi.locating.IModFileReader",
+        "net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper",
+        "net.neoforged.neoforgespi.earlywindow.ImmediateWindowProvider",
         "net.minecraftforge.forgespi.locating.IModLocator",
         "net.minecraftforge.forgespi.locating.IDependencyLocator",
     ];

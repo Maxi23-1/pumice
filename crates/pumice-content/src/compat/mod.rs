@@ -461,7 +461,11 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
     }
     let connector = units.iter().any(|u| u.is("connector") || u.is("connectormod"));
     let mut bundles = vec![];
-    let units = if family == FABRIC { fabric_picks(units, &sources, &files, loader) } else { forge_picks(units, &mut bundles) };
+    let units = if family == FABRIC {
+        fabric_picks(units, &files, &graph::loaded(inst, &sources, java, &around.loose))
+    } else {
+        forge_picks(units, &mut bundles)
+    };
     let world = World::new(units, shelfer.platform, family, files.iter().map(|c| c.disk.clone()).collect());
     let pairs = |a: &str, b: &str, make: &mut dyn FnMut() -> Fit| {
         let path = shelfer.dir.join(format!("{a}-{}-{FORMAT}.pair", &b[..b.len().min(16)]));
@@ -497,8 +501,7 @@ fn modules(inst: &Instance) -> bool {
 }
 
 /// Of every mod id, the copy that the loader takes.
-fn fabric_picks(units: Vec<Unit>, sources: &[Source], files: &[&Candidate], loader: &str) -> Vec<Unit> {
-    let chosen = graph::choose(sources, Some(loader));
+fn fabric_picks(units: Vec<Unit>, files: &[&Candidate], chosen: &BTreeMap<&str, graph::Unit>) -> Vec<Unit> {
     let wanted: HashSet<(&str, Option<&str>)> = chosen.values().map(|u| (u.entry.path.as_str(), u.inside)).collect();
     units
         .into_iter()
@@ -529,7 +532,8 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         match &u.inside {
             None => {
                 let id = u.mods.first().map(|m| m.id.clone());
-                let twin = id.and_then(|id| out.iter().position(|o| o.mods.first().is_some_and(|m| m.id == id)));
+                let twin =
+                    id.and_then(|id| out.iter().position(|o| o.jar.layer == u.jar.layer && o.mods.first().is_some_and(|m| m.id == id)));
                 match twin {
                     Some(i) if cmp_maven(&out[i].mods[0].version, &u.mods[0].version).is_lt() => out[i] = u,
                     Some(_) => {}
@@ -550,8 +554,13 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         let fits = |v: &str| ranges.iter().all(|r| satisfies(Dialect::Maven, v, std::slice::from_ref(r)) != Some(false));
         let mods: HashSet<usize> = list.iter().map(|(_, _, u)| u.file).collect();
         let pick = list.iter().position(|(v, _, _)| fits(v));
-        // A file of its own beats a bundled one, and then nobody has to agree.
-        let own = |u: &Unit| u.mods.first().is_some_and(|m| out[..first].iter().any(|o| o.mods.first().is_some_and(|x| x.id == m.id)));
+        // A file of its own beats a bundled one, and then nobody has to agree. A file that is loaded before
+        // the mods is only the wrapping of the one inside, which often has the same name.
+        let own = |u: &Unit| {
+            u.mods
+                .first()
+                .is_some_and(|m| out[..first].iter().any(|o| o.jar.layer == u.jar.layer && o.mods.first().is_some_and(|x| x.id == m.id)))
+        };
         if list.iter().any(|(_, _, u)| own(u)) {
             continue;
         }
@@ -564,14 +573,14 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         out.push(list.swap_remove(pick).2);
     }
     // Two bundled jars can hold the same mod under different names.
-    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen: HashMap<(u8, String), usize> = HashMap::new();
     let mut drop: HashSet<usize> = HashSet::new();
     for (i, u) in out.iter().enumerate() {
         let Some(m) = u.mods.first() else { continue };
-        if let Some(j) = seen.insert(m.id.clone(), i) {
+        if let Some(j) = seen.insert((u.jar.layer, m.id.clone()), i) {
             let older = if cmp_maven(&out[j].mods[0].version, &m.version).is_lt() { j } else { i };
             drop.insert(older);
-            seen.insert(m.id.clone(), if older == i { j } else { i });
+            seen.insert((u.jar.layer, m.id.clone()), if older == i { j } else { i });
         }
     }
     let mut i = 0;

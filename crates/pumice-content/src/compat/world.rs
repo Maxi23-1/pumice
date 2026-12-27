@@ -7,6 +7,7 @@ use super::platform::{Fit, Platform, issue};
 use super::read::{ClassRow, FABRIC, JarIndex, RefRow, flag};
 use crate::classfile::{ACC_ABSTRACT, ACC_INTERFACE, ACC_PRIVATE, Full};
 use crate::modfile::ModMeta;
+use parking_lot::Mutex;
 use pumice_base::prelude::*;
 use pumice_base::zipx;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -45,8 +46,10 @@ pub struct World<'a> {
     more: KeyMap<Vec<(u32, u32)>>,
     /// Mixins by the class they change: they bring methods and interfaces along.
     adds: KeyMap<Vec<(u32, u32)>>,
-    /// Every package of every jar, parents included, with one jar that has it.
+    /// Every package with classes, and one jar that has it.
     packages: HashMap<String, u32>,
+    /// Names of members, read when a sentence needs them.
+    names: Mutex<HashMap<String, HashSet<String>>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +81,9 @@ pub struct Gap {
     pub parent: bool,
     /// The class has another name in the version that is here.
     pub moved: bool,
+    /// Nothing near this place fits the other mod, while other parts of the asking mod do. That is how code
+    /// for several versions of the other mod looks, of which only the right one runs.
+    pub spare: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -103,8 +109,8 @@ pub struct Misfit {
     pub what: u8,
     /// Name of what is looked for.
     pub name: String,
-    /// The mod that took it away, by replacing the method.
-    pub by: Option<usize>,
+    /// `(unit, mixin)` that took it away by replacing the method.
+    pub by: Option<(usize, usize)>,
 }
 
 /// Two mixins that replace the same thing.
@@ -137,6 +143,7 @@ impl<'a> World<'a> {
             more: KeyMap::default(),
             adds: KeyMap::default(),
             packages: HashMap::new(),
+            names: Mutex::default(),
             units: vec![],
         };
         for (n, u) in units.iter().enumerate() {
@@ -153,11 +160,8 @@ impl<'a> World<'a> {
                     continue;
                 }
                 last = dir;
-                let mut p = dir;
-                while !w.packages.contains_key(p) {
-                    w.packages.insert(p.to_string(), n as u32);
-                    let Some((up, _)) = p.rsplit_once('/') else { break };
-                    p = up;
+                if !w.packages.contains_key(dir) {
+                    w.packages.insert(dir.to_string(), n as u32);
                 }
             }
             for (i, m) in u.jar.mixins.iter().enumerate().filter(|(_, m)| !m.server_only) {
@@ -277,12 +281,31 @@ impl<'a> World<'a> {
         } else {
             &["net/fabricmc/", "org/quiltmc/"]
         };
+        // Forge and NeoForge start their mods alike, so a jar for both looks as if it used both at once.
+        let api = |root: &str| self.platform.is_none_or(|p| p.class(key(&format!("{root}fml/common/Mod"))).is_some());
+        let sibling: Vec<&str> =
+            ["net/neoforged/", "net/minecraftforge/"].into_iter().filter(|root| self.family != FABRIC && !api(root)).collect();
+        let place = |r: &RefRow| {
+            let name = u.jar.classes.get(r.from as usize).map_or("", |c| u.jar.name_of(c));
+            name.split_once('$').map_or(name, |(outer, _)| outer)
+        };
+        // Mixins for a class that nobody has are never used, and their code neither.
+        let exists = |t: &String| self.owner_of(key(t)).is_some() || self.platform.is_none_or(|p| p.class(key(t)).is_some());
+        let idle: HashSet<&str> = u
+            .jar
+            .mixins
+            .iter()
+            .filter(|m| !m.targets.is_empty() && !m.targets.iter().any(exists))
+            .filter_map(|m| Some(u.jar.name_of(u.jar.classes.get(m.class as usize)?)))
+            .collect();
+        // Where the mod uses something of another file that is really there.
+        let mut fitting: HashSet<(&str, usize)> = HashSet::new();
         for (i, r) in u.jar.refs.iter().enumerate() {
-            if r.flags & flag::GUARDED != 0 {
+            if r.flags & flag::GUARDED != 0 || idle.contains(place(r)) {
                 continue;
             }
             let class = u.jar.texts.get(r.owner_name);
-            if r.flags & start == 0 && others.iter().any(|o| class.starts_with(o)) {
+            if (r.flags & start == 0 && others.iter().any(|o| class.starts_with(o))) || sibling.iter().any(|o| class.starts_with(o)) {
                 continue;
             }
             let gap = |owner, what| Gap {
@@ -298,6 +321,7 @@ impl<'a> World<'a> {
                 reached: r.flags & reached != 0,
                 parent: r.flags & flag::PARENT != 0 && r.kind == 0,
                 moved: false,
+                spare: false,
             };
             if missing.contains(&(i as u32)) {
                 if self.find(r.owner, r.member) == Found::No {
@@ -329,7 +353,14 @@ impl<'a> World<'a> {
             }
             if let Some(what) = self.asks(r, mixins.contains(&r.from)) {
                 out.push(gap(Some(owner), what));
+            } else {
+                fitting.insert((place(r), self.units[owner].file));
             }
+        }
+        for g in &mut out {
+            let Some(file) = g.owner.map(|o| self.units[o].file) else { continue };
+            let from = g.from.split_once('$').map_or(g.from.as_str(), |(outer, _)| outer);
+            g.spare = !fitting.contains(&(from, file)) && fitting.iter().any(|(_, f)| *f == file);
         }
         out.extend(self.unfinished(n));
         out
@@ -402,6 +433,7 @@ impl<'a> World<'a> {
                         reached: true,
                         parent: false,
                         moved: false,
+                        spare: false,
                     });
                 }
             }
@@ -685,7 +717,7 @@ impl<'a> World<'a> {
                             owner: None,
                             what: issue::NO_POINT,
                             name: sought(m, issue::NO_POINT, hi),
-                            by: Some(n),
+                            by: Some((n, i)),
                         });
                     }
                 }
@@ -773,6 +805,18 @@ impl<'a> World<'a> {
             }
         }
         out.into_iter().map(|((a, b), (class, n))| (a, b, class, n)).collect()
+    }
+
+    /// Whether an installed class has a member of this name, of any form. For words only: it reads the file.
+    pub fn has_name(&self, class: &str, name: &str) -> bool {
+        let find = || {
+            let owner = self.owner_of(key(class))?;
+            let mut z = Inner::open(&self.disk[self.units[owner].file], self.units[owner].inside.as_deref())?;
+            let bytes = z.read(&format!("{class}.class"))?;
+            let c = Full::read(&bytes, |_| false)?;
+            Some(c.methods.iter().chain(&c.fields).map(|m| m.name.to_string()).collect())
+        };
+        self.names.lock().entry(class.to_string()).or_insert_with(|| find().unwrap_or_default()).contains(name)
     }
 
     /// The name and descriptor behind a hash of [`Lack::Unfinished`].

@@ -80,6 +80,31 @@ fn a_class_that_is_not_here() {
 }
 
 #[test]
+fn code_for_other_versions_of_an_optional_mod() {
+    let maybe = |name| I::Maybe(vec![call(name)]);
+    let part = |name, code| class(name, vec![M { access: 9, ..method("go", code) }]);
+    let go = |name| I::Maybe(vec![I::Static(name, "go", "()V")]);
+    let alone = START.replace(r#","depends":{"b":"*"}"#, "");
+    let mut t = Bench::new(LoaderKind::Fabric);
+    t.put("b.jar", b(vec![class("lib/of/b/Api", vec![method("new", vec![])])]));
+    let old = part("a/ForOld", vec![maybe("old")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld")], vec![old.clone()]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::MayMisbehave)], "nothing of it fits");
+    let new = part("a/ForNew", vec![maybe("new")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld"), go("a/ForNew")], vec![old, new]));
+    assert_eq!(said(&t.check()), [], "it has a part for each version");
+    let mixed = part("a/ForOld", vec![maybe("old"), maybe("new")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld")], vec![mixed]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::MayMisbehave)], "one part that fits only in half");
+
+    // Code in a mixin for a class that is gone.
+    let odd = mixin("a/mixin/Odd", "lib/of/b/Gone", vec![method("extra", vec![call("old")])]);
+    let meta = format!(r#"{START},"mixins":["a.mixins.json"]"#);
+    t.put("a.jar", a(&meta, vec![], vec![odd]).mixins("a", &["Odd"], ""));
+    assert_eq!(said(&t.check()), []);
+}
+
+#[test]
 fn what_is_there_is_found() {
     let mut t = Bench::new(LoaderKind::Fabric);
     let parent = class("lib/of/b/Base", vec![method("new", vec![])]);
