@@ -382,6 +382,12 @@ mod tests {
         let fresh = InstanceStore::new(paths, EventBus::default());
         assert_eq!(fresh.get("my-pack").unwrap().notes, "hi");
         assert_eq!(fresh.list().len(), 2);
+
+        fsx::TRASH_REFUSES.lock().push(dir.path().to_path_buf());
+        assert_eq!(fresh.delete("my-pack", false).unwrap_err().code, crate::ErrorCode::TrashUnavailable);
+        assert!(fresh.get("my-pack").is_ok() && dir.path().join("instances/my-pack/instance.json").exists());
+        fresh.delete("my-pack", true).unwrap();
+        assert!(fresh.get("my-pack").is_err() && !dir.path().join("instances/my-pack").exists());
     }
 
     #[test]
@@ -391,9 +397,3 @@ mod tests {
         assert_eq!(i.overrides, Overrides::default());
     }
 }
-
-        fsx::TRASH_REFUSES.lock().push(dir.path().to_path_buf());
-        assert_eq!(fresh.delete("my-pack", false).unwrap_err().code, crate::ErrorCode::TrashUnavailable);
-        assert!(fresh.get("my-pack").is_ok() && dir.path().join("instances/my-pack/instance.json").exists());
-        fresh.delete("my-pack", true).unwrap();
-        assert!(fresh.get("my-pack").is_err() && !dir.path().join("instances/my-pack").exists());
