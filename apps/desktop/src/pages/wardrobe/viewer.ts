@@ -139,6 +139,8 @@ export interface Viewer {
   render(width: number, height: number): void;
   /** The pixel of the skin under a point of the canvas, in CSS pixels. */
   pick(x: number, y: number, layer: Layer): Hit | undefined;
+  /** What is on the canvas now, with a see-through background. */
+  photo(): Promise<Blob | null>;
   dispose(): void;
 }
 
@@ -535,6 +537,11 @@ export function createViewer(canvas: HTMLCanvasElement, o: ViewerOptions = {}): 
       paintFrame();
     },
     pick,
+    photo() {
+      // Browsers empty the canvas after showing it, so it is drawn again just before.
+      paintFrame();
+      return new Promise((done) => canvas.toBlob(done, "image/png"));
+    },
     dispose() {
       stop();
       off.forEach((f) => f());

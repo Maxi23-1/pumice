@@ -3,8 +3,8 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show }
 import { saveAs } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
-import { back, canBack, navigate } from "../../lib/router";
-import { Button, ErrorNote, Icon, type IconName, MenuButton, prompt, Segmented, Select, Skeleton, Switch, toast, tooltip } from "../../ui/kit";
+import { back, canBack, navigate, query } from "../../lib/router";
+import { Button, ErrorNote, Icon, type IconName, MenuButton, type MenuEntry, openMenu, prompt, Segmented, Select, Skeleton, Switch, toast, tooltip } from "../../ui/kit";
 import { ColourPicker } from "./ColourPicker";
 import { faceRect, type Layer, mirrored, PARTS, skinBoxes, type SkinVariant, texelTable } from "./model";
 import { addPixels, area, blankSkin, fromHex, getPixel, line, loadImage, mainColours, type RGBA, setPixel, SIZE, toHex, toPixels, toPng } from "./pixels";
@@ -32,8 +32,10 @@ interface Draft {
 const drafts = new Map<string, Draft>();
 const LIMIT = 200;
 
+/** `id` is `new`, a skin of the wardrobe, or any other skin of the core such as `catalogue/...`. */
 export default function Editor(props: { id: string }) {
   const skins = useQuery("skins.list");
+  const given = { name: query().get("name") ?? undefined, variant: query().get("arms") as SkinVariant | null };
   const source = () => skins()?.find((s) => s.sha1 === props.id);
   const [draft, setDraft] = createSignal<Draft>();
   const [error, setError] = createSignal<unknown>();
@@ -43,7 +45,7 @@ export default function Editor(props: { id: string }) {
     if (kept) return void setDraft(kept);
     try {
       const image = props.id === "new" ? blankSkin("classic") : toPixels(await loadImage(`/skin/${props.id}.png`));
-      const d: Draft = { image, variant: source()?.variant ?? "classic", undo: [], redo: [] };
+      const d: Draft = { image, variant: source()?.variant ?? (given.variant === "slim" ? "slim" : "classic"), undo: [], redo: [] };
       drafts.set(props.id, d);
       setDraft(d);
     } catch (e) {
@@ -63,7 +65,7 @@ export default function Editor(props: { id: string }) {
           </Show>
         }
       >
-        {(d) => <Studio id={props.id} draft={d()} name={source()?.name} />}
+        {(d) => <Studio id={props.id} draft={d()} name={source()?.name ?? given.name} />}
       </Show>
     </div>
   );
@@ -76,7 +78,8 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
   const [tool, setTool] = createSignal<Tool>("brush");
   const [size, setSize] = createSignal<"1" | "2" | "3">("1");
   const [layer, setLayer] = createSignal<Layer>(0);
-  const [mirror, setMirror] = createSignal(true);
+  // Off: people who paint one hand do not expect the other one to change.
+  const [mirror, setMirror] = createSignal(false);
   const [vary, setVary] = createSignal(false);
   const [view, setView] = createSignal<View>("all");
   const [colour, setColour] = createSignal(mainColours(d.image.data, 1)[0] ?? "#f5b83d");
@@ -247,6 +250,67 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
     toast({ tone: "ok", title: t("wardrobe.added", { name: s.name }) });
     saved(s.sha1);
   };
+  /** One change that can be undone. */
+  const edit = (change: () => void) => {
+    d.undo.push(d.image.data.slice());
+    if (d.undo.length > LIMIT) d.undo.shift();
+    d.redo = [];
+    change();
+    changed();
+  };
+  /** All pixels of a part of the body, on the layer being painted. */
+  const spotsOf = (part: number) => table().flatMap((x, n): [number, number][] => (x?.part === part && x.layer === layer() ? [[n % SIZE, Math.floor(n / SIZE)]] : []));
+  const cover = (part: number, c: RGBA) =>
+    edit(() => {
+      for (const q of spotsOf(part)) for (const at of [q, twin(q)]) if (at) setPixel(d.image.data, ...at, c);
+    });
+  const copyOver = (part: number) =>
+    edit(() => {
+      for (const q of spotsOf(part)) setPixel(d.image.data, ...mirrored(texel(q)!, variant()), getPixel(d.image.data, ...q));
+    });
+  const partName = (part: number, l: Layer) => t(`wardrobe.${l ? "part" : "limb"}_${l ? ["hat", "jacket", "rightSleeve", "leftSleeve", "rightPants", "leftPants"][part] : PARTS[part]}`);
+  const exportPng = async () => void (await saveAs(await toPng(d.image.data), `${props.name ?? t("wardrobe.mySkin")}.png`, "image/png"));
+  const fileItems = (): MenuEntry[] => [
+    { label: t("wardrobe.startOver"), icon: "rotate-ccw", disabled: !d.undo.length, onSelect: startOver },
+    { label: t("wardrobe.exportPng"), icon: "file-down", onSelect: exportPng },
+  ];
+  const menuItems = (inSpace: boolean): MenuEntry[] => {
+    const p = hover();
+    const x = texel(p);
+    const part = x ? partName(x.part, x.layer).toLowerCase() : "";
+    return [
+      ...(p && x
+        ? ([
+            { title: spot() },
+            { label: t("wardrobe.takeColour"), icon: "pipette", onSelect: () => take(p) },
+            { label: t("wardrobe.fillPart", { part }), icon: "paint-bucket", end: <i class="wd-dot" style={{ background: colour() }} />, onSelect: () => cover(x.part, fromHex(colour())) },
+            // The skin itself has no holes, only the outer layer can be empty.
+            x.layer === 1 && { label: t("wardrobe.clearPart", { part }), icon: "eraser", onSelect: () => cover(x.part, [0, 0, 0, 0]) },
+            x.part > 1 && { label: t("wardrobe.copyPart"), icon: "copy", onSelect: () => copyOver(x.part) },
+            { separator: true },
+          ] as MenuEntry[])
+        : []),
+      { label: t("common.undo"), icon: "undo-2", disabled: !can("undo"), onSelect: () => step("undo") },
+      { label: t("wardrobe.redo"), icon: "redo-2", disabled: !can("redo"), onSelect: () => step("redo") },
+      { label: t("wardrobe.mirror"), icon: "columns-2", checked: mirror(), onSelect: () => setMirror(!mirror()) },
+      { separator: true },
+      ...(inSpace && viewer && !x
+        ? ([
+            { label: t("wardrobe.front"), icon: "user-round", onSelect: () => viewer?.turnTo(0.5, 0.1, 1) },
+            { label: t("wardrobe.behind"), icon: "rotate-3d", onSelect: () => viewer?.turnTo(Math.PI + 0.5, 0.1, 1) },
+            { separator: true },
+          ] as MenuEntry[])
+        : []),
+      ...fileItems(),
+    ];
+  };
+  // Dragging with the right button turns the player, also from on top of it. Only a click opens the menu.
+  let pressed = [0, 0];
+  const press = (e: PointerEvent) => e.button === 2 && (pressed = [e.clientX, e.clientY]);
+  const showMenu = (e: MouseEvent, inSpace: boolean) => {
+    e.preventDefault();
+    if (!e.button || Math.hypot(e.clientX - pressed[0]!, e.clientY - pressed[1]!) < 5) openMenu(e, menuItems(inSpace));
+  };
   const startOver = () => {
     const first = d.undo[0];
     if (!first) return;
@@ -278,7 +342,7 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
 
   const spot = () => {
     const x = texel(hover());
-    return x ? t("wardrobe.spot", { part: t(`wardrobe.${x.layer ? "part" : "limb"}_${x.layer ? ["hat", "jacket", "rightSleeve", "leftSleeve", "rightPants", "leftPants"][x.part] : PARTS[x.part]}`), side: t(`wardrobe.face_${x.face}`) }) : t(layer() ? "wardrobe.paintOuterHint" : "wardrobe.paintHint");
+    return x ? t("wardrobe.spot", { part: partName(x.part, x.layer), side: t(`wardrobe.face_${x.face}`) }) : t(layer() ? "wardrobe.paintOuterHint" : "wardrobe.paintHint");
   };
 
   return (
@@ -297,10 +361,7 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
           tone="ghost"
           icon="ellipsis-vertical"
           tip={t("common.more")}
-          items={() => [
-            { label: t("wardrobe.startOver"), icon: "rotate-ccw", disabled: !d.undo.length, onSelect: startOver },
-            { label: t("wardrobe.exportPng"), icon: "file-down", onSelect: async () => saveAs(await toPng(d.image.data), `${props.name ?? t("wardrobe.mySkin")}.png`, "image/png") },
-          ]}
+          items={fileItems}
         />
       </header>
 
@@ -318,8 +379,6 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
               />
             )}
           </For>
-          <div class="menu-sep" />
-          <Button tone="ghost" icon="columns-2" pressed={mirror()} tip={`${t("wardrobe.mirror")} (M)`} onClick={() => void setMirror(!mirror())} />
           <div class="menu-sep" />
           <For each={["1", "2", "3"] as const}>
             {(n) => (
@@ -350,6 +409,11 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
                 { value: "1", label: t("wardrobe.layer_1") },
               ]}
             />
+            <label class="wd-switch gap-s wd-mirror" data-on={mirror() ? "" : undefined} ref={(el) => tooltip(el, () => t("wardrobe.mirrorHint"), () => "bottom")}>
+              <Icon name="columns-2" size={16} />
+              <span>{t("wardrobe.mirror")}</span>
+              <Switch label={t("wardrobe.mirror")} checked={mirror()} onChange={setMirror} />
+            </label>
             <Select
               size="s"
               icon="eye"
@@ -370,16 +434,16 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
             />
           </div>
           <div class="wd-views">
-            <div class="wd-paint-3d" data-tool={tool()}>
+            <div class="wd-paint-3d" data-tool={tool()} onPointerDown={press} onContextMenu={(e) => showMenu(e, true)}>
               <canvas ref={canvas} class="wd-canvas" tabindex={0} role="img" aria-label={t("wardrobe.turnHint")} />
             </div>
-            <div class="wd-paint-flat">
+            <div class="wd-paint-flat" onPointerDown={press} onContextMenu={(e) => showMenu(e, false)}>
               <Template image={d.image} version={version()} variant={variant()} layer={layer()} marks={marks()} onPaint={onPaint} />
             </div>
           </div>
           <p class="wd-spot" aria-live="polite">
             <Icon name={hover() ? "map-pin" : "info"} size={15} />
-            {spot()}
+            <span class="truncate">{spot()}</span>
           </p>
         </div>
 
