@@ -25,8 +25,11 @@ Pumice is not signed with a paid certificate yet, so Windows may show a warning 
 Get-FileHash .\Pumice_0.1.0_x64-setup.exe
 ```
 
-The result must be the one in `SHA256SUMS` on the releases page. Every file is also attested by GitHub, which proves that it
-was built from the public source: `gh attestation verify <file> --repo Maxi23-1/pumice`.
+The result must be the one in `SHA256SUMS` on the releases page. The files for macOS, Linux and Windows on ARM are also attested by
+GitHub, which proves that they were built from the public source: `gh attestation verify <file> --repo Maxi23-1/pumice`. The files
+for Windows x64 are built on the computer of the maintainer with
+[scripts/release-windows.sh](../scripts/release-windows.sh) and have no such proof; updates of every system are checked against
+the signing key of Pumice.
 
 ## "Pumice is damaged and can't be opened" on macOS
 

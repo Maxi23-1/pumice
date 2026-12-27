@@ -75,17 +75,8 @@
   .bar .brand {
     display: flex;
     align-items: center;
-    gap: 9px;
-    font-family: var(--p-font-display);
-    font-weight: 700;
-    font-size: 1.06rem;
-    letter-spacing: -0.02em;
     margin-inline-end: 6px;
     pointer-events: none;
-  }
-  .bar .brand svg {
-    width: 25px;
-    height: 25px;
   }
   .bar .omni {
     display: flex;

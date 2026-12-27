@@ -3,7 +3,7 @@ import { inApp } from "../api/client";
 import { bytes, percent, t, tx } from "../lib/i18n";
 import { back, canBack, canForward, forward, navigate } from "../lib/router";
 import { activeTasks, clearTasks, instanceById, runningGames, setUi, tasks, ui } from "../lib/state";
-import { Logo } from "../ui/art";
+import { Wordmark } from "../ui/art";
 import { Button, Empty, errorText, Icon, Kbd, Popover, Progress, Spinner } from "../ui/kit";
 import { openPalette } from "./CommandPalette";
 import { closeWindow, isMac, maximized, minimize, toggleMaximize } from "./window";
@@ -15,8 +15,7 @@ export function TitleBar() {
   return (
     <header class="bar" data-part="titlebar" data-tauri-drag-region style={isMac && inApp ? { "padding-inline-start": "84px" } : undefined}>
       <div class="brand">
-        <Logo size={25} />
-        <span>Pumice</span>
+        <Wordmark height={28} />
       </div>
       <Button tone="ghost" size="s" icon="chevron-left" tip={t("shell.back")} disabled={!canBack()} onClick={back} />
       <Button tone="ghost" size="s" icon="chevron-right" tip={t("shell.forward")} disabled={!canForward()} onClick={forward} />

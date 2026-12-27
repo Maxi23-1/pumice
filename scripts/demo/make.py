@@ -79,7 +79,7 @@ def main():
             npx = shutil.which("npx")
             started.append(subprocess.Popen([npx, "vite", "--port", a.ui.rsplit(":", 1)[1], "--strictPort"], cwd=ROOT / "apps/desktop"))
             until(lambda: reachable(a.ui), "vite")
-        started.append(subprocess.Popen([a.exe, "--home", str(home), "serve", "--port", str(rpc.PORT), "--token", rpc.TOKEN, "--origin", a.ui],
+        started.append(subprocess.Popen([str(Path(a.exe).resolve()), "--home", str(home), "serve", "--port", str(rpc.PORT), "--token", rpc.TOKEN, "--origin", a.ui],
                                         stdout=subprocess.DEVNULL))
         until(lambda: reachable(f"http://127.0.0.1:{rpc.PORT}/"), "pumice serve")
         if not a.keep:

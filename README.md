@@ -1,5 +1,4 @@
-<p align="center"><img src="docs/images/logo.png" width="96" alt=""></p>
-<h1 align="center">Pumice</h1>
+<h1 align="center"><img src="docs/images/logo.png" width="480" alt="Pumice"></h1>
 <p align="center"><b>A free, open-source launcher for Minecraft: Java Edition.<br>Built to be fast, calm, and to never lose anything of yours.</b></p>
 <p align="center">
 <a href="https://github.com/Maxi23-1/pumice/releases/latest"><b>Download</b></a> for Windows, macOS and Linux ·

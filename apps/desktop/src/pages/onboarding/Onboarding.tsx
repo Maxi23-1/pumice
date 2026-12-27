@@ -8,7 +8,7 @@ import { AccountsPanel } from "../../shell/AccountsPanel";
 import { openCreate } from "../../shell/create";
 import { TitleBar } from "../../shell/TitleBar";
 import { ACCENTS, DEFAULT_SEED } from "../../theme/palette";
-import { Logo } from "../../ui/art";
+import { Logo, Wordmark } from "../../ui/art";
 import { Badge, Button, Callout, Checkbox, Empty, Icon, type IconName, Progress, Segmented, Select, Skeleton, toastError } from "../../ui/kit";
 import { GalleryButton } from "../settings/gallery";
 import * as bring from "./bring";
@@ -117,7 +117,7 @@ function Hello() {
   return (
     <>
       <div class="onb-logo">
-        <Logo size={84} />
+        <Wordmark height={76} />
       </div>
       <Heading title={t("onboarding.helloTitle")} body={t("onboarding.helloBody")} />
       <ul class="onb-points">
@@ -342,7 +342,7 @@ function Done(props: { finish: (path?: string) => Promise<void> }) {
   return (
     <>
       <div class="onb-logo">
-        <Logo size={84} />
+        <Logo size={96} />
       </div>
       <Heading title={t("onboarding.doneTitle")} body={instances().length ? t("onboarding.doneHave", { count: instances().length }) : t("onboarding.doneBody")} />
       <div class="onb-next">

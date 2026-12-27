@@ -1,4 +1,18 @@
 @layer kit {
+  .logo,
+  .wordmark {
+    display: inline-block;
+    flex: none;
+    width: var(--h);
+    height: var(--h);
+    background: url("../assets/logo.webp") center / contain no-repeat;
+  }
+  .wordmark {
+    width: auto;
+    aspect-ratio: 1898 / 437;
+    background-image: url("../assets/wordmark.webp");
+  }
+
   .icon {
     width: 1em;
     height: 1em;
@@ -1010,6 +1024,8 @@
   .setting > .text {
     flex: 1 1 200px;
     min-width: 0;
+    /* Paths have no spaces to break at. */
+    overflow-wrap: anywhere;
   }
   .setting > .text > b {
     display: block;

@@ -970,16 +970,6 @@
     .bar {
       gap: calc(var(--u) * 4);
       padding-inline-start: calc(var(--u) * 6);
-      .brand {
-        gap: calc(var(--u) * 4);
-        font-size: var(--p-text-2xl);
-        font-weight: 700;
-        line-height: 1;
-        text-shadow: var(--u3) var(--u3) 0 #000;
-      }
-      .brand > span {
-        scale: var(--bk-snap);
-      }
       .omni {
         gap: calc(var(--u) * 3);
         height: calc(var(--u) * 16);
@@ -1013,16 +1003,16 @@
       }
     }
     /* The logo, redrawn in pixels. */
-    :is(.brand, .onb-logo, .mini-bar) > svg {
-      background: url("./blocks/logo-shade.png") 0 0 / 100% 100% var(--p-accent);
-      mask: url("./blocks/logo-shape.png") 0 0 / 100% 100%;
+    .logo,
+    .wordmark {
+      background-image: url("./blocks/logo.png");
       image-rendering: pixelated;
-      > * {
-        display: none;
-      }
     }
-    .bar .brand > svg {
-      width: calc(var(--u) * 16);
+    .wordmark {
+      aspect-ratio: 69 / 16;
+      background-image: url("./blocks/wordmark.png");
+    }
+    .bar .wordmark {
       height: calc(var(--u) * 16);
     }
 
@@ -1554,9 +1544,8 @@
       margin-top: calc(var(--u) * 6);
       max-width: 60ch;
     }
-    .onb-logo svg {
-      width: calc(var(--u4) * 24);
-      height: calc(var(--u4) * 24);
+    .onb-logo > * {
+      height: calc(var(--u4) * 16);
       animation: bk-bob 2.4s steps(1) infinite;
     }
     .onb-points {
@@ -1635,7 +1624,7 @@
         0 0 0 calc(var(--u) * 2) #77777e;
       animation: none;
     }
-    .mini-bar span {
+    .mini-bar span:not(.logo) {
       background: #000;
       box-shadow: inset 0 0 0 var(--half) #8b8b91;
     }

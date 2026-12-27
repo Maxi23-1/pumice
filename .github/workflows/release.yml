@@ -1,6 +1,8 @@
 name: Release
 
 # Push a tag such as v0.1.0. The release stays a draft until every platform has uploaded.
+# Windows x64 is not built here: scripts/release-windows.sh makes those files on the computer of the
+# maintainer, and "publish" waits for them.
 on:
   push:
     tags: ["v*"]
@@ -39,7 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: "nsis,msi" }
           - { os: windows-11-arm, target: aarch64-pc-windows-msvc, bundles: nsis }
           - { os: macos-latest, target: aarch64-apple-darwin, bundles: "app,dmg" }
           - { os: macos-latest, target: x86_64-apple-darwin, bundles: "app,dmg" }
@@ -96,7 +97,7 @@ jobs:
       - name: Portable copy
         if: runner.os == 'Windows'
         run: |
-          arch=x64; case "${{ matrix.target }}" in aarch64*) arch=arm64;; esac
+          arch=arm64
           bash scripts/portable.sh "target/${{ matrix.target }}/release" "out/Pumice_${TAG#v}_${arch}_portable.zip"
           # Portable copies update themselves with this file.
           cd apps/desktop && npx tauri signer sign --app-version "${TAG#v}" "../../out/Pumice_${TAG#v}_${arch}_portable.zip"
@@ -131,6 +132,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+      - name: Wait for the files of Windows x64
+        run: |
+          for i in $(seq 1 120); do
+            n="$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(test("_x64-setup|_x64_en-US|_x64_portable|x86_64-pc-windows"))] | length')"
+            [ "$n" = 7 ] && exit 0
+            sleep 60
+          done
+          echo "run scripts/release-windows.sh upload, and then this job again" >&2
+          exit 1
       - name: Checksums and updater manifest
         run: |
           mkdir dl && gh release download "$TAG" -D dl
@@ -138,4 +148,8 @@ jobs:
           node scripts/latest-json.mjs dl "$TAG" > dl/latest.json
           (cd dl && sha256sum $(ls | grep -v -e '\.sig$' -e SHA256SUMS) > SHA256SUMS)
           gh release upload "$TAG" dl/latest.json dl/SHA256SUMS --clobber
-      - run: gh release edit "$TAG" --draft=false --latest
+      # A build of an older version that ends late must not become the latest one.
+      - run: |
+          newest="$( (gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName'; echo "$TAG") | sort -V | tail -1)"
+          latest=false; [ "$newest" = "$TAG" ] && latest=true
+          gh release edit "$TAG" --draft=false --latest="$latest"
