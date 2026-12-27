@@ -1,6 +1,6 @@
 import type { Mode, Seed } from "./palette";
 
-/** Theme file format v1. Documented in docs/themes.md; validated in Rust on import. */
+/** Theme file format v1. Documented in sdk/plugin/THEMES.md; validated in Rust on import. */
 export interface Theme {
   pumiceTheme: 1;
   id: string;

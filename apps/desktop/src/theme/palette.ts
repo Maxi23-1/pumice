@@ -16,7 +16,7 @@ export interface Seed {
   black?: boolean;
 }
 
-/** The public colour tokens. Documented in docs/themes.md; renaming one breaks themes. */
+/** The public colour tokens. Documented in sdk/plugin/THEMES.md; renaming one breaks themes. */
 export const COLOR_TOKENS = [
   "--p-bg",
   "--p-sheet",
