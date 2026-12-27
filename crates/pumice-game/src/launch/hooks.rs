@@ -11,7 +11,7 @@ pub const AFTER: Duration = Duration::from_secs(120);
 /// how, with the end of its output.
 pub async fn run(line: &str, cwd: &Path, env: &[(String, String)], limit: Duration) -> Result<()> {
     let mut cmd = crate::proc::shell(line);
-    crate::proc::private_env(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     crate::proc::own_group(&mut cmd);
     cmd.current_dir(cwd).envs(env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let child = tokio::process::Command::from(cmd)

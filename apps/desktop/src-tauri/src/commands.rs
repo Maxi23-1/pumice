@@ -37,5 +37,5 @@ pub fn open_url(url: String) -> Result<()> {
     if !url.starts_with("https://") {
         return Err(Error::denied("Only https links can be opened"));
     }
-    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| Error::io(e.to_string()))
+    pumice_core::base::child::open_url(&url)
 }

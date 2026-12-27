@@ -5,6 +5,7 @@
 
 pub mod app;
 pub mod assets;
+pub mod child;
 pub mod content;
 pub mod db;
 pub mod error;

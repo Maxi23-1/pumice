@@ -171,7 +171,7 @@ async fn ask<T: serde::de::DeserializeOwned>(program: &Path) -> Result<T> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     crate::proc::hide_window(&mut cmd);
-    crate::proc::private_env(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     let child = tokio::process::Command::from(cmd)
         .kill_on_drop(true)
         .spawn()
@@ -293,7 +293,7 @@ async fn prepare(ctx: &Ctx, b: &Build, task: &TaskCtx) -> Result<()> {
     cmd.args(["--complete", "--progress", "json"]).current_dir(root(ctx).join("builds").join(&b.id));
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::proc::hide_window(&mut cmd);
-    crate::proc::private_env(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     task.stage(text!("horizon.stage.prepare", "Preparing the game files for Horizon"));
     follow_prepare(cmd, &task.phase(0.65, 1.0)).await
 }
@@ -358,7 +358,7 @@ async fn is_prepared(ctx: &Ctx, b: &Build) -> Result<bool> {
     cmd.arg("--check").arg("--output").arg(dir).current_dir(root(ctx).join("builds").join(&b.id));
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     crate::proc::hide_window(&mut cmd);
-    crate::proc::private_env(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     Ok(tokio::process::Command::from(cmd).status().await?.success())
 }
 

@@ -18,6 +18,7 @@ impl Guard {
 /// Options every hidden child needs. Call it from an async task, not from a blocking thread: on
 /// Linux the child is tied to the thread that starts it.
 pub fn prepare(cmd: &mut tokio::process::Command) {
+    pumice_base::child::clean_env(cmd.as_std_mut());
     // CREATE_NO_WINDOW and CREATE_NEW_PROCESS_GROUP: no black window, and Ctrl+C in a terminal
     // that runs the launcher must not reach the server before it was asked to save.
     #[cfg(windows)]

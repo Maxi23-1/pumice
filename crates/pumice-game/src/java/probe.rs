@@ -107,6 +107,7 @@ fn run_probe(exe: &Path) -> Result<JavaRuntime> {
     let mut cmd = Command::new(exe);
     cmd.args(["-XshowSettings:properties", "-version"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     crate::proc::hide_window(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| bad(e.to_string()))?;
     let mut stderr = child.stderr.take();
     // The output is a few kilobytes, more than some pipe buffers: read while waiting.

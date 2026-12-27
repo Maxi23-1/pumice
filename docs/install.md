@@ -40,7 +40,8 @@ xattr -dr com.apple.quarantine /Applications/Pumice.app
 * WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); the packages ask for it by themselves.
 * A keyring such as GNOME Keyring or KWallet to keep sign-ins. Without one, Pumice asks before it stores them
   in an encrypted file.
-* With some NVIDIA drivers the window stays empty. Start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+* If the window stays empty, start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. Pumice sets this by itself for NVIDIA drivers
+  and for systems without `libGLESv2`.
 
 ## CurseForge
 

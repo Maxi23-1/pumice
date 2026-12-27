@@ -53,31 +53,8 @@ impl Default for Wiring {
             endpoints: Endpoints::default(),
             keys: KeySource::from_env(),
             build_client_id: option_env!("PUMICE_MSA_CLIENT_ID").map(str::to_owned),
-            open_url: Arc::new(open_in_browser),
+            open_url: Arc::new(pumice_base::child::open_url),
             poll_second: Duration::from_secs(1),
         }
     }
-}
-
-/// Hand an address to the system browser. No shell is involved, so `&` in the address is safe.
-fn open_in_browser(url: &str) -> Result<()> {
-    if !url.starts_with("https://") {
-        return Err(Error::invalid("Only https addresses are opened"));
-    }
-    let mut cmd = if cfg!(windows) {
-        let mut c = std::process::Command::new("rundll32.exe");
-        c.arg("url.dll,FileProtocolHandler");
-        c
-    } else if cfg!(target_os = "macos") {
-        std::process::Command::new("open")
-    } else {
-        std::process::Command::new("xdg-open")
-    };
-    cmd.arg(url)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map(|_| ())
-        .ctx("Opening the browser")
 }

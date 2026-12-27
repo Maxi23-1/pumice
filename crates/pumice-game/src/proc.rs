@@ -20,15 +20,6 @@ pub fn hide_window(cmd: &mut std::process::Command) {
     let _ = cmd;
 }
 
-/// Keep the launcher's own variables, some of them secret, away from the game and from commands.
-pub fn private_env(cmd: &mut std::process::Command) {
-    for (k, _) in std::env::vars_os() {
-        if k.to_string_lossy().to_ascii_uppercase().starts_with("PUMICE_") {
-            cmd.env_remove(k);
-        }
-    }
-}
-
 /// Let the program and everything it starts be ended together. For `end_tree`.
 pub fn own_group(cmd: &mut std::process::Command) {
     #[cfg(unix)]

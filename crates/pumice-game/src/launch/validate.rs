@@ -68,6 +68,7 @@ fn attempt(java: &JavaRuntime, args: &[&String]) -> Option<String> {
     let mut cmd = std::process::Command::new(&java.path);
     cmd.args(args).arg("-version").stdin(Stdio::null());
     crate::proc::hide_window(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     let out = match cmd.output() {
         Ok(o) => o,
         Err(e) => return Some(e.to_string()),

@@ -237,7 +237,7 @@ pub(crate) async fn run(ctx: &Ctx, s: &Arc<Session>, mut cmd: std::process::Comm
     // One file for both streams keeps their lines in order.
     let out = std::fs::File::create(&output)?;
     cmd.stdout(out.try_clone()?).stderr(out).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
-    crate::proc::private_env(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     // Settings of other programs. They would silently override the memory and options chosen here.
     for var in ["_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH"] {
         if var != "CLASSPATH" || !cmd.get_envs().any(|(k, _)| k == "CLASSPATH") {

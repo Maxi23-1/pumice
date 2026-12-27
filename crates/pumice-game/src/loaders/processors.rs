@@ -253,6 +253,7 @@ pub async fn run_java(java: &Path, args: &[String], cwd: &Path, task: &TaskCtx) 
     let mut cmd = std::process::Command::new(java);
     cmd.args(args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::proc::hide_window(&mut cmd);
+    pumice_base::child::clean_env(&mut cmd);
     let mut child = tokio::process::Command::from(cmd).kill_on_drop(true).spawn().ctx("Starting Java")?;
     let tail = Arc::new(parking_lot::Mutex::new(std::collections::VecDeque::<String>::new()));
     let mut readers = vec![];

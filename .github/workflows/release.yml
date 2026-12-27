@@ -96,7 +96,8 @@ jobs:
       - name: Collect
         run: |
           dir="target/${{ matrix.target }}/release/bundle"
-          find "$dir" -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.app.tar.gz' -o -name '*.sig' \) -print0 |
+          # Tauri keeps its own packaging tools next to the AppImage.
+          find "$dir" -type f ! -name 'linuxdeploy*' \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.app.tar.gz' -o -name '*.sig' \) -print0 |
             while IFS= read -r -d '' f; do
               name="$(basename "$f" | tr ' ' '-')"
               # The macOS updater archive has the same name on both architectures.

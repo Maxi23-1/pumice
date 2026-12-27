@@ -15,12 +15,19 @@ measured, and the commands to repeat them on your computer.
 * **Idle memory.** The private working set (Windows) or proportional share (Linux) of the program *and all its
   child processes*, 15 seconds after the window appeared. Web views and Electron keep most of their memory in
   children, so counting only the main process would flatter them, and us.
+* **Advertising counts too.** Signed out and without a subscription, the Modrinth App shows ads in a web view of
+  its own. In our runs that alone started up to 18 more processes, and the number changed from run to run. Its memory
+  without ads is lower than the table says.
 * One start is thrown away, so that the disk cache is warm for everybody. Launchers with an account
   system were measured signed out.
 * **Installing** includes the download, so it depends on your connection. The second instance shows what
   sharing files saves.
 * **Launching** goes from the call that the Play button makes to the moment when the game reports its
   menu or its world in the log.
+
+The computer was not idle: a game editor with a project was open and other work went on now and then. That
+hits every launcher alike, but expect better numbers on a quiet computer. The middle half of the runs says how much
+they varied.
 
 What these numbers cannot tell: how a launcher feels after hours of use, how it behaves on slow disks, or
 how fast your modpack is. The last one you can measure yourself in an instance, under Performance.

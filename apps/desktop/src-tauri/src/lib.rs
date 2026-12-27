@@ -14,7 +14,23 @@ use std::time::Instant;
 use tauri::{Manager, RunEvent};
 use window::Shell;
 
+/// WebKit shows an empty window when it cannot draw through the graphics card: without the OpenGL ES
+/// library, which small installations leave out, and with the driver of NVIDIA. It has another way.
+#[cfg(target_os = "linux")]
+fn choose_renderer() {
+    const OTHER: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
+    let dirs = ["/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/lib64", "/usr/lib", "/lib64", "/lib"];
+    let library = dirs.iter().any(|d| std::path::Path::new(d).join("libGLESv2.so.2").exists());
+    let nvidia = std::path::Path::new("/proc/driver/nvidia/version").exists();
+    if (nvidia || !library) && std::env::var_os(OTHER).is_none() {
+        // SAFETY: this is the first thing the process does, so no other thread reads the environment.
+        unsafe { std::env::set_var(OTHER, "1") };
+    }
+}
+
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    choose_renderer();
     let started = Instant::now();
     let paths = Paths::resolve(None);
     pumice_core::init_logging(Some(&paths));
@@ -36,7 +52,6 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::new()

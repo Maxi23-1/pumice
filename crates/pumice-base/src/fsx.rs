@@ -322,6 +322,7 @@ pub fn open_path(path: &Path) -> Result<()> {
     } else {
         std::process::Command::new("xdg-open")
     };
+    crate::child::clean_env(&mut cmd);
     cmd.arg(path).spawn().map(|_| ()).ctx("Opening the file manager")
 }
 
