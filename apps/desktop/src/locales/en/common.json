@@ -50,5 +50,7 @@
   "details": "Details",
   "learnMore": "Learn more",
   "unknown": "Unknown",
-  "selected": "{count, one: # selected, other: # selected}"
+  "selected": "{count, one: # selected, other: # selected}",
+  "show": "Show",
+  "hide": "Hide"
 }

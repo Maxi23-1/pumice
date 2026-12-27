@@ -200,3 +200,22 @@
     }
   }
 }
+@layer page {
+  .flags {
+    display: grid;
+    gap: 10px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .flags code {
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--p-ink);
+    font-size: var(--p-text-s);
+  }
+  .flags span {
+    color: var(--p-ink-3);
+    font-size: var(--p-text-s);
+  }
+}
