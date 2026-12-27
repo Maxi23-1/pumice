@@ -10,7 +10,7 @@ use crate::paths::ITEM_DEFINITIONS_SINCE;
 use crate::plan::{self, Plan};
 use crate::project::{self, OverlayMode, Project};
 use crate::resolve::{Asset, Outcome, Resolved, Resolver};
-use crate::{cache, lenient, options, par, png};
+use crate::{cache, lenient, options, par, png, undo};
 use pumice_base::hooks;
 use pumice_base::prelude::*;
 use pumice_base::store::sha1_file;
@@ -80,6 +80,8 @@ pub struct BuildReport {
     /// The game version of the instance does not match the pack, so the game would deselect it.
     pub wrong_version: bool,
     pub took_ms: u64,
+    /// Pass it to `respack.undo` to take the pack out of the instance again.
+    pub undo: Option<String>,
 }
 
 struct Destination {
@@ -130,6 +132,7 @@ async fn run(ctx: Ctx, project: Project, dest: Destination, p: BuildParams, t: T
         t.stage(text!("task.respack.plan", "Comparing the packs"));
         let plan = plan::compute(&c, project::refresh(&c, project)?)?;
         plan.require_all()?;
+        let before = dest.instance.as_ref().map(|i| undo::before(&c, &i.id, &dest.file)).transpose()?;
         let mut report = write(&c, &plan, &dest.file, p.overwrite, &t)?;
         if let Some(i) = &dest.instance {
             let format = crate::formats::format_of(&c, &i.mc_version)?.format;
@@ -140,6 +143,7 @@ async fn run(ctx: Ctx, project: Project, dest: Destination, p: BuildParams, t: T
                 report.enabled = true;
             }
         }
+        report.undo = before.map(|b| undo::after(&c, b));
         Ok((dest.instance, report))
     })
     .await?;
@@ -443,6 +447,7 @@ fn pack_files(resolver: &Resolver<'_>, plan: &Plan, files: &[OutFile<'_>], tmp: 
         enabled: false,
         wrong_version: false,
         took_ms: 0,
+        undo: None,
     };
     t.stage(text!("task.respack.write", "Writing the pack"));
     t.total(files.len() as u64, Unit::Items);

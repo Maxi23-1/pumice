@@ -54,7 +54,7 @@ Build with your own target folder so that parallel builds do not block each othe
 | Crate | Namespaces |
 | --- | --- |
 | core | `app`, `settings`, `tasks`, `instances` |
-| game | `versions`, `game`, `java`, `tuning`, `horizon` |
+| game | `versions`, `game`, `java`, `tuning`, `horizon`, `textures` |
 | accounts | `accounts`, `skins` |
 | content | `content`, `compat`, `sources` |
 | packs | `packs`, `share`, `importers` |
@@ -62,14 +62,15 @@ Build with your own target folder so that parallel builds do not block each othe
 | worlds | `worlds`, `nbt`, `servers`, `serverlist`, `screenshots` |
 | hosting | `hosting`, `tunnels` |
 | insight | `crash`, `stats`, `perf`, `bisect` |
-| respack | `respack` |
+| respack | `respack`, `studio` |
 | extend | `themes`, `plugins` |
 
 ## Binary assets
 
 The UI loads images from `assetUrl("/provider/...")`. Providers: `instance` (core), `skin` and `head`
-(accounts), `screenshot`, `world-icon` and `server-icon` (worlds), `mod-icon` (content), `respack` (respack),
-`theme` and `plugin` (extend), `game-texture` (game: textures read from the user's own client jar).
+(accounts), `screenshot`, `world-icon` and `server-icon` (worlds), `mod-icon` (content), `respack` and `studio` (respack),
+`theme` and `plugin` (extend), `game-texture` and `item-icon` (game: textures, and items drawn from
+their models, read from the user's own client jars).
 
 ## Interfaces between crates
 

@@ -567,6 +567,12 @@ async fn the_whole_flow_through_the_registry() {
     assert_eq!(made["skipped"], json!(["file/gone.zip", "mod/x"]));
     let project = &made["project"];
     assert_eq!((project["sources"][0]["name"].as_str(), project["sources"][1]["name"].as_str()), (Some("Top [x] #1"), Some("Low")));
+    // Two chosen packs, one of them not selected in the game.
+    zip(&packs.join("New.zip"), &[("pack.mcmeta", &meta(46))]);
+    let chosen = json!({"instance": "play", "name": "Some", "files": ["resourcepacks/New.zip", "Low.zip"]});
+    let some = call(&w, "respack.fromInstance", chosen).await.unwrap()["project"].clone();
+    assert_eq!((&some["sources"][0]["name"], &some["sources"][1]["name"]), (&json!("Low"), &json!("New")));
+    call(&w, "respack.delete", json!({"id": some["id"], "permanent": true})).await.unwrap();
     let id = project["id"].as_str().unwrap();
 
     let plan = call(&w, "respack.plan", json!({"id": id, "filter": {"onlyConflicts": true}})).await.unwrap();
