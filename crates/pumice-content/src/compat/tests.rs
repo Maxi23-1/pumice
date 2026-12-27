@@ -3,6 +3,7 @@ use super::fix::CompatFixKind;
 use super::learned::Good;
 use super::testkit::*;
 use super::*;
+use crate::classfile::Element;
 use pumice_base::instance::LoaderKind;
 
 const START: &str = r#""entrypoints":{"main":["a.Main"]},"depends":{"b":"*"}"#;
@@ -58,6 +59,50 @@ fn a_missing_method_is_as_bad_as_the_moment_it_is_called() {
     let forgotten = class("a/Unused", vec![method("x", vec![call("new")])]);
     t.put("a.jar", a(START, vec![], vec![forgotten]));
     assert_eq!(said(&t.check()), [], "nothing leads there");
+}
+
+#[test]
+fn a_class_that_is_not_here() {
+    let uses = |class: &'static str| vec![I::Maybe(vec![I::Static(class, "go", "()V")])];
+    let api = || vec![class("lib/of/b/Api", vec![])];
+    let mut t = Bench::new(LoaderKind::Fabric);
+    t.put("b.jar", b(api())).put("a.jar", a(START, uses("lib/of/b/Gone"), vec![]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::Probably)]);
+    t.put("a.jar", a(START, uses("lib/of/b/addon/Api"), vec![]));
+    assert_eq!(said(&t.check()), [], "it can be of a mod by the same author that is not installed");
+
+    // A mod that has moved all of its classes is known by both names.
+    let sodium = Jar::default().fabric("sodium", "0.8", "").classes(vec![class("net/caffeinemc/mods/sodium/Api", vec![])]);
+    t.put("b.jar", sodium).put("a.jar", a(START, uses("me/jellysquid/mods/sodium/Api"), vec![]));
+    assert_eq!(said(&t.check()).iter().filter(|s| s.0 == FindingKind::Link).count(), 0, "it may know the new one too");
+    let needs = START.replace(r#""b":"*""#, r#""sodium":"*""#);
+    t.put("a.jar", a(&needs, uses("me/jellysquid/mods/sodium/Api"), vec![]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::Probably)]);
+}
+
+#[test]
+fn code_for_other_versions_of_an_optional_mod() {
+    let maybe = |name| I::Maybe(vec![call(name)]);
+    let part = |name, code| class(name, vec![M { access: 9, ..method("go", code) }]);
+    let go = |name| I::Maybe(vec![I::Static(name, "go", "()V")]);
+    let alone = START.replace(r#","depends":{"b":"*"}"#, "");
+    let mut t = Bench::new(LoaderKind::Fabric);
+    t.put("b.jar", b(vec![class("lib/of/b/Api", vec![method("new", vec![])])]));
+    let old = part("a/ForOld", vec![maybe("old")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld")], vec![old.clone()]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::MayMisbehave)], "nothing of it fits");
+    let new = part("a/ForNew", vec![maybe("new")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld"), go("a/ForNew")], vec![old, new]));
+    assert_eq!(said(&t.check()), [], "it has a part for each version");
+    let mixed = part("a/ForOld", vec![maybe("old"), maybe("new")]);
+    t.put("a.jar", a(&alone, vec![go("a/ForOld")], vec![mixed]));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::MayMisbehave)], "one part that fits only in half");
+
+    // Code in a mixin for a class that is gone.
+    let odd = mixin("a/mixin/Odd", "lib/of/b/Gone", vec![method("extra", vec![call("old")])]);
+    let meta = format!(r#"{START},"mixins":["a.mixins.json"]"#);
+    t.put("a.jar", a(&meta, vec![], vec![odd]).mixins("a", &["Odd"], ""));
+    assert_eq!(said(&t.check()), []);
 }
 
 #[test]
@@ -171,6 +216,50 @@ fn how_files_are_packed() {
     t.put("b.jar", b(vec![lib("y")]));
     let r = t.check();
     assert_eq!((said(&r), r.verdict), (vec![(FindingKind::Copies, Certainty::Information)], Verdict::Ready));
+}
+
+#[test]
+fn files_for_another_layer_or_loader() {
+    let jar = |id: &str, class_name| Jar::default().neoforge(id, "1", "").classes(vec![class(class_name, vec![])]);
+    let mut t = Bench::new(LoaderKind::Neoforge);
+    t.put("a.jar", jar("a", "same/of/all/One")).put("b.jar", jar("b", "same/of/all/Two"));
+    assert_eq!(said(&t.check()), [(FindingKind::Package, Certainty::WillCrash)]);
+    let library = |j: Jar| j.file("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nFMLModType: LIBRARY\n");
+    t.put("b.jar", library(Jar::default().classes(vec![class("same/of/all/Two", vec![])])));
+    assert_eq!(said(&t.check()), [], "Forge keeps the two apart");
+
+    // A class in a place where Java does not look for it.
+    let spare = Jar::default().neoforge("b", "1", "").classes(vec![class("own/of/b/Two", vec![])]);
+    let hidden = Asm::default().build(&class("same/of/all/Two", vec![]));
+    t.put("b.jar", spare.file("spare/same/of/all/Two.class", hidden));
+    assert_eq!(said(&t.check()), []);
+
+    let fabric = Jar::default().fabric("c", "1", "").classes(vec![class("same/of/all/Three", vec![])]);
+    t.put("b.jar", fabric);
+    assert_eq!(said(&t.check()), [(FindingKind::Declared, Certainty::Probably)], "made for another loader");
+    t.put("connector.jar", jar("connector", "org/sinytra/Connector"));
+    assert_eq!(said(&t.check()), [], "Connector translates it");
+}
+
+#[test]
+fn a_file_that_only_wraps_a_mod() {
+    let mut t = Bench::new(LoaderKind::Neoforge);
+    let inner = Jar::default().neoforge("b", "2", "").classes(vec![class("lib/of/b/Api", vec![method("new", vec![])])]);
+    let list = r#"{"jars":[{"identifier":{"group":"g","artifact":"b"},"version":{"range":"[1,)","artifactVersion":"2"},"path":"META-INF/jarjar/b.jar"}]}"#;
+    let wrap = Jar::default().file("META-INF/jarjar/metadata.json", list).file("META-INF/jarjar/b.jar", inner.bytes(t.dir.path()));
+    t.put("b-standalone.jar", wrap.clone());
+    let entry = |name| {
+        let mut c = class("a/Main", vec![method("<init>", vec![call(name)])]);
+        c.notes = vec![note("Lnet/neoforged/fml/common/Mod;", &[("value", Element::Text("a".into()))])];
+        Jar::default().neoforge("a", "1", "").classes(vec![c])
+    };
+    t.put("a.jar", entry("new"));
+    assert_eq!(said(&t.check()), []);
+    t.put("a.jar", entry("old"));
+    assert_eq!(said(&t.check()), [(FindingKind::Link, Certainty::WillCrash)]);
+    // Also when the wrapping describes itself as the same mod, as Sodium does.
+    t.put("a.jar", entry("new")).put("b-standalone.jar", wrap.neoforge("b", "2", ""));
+    assert_eq!(said(&t.check()), []);
 }
 
 #[test]

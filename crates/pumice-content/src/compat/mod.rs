@@ -54,7 +54,7 @@ use zip::ZipArchive;
 pub(crate) use world::java_member;
 
 /// Raise it when the index changes, so that every jar is read again.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// What the check needs from crates above this one. The core fills it in; without it the check still
 /// works, but knows neither the game nor what happened before.
@@ -175,6 +175,8 @@ pub struct Around {
     pub muted: Vec<String>,
     /// Parts of mods that are switched off in their settings.
     pub off: BTreeSet<(String, String)>,
+    /// Demands of mods that the loader was told to forget.
+    pub loose: Vec<graph::Loose>,
 }
 
 impl Around {
@@ -193,7 +195,13 @@ impl Around {
                 Some(f) => f(&c, &i).unwrap_or_default(),
                 None => Experience::default(),
             };
-            Ok(Self { installed, experience, muted: learned::muted(&c)?, off: fix::switched_off(&c, &i.id) })
+            Ok(Self {
+                installed,
+                experience,
+                muted: learned::muted(&c)?,
+                off: fix::switched_off(&c, &i.id),
+                loose: graph::loosened(&c.paths.game_dir(&i.id)),
+            })
         })
         .await
     }
@@ -247,10 +255,12 @@ record! {
     }
 }
 
+/// `(path inside, sha1, index, what the platform says)`
+type Leaf = (Option<String>, String, Arc<JarIndex>, Arc<Fit>);
+
 /// A jar and the ones inside it.
 struct Tree {
-    /// `(path inside, sha1, index, what the platform says)`
-    jars: Vec<(Option<String>, String, Arc<JarIndex>, Arc<Fit>)>,
+    jars: Vec<Leaf>,
 }
 
 struct Shelfer<'a> {
@@ -421,7 +431,7 @@ fn tidy(dir: &Path, most: u64) {
 fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer: &Shelfer<'a>, around: &'a Around) -> Result<Compared<'a>> {
     let java = around.installed.as_ref().and_then(|i| i.java);
     let sources: Vec<Source> = list.iter().map(|c| Source { entry: &c.entry, meta: c.meta.clone() }).collect();
-    let graph = graph::build_for(inst, &sources, java);
+    let graph = graph::build_for(inst, &sources, java, &around.loose);
     let family = read::flavour(loader);
     let files: Vec<&Candidate> = list.iter().filter(|c| c.entry.enabled && !c.entry.sha1.is_empty()).collect();
     // The biggest first, so that no thread is left alone with one at the end.
@@ -438,6 +448,12 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
                 continue;
             }
         };
+        // Mods for Fabric only are ignored by Forge, or translated by Connector while they load. What can be
+        // seen in the file holds for neither.
+        let outer = tree.jars.iter().find(|j| j.0.is_none()).map(|j| j.2.mods()).unwrap_or_default();
+        if family == FORGE && !outer.is_empty() && modfile::pick_loader(&outer, Some(loader)).is_none() {
+            continue;
+        }
         for (inside, sha1, jar, fit) in tree.jars {
             let all = jar.mods();
             let pick = modfile::pick_loader(&all, Some(loader));
@@ -447,7 +463,11 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
     }
     let connector = units.iter().any(|u| u.is("connector") || u.is("connectormod"));
     let mut bundles = vec![];
-    let units = if family == FABRIC { fabric_picks(units, &sources, &files, loader) } else { forge_picks(units, &mut bundles) };
+    let units = if family == FABRIC {
+        fabric_picks(units, &files, &graph::loaded(inst, &sources, java, &around.loose))
+    } else {
+        forge_picks(units, &mut bundles)
+    };
     let world = World::new(units, shelfer.platform, family, files.iter().map(|c| c.disk.clone()).collect());
     let pairs = |a: &str, b: &str, make: &mut dyn FnMut() -> Fit| {
         let path = shelfer.dir.join(format!("{a}-{}-{FORMAT}.pair", &b[..b.len().min(16)]));
@@ -460,10 +480,14 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
         let _ = fsx::write_atomic(&path, &bytes);
         f
     };
-    // Fabric mods on NeoForge are translated while they load, so nothing here holds for them.
-    let gaps = if connector { vec![] } else { world.gaps() };
-    let (misfits, clashes) = if connector { (vec![], vec![]) } else { world.mixins(&pairs) };
-    let packages = if family == FORGE && modules(inst) { world.split_packages() } else { vec![] };
+    let mut gaps = world.gaps();
+    let (misfits, clashes) = world.mixins(&pairs);
+    if connector {
+        // What the mods need may be the translated part of a Fabric mod.
+        gaps.retain(|g| g.owner.is_some() || g.class.starts_with("net/minecraft/"));
+    }
+    // Connector puts the packages of such mods together itself.
+    let packages = if family == FORGE && modules(inst) && !connector { world.split_packages() } else { vec![] };
     let copies = world.copies();
     Ok(Compared { inst, files, world, graph, gaps, misfits, clashes, packages, copies, bundles, java, off: &around.off })
 }
@@ -479,8 +503,7 @@ fn modules(inst: &Instance) -> bool {
 }
 
 /// Of every mod id, the copy that the loader takes.
-fn fabric_picks(units: Vec<Unit>, sources: &[Source], files: &[&Candidate], loader: &str) -> Vec<Unit> {
-    let chosen = graph::choose(sources, Some(loader));
+fn fabric_picks(units: Vec<Unit>, files: &[&Candidate], chosen: &BTreeMap<&str, graph::Unit>) -> Vec<Unit> {
     let wanted: HashSet<(&str, Option<&str>)> = chosen.values().map(|u| (u.entry.path.as_str(), u.inside)).collect();
     units
         .into_iter()
@@ -507,10 +530,13 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
                 .filter_map(|n| Some(((u.file, join(&u.inside, &n.path)), (n.id.clone()?, n.version.clone(), n.range.clone()))))
         })
         .collect();
+    // Some files are only the wrapping of the mod inside, and go by its name.
+    let name = |u: &Unit| u.mods.first().map(|m| (u.file, m.id.clone()));
+    let inside: HashSet<(usize, String)> = units.iter().filter(|u| u.inside.is_some()).filter_map(name).collect();
+    let wraps = |u: &Unit| u.inside.is_none() && name(u).is_some_and(|n| inside.contains(&n));
     for u in units {
         match &u.inside {
             None => {
-                // Not a mod for this loader and not a library either: it is ignored.
                 let id = u.mods.first().map(|m| m.id.clone());
                 let twin = id.and_then(|id| out.iter().position(|o| o.mods.first().is_some_and(|m| m.id == id)));
                 match twin {
@@ -534,7 +560,9 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
         let mods: HashSet<usize> = list.iter().map(|(_, _, u)| u.file).collect();
         let pick = list.iter().position(|(v, _, _)| fits(v));
         // A file of its own beats a bundled one, and then nobody has to agree.
-        let own = |u: &Unit| u.mods.first().is_some_and(|m| out[..first].iter().any(|o| o.mods.first().is_some_and(|x| x.id == m.id)));
+        let own = |u: &Unit| {
+            u.mods.first().is_some_and(|m| out[..first].iter().any(|o| !wraps(o) && o.mods.first().is_some_and(|x| x.id == m.id)))
+        };
         if list.iter().any(|(_, _, u)| own(u)) {
             continue;
         }
@@ -549,7 +577,7 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
     // Two bundled jars can hold the same mod under different names.
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut drop: HashSet<usize> = HashSet::new();
-    for (i, u) in out.iter().enumerate() {
+    for (i, u) in out.iter().enumerate().filter(|(_, u)| !wraps(u)) {
         let Some(m) = u.mods.first() else { continue };
         if let Some(j) = seen.insert(m.id.clone(), i) {
             let older = if cmp_maven(&out[j].mods[0].version, &m.version).is_lt() { j } else { i };

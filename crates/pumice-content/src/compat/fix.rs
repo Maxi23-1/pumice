@@ -91,7 +91,6 @@ pub fn offer(c: &Compared, f: &Finding) -> Vec<CompatFix> {
     if f.certainty == Certainty::Information && f.kind != FindingKind::ServerOnly {
         return out;
     }
-    let known_origin = |m: &&FindingMod| c.files.iter().any(|x| x.entry.path == m.path && x.entry.origin.is_some());
     let Some(first) = f.mods.first() else { return out };
     if let Some(p) = &f.problem {
         match p.kind {
@@ -146,9 +145,13 @@ pub fn offer(c: &Compared, f: &Finding) -> Vec<CompatFix> {
     let versions = !matches!(f.problem.as_ref().map(|p| p.kind), Some(ProblemKind::Missing | ProblemKind::Disabled | ProblemKind::Damaged))
         && !matches!(f.kind, FindingKind::ServerOnly | FindingKind::Known);
     if versions {
-        // The second mod is the one with the wrong version when the first says what it needs.
-        let mut which: Vec<&FindingMod> = f.mods.iter().filter(known_origin).collect();
-        if f.problem.as_ref().is_some_and(|p| p.kind == ProblemKind::OutOfRange) {
+        // The first says what it needs and the second has another version. When that is a newer one, the first
+        // has most likely been updated for it. Going back would take it away from everybody else.
+        let mut which: Vec<&FindingMod> = f.mods.iter().collect();
+        if let (Some(p), Some(other)) = (&f.problem, f.mods.get(1))
+            && p.kind == ProblemKind::OutOfRange
+            && !newer_than(&other.version, &p.wanted)
+        {
             which.reverse();
         }
         which.truncate(3);
@@ -184,6 +187,17 @@ pub fn offer(c: &Compared, f: &Finding) -> Vec<CompatFix> {
         }
     }
     out
+}
+
+/// Whether a version is above every number in these ranges.
+fn newer_than(version: &str, ranges: &[String]) -> bool {
+    let mut numbers = ranges
+        .iter()
+        .flat_map(|r| r.split(|c: char| !(c.is_ascii_alphanumeric() || ".+-".contains(c))))
+        .map(|n| n.trim_end_matches(".x").trim_matches('-'))
+        .filter(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+        .peekable();
+    numbers.peek().is_some() && numbers.all(|n| crate::ranges::cmp_any(version, n).is_gt())
 }
 
 /// How many files need something from this one.
@@ -632,6 +646,13 @@ mod tests {
         assert_eq!(ids(in_order(all.clone(), "c", None)), "deba", "newer ones first, tests after finished ones");
         assert_eq!(ids(in_order(all.clone(), "?", None)), "dcbae");
         assert_eq!(ids(in_order(all, "e", Some(&["0.2.x".into()]))), "bdca");
+    }
+
+    #[test]
+    fn which_side_is_behind() {
+        let above = |v: &str, r: &[&str]| newer_than(v, &r.iter().map(|r| r.to_string()).collect::<Vec<_>>());
+        assert!(above("0.8.15+mc1.21.1", &["0.6.x"]) && above("0.8.15", &[">=0.6.0 <0.7.0"]) && above("5.0", &["[4.0,4.9]"]));
+        assert!(!above("0.5.11", &["0.6.x"]) && !above("0.6.5", &[">=0.6.0 <0.7.0"]) && !above("1", &["*"]));
     }
 
     #[tokio::test]

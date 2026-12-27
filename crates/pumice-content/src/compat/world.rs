@@ -1,11 +1,13 @@
 //! All mods of an instance together, as the loader puts them, and what one asks of another.
 
 use super::codec::{Key, KeyMap, KeySet, key, member};
+use super::known;
 use super::mixin::{self, Method, SameNames};
 use super::platform::{Fit, Platform, issue};
 use super::read::{ClassRow, FABRIC, JarIndex, RefRow, flag};
 use crate::classfile::{ACC_ABSTRACT, ACC_INTERFACE, ACC_PRIVATE, Full};
 use crate::modfile::ModMeta;
+use parking_lot::Mutex;
 use pumice_base::prelude::*;
 use pumice_base::zipx;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -44,8 +46,10 @@ pub struct World<'a> {
     more: KeyMap<Vec<(u32, u32)>>,
     /// Mixins by the class they change: they bring methods and interfaces along.
     adds: KeyMap<Vec<(u32, u32)>>,
-    /// Every package of every jar, parents included, with one jar that has it.
+    /// Every package with classes, and one jar that has it.
     packages: HashMap<String, u32>,
+    /// Names of members, read when a sentence needs them.
+    names: Mutex<HashMap<String, HashSet<String>>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +79,11 @@ pub struct Gap {
     pub reached: bool,
     /// The class that uses it cannot be loaded at all.
     pub parent: bool,
+    /// The class has another name in the version that is here.
+    pub moved: bool,
+    /// Little near this place fits the other mod, while other parts of the asking mod do. That is how code
+    /// for several versions of the other mod looks, of which only the right one runs.
+    pub spare: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -100,8 +109,8 @@ pub struct Misfit {
     pub what: u8,
     /// Name of what is looked for.
     pub name: String,
-    /// The mod that took it away, by replacing the method.
-    pub by: Option<usize>,
+    /// `(unit, mixin)` that took it away by replacing the method.
+    pub by: Option<(usize, usize)>,
 }
 
 /// Two mixins that replace the same thing.
@@ -120,6 +129,9 @@ pub struct Clash {
     pub fatal: bool,
 }
 
+/// `(class, method, instruction)` and the `(unit, mixin, hook)`s that replace it.
+type Claims = HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>>;
+
 /// Mixins of one mod against classes of another, which is the same every time.
 pub type PairCache<'a> = dyn Fn(&str, &str, &mut dyn FnMut() -> Fit) -> Fit + Sync + 'a;
 
@@ -134,6 +146,7 @@ impl<'a> World<'a> {
             more: KeyMap::default(),
             adds: KeyMap::default(),
             packages: HashMap::new(),
+            names: Mutex::default(),
             units: vec![],
         };
         for (n, u) in units.iter().enumerate() {
@@ -150,11 +163,8 @@ impl<'a> World<'a> {
                     continue;
                 }
                 last = dir;
-                let mut p = dir;
-                while !w.packages.contains_key(p) {
-                    w.packages.insert(p.to_string(), n as u32);
-                    let Some((up, _)) = p.rsplit_once('/') else { break };
-                    p = up;
+                if !w.packages.contains_key(dir) {
+                    w.packages.insert(dir.to_string(), n as u32);
                 }
             }
             for (i, m) in u.jar.mixins.iter().enumerate().filter(|(_, m)| !m.server_only) {
@@ -246,6 +256,12 @@ impl<'a> World<'a> {
         (p.split('/').count() >= least && self.units[u].file != self.units[asker].file).then_some(u)
     }
 
+    /// The installed mod that had this class in another version, under a name it no longer uses.
+    fn former_home(&self, class: &str, asker: usize) -> Option<usize> {
+        let id = known::mod_of(class)?;
+        self.units.iter().position(|u| u.is(id) && u.file != self.units[asker].file)
+    }
+
     fn bits(&self) -> (u8, u8) {
         if self.family == FABRIC { (flag::START_FABRIC, flag::REACHED_FABRIC) } else { (flag::START_FORGE, flag::REACHED_FORGE) }
     }
@@ -268,12 +284,31 @@ impl<'a> World<'a> {
         } else {
             &["net/fabricmc/", "org/quiltmc/"]
         };
+        // Forge and NeoForge start their mods alike, so a jar for both looks as if it used both at once.
+        let api = |root: &str| self.platform.is_none_or(|p| p.class(key(&format!("{root}fml/common/Mod"))).is_some());
+        let sibling: Vec<&str> =
+            ["net/neoforged/", "net/minecraftforge/"].into_iter().filter(|root| self.family != FABRIC && !api(root)).collect();
+        let place = |r: &RefRow| {
+            let name = u.jar.classes.get(r.from as usize).map_or("", |c| u.jar.name_of(c));
+            name.split_once('$').map_or(name, |(outer, _)| outer)
+        };
+        // Mixins for a class that nobody has are never used, and their code neither.
+        let exists = |t: &String| self.owner_of(key(t)).is_some() || self.platform.is_none_or(|p| p.class(key(t)).is_some());
+        let idle: HashSet<&str> = u
+            .jar
+            .mixins
+            .iter()
+            .filter(|m| !m.targets.is_empty() && !m.targets.iter().any(exists))
+            .filter_map(|m| Some(u.jar.name_of(u.jar.classes.get(m.class as usize)?)))
+            .collect();
+        // How often each class of the mod uses something of another file that is really there.
+        let mut fitting: HashMap<(&str, usize), usize> = HashMap::new();
         for (i, r) in u.jar.refs.iter().enumerate() {
-            if r.flags & flag::GUARDED != 0 {
+            if r.flags & flag::GUARDED != 0 || idle.contains(place(r)) {
                 continue;
             }
             let class = u.jar.texts.get(r.owner_name);
-            if r.flags & start == 0 && others.iter().any(|o| class.starts_with(o)) {
+            if (r.flags & start == 0 && others.iter().any(|o| class.starts_with(o))) || sibling.iter().any(|o| class.starts_with(o)) {
                 continue;
             }
             let gap = |owner, what| Gap {
@@ -288,6 +323,8 @@ impl<'a> World<'a> {
                 start: r.flags & start != 0,
                 reached: r.flags & reached != 0,
                 parent: r.flags & flag::PARENT != 0 && r.kind == 0,
+                moved: false,
+                spare: false,
             };
             if missing.contains(&(i as u32)) {
                 if self.find(r.owner, r.member) == Found::No {
@@ -307,6 +344,8 @@ impl<'a> World<'a> {
                     }
                 } else if let Some(home) = self.home(class, n) {
                     out.push(gap(Some(home), Lack::Class));
+                } else if let Some(home) = self.former_home(class, n) {
+                    out.push(Gap { moved: true, ..gap(Some(home), Lack::Class) });
                 } else if r.flags & start != 0 && !class.starts_with("org/spongepowered/asm/synthetic/") && self.platform.is_some() {
                     out.push(gap(None, Lack::Class));
                 }
@@ -317,7 +356,21 @@ impl<'a> World<'a> {
             }
             if let Some(what) = self.asks(r, mixins.contains(&r.from)) {
                 out.push(gap(Some(owner), what));
+            } else {
+                *fitting.entry((place(r), self.units[owner].file)).or_default() += 1;
             }
+        }
+        let outer = |name: &str| name.split_once('$').map_or(name, |(o, _)| o).to_string();
+        let mut lacking: HashMap<(String, usize), usize> = HashMap::new();
+        for g in &out {
+            let Some(file) = g.owner.map(|o| self.units[o].file) else { continue };
+            *lacking.entry((outer(&g.from), file)).or_default() += 1;
+        }
+        for g in &mut out {
+            let Some(file) = g.owner.map(|o| self.units[o].file) else { continue };
+            let from = outer(&g.from);
+            let good = fitting.get(&(from.as_str(), file)).copied().unwrap_or(0);
+            g.spare = fitting.keys().any(|(p, f)| *f == file && *p != from) && lacking[&(from, file)] > good;
         }
         out.extend(self.unfinished(n));
         out
@@ -389,6 +442,8 @@ impl<'a> World<'a> {
                         start: false,
                         reached: true,
                         parent: false,
+                        moved: false,
+                        spare: false,
                     });
                 }
             }
@@ -496,7 +551,7 @@ impl<'a> World<'a> {
     pub fn mixins(&self, pairs: &PairCache) -> (Vec<Misfit>, Vec<Clash>) {
         let mut misfits = vec![];
         // class, method, instruction → who replaces it
-        let mut claims: HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>> = HashMap::new();
+        let mut claims = Claims::new();
         let mut take = |n: usize, fit: &Fit, owner: Option<usize>, out: &mut Vec<Misfit>| {
             for i in &fit.issues {
                 let m = &self.units[n].jar.mixins[i.mixin as usize];
@@ -672,7 +727,7 @@ impl<'a> World<'a> {
                             owner: None,
                             what: issue::NO_POINT,
                             name: sought(m, issue::NO_POINT, hi),
-                            by: Some(n),
+                            by: Some((n, i)),
                         });
                     }
                 }
@@ -681,7 +736,7 @@ impl<'a> World<'a> {
         (misfits, clashes)
     }
 
-    fn claimed(&self, claims: HashMap<(Key, Key, u32), Vec<(usize, usize, usize)>>) -> Vec<Clash> {
+    fn claimed(&self, claims: Claims) -> Vec<Clash> {
         let mut out: Vec<Clash> = vec![];
         for ((class, _, _), list) in claims {
             if list.len() < 2 {
@@ -721,7 +776,7 @@ impl<'a> World<'a> {
 
     /// Java packages that two jars bring, for loaders that make a module of each jar: `(a, b, package)`.
     pub fn split_packages(&self) -> Vec<(usize, usize, String)> {
-        let mut owner: HashMap<&str, usize> = HashMap::new();
+        let mut owner: HashMap<(u8, &str), usize> = HashMap::new();
         let mut out: Vec<(usize, usize, String)> = vec![];
         for (n, u) in self.units.iter().enumerate() {
             let mut last = "";
@@ -731,7 +786,7 @@ impl<'a> World<'a> {
                     continue;
                 }
                 last = dir;
-                let first = *owner.entry(dir).or_insert(n);
+                let first = *owner.entry((u.jar.layer, dir)).or_insert(n);
                 if first != n && !out.iter().any(|(a, b, _)| *a == first && *b == n) {
                     out.push((first, n, dir.replace('/', ".")));
                 }
@@ -760,6 +815,18 @@ impl<'a> World<'a> {
             }
         }
         out.into_iter().map(|((a, b), (class, n))| (a, b, class, n)).collect()
+    }
+
+    /// Whether an installed class has a member of this name, of any form. For words only: it reads the file.
+    pub fn has_name(&self, class: &str, name: &str) -> bool {
+        let find = || {
+            let owner = self.owner_of(key(class))?;
+            let mut z = Inner::open(&self.disk[self.units[owner].file], self.units[owner].inside.as_deref())?;
+            let bytes = z.read(&format!("{class}.class"))?;
+            let c = Full::read(&bytes, |_| false)?;
+            Some(c.methods.iter().chain(&c.fields).map(|m| m.name.to_string()).collect())
+        };
+        self.names.lock().entry(class.to_string()).or_insert_with(|| find().unwrap_or_default()).contains(name)
     }
 
     /// The name and descriptor behind a hash of [`Lack::Unfinished`].

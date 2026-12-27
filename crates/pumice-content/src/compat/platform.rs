@@ -498,7 +498,7 @@ pub fn settle(jar: &mut JarIndex, p: Option<&Platform>) -> Fit {
 
 /// `None` when part of the family of the class is not known.
 pub fn find_member(p: &Platform, class: Key, m: Key, depth: u8) -> Option<bool> {
-    let Some(c) = p.class(class) else { return None };
+    let c = p.class(class)?;
     if p.members(c).iter().any(|r| r.key == m) {
         return Some(true);
     }

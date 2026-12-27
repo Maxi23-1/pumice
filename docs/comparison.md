@@ -21,7 +21,7 @@ Something wrong or outdated? Please open an issue: this table is only useful whe
 | Ads | no | no | yes, a paid plan removes them | no | no | no |
 | Telemetry | none | not found | yes, can be turned off | not found | yes, can be turned off | yes, can be turned off |
 | Windows ARM build | yes | yes | yes | no | no | runs on Java (?) |
-| Loaders | Fabric, Forge, NeoForge, Quilt, OptiFine | Fabric, Forge, NeoForge, Quilt, LiteLoader | Fabric, Forge, NeoForge, Quilt | Fabric, Forge, NeoForge | those four, OptiFine, LabyMod | those four, Legacy Fabric, Paper, Purpur |
+| Loaders | Fabric, Forge, NeoForge, Quilt, OptiFine, and Rust Edition (Horizon) with its own mods | Fabric, Forge, NeoForge, Quilt, LiteLoader | Fabric, Forge, NeoForge, Quilt | Fabric, Forge, NeoForge | those four, OptiFine, LabyMod | those four, Legacy Fabric, Paper, Purpur |
 | Where content comes from | Modrinth, CurseForge¹, Hangar, SpigotMC | Modrinth, CurseForge, FTB, ATLauncher, Technic | Modrinth | Modrinth, CurseForge | Modrinth, CurseForge, FTB | ATLauncher, CurseForge, Modrinth, FTB, Technic |
 | Offline account | after proving you own the game | after adding a Microsoft account | no | yes | yes | (?) |
 | Shared file store | yes | link options on copy | yes | yes | yes | not found |
@@ -31,8 +31,8 @@ Something wrong or outdated? Please open an issue: this table is only useful whe
 | Find the broken mod | yes, over mods and over history | not found | not found | not found | through the AI agent | not found |
 | NBT editor | yes, with undo and backups | opens an external tool | not found | not found | not found | not found |
 | Merge resource packs | yes, with a conflict preview | not found | not found | not found | not found | not found |
-| Local servers | Paper, Purpur, Folia, Fabric, Quilt, Forge, NeoForge, Vanilla, Spigot² | not found | paid hosting | not found | local and SSH | yes |
-| Tunnels to friends | playit.gg, bore, router port, LAN | not found | not found | not found | (?) | not found |
+| Local servers | 22 kinds: Paper, Purpur, Leaf, Fabric, Forge, NeoForge, Vanilla, Sponge, Arclight, Mohist, Spigot² and more | not found | paid hosting | not found | local and SSH | yes |
+| Tunnels to friends | without an account (e4mc, bore), playit.gg, router port, LAN | not found | not found | not found | (?) | not found |
 | Plugins | yes, permissions enforced | not found | not found | not found | not found | not found |
 | Command line | full, JSON, plus MCP for assistants | launch, import, server, world | links only | launch | for agents | launch |
 
@@ -56,7 +56,7 @@ We searched the source of 18 open launchers for these. "Could not find" is exact
 
 * **Merging resource packs** into one, with a preview of every conflict and a choice for each.
 * **World impact check**: before a mod goes away, Pumice says in which of your worlds its blocks and items are, and how many chunks they touch.
-* **Mixin map before launch**: which mods change the same method, ranked by how likely it is to matter.
+* **Compatibility check before launch**: Pumice reads the code of your mods and of the game without starting it, and says which mods will crash or break each other, how sure it is, and what to do about it.
 * **Bisect over history**: "it worked on Tuesday". Finds the change that broke the game, including configs, options, loader and Java, not only mods.
 * **Lab**: runs two setups of the same instance in turns and reports the difference with its uncertainty.
 * **Timeline with branches**: go back, compare, or start a new instance from any past moment without copying files.

@@ -138,7 +138,8 @@ pub async fn graph(ctx: &Ctx, p: GraphParams) -> Result<Graph> {
     let ctx = ctx.clone();
     fsx::blocking(move || {
         let list: Vec<ContentEntry> = lock.entries.into_iter().filter(|e| e.kind == ContentKind::Mod).collect();
-        let mut g = build(&inst, &sources(&ctx, &list)?);
+        let loose = loosened(&ctx.paths.game_dir(&inst.id));
+        let mut g = build_for(&inst, &sources(&ctx, &list)?, None, &loose);
         if !p.nested {
             let hidden: HashSet<String> = g.nodes.iter().filter(|n| n.kind == NodeKind::Nested).map(|n| n.id.clone()).collect();
             g.nodes.retain(|n| !hidden.contains(&n.id));
@@ -160,8 +161,64 @@ pub struct Unit<'a> {
     pub inside: Option<&'a str>,
 }
 
+/// The mods that will be there when the game runs, by id.
+pub fn loaded<'a>(inst: &Instance, files: &'a [Source<'a>], java: Option<u32>, loose: &[Loose]) -> BTreeMap<&'a str, Unit<'a>> {
+    let loader = inst.loader.as_ref().map(|l| l.kind.as_str());
+    let mut units = choose(files, loader);
+    if !matches!(loader, Some("fabric" | "quilt")) {
+        return units;
+    }
+    // Fabric leaves a bundled mod out when something about it does not fit and nobody asks for it. Authors use
+    // that for parts that need a newer Java or another mod.
+    let builtin = builtins(inst, java);
+    loop {
+        let answers = answers(&units);
+        let mut asked: HashSet<&str> = units.iter().filter(|(_, u)| u.parent.is_none()).map(|(id, _)| *id).collect();
+        let mut next: Vec<&str> = asked.iter().copied().collect();
+        while let Some(id) = next.pop() {
+            for d in units[id].meta.dependencies.iter().filter(|d| d.relation == Relation::Depends) {
+                if let Some(other) = answers.get(d.id.as_str())
+                    && asked.insert(other)
+                {
+                    next.push(other);
+                }
+            }
+        }
+        let fails = |id: &str, d: &ModDep| {
+            let here = match builtin.iter().find(|(k, _)| *k == d.id) {
+                Some((_, version)) => version.as_deref().map_or(Some(true), |v| satisfies(d.dialect, v, &d.ranges)),
+                None => answers.get(d.id.as_str()).map_or(Some(false), |o| satisfies(d.dialect, &units[o].meta.version, &d.ranges)),
+            };
+            d.side != Side::Server && d.relation == Relation::Depends && here == Some(false) && !forgotten(loose, loader, id, d)
+        };
+        let out: Vec<&str> = units
+            .iter()
+            .filter(|(id, u)| !asked.contains(*id) && u.meta.dependencies.iter().any(|d| fails(id, d)))
+            .map(|(id, _)| *id)
+            .collect();
+        if out.is_empty() {
+            return units;
+        }
+        for id in out {
+            units.remove(id);
+        }
+    }
+}
+
+/// Which mod answers for an id. Own ids come before aliases.
+fn answers<'a>(units: &BTreeMap<&'a str, Unit<'a>>) -> HashMap<&'a str, &'a str> {
+    let mut out: HashMap<&str, &str> = HashMap::new();
+    for (id, u) in units {
+        for alias in &u.meta.provides {
+            out.entry(alias).or_insert(id);
+        }
+    }
+    out.extend(units.keys().map(|id| (*id, *id)));
+    out
+}
+
 /// Which copy of every mod the loader takes, by id.
-pub fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a str, Unit<'a>> {
+fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a str, Unit<'a>> {
     let mut all: BTreeMap<&str, Vec<Unit>> = BTreeMap::new();
     for s in files.iter().filter(|s| s.entry.enabled) {
         let Some(meta) = &s.meta else { continue };
@@ -193,10 +250,8 @@ pub fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a
         for (id, list) in all.iter().filter(|(_, l)| l.len() > 1) {
             let suits = |u: &Unit| {
                 chosen.values().filter(|c| c.meta.id != **id).flat_map(|c| &c.meta.dependencies).filter(|d| d.id == **id).all(|d| {
-                    match (d.relation, satisfies(d.dialect, &u.meta.version, &d.ranges)) {
-                        (Relation::Depends, Some(false)) | (Relation::Breaks, Some(true)) => false,
-                        _ => true,
-                    }
+                    let inside = satisfies(d.dialect, &u.meta.version, &d.ranges);
+                    !matches!((d.relation, inside), (Relation::Depends, Some(false)) | (Relation::Breaks, Some(true)))
                 })
             };
             if !suits(&list[0])
@@ -209,19 +264,67 @@ pub fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a
     chosen
 }
 
-pub fn build(inst: &Instance, files: &[Source]) -> Graph {
-    build_for(inst, files, None)
+/// A demand of a mod that the loader was told to forget, in a file next to the settings of the mods. Authors
+/// of modpacks use it when a mod asks for more than it needs.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Loose {
+    pub loader: &'static str,
+    pub id: String,
+    /// `None` for all kinds.
+    pub relation: Option<Relation>,
+    /// `None` for everything of that kind.
+    pub on: Option<String>,
+}
+
+/// Read the demands that do not count. Files that cannot be read count as absent, as they do for the loaders.
+pub fn loosened(game: &Path) -> Vec<Loose> {
+    let read = |name: &str| std::fs::read_to_string(game.join("config").join(name)).unwrap_or_default();
+    let mut out = vec![];
+    let fml: toml::Table = read("fml.toml").parse().unwrap_or_default();
+    for (id, list) in fml.get("dependencyOverrides").and_then(|t| t.as_table()).into_iter().flatten() {
+        // `-other` forgets a demand; `+other` only changes the order.
+        for on in list.as_array().into_iter().flatten().filter_map(|v| v.as_str()?.strip_prefix('-')) {
+            out.push(Loose { loader: "neoforge", id: id.clone(), relation: None, on: Some(on.trim().into()) });
+        }
+    }
+    let fabric: serde_json::Value = serde_json::from_str(&read("fabric_loader_dependencies.json")).unwrap_or_default();
+    for (id, kinds) in fabric["overrides"].as_object().into_iter().flatten() {
+        for (kind, list) in kinds.as_object().into_iter().flatten() {
+            let relation = match kind.trim_start_matches('-') {
+                "depends" => Relation::Depends,
+                "recommends" => Relation::Recommends,
+                "suggests" => Relation::Suggests,
+                "breaks" => Relation::Breaks,
+                "conflicts" => Relation::Conflicts,
+                // With a plus: one more demand, which its author does not make.
+                _ => continue,
+            };
+            let mut one = |on| out.push(Loose { loader: "fabric", id: id.clone(), relation: Some(relation), on });
+            if kind.starts_with('-') {
+                list.as_object().into_iter().flatten().for_each(|(on, _)| one(Some(on.clone())));
+            } else {
+                one(None);
+            }
+        }
+    }
+    out
+}
+
+fn forgotten(loose: &[Loose], loader: Option<&str>, id: &str, d: &ModDep) -> bool {
+    loose.iter().any(|l| {
+        Some(l.loader) == loader && l.id == id && l.relation.is_none_or(|r| r == d.relation) && l.on.as_ref().is_none_or(|on| *on == d.id)
+    })
 }
 
 /// `java` is the version that will run the game, when it is known.
-pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph {
+pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>, loose: &[Loose]) -> Graph {
     let loader = inst.loader.as_ref().map(|l| l.kind.as_str());
     let mut g = Graph { nodes: vec![], edges: vec![], problems: vec![] };
-    let units = choose(files, loader);
+    let units = loaded(inst, files, java, loose);
     let mut top: BTreeMap<&str, Vec<&ContentEntry>> = BTreeMap::new();
     let mut off: HashMap<&str, &ContentEntry> = HashMap::new();
     // Sinytra Connector runs Fabric mods on Forge and NeoForge.
-    let connector = files.iter().any(|s| s.entry.enabled && s.entry.mod_ids.iter().any(|i| i == "connector" || i == "connectormod"));
+    let connector = units.contains_key("connector") || units.contains_key("connectormod");
 
     for s in files {
         let Some(meta) = &s.meta else { continue };
@@ -268,15 +371,8 @@ pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph 
         g.problems.push(problem(ProblemKind::Duplicate, Severity::Warning, m, &[id], list));
     }
 
-    // Ids that answer for something, own ids before aliases.
     let builtin = builtins(inst, java);
-    let mut answers: HashMap<&str, &str> = HashMap::new();
-    for (id, u) in &units {
-        for alias in &u.meta.provides {
-            answers.entry(alias).or_insert(id);
-        }
-    }
-    answers.extend(units.keys().map(|id| (*id, *id)));
+    let answers = answers(&units);
 
     let mut used_builtin: BTreeSet<&str> = BTreeSet::new();
     let mut missing: BTreeSet<&str> = BTreeSet::new();
@@ -293,6 +389,15 @@ pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph 
                 Relation::Breaks => EdgeKind::Breaks,
                 Relation::Conflicts => EdgeKind::Conflicts,
             };
+            if forgotten(loose, loader, id, d) {
+                // It is still used, whatever its version.
+                if d.relation == Relation::Depends
+                    && let Some(other) = answers.get(d.id.as_str())
+                {
+                    g.edges.push(GraphEdge { from: id.to_string(), to: other.to_string(), kind, ranges: vec![], ok: None });
+                }
+                continue;
+            }
             let edge = |to: &str, kind, ok| GraphEdge { from: id.to_string(), to: to.to_string(), kind, ranges: d.ranges.clone(), ok };
             if let Some((key, version)) = builtin.iter().find(|(k, _)| k.eq_ignore_ascii_case(&d.id)) {
                 let mut inside = version.as_ref().and_then(|v| satisfies(d.dialect, v, &d.ranges));
@@ -727,5 +832,51 @@ mod tests {
             kinds(&check(&ctx).await),
             [(ProblemKind::OutOfRange, vec!["a", "b"]), (ProblemKind::OutOfRange, vec!["a", "neoforge"])]
         );
+    }
+
+    #[tokio::test]
+    async fn demands_the_loader_was_told_to_forget() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+        let game = ctx.paths.game_dir("i");
+        fabric_jar(&game.join("mods/a.jar"), "a", "1", r#","depends":{"b":">=2","c":"*"},"breaks":{"b":"*"}"#);
+        fabric_jar(&game.join("mods/b.jar"), "b", "1", "");
+        let all =
+            [(ProblemKind::Breaks, vec!["a", "b"]), (ProblemKind::Missing, vec!["a", "c"]), (ProblemKind::OutOfRange, vec!["a", "b"])];
+        let sorted = |g: &Graph| {
+            let mut k: Vec<_> = kinds(g).into_iter().map(|(k, v)| (format!("{k:?}"), v.join(" "))).collect();
+            k.sort();
+            k
+        };
+        let text = |list: &[(ProblemKind, Vec<&str>)]| list.iter().map(|(k, v)| (format!("{k:?}"), v.join(" "))).collect::<Vec<_>>();
+        assert_eq!(sorted(&check(&ctx).await), text(&all));
+
+        let file = game.join("config/fabric_loader_dependencies.json");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, r#"{"version":1,"overrides":{"a":{"-depends":{"b":""},"+depends":{"x":"*"},"breaks":{}}}}"#).unwrap();
+        assert_eq!(sorted(&check(&ctx).await), text(&all[1..2]));
+
+        std::fs::write(game.join("config/fml.toml"), "[dependencyOverrides]\na = [\"-c\", \"+b\"]").unwrap();
+        assert_eq!(sorted(&check(&ctx).await), text(&all[1..2]), "that file is for NeoForge");
+        assert!(loosened(&game).contains(&Loose { loader: "neoforge", id: "a".into(), relation: None, on: Some("c".into()) }));
+    }
+
+    #[tokio::test]
+    async fn bundled_parts_that_do_not_fit() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+        let part = dir.path().join("part.jar");
+        fabric_jar(&part, "part", "1", r#","depends":{"minecraft":"<1.0"}"#);
+        let part = std::fs::read(&part).unwrap();
+        let file = ctx.paths.game_dir("i").join("mods/big.jar");
+        let big = |more: &str| {
+            let json = format!(r#"{{"id":"big","version":"1","jars":[{{"file":"part.jar"}}]{more}}}"#);
+            jar(&file, &[("fabric.mod.json", json.as_bytes()), ("part.jar", &part)]);
+        };
+        big("");
+        let g = check(&ctx).await;
+        assert!(kinds(&g).is_empty() && g.nodes.iter().all(|n| n.id != "part"), "it is left out");
+        big(r#","depends":{"part":"*"}"#);
+        assert_eq!(kinds(&check(&ctx).await), [(ProblemKind::WrongMinecraft, vec!["part", "minecraft"])]);
     }
 }

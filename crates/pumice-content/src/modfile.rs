@@ -9,7 +9,7 @@ use std::io::{Cursor, Read, Seek};
 use zip::ZipArchive;
 
 /// Bump when the reader learns something new, so that cached answers are read again.
-pub const READER_VERSION: i64 = 1;
+pub const READER_VERSION: i64 = 2;
 
 const MAX_DEPTH: u8 = 4;
 pub(crate) const MAX_NESTED: u64 = 128 * 1024 * 1024;
@@ -260,6 +260,8 @@ pub(crate) fn describe<R: Read + Seek>(zip: &mut ZipArchive<R>) -> (ModFile, Vec
     if let Some(v) = doc(zip, "META-INF/jarjar/metadata.json", &mut out.warnings) {
         jars.extend(list(&v["jars"]).iter().filter_map(|j| str_of(&j["path"])));
     }
+    // Sinytra Connector for 1.20.1 brings its mod in its own way.
+    jars.extend(man("Embedded-Dependencies-Mod").map(str::to_string));
     for (file, loader) in [("paper-plugin.yml", "paper"), ("plugin.yml", "bukkit"), ("bungee.yml", "bungeecord")] {
         if loader == "bukkit" && out.mods.iter().any(|m| m.loader == "paper") {
             continue;

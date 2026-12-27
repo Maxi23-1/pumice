@@ -83,7 +83,7 @@ pub fn overwrite(name: &'static str, code: Vec<I>) -> M {
 }
 
 #[derive(Default)]
-struct Asm {
+pub struct Asm {
     pool: Vec<u8>,
     n: u16,
     known: Vec<(Vec<u8>, u16)>,
@@ -192,7 +192,7 @@ impl Asm {
         out.extend(i.to_be_bytes());
     }
 
-    fn build(mut self, c: &C) -> Vec<u8> {
+    pub fn build(mut self, c: &C) -> Vec<u8> {
         let mut body = vec![];
         let (this, parent) = (self.class(c.name), self.class(c.parent));
         [c.access, this, parent, c.interfaces.len() as u16].iter().for_each(|v| body.extend(v.to_be_bytes()));

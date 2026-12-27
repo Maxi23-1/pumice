@@ -3,7 +3,7 @@ import { For, Show } from "solid-js";
 import type { InstallPlan } from "../../../api/types";
 import { t, tx } from "../../../lib/i18n";
 import { Icon } from "../../../ui/kit";
-import { ICONS, TONES } from "./act";
+import { ICONS, TONES } from "./tones";
 import "./compat.css";
 
 /** Whether the plan has something that a person should see before it happens. */

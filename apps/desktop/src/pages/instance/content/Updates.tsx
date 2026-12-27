@@ -9,9 +9,9 @@ import { Badge, Button, Checkbox, Empty, ErrorNote, Icon, Skeleton } from "../..
 import { useInst } from "../data";
 import * as ops from "../ops";
 import { numbers, shortVersion } from "../parts";
+import { PlanNotes } from "../compat/PlanNotes";
 import { Changelog, soundsBreaking } from "./Changelog";
 import { SubHead } from "./SubHead";
-import { PlanNotes } from "../compat/PlanNotes";
 
 export default function Updates() {
   const d = useInst();

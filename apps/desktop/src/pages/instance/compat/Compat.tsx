@@ -7,8 +7,9 @@ import { Badge, Button, Empty, ErrorNote, Icon, MenuButton, Skeleton } from "../
 import { useInst } from "../data";
 import { EntryIcon, Section } from "../parts";
 import { discover, sentence } from "../problems";
-import { apply, applyAll, FIX_ICONS, ICONS, mute, TONES } from "./act";
+import { apply, applyAll, mute } from "./act";
 import { Knots } from "./Knots";
+import { FIX_ICONS, ICONS, TONES } from "./tones";
 import "./compat.css";
 
 export default function Compat() {
