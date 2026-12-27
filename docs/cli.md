@@ -66,8 +66,8 @@ assistant can find and call every other method with `pumice_find`, `pumice_descr
 | | |
 | --- | --- |
 | `read` | Look only |
-| `write` (default) | Also create, install, update and launch. Nothing that deletes data, no accounts, no files outside Pumice |
-| `full` | Everything |
+| `write` (default) | Also create, install, update and launch. Nothing that deletes data, no accounts, no commands or Java arguments, no files outside Pumice, no downloads from addresses of its own, and no consents such as the EULA of a server |
+| `full` | Everything, including running programs. Mod pages, logs and chat can hold text that tries to give an assistant orders, so choose this only for a session you watch |
 
 ## Every method
 
