@@ -165,6 +165,8 @@
   "addTo": "Add to {name}",
   "addAnyway": "Add anyway",
   "into": "Into",
+  "intoWorld": "Into the world {world}",
+  "intoWorldHint": "Data packs you add go straight into this world. Press to only add them to the instance.",
   "whichInstance": "Where should it go?",
   "planTitle": "Add {name}",
   "planTitleMany": "{count, one: Add # thing, other: Add # things}",

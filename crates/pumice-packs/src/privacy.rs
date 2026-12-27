@@ -204,55 +204,9 @@ pub fn safe_jvm_args(args: impl IntoIterator<Item = impl AsRef<str>>) -> (Vec<St
         let fine = if a.contains(['\n', '\r', '\0']) {
             false
         } else if let Some(x) = l.strip_prefix("-xx:") {
-            ![
-                "onerror",
-                "onoutofmemoryerror",
-                "flags=",
-                "vmoptionsfile",
-                "errorfile",
-                "heapdumppath",
-                "logfile",
-                "sharedarchivefile",
-                "archiveclassesatexit",
-                "+startattachlistener",
-                "startflightrecording",
-                "flightrecorderoptions",
-                "compilecommandfile",
-                "aotcache",
-                "aotlibrary",
-            ]
-            .iter()
-            .any(|b| x.starts_with(b))
+            safe_flag(x)
         } else if let Some(x) = l.strip_prefix("-d") {
-            [
-                "com.sun.management",
-                "java.rmi",
-                "java.security",
-                "java.library.path",
-                "java.system.class.loader",
-                "java.class.path",
-                "log4j",
-                "log4j2",
-                "logback",
-                "jna.",
-                "org.lwjgl.librarypath",
-                "org.lwjgl.library",
-                "fabric.addmods",
-                "fabric.gamejarpath",
-                "loader.addmods",
-                "javax.net.ssl",
-                "http.proxy",
-                "https.proxy",
-                "socksproxy",
-                "minecraft.api",
-                "authlib",
-                "java.home",
-                "java.io.tmpdir",
-                "user.home",
-                "user.dir",
-            ]
-            .iter()
-            .all(|b| !x.starts_with(b))
+            safe_property(x)
         } else {
             ["-xmx", "-xms", "-xmn", "-xss"].iter().any(|p| l.starts_with(p))
                 || matches!(l.as_str(), "-server" | "-client" | "--enable-preview")
@@ -261,6 +215,49 @@ pub fn safe_jvm_args(args: impl IntoIterator<Item = impl AsRef<str>>) -> (Vec<St
         if fine { kept.push(a.to_string()) } else { refused.push(a.to_string()) }
     }
     (kept, refused)
+}
+
+/// `-XX:` options that switch something or set a number. The ones that take text can name a file to
+/// load or a command to run, so only known ones pass.
+fn safe_flag(x: &str) -> bool {
+    if let Some(name) = x.strip_prefix(['+', '-']) {
+        return name != "startattachlistener" && name.chars().all(|c| c.is_ascii_alphanumeric());
+    }
+    let Some((name, value)) = x.split_once('=') else { return false };
+    let number = value.trim_end_matches(['k', 'm', 'g', 't', '%']);
+    let number = number.strip_prefix('-').unwrap_or(number);
+    let numeric = !number.is_empty() && number.chars().all(|c| c.is_ascii_digit() || c == '.');
+    let word = !value.is_empty() && value.chars().all(|c| c.is_ascii_alphanumeric());
+    numeric || word && ["shenandoahgcheuristics", "shenandoahgcmode", "nativememorytracking"].contains(&name)
+}
+
+/// System properties that cannot name a file, an address or a class of the Java runtime.
+fn safe_property(x: &str) -> bool {
+    const REFUSED: [&str; 18] = [
+        "java.",
+        "javax.",
+        "jdk.",
+        "sun.",
+        "com.sun.",
+        "http",
+        "ftp.",
+        "socks",
+        "log4j",
+        "logback",
+        "jna.",
+        "org.lwjgl.",
+        "fabric.",
+        "loader.",
+        "quilt.",
+        "minecraft.api",
+        "authlib",
+        "user.",
+    ];
+    const HARMLESS: [&str; 5] =
+        ["java.net.preferipv4stack", "java.net.preferipv6addresses", "java.awt.headless", "sun.rmi.dgc.", "sun.java2d."];
+    let (name, value) = x.split_once('=').unwrap_or((x, ""));
+    let known = HARMLESS.iter().any(|h| name.starts_with(h)) || !REFUSED.iter().any(|r| name.starts_with(r));
+    known && !value.contains(['/', '\\', ':', '$', '%'])
 }
 
 /// Take `-Xmx` and `-Xms` out of a list of arguments. Returns `(min, max)` in MiB.
@@ -385,6 +382,20 @@ mod tests {
         let (m, rest) = split_memory(k);
         assert_eq!((m, rest.len()), (Some((512, 4096)), 2));
         assert_eq!(split_memory(vec!["-Xmx512m".into(), "-Xms1g".into()]).0, Some((512, 512)));
+    }
+
+    #[test]
+    fn jvm_arguments_that_take_text() {
+        // What packs really use, among them the well-known server flags.
+        let fine = "-XX:MaxGCPauseMillis=200 -XX:+ParallelRefProcEnabled -XX:G1HeapRegionSize=8M -XX:-UseAdaptiveSizePolicy \
+                    -XX:G1MixedGCLiveThresholdPercent=90 -XX:ShenandoahGCHeuristics=compact -Dfml.readTimeout=180 \
+                    -Djava.net.preferIPv4Stack=true -Dsun.rmi.dgc.server.gcInterval=2147483646 -Dfile.encoding=UTF-8";
+        assert_eq!(safe_jvm_args(split_args(fine)).1, Vec::<String>::new());
+        let bad = "-XX:AllocateHeapAt=/tmp/x -XX:JVMCILibPath=x -XX:OnError=calc -XX:Flags=x.txt -XX:CompileCommandFile=x \
+                   -XX:+StartAttachListener -XX:VMOptionsFile=x -Djava.system.class.loader=Evil -Dhttp.proxyHost=evil \
+                   -Dsome.file=//server/share -Dsome.url=http:x -Dlog4j2.configurationFile=x.xml -Duser.home=x \
+                   --add-opens=java.base/java.lang=ALL-UNNAMED -Xbootclasspath/a:x.jar -jar --class-path=x";
+        assert_eq!(safe_jvm_args(split_args(bad)).0, Vec::<String>::new());
     }
 
     #[test]

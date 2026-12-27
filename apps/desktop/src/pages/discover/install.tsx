@@ -7,7 +7,7 @@ import type { ContentEntry, ContentItem, ContentKind, InstallItem, InstallPlan, 
 import { openExternal } from "../../lib/files";
 import { bytes, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
-import { navigate } from "../../lib/router";
+import { navigate, query } from "../../lib/router";
 import { instanceById, instances, tasks, waitTask } from "../../lib/state";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
@@ -21,7 +21,13 @@ export type Item = Pick<SearchHit, "provider" | "projectId" | "kind" | "title" |
 interface Outcome {
   installed: ContentEntry[];
   plan: InstallPlan;
+  /** The world that got the data packs, and their ids in it. */
+  world?: string;
+  packs?: string[];
 }
+
+/** The world people came from to look for data packs. What they add goes into it. */
+export const packWorld = (instance: string | undefined) => (instance && query().get("instance") === instance ? (query().get("world") ?? undefined) : undefined);
 
 // ---- what is there already -----------------------------------------------------------------
 
@@ -91,15 +97,24 @@ const shaderSupport = (instance: string) => call("content.shaderSupport", { inst
 const needsLook = (p: InstallPlan) => p.problems.length > 0 || p.optional.length > 0 || !p.steps.length || p.steps.some((s) => s.replaces);
 
 async function carryOut(instance: string, items: Item[], force: boolean): Promise<Outcome> {
+  const world = packWorld(instance);
   return during(instance, items, async (started) => {
     const { task } = await call("content.install", { instance, items: wants(items), force });
     started(task!.id);
-    return (await waitTask(task as TaskInfo)).result as Outcome;
+    const out = (await waitTask(task as TaskInfo)).result as Outcome;
+    const packs = world ? out.installed.filter((e) => e.kind === "datapack") : [];
+    for (const e of packs) await call("worlds.addDatapack", { instance, world: world!, source: e.path });
+    return packs.length ? { ...out, world, packs: packs.map((e) => `file/${e.path.split("/").at(-1)}`) } : out;
   });
 }
 
+async function undo(instance: string, out: Outcome) {
+  for (const id of out.packs ?? []) await call("worlds.removeDatapack", { instance, world: out.world!, id });
+  await call("content.remove", { instance, paths: out.installed.map((e) => e.path) });
+}
+
 function announce(instance: string, out: Outcome) {
-  const name = instanceById(instance)?.name ?? "";
+  const name = out.world ?? instanceById(instance)?.name ?? "";
   const asked = out.plan.steps.filter((s) => s.reason === "requested");
   const extra = out.plan.steps.length - asked.length;
   const first = asked[0]?.title ?? out.installed[0]?.name ?? "";
@@ -110,7 +125,7 @@ function announce(instance: string, out: Outcome) {
     body: extra > 0 ? t("discover.addedExtra", { names: out.plan.steps.filter((s) => s.reason !== "requested").map((s) => s.title).slice(0, 4).join(", ") }) : undefined,
     action:
       fresh && out.installed.length
-        ? { label: t("common.undo"), run: () => call("content.remove", { instance, paths: out.installed.map((e) => e.path) }) }
+        ? { label: t("common.undo"), run: () => undo(instance, out) }
         : undefined,
   });
 }

@@ -28,7 +28,7 @@ static P: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     win_home: re(r#"(?i)([a-z]:[\\/]+(?:users|documents and settings)[\\/]+)([^\\/:*?"<>|\r\n]+)([\\/])"#),
     unix_home: re(r#"(/(?:home|Users)/)([^/\s:"']+)"#),
     args: re(
-        r#"(?i)(--(?:accessToken|session|uuid|xuid|clientId|username|userProperties|profileProperties)[=\s]+)("[^"]*"|\{[^}]*\}|\S+)"#,
+        r#"(?i)(--(?:accessToken|session|uuid|xuid|clientId|username|userProperties|profileProperties)[=\s,]+)("[^"]*"|\{[^}]*\}|[^\s,\]]+)"#,
     ),
     json_secret: re(
         r#"(?i)("?(?:access_?token|refresh_?token|session_?id|client_?token|id_token|password|authorization|x-?auth-?token)"?\s*[:=]\s*"?)([^\s",}]+)"#,
@@ -111,6 +111,19 @@ mod tests {
         }
         assert!(out.contains("C:\\Users\\<user>\\AppData\\x.jar"));
         assert!(out.contains("[12:00:00] [main/INFO]"), "times are not addresses");
+    }
+
+    #[test]
+    fn hides_arguments_in_any_form() {
+        // Forge and NeoForge print a list, others a command line.
+        let out = redact(
+            "ModLauncher running: args [--username, Steve77, --version, 1.20.1, --uuid, 0123abc, --xuid, 2535405, --clientId, Zm9v]\n\
+             java --username=Steve77 --xuid 2535405 --version 1.20.1",
+        );
+        for leak in ["Steve77", "0123abc", "2535405", "Zm9v"] {
+            assert!(!out.contains(leak), "{leak} leaked in {out}");
+        }
+        assert!(out.contains("--version, 1.20.1") && out.contains("--version 1.20.1"), "{out}");
     }
 
     #[test]

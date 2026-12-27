@@ -183,14 +183,16 @@ impl Manifest {
         p.summary = self.summary;
         let s = self.instance;
         (p.mc_version, p.loader, p.java_major) = (s.mc_version, s.loader, s.java_major);
-        let (kept, refused) = safe_jvm_args(&s.jvm_args);
+        let (kept, mut refused) = safe_jvm_args(&s.jvm_args);
+        // Pumice never writes these. They could point the game at other folders or a proxy.
+        refused.extend(s.game_args);
         p.warnings.extend(super::mmc::left_out(&refused));
         p.setup = Setup {
             game: s.game,
             memory: s.memory.filter(|(a, b)| a <= b && *b <= 1024 * 1024),
             jvm_args: kept,
             jvm_preset: s.jvm_preset,
-            game_args: s.game_args,
+            game_args: vec![],
             width: s.width,
             height: s.height,
             look: pumice_base::instance::Look {

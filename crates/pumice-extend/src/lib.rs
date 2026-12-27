@@ -6,6 +6,7 @@
 
 mod check;
 pub mod css;
+pub mod guard;
 pub mod host;
 pub mod index;
 pub mod manifest;

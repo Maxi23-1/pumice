@@ -1,8 +1,8 @@
 //! What a running plugin can reach. Each [`Host`] belongs to one plugin: it knows who is asking and
 //! what the user granted, and checks both on every single request. The plugin never says who it is.
 
-use crate::Dispatcher;
 use crate::manifest::{FsAccess, FsRoot, Grants, NetPattern, SettingDef, split_fs};
+use crate::{Dispatcher, guard};
 use base64::Engine as _;
 use parking_lot::{Mutex, RwLock};
 use pumice_base::events::{GamePhase, LogLevel, LogLine, NoticeAction};
@@ -51,7 +51,12 @@ const EVENTS: &[(&str, Scope)] = &[
 /// notifications and custom topics, may carry anything and are not forwarded.
 pub fn translate(e: &Event) -> Vec<(&'static str, Value)> {
     match e {
-        Event::Task { task } => vec![("task", json!(task))],
+        Event::Task { task } => {
+            // Any plugin may show progress. What a task made can be private, such as a whole instance.
+            let mut v = json!(task);
+            v["result"] = Value::Null;
+            vec![("task", v)]
+        }
         Event::ThemesChanged => vec![("themes", Value::Null)],
         Event::InstancesChanged { ids } => vec![("instances", json!({ "ids": ids }))],
         Event::ContentChanged { instance } => vec![("content", json!({ "instance": instance }))],
@@ -119,6 +124,8 @@ pub struct Host {
     storage: Arc<Mutex<Option<Map<String, Value>>>>,
     /// Last snapshot asked for, per instance.
     snapshots: Mutex<HashMap<String, Instant>>,
+    /// Tasks this plugin started, the only ones it can read or stop.
+    tasks: Mutex<HashSet<String>>,
 }
 
 pub struct InFlight(Arc<Host>);
@@ -185,6 +192,7 @@ impl Host {
             bucket: Mutex::new((BURST, Instant::now())),
             storage: Arc::default(),
             snapshots: Mutex::default(),
+            tasks: Mutex::default(),
         })
     }
 
@@ -354,14 +362,38 @@ impl Host {
         let api = self.ctx.ext::<Dispatcher>().get()?;
         let scope = api.get(method).map(|m| m.scope).with_ctx(|| format!("There is no method called \"{method}\""))?;
         self.need(scope, &format!("call {method}"))?;
-        if let Err(why) = guard_params(method, &params, &self.grants.read().net) {
+        if let Err(why) = guard::check(method, &params, &self.grants.read().net) {
             return Err(self.refuse(format!("{method}: {why}")));
         }
+        self.own_task(method, &params)?;
+        let is_task = api.get(method).is_some_and(|m| m.task);
         let out = api.call_raw(&self.ctx, method, params).await?;
         if out.len() > MAX_ANSWER {
             return Err(Error::external(format!("The answer of {method} is too large for a plugin")));
         }
+        if method == "tasks.list" {
+            let mut all: Vec<Value> = serde_json::from_str(&out)?;
+            let mine = self.tasks.lock();
+            all.retain(|t| t["id"].as_str().is_some_and(|id| mine.contains(id)));
+            return Ok(serde_json::to_string(&all)?);
+        }
+        if is_task || out.contains("\"task\"") {
+            let v: Value = serde_json::from_str(&out)?;
+            if let Some(id) = (if is_task { &v["id"] } else { &v["task"]["id"] }).as_str() {
+                self.tasks.lock().insert(id.to_string());
+            }
+        }
         Ok(out)
+    }
+
+    /// Tasks carry results, such as whole instances, and stopping one can undo work of the user.
+    fn own_task(&self, method: &str, params: &Value) -> Result<()> {
+        let ok = match method {
+            "tasks.get" | "tasks.wait" | "tasks.cancel" => params["id"].as_str().is_some_and(|id| self.tasks.lock().contains(id)),
+            "tasks.clear" => false,
+            _ => true,
+        };
+        if ok { Ok(()) } else { Err(self.refuse(format!("{method}: a plugin only reaches the tasks it started"))) }
     }
 
     // ---- network ------------------------------------------------------------------------------
@@ -632,87 +664,6 @@ fn real(path: &Path) -> Result<PathBuf> {
     Ok(out)
 }
 
-/// Parameters that equal running code or reading any file, whatever method takes them. A plugin
-/// with `instances:write` may rename an instance, not make it run a command.
-const FORBIDDEN_KEYS: &[&str] = &[
-    "jvmargs",
-    "javaargs",
-    "gameargs",
-    "serverargs",
-    "extraargs",
-    "prelaunch",
-    "postexit",
-    "wrapper",
-    "env",
-    "dirs",
-    "modules",
-    "javapath",
-    "executable",
-];
-
-/// Fields with free text, where a leading slash is a chat command and not a path.
-const TEXT_KEYS: &[&str] = &[
-    "command",
-    "line",
-    "text",
-    "message",
-    "motd",
-    "notes",
-    "query",
-    "search",
-    "css",
-    "description",
-    "name",
-    "title",
-    "lore",
-    "value",
-    "input",
-];
-
-/// Check the parameters of a call made by a plugin, or on its behalf.
-///
-/// Many methods take a path or an address and are meant for the user. Without this, a plugin could
-/// read files through them, or send data anywhere by asking the launcher to "download" something.
-pub(crate) fn guard_params(method: &str, v: &Value, net: &[NetPattern]) -> std::result::Result<(), String> {
-    // These always work on files of the computer, so even a relative path is out of bounds.
-    let local = matches!(method, "themes.export" | "themes.addFile")
-        || (method == "themes.import" && !v["source"].as_str().is_some_and(|s| s.starts_with("https://")));
-    if local {
-        return Err("plugins may not name files outside an instance".into());
-    }
-    guard_value("", v, net)
-}
-
-fn guard_value(key: &str, v: &Value, net: &[NetPattern]) -> std::result::Result<(), String> {
-    match v {
-        Value::Object(o) => o.iter().try_for_each(|(k, v)| {
-            let low = k.replace('_', "").to_ascii_lowercase();
-            let harmless = v.is_null() || v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty) || v == "";
-            if FORBIDDEN_KEYS.contains(&low.as_str()) && !harmless {
-                return Err(format!("plugins may not set \"{k}\""));
-            }
-            guard_value(&low, v, net)
-        }),
-        Value::Array(a) => a.iter().try_for_each(|v| guard_value(key, v, net)),
-        Value::String(s) => {
-            // Parsers of paths and addresses skip these too.
-            let s = s.trim_start_matches(|c: char| c.is_whitespace() || c.is_control());
-            let free_text = TEXT_KEYS.contains(&key);
-            let starts = |p: &str| s.get(..p.len()).is_some_and(|x| x.eq_ignore_ascii_case(p));
-            if !free_text && (starts("http:") || starts("https:")) {
-                let ok = url::Url::parse(s).is_ok_and(|u| net.iter().any(|p| p.matches(&u)));
-                return if ok { Ok(()) } else { Err("addresses need a \"net\" permission that covers them".into()) };
-            }
-            let b = s.as_bytes();
-            let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'/' | b'\\');
-            let absolute = drive || s.starts_with("\\\\") || s.starts_with("//") || starts("file:") || (s.starts_with('/') && !free_text);
-            let climbs = !free_text && s.split(['/', '\\']).any(|p| p == "..");
-            if absolute || climbs { Err("plugins may not name files outside an instance".into()) } else { Ok(()) }
-        }
-        _ => Ok(()),
-    }
-}
-
 /// Resolves names to public addresses only, so that a public name cannot point at the router or at
 /// a service of this computer. IP addresses in the URL never get here: they need their own grant.
 struct PublicOnly;
@@ -769,40 +720,5 @@ mod tests {
         assert!(keep_allowed("evil.test", a(&["127.0.0.1", "10.0.0.1", "::1", "::ffff:192.168.0.1"])).is_empty());
         assert_eq!(keep_allowed("ok.test", a(&["1.1.1.1", "192.168.0.1"])).len(), 1);
         assert_eq!(keep_allowed("localhost", a(&["127.0.0.1", "10.0.0.1"])).len(), 1);
-    }
-
-    #[test]
-    fn dangerous_parameters_are_refused() {
-        let net = [NetPattern::parse("https://a.test/*").unwrap()];
-        for bad in [
-            json!({"id": "a", "overrides": {"jvmArgs": ["-javaagent:x"]}}),
-            json!({"overrides": {"jvm_args": ["x"]}}),
-            json!({"patch": {"game": {"preLaunch": "calc.exe"}}}),
-            json!({"patch": {"game": {"wrapper": "x"}}}),
-            json!({"patch": {"dirs": {"java": ["x"]}}}),
-            json!({"java": {"mode": "path", "path": "C:\\evil\\java.exe"}}),
-            json!({"path": "/etc/passwd"}),
-            json!({"paths": ["ok.txt", "/etc/passwd"]}),
-            json!({"path": "..\\..\\secret"}),
-            json!({"source": "\\\\server\\share"}),
-            json!({"source": "FILE:///etc/passwd"}),
-            json!({"text": "C:/Users/me/key"}),
-            json!({"source": "https://evil.test/?stolen"}),
-            json!({"look": {"icon": "HTTPS:evil.test/?stolen"}}),
-            json!({"icon": " \thttps://evil.test/"}),
-        ] {
-            assert!(guard_params("x.y", &bad, &net).is_err(), "{bad}");
-        }
-        for ok in [
-            json!({"id": "a", "name": "New name", "overrides": {"jvmArgs": null, "env": {}, "preLaunch": ""}}),
-            json!({"command": "/say hi"}),
-            json!({"path": "mods/a.jar", "url": "https://a.test/x"}),
-            json!({"notes": "/spawn is the lobby"}),
-            json!({"notes": "https://wiki.test/page"}),
-        ] {
-            assert!(guard_params("x.y", &ok, &net).is_ok(), "{ok}");
-        }
-        assert!(guard_params("themes.export", &json!({"id": "a", "path": "x.json"}), &net).is_err());
-        assert!(guard_params("themes.import", &json!({"source": "x.json"}), &net).is_err());
     }
 }

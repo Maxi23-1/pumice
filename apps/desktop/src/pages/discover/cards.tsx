@@ -8,7 +8,7 @@ import { navigate } from "../../lib/router";
 import { RemoteIcon } from "../../ui/art";
 import { Button, Checkbox, Icon, type MenuEntry, openMenu, tooltip } from "../../ui/kit";
 import { isFavorite, toggleFavorite } from "./favorites";
-import { add, canBasket, createFromPack, inBasket, type Lookup, progressOf, removeFrom, toggleBasket, Working } from "./install";
+import { add, canBasket, createFromPack, inBasket, type Lookup, progressOf, removeFrom, toggleBasket, Working, packWorld } from "./install";
 import { categoryName, goesInside, loaderNames, shaderWeight, tagsOf } from "./model";
 
 export interface CardContext {
@@ -22,8 +22,11 @@ export interface CardContext {
 const SOURCE: Record<string, string> = { modrinth: "Modrinth", curseforge: "CurseForge", hangar: "Hangar" };
 export const sourceName = (id: string) => SOURCE[id] ?? categoryName(id);
 
-export const projectPath = (h: { provider: string; projectId: string }, instance?: string) =>
-  `/project/${encodeURIComponent(h.provider)}/${encodeURIComponent(h.projectId)}${instance ? `?instance=${encodeURIComponent(instance)}` : ""}`;
+export const projectPath = (h: { provider: string; projectId: string }, instance?: string) => {
+  const world = packWorld(instance);
+  const q = instance ? `?instance=${encodeURIComponent(instance)}${world ? `&world=${encodeURIComponent(world)}` : ""}` : "";
+  return `/project/${encodeURIComponent(h.provider)}/${encodeURIComponent(h.projectId)}${q}`;
+};
 
 export function act(h: SearchHit, ctx: CardContext) {
   if (!h.downloadable || h.kind === "world" || h.kind === "plugin") return h.url ? openExternal(h.url) : undefined;

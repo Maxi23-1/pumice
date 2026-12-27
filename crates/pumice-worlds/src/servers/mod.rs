@@ -195,7 +195,8 @@ pub fn register(r: &mut Registry) {
     });
     r.add("servers.remove", Scope::ServersWrite, "Remove a server. Returns the new list.", |ctx, p: ServerRemoveParams| {
         change(ctx, p.instance, move |ctx, id| dat::remove(ctx, id, p.index, p.expect.as_deref()))
-    });
+    })
+    .destructive();
     r.add("servers.reorder", Scope::ServersWrite, "Sort the list. Returns the new list.", |ctx, p: ServersReorderParams| {
         change(ctx, p.instance, move |ctx, id| dat::reorder(ctx, id, &p.order))
     });

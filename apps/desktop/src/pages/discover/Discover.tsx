@@ -12,7 +12,7 @@ import { act, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { exportText, favorites, favoritesError, importText, loadFavorites } from "./favorites";
 import { ActiveFilters, change, FilterPanel, panelOpen, setPanelOpen } from "./Filters";
 import { Front, hasFront } from "./Front";
-import { BasketBar, InstallHost, InstancePick, useInstalled } from "./install";
+import { BasketBar, InstallHost, InstancePick, packWorld, useInstalled } from "./install";
 import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, readFilters, rowHeight, setView, SORTS, toParams, viewOf } from "./model";
 import { Notes } from "./Notes";
 import { type Report, search, type Session } from "./search";
@@ -156,7 +156,16 @@ export default function Discover() {
           </Show>
         </h1>
         <Show when={!saved()}>
-          <InstancePick large value={inst()?.id} any={t("discover.anyVersion")} onChange={(id) => setQuery({ instance: id ?? null, any: null, v: null, l: null })} />
+          <InstancePick large value={inst()?.id} any={t("discover.anyVersion")} onChange={(id) => setQuery({ instance: id ?? null, world: null, any: null, v: null, l: null })} />
+          <Show when={kind() === "datapack" && packWorld(inst()?.id)}>
+            {(world) => (
+              <button type="button" class="chip" aria-pressed title={t("discover.intoWorldHint")} onClick={() => setQuery({ world: null })}>
+                <Icon name="globe" />
+                {t("discover.intoWorld", { world: world() })}
+                <Icon name="x" />
+              </button>
+            )}
+          </Show>
           <Show when={inst()}>
             {(i) => (
               <button

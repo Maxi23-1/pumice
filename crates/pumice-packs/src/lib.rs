@@ -79,8 +79,9 @@ pub fn register(r: &mut Registry) {
     r.add("packs.export", System, "Write an instance to a pack file.", |c, p| async move { export::export(&c, p) });
 
     r.add(
+        // The code can hold settings files and server addresses, so the user has to be the one who asks.
         "share.create",
-        InstancesRead,
+        System,
         "Turn an instance into a code that needs no server.",
         |c, p| async move { share::create(&c, p).await },
     );

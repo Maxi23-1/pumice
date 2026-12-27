@@ -50,6 +50,10 @@ struct Probe {
 
 /// Probe with a small disk cache, keyed by path and modification time.
 pub fn probe_cached(ctx: &Ctx, path: &Path) -> Result<JavaRuntime> {
+    // A relative path would run whatever the current folder holds.
+    if !path.is_absolute() {
+        return Err(Error::invalid(format!("Give the full path of Java, not \"{}\"", path.display())));
+    }
     let exe = executable(path).ok_or_else(|| Error::not_found(format!("There is no Java in {}", path.display())))?;
     let mtime = fsx::mtime_ms(&exe).unwrap_or(0);
     let key = exe.to_string_lossy().into_owned();

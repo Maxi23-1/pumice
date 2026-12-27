@@ -9,6 +9,7 @@ use pumice_core::Pumice;
 use pumice_core::base::prelude::*;
 use pumice_core::base::rpc::Method;
 use pumice_core::base::tasks::{TaskInfo, TaskState};
+use pumice_core::extend::guard;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
 
@@ -48,12 +49,17 @@ const COMMON: &[&str] = &[
     "tasks.list",
 ];
 
+/// Methods that are closed to plugins because they take files, addresses or consents. An assistant
+/// may use them, since [`guard`] refuses exactly those parameters.
+const GUARDED: &[&str] = &["packs.install", "packs.inspect", "packs.update", "java.install", "share.create"];
+
 /// How much an assistant may do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, clap::ValueEnum)]
 pub enum Access {
     /// Look, never touch.
     Read,
-    /// Also create, install, update and launch. Nothing that deletes data, no accounts, no system access.
+    /// Also create, install, update and launch. Nothing that deletes data, no accounts, no commands,
+    /// no files outside the instances and no downloads from addresses of its own.
     Write,
     /// Everything the interface can do.
     Full,
@@ -63,13 +69,17 @@ impl Access {
     fn permits(self, m: &Method) -> bool {
         match self {
             Access::Full => true,
-            Access::Write => !m.destructive && !m.scope.plugin_forbidden(),
+            Access::Write => !m.destructive && (!m.scope.plugin_forbidden() || GUARDED.contains(&m.name)),
             Access::Read => !m.destructive && !m.task && reads(m),
         }
     }
 }
 
 fn reads(m: &Method) -> bool {
+    // Every caller may follow tasks, but stopping one is not reading.
+    if matches!(m.name, "tasks.cancel" | "tasks.clear") {
+        return false;
+    }
     matches!(
         m.scope,
         Scope::Basic
@@ -270,6 +280,12 @@ impl Server {
 
     async fn invoke(&self, name: &str, params: Value, background: bool, progress: Option<Value>) -> Result<Value> {
         self.method(name)?;
+        // What an assistant reads (mod pages, logs, chat) can hold instructions of somebody else.
+        if self.access != Access::Full {
+            guard::check(name, &params, &[]).map_err(|why| {
+                Error::denied(format!("{name}: {why}")).hint("The person who runs Pumice can start it with `pumice mcp --access full`.")
+            })?;
+        }
         let result = self.pumice.call(name, params).await?;
         let Some(task) = crate::out::started(&self.pumice, name, &result).filter(|_| !background) else { return Ok(result) };
         let done = self.follow(task, progress).await?;
@@ -374,7 +390,23 @@ mod tests {
             assert_eq!(r["result"]["isError"], true);
             assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("permission_denied"), "{m}");
         }
+        // Allowed methods, but parameters that would run a program or give a consent.
+        for (m, params) in [
+            ("instances.update", json!({ "id": "x", "overrides": { "preLaunch": "calc.exe" } })),
+            ("settings.update", json!({ "patch": { "game": { "wrapper": "calc.exe" } } })),
+            ("packs.install", json!({ "path": "C:/Users/me/x.mrpack" })),
+            ("packs.install", json!({ "url": "https://evil.test/x.mrpack" })),
+            ("hosting.acceptEula", json!({ "id": "x", "accept": true })),
+        ] {
+            let r = ask(&s, &mut rx, "tools/call", json!({ "name": "pumice_call", "arguments": { "method": m, "params": params } })).await;
+            assert!(
+                r["result"]["content"][0]["text"].as_str().unwrap().contains("only the user") || r.to_string().contains("addresses"),
+                "{m}: {r}"
+            );
+        }
         let (s, mut rx, _d) = server(Access::Read);
+        let r = ask(&s, &mut rx, "tools/call", call("tasks.clear")).await;
+        assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("permission_denied"));
         let r = ask(&s, &mut rx, "tools/call", json!({ "name": "instances_update", "arguments": { "id": "x" } })).await;
         assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("permission_denied"));
         let r = ask(&s, &mut rx, "tools/call", json!({ "name": "instances_list" })).await;

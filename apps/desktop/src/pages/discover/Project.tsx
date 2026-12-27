@@ -171,7 +171,7 @@ function Actions(props: { hit: SearchHit; instance: Instance | undefined; versio
   const away = () => !h().downloadable || h().kind === "world" || h().kind === "plugin";
   // A mod for another version crashes the game; a texture or a shader usually works.
   const misfit = () => h().kind === "mod" && i() && !have() && !props.versions.loading() && props.versions() && !best();
-  const swap = (id: string | undefined) => setQuery({ instance: id ?? null });
+  const swap = (id: string | undefined) => setQuery({ instance: id ?? null, world: null });
   return (
     <>
       <div class="proj-act" data-part="actions">

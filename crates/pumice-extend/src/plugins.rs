@@ -1,7 +1,8 @@
 //! Plugin methods, and the manager that starts runtimes when something needs them.
 
 use crate::check::Issue;
-use crate::host::{Host, PluginLog, guard_params, read_settings, translate};
+use crate::guard;
+use crate::host::{Host, PluginLog, read_settings, translate};
 use crate::index::{self, Kind, PluginEntry};
 use crate::manifest::{Contributes, Grants, Manifest, PermissionItem, SettingDef, version_cmp};
 use crate::package;
@@ -352,7 +353,7 @@ fn fix_allowed(ctx: &Ctx, plugin: &str, grants: &Grants, fix: &mut Value) -> boo
             }
             let scope = ctx.ext::<crate::Dispatcher>().get().ok().and_then(|api| api.get(method).map(|m| m.scope));
             scope.is_some_and(|s| !s.plugin_forbidden() && grants.scopes.contains(&s))
-                && guard_params(method, &action["params"], &grants.net).is_ok()
+                && guard::check(method, &action["params"], &grants.net).is_ok()
         }
         _ => false,
     }
