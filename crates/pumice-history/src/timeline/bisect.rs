@@ -597,6 +597,10 @@ pub fn on_exit(ctx: &Ctx, g: &GameState) -> Result<()> {
     let Ok(copy) = ctx.instances.get(&g.instance) else { return Ok(()) };
     let mark = &copy.ext.get("history").cloned().unwrap_or_default();
     let (Some("bisect"), Some(of)) = (mark["scratch"].as_str(), mark["of"].as_str()) else { return Ok(()) };
+    if ctx.tasks.busy("timeline.bisect", of) {
+        // The search without help answers itself.
+        return Ok(());
+    }
     let lock = ops::lock_of(ctx, of);
     let _l = lock.lock();
     let repo = Repo::new(ctx, of);
@@ -659,11 +663,12 @@ pub async fn run(ctx: &Ctx, id: &str, task: &TaskCtx) -> Result<TimelineBisectSt
                     .hint("Answer this test yourself: start the copy and look."));
             }
         };
+        ops::finished(ctx, &copy).await;
         let (c, i, done) = (ctx.clone(), id.to_string(), v.steps_done);
         fsx::blocking(move || {
             let lock = ops::lock_of(&c, &i);
             let _l = lock.lock();
-            // The listener for finished games may have answered already.
+            // Somebody may have answered in the meantime.
             if state(&c, &i)?.steps_done == done { answer(&c, &i, bad).map(drop) } else { Ok(()) }
         })
         .await?;

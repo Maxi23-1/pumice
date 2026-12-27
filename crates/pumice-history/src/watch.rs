@@ -88,10 +88,15 @@ fn game(ctx: &Ctx, s: &GameState) -> Result<()> {
             }
         }
         GamePhase::Exited | GamePhase::Crashed => {
-            if let Err(e) = timeline::bisect::on_exit(ctx, s) {
-                tracing::warn!("search in the history: {e}");
-            }
             if scratch::is(ctx, &s.instance) {
+                let (c, s) = (ctx.clone(), s.clone());
+                tokio::spawn(async move {
+                    // The answer changes the files of the copy.
+                    timeline::ops::finished(&c, &s.instance).await;
+                    if let Err(e) = fsx::blocking(move || timeline::bisect::on_exit(&c, &s)).await {
+                        tracing::warn!("search in the history: {e}");
+                    }
+                });
                 return Ok(());
             }
             let run = runs.0.lock().get(&s.session).cloned();
@@ -109,6 +114,7 @@ fn game(ctx: &Ctx, s: &GameState) -> Result<()> {
             if s.spawned_at.is_some() {
                 let (c, id) = (ctx.clone(), s.instance.clone());
                 tokio::spawn(async move {
+                    timeline::ops::finished(&c, &id).await;
                     if let Err(e) = sync::live::after_exit(&c, &id).await {
                         tracing::warn!(instance = id, "syncing after a run: {e}");
                     }

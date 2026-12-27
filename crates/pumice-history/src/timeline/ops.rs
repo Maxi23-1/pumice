@@ -263,6 +263,16 @@ pub fn not_running(ctx: &Ctx, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Wait for the end of a game that was just announced. The statistics keep it for a moment longer.
+pub async fn finished(ctx: &Ctx, id: &str) {
+    for _ in 0..200 {
+        if not_running(ctx, id).is_ok() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+}
+
 /// Put files in place and take others away. Repeating it gives the same result.
 fn execute(repo: &Repo, writes: &Tree, removes: &[String], lock: Option<ContentLock>, setup: Option<&Setup>, task: &TaskCtx) -> Result<()> {
     let (ctx, game) = (repo.ctx, repo.ctx.paths.game_dir(repo.id));

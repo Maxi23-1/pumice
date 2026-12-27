@@ -88,6 +88,61 @@ impl Launcher for Game {
 const READY: Duration = Duration::from_secs(20 * 60);
 const END: Duration = Duration::from_secs(90);
 
+/// Mod loaders that refuse to start show a window or a screen and wait for a click, so the game
+/// neither gets ready nor ends. These lines come before it.
+const REFUSED: &[&str] = &[
+    "Incompatible mods found!",
+    "Incompatible mod set!",
+    "Some of your mods are incompatible with the game or each other",
+    "ModSolvingError",
+    "Missing or unsupported mandatory dependencies",
+    "Mod loading failures have occurred",
+    "Loading errors encountered",
+];
+/// Seconds of silence without any work after which a game that is not ready waits for somebody.
+const IDLE: u32 = 60;
+
+enum News {
+    State(GameState),
+    /// It waits for a click that nobody will make.
+    Stuck,
+}
+
+#[derive(Default)]
+struct Start {
+    refused: Option<u32>,
+    idle: u32,
+}
+
+impl Start {
+    async fn next(&mut self, rx: &mut Receiver<Event>, id: &str) -> Result<News> {
+        loop {
+            match rx.recv().await {
+                Ok(Event::Game { state }) if state.instance == id => return Ok(News::State(state)),
+                Ok(Event::GameLog { instance, lines, .. }) if instance == id => {
+                    self.idle = 0;
+                    if lines.iter().any(|l| REFUSED.iter().any(|r| l.msg.contains(r))) {
+                        self.refused.get_or_insert(0);
+                    }
+                }
+                // Once a second.
+                Ok(Event::GameMetrics { instance, cpu, .. }) if instance == id => {
+                    self.idle = if cpu < 0.5 { self.idle + 1 } else { 0 };
+                    if let Some(n) = &mut self.refused {
+                        *n += 1;
+                    }
+                    // Some loaders end on their own after the message.
+                    if self.idle >= IDLE || self.refused.is_some_and(|n| n >= 5) {
+                        return Ok(News::Stuck);
+                    }
+                }
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => return Err(Error::internal("The launcher is closing")),
+            }
+        }
+    }
+}
+
 /// Next state of the game in `instance`. The bus drops old messages when a reader is slow; the
 /// later ones still say where the game is.
 async fn next(rx: &mut Receiver<Event>, instance: &str) -> Result<GameState> {
@@ -148,13 +203,19 @@ pub async fn play(
     let (c, l, i, w) = (ctx.clone(), launcher.clone(), instance.to_string(), world.map(str::to_string));
     let start = tokio::spawn(async move { l.launch(&c, &i, w.as_deref()).await });
     let mut running = Stopper { ctx: ctx.clone(), launcher: launcher.clone(), session: None, start };
-    let mut started = false;
+    let (mut started, mut start, mut stuck) = (false, Start::default(), false);
     let limit = tokio::time::sleep(READY);
     tokio::pin!(limit);
     let (mut last, ready) = loop {
         tokio::select! {
-            s = next(&mut rx, instance) => {
-                let s = s?;
+            s = start.next(&mut rx, instance) => {
+                let News::State(s) = s? else {
+                    if let Some(s) = running.session.as_ref().filter(|_| !stuck) {
+                        launcher.kill(ctx, s)?;
+                        stuck = true;
+                    }
+                    continue;
+                };
                 running.session = (!over(&s)).then(|| s.session.clone());
                 if over(&s) || s.ready_at.is_some() {
                     let ready = s.ready_at;
@@ -173,6 +234,10 @@ pub async fn play(
         if !started && last.spawned_at.is_none() {
             // It ended before there was a process: say why.
             (&mut running.start).await??;
+        }
+        if stuck {
+            // Closed by the lab, but it had failed before that.
+            return Ok(GameState { phase: GamePhase::Crashed, killed: false, ready_at: None, ..last });
         }
         return Ok(last);
     }

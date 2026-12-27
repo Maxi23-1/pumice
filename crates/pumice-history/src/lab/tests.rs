@@ -4,7 +4,7 @@ use crate::scratch;
 use crate::testkit::*;
 use futures_util::future::BoxFuture;
 use parking_lot::Mutex;
-use pumice_base::events::{GamePhase, GameState};
+use pumice_base::events::{GamePhase, GameState, LogLevel, LogLine};
 use pumice_base::settings::MemoryChoice;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
@@ -17,6 +17,8 @@ struct Fake {
     killed: Mutex<Vec<String>>,
     /// Crash when this file is there.
     crash_on: Mutex<Option<String>>,
+    /// Show an error and wait for a click when this file is there.
+    refuse_on: Mutex<Option<String>>,
     hang: AtomicBool,
     live: Mutex<std::collections::HashMap<String, GameState>>,
 }
@@ -64,6 +66,16 @@ impl Launcher for Shared {
             f.live.lock().insert(session.clone(), s.clone());
             ctx.events.emit(Event::Game { state: s.clone() });
             if f.hang.load(Ordering::SeqCst) {
+                return Ok(session);
+            }
+            if f.refuse_on.lock().as_ref().is_some_and(|c| game.join(c).exists()) {
+                let line = LogLine { t: now_ms(), level: LogLevel::Error, src: None, msg: "Incompatible mods found!".into() };
+                let (s, i) = (session.clone(), instance.to_string());
+                ctx.events.emit(Event::GameLog { session: s.clone(), instance: i.clone(), lines: Arc::new(vec![line]) });
+                for _ in 0..5 {
+                    let (session, instance) = (s.clone(), i.clone());
+                    ctx.events.emit(Event::GameMetrics { session, instance, cpu: 0.0, rss: 1, heap_used: None, heap_max: None });
+                }
                 return Ok(session);
             }
             let crash = f.crash_on.lock().as_ref().is_some_and(|c| game.join(c).exists());
@@ -156,6 +168,24 @@ async fn a_whole_experiment() {
     assert!(get(&ctx, "a", "options.txt").unwrap().contains("maxFps:60"), "test settings stay in the test");
     let l = timeline::list(&ctx, "a").unwrap();
     assert_eq!((l.entries.len(), l.pending.is_some()), (1, true), "and it can be undone");
+}
+
+#[tokio::test]
+async fn a_search_goes_past_games_that_wait_at_an_error() {
+    let (_d, ctx, f) = setup();
+    *f.refuse_on.lock() = Some("mods/bad.jar".into());
+    let shot = |n: &str| timeline::ops::take(&ctx, "a", timeline::ops::Take::auto(Text::raw(n))).unwrap().0.id;
+    let good = shot("good");
+    for m in ["one", "bad", "two", "three"] {
+        jar(&ctx, "a", &format!("mods/{m}.jar"), m, "1", &[]);
+        shot(m);
+    }
+    let p =
+        timeline::bisect::TimelineBisectParams { instance: "a".into(), good: Some(good), bad: None, survive_secs: Some(1), world: None };
+    timeline::bisect::start(&ctx, "a", &p).unwrap();
+    let done = timeline::bisect::run(&ctx, "a", &TaskCtx::silent()).await.unwrap();
+    assert_eq!(done.result.unwrap().changes[0].paths, ["mods/bad.jar"]);
+    assert!(scratch::list(&ctx, "bisect").is_empty());
 }
 
 #[tokio::test]
