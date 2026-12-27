@@ -29,6 +29,22 @@ pub mod flag {
     pub const STATIC: u8 = 64;
 }
 
+/// Forge loads files in groups. Only those of one group must not share packages.
+pub mod layer {
+    pub const GAME: u8 = 0;
+    pub const PLUGIN: u8 = 1;
+    pub const SERVICE: u8 = 2;
+    /// What asks to be loaded before everything else.
+    pub const EARLY: &[&str] = &[
+        "cpw.mods.modlauncher.api.ITransformationService",
+        "net.neoforged.neoforgespi.locating.IModFileCandidateLocator",
+        "net.neoforged.neoforgespi.locating.IDependencyLocator",
+        "net.neoforged.neoforgespi.locating.IModFileReader",
+        "net.minecraftforge.forgespi.locating.IModLocator",
+        "net.minecraftforge.forgespi.locating.IDependencyLocator",
+    ];
+}
+
 record! {
     #[derive(Debug, Clone, Default)]
     pub struct JarIndex {
@@ -51,8 +67,8 @@ record! {
         pub coremod: bool,
         /// Classes that could not be read.
         pub damaged: u32,
-        /// The `Automatic-Module-Name` of the jar.
-        pub module: Option<String>,
+        /// Where Forge puts it, see [`layer`].
+        pub layer: u8,
     }
 }
 
@@ -222,10 +238,13 @@ pub fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, inner: &mut dyn FnMut(&str,
             b.out.damaged += 1;
             continue;
         };
-        match b.class(&bytes, &setups, &wanted, &mut starts) {
+        match b.class(class.trim_end_matches(".class"), &bytes, &setups, &wanted, &mut starts) {
             None => b.out.damaged += 1,
             // Java leaves them alone when they are too new for it.
-            Some(()) if versioned => b.out.classes.last_mut().into_iter().for_each(|c| c.major = 0),
+            Some(()) if versioned => {
+                let k = key(class.trim_end_matches(".class"));
+                b.out.classes.last_mut().filter(|c| c.key == k).into_iter().for_each(|c| c.major = 0);
+            }
             Some(()) => {}
         }
     }
@@ -310,7 +329,12 @@ impl Builder {
                 .iter()
                 .any(|s| zip.index_for_name(&format!("META-INF/services/{s}")).is_some());
         let manifest = text(zip, "META-INF/MANIFEST.MF").map(|t| modfile::manifest(t.as_bytes())).unwrap_or_default();
-        self.out.module = manifest.into_iter().find(|(k, _)| k.eq_ignore_ascii_case("Automatic-Module-Name")).map(|(_, v)| v);
+        let kind = manifest.iter().find(|(k, _)| k.eq_ignore_ascii_case("FMLModType")).map(|(_, v)| v.as_str());
+        self.out.layer = match kind {
+            _ if layer::EARLY.iter().any(|s| zip.index_for_name(&format!("META-INF/services/{s}")).is_some()) => layer::SERVICE,
+            Some("LIBRARY" | "LANGPROVIDER") => layer::PLUGIN,
+            _ => layer::GAME,
+        };
         self.out.coremod |= fabric["entrypoints"]["mm:early_risers"].is_array();
     }
 
@@ -332,8 +356,19 @@ impl Builder {
         }
     }
 
-    fn class(&mut self, bytes: &[u8], setups: &[Setup], wanted: &HashMap<&str, (u32, bool)>, starts: &mut Starts) -> Option<()> {
+    fn class(
+        &mut self,
+        path: &str,
+        bytes: &[u8],
+        setups: &[Setup],
+        wanted: &HashMap<&str, (u32, bool)>,
+        starts: &mut Starts,
+    ) -> Option<()> {
         let c = Full::read(bytes, |has| has(mixin::MIXIN))?;
+        // Java cannot find a class in another place than its name says. Some mods keep spare ones like that.
+        if c.name != path {
+            return Some(());
+        }
         let k = key(c.name);
         let row = self.out.classes.len() as u32;
         let (links, members) = (self.out.links.len() as u32, self.out.members.len() as u32);

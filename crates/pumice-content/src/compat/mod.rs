@@ -54,7 +54,7 @@ use zip::ZipArchive;
 pub(crate) use world::java_member;
 
 /// Raise it when the index changes, so that every jar is read again.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// What the check needs from crates above this one. The core fills it in; without it the check still
 /// works, but knows neither the game nor what happened before.
@@ -175,6 +175,8 @@ pub struct Around {
     pub muted: Vec<String>,
     /// Parts of mods that are switched off in their settings.
     pub off: BTreeSet<(String, String)>,
+    /// Demands of mods that the loader was told to forget.
+    pub loose: Vec<graph::Loose>,
 }
 
 impl Around {
@@ -193,7 +195,13 @@ impl Around {
                 Some(f) => f(&c, &i).unwrap_or_default(),
                 None => Experience::default(),
             };
-            Ok(Self { installed, experience, muted: learned::muted(&c)?, off: fix::switched_off(&c, &i.id) })
+            Ok(Self {
+                installed,
+                experience,
+                muted: learned::muted(&c)?,
+                off: fix::switched_off(&c, &i.id),
+                loose: graph::loosened(&c.paths.game_dir(&i.id)),
+            })
         })
         .await
     }
@@ -421,7 +429,7 @@ fn tidy(dir: &Path, most: u64) {
 fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer: &Shelfer<'a>, around: &'a Around) -> Result<Compared<'a>> {
     let java = around.installed.as_ref().and_then(|i| i.java);
     let sources: Vec<Source> = list.iter().map(|c| Source { entry: &c.entry, meta: c.meta.clone() }).collect();
-    let graph = graph::build_for(inst, &sources, java);
+    let graph = graph::build_for(inst, &sources, java, &around.loose);
     let family = read::flavour(loader);
     let files: Vec<&Candidate> = list.iter().filter(|c| c.entry.enabled && !c.entry.sha1.is_empty()).collect();
     // The biggest first, so that no thread is left alone with one at the end.
@@ -438,6 +446,12 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
                 continue;
             }
         };
+        // Mods for Fabric only are ignored by Forge, or translated by Connector while they load. What can be
+        // seen in the file holds for neither.
+        let outer = tree.jars.iter().find(|j| j.0.is_none()).map(|j| j.2.mods()).unwrap_or_default();
+        if family == FORGE && !outer.is_empty() && modfile::pick_loader(&outer, Some(loader)).is_none() {
+            continue;
+        }
         for (inside, sha1, jar, fit) in tree.jars {
             let all = jar.mods();
             let pick = modfile::pick_loader(&all, Some(loader));
@@ -460,10 +474,14 @@ fn compare<'a>(inst: &'a Instance, list: &'a [Candidate], loader: &str, shelfer:
         let _ = fsx::write_atomic(&path, &bytes);
         f
     };
-    // Fabric mods on NeoForge are translated while they load, so nothing here holds for them.
-    let gaps = if connector { vec![] } else { world.gaps() };
-    let (misfits, clashes) = if connector { (vec![], vec![]) } else { world.mixins(&pairs) };
-    let packages = if family == FORGE && modules(inst) { world.split_packages() } else { vec![] };
+    let mut gaps = world.gaps();
+    let (misfits, clashes) = world.mixins(&pairs);
+    if connector {
+        // What the mods need may be the translated part of a Fabric mod.
+        gaps.retain(|g| g.owner.is_some() || g.class.starts_with("net/minecraft/"));
+    }
+    // Connector puts the packages of such mods together itself.
+    let packages = if family == FORGE && modules(inst) && !connector { world.split_packages() } else { vec![] };
     let copies = world.copies();
     Ok(Compared { inst, files, world, graph, gaps, misfits, clashes, packages, copies, bundles, java, off: &around.off })
 }
@@ -510,7 +528,6 @@ fn forge_picks(units: Vec<Unit>, bundles: &mut Vec<(String, Vec<usize>)>) -> Vec
     for u in units {
         match &u.inside {
             None => {
-                // Not a mod for this loader and not a library either: it is ignored.
                 let id = u.mods.first().map(|m| m.id.clone());
                 let twin = id.and_then(|id| out.iter().position(|o| o.mods.first().is_some_and(|m| m.id == id)));
                 match twin {

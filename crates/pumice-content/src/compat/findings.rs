@@ -246,10 +246,11 @@ impl Say<'_, '_> {
             let own: Vec<_> = self.c.world.units.iter().filter(|u| u.file == n).collect();
             let name = f.entry.name.clone();
             // Java refuses classes made for a newer one. The oldest class in use shows what the mod needs.
+            // Bundled parts do not count: mods bring some for a newer Java and leave them out themselves.
             if let Some(have) = self.c.java {
                 let need = own
                     .iter()
-                    .filter(|u| !u.mods.is_empty())
+                    .filter(|u| !u.mods.is_empty() && u.inside.is_none())
                     .filter_map(|u| u.jar.classes.iter().filter(|c| c.reached != 0 && c.major > 0).map(|c| c.major).min())
                     .max()
                     .map(|major| u32::from(major).saturating_sub(44));
@@ -387,6 +388,10 @@ impl Say<'_, '_> {
             return None;
         };
         let (a, b) = (w.units[g.unit].file, w.units[owner].file);
+        if g.moved && !self.needs(a, b) {
+            // Such mods often know the old and the new name and choose while they run.
+            return None;
+        }
         Some(match (self.needs(a, b), g.what) {
             (true, Lack::Unfinished) => Certainty::MayMisbehave,
             (true, _) => Certainty::Probably,

@@ -67,6 +67,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), Some(LoaderKind::Fabric));
         fabric_jar(&ctx.paths.game_dir("i").join("mods/a.jar"), "a", "1", "");
+        // Finding the file is a change as well.
+        crate::scan::scan(&ctx, "i").await.unwrap();
         let mut rx = ctx.events.subscribe();
         start(&ctx);
         for _ in 0..3 {

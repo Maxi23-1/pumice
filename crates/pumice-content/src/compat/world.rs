@@ -1,6 +1,7 @@
 //! All mods of an instance together, as the loader puts them, and what one asks of another.
 
 use super::codec::{Key, KeyMap, KeySet, key, member};
+use super::known;
 use super::mixin::{self, Method, SameNames};
 use super::platform::{Fit, Platform, issue};
 use super::read::{ClassRow, FABRIC, JarIndex, RefRow, flag};
@@ -75,6 +76,8 @@ pub struct Gap {
     pub reached: bool,
     /// The class that uses it cannot be loaded at all.
     pub parent: bool,
+    /// The class has another name in the version that is here.
+    pub moved: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -246,6 +249,12 @@ impl<'a> World<'a> {
         (p.split('/').count() >= least && self.units[u].file != self.units[asker].file).then_some(u)
     }
 
+    /// The installed mod that had this class in another version, under a name it no longer uses.
+    fn former_home(&self, class: &str, asker: usize) -> Option<usize> {
+        let id = known::mod_of(class)?;
+        self.units.iter().position(|u| u.is(id) && u.file != self.units[asker].file)
+    }
+
     fn bits(&self) -> (u8, u8) {
         if self.family == FABRIC { (flag::START_FABRIC, flag::REACHED_FABRIC) } else { (flag::START_FORGE, flag::REACHED_FORGE) }
     }
@@ -288,6 +297,7 @@ impl<'a> World<'a> {
                 start: r.flags & start != 0,
                 reached: r.flags & reached != 0,
                 parent: r.flags & flag::PARENT != 0 && r.kind == 0,
+                moved: false,
             };
             if missing.contains(&(i as u32)) {
                 if self.find(r.owner, r.member) == Found::No {
@@ -307,6 +317,8 @@ impl<'a> World<'a> {
                     }
                 } else if let Some(home) = self.home(class, n) {
                     out.push(gap(Some(home), Lack::Class));
+                } else if let Some(home) = self.former_home(class, n) {
+                    out.push(Gap { moved: true, ..gap(Some(home), Lack::Class) });
                 } else if r.flags & start != 0 && !class.starts_with("org/spongepowered/asm/synthetic/") && self.platform.is_some() {
                     out.push(gap(None, Lack::Class));
                 }
@@ -389,6 +401,7 @@ impl<'a> World<'a> {
                         start: false,
                         reached: true,
                         parent: false,
+                        moved: false,
                     });
                 }
             }
@@ -721,7 +734,7 @@ impl<'a> World<'a> {
 
     /// Java packages that two jars bring, for loaders that make a module of each jar: `(a, b, package)`.
     pub fn split_packages(&self) -> Vec<(usize, usize, String)> {
-        let mut owner: HashMap<&str, usize> = HashMap::new();
+        let mut owner: HashMap<(u8, &str), usize> = HashMap::new();
         let mut out: Vec<(usize, usize, String)> = vec![];
         for (n, u) in self.units.iter().enumerate() {
             let mut last = "";
@@ -731,7 +744,7 @@ impl<'a> World<'a> {
                     continue;
                 }
                 last = dir;
-                let first = *owner.entry(dir).or_insert(n);
+                let first = *owner.entry((u.jar.layer, dir)).or_insert(n);
                 if first != n && !out.iter().any(|(a, b, _)| *a == first && *b == n) {
                     out.push((first, n, dir.replace('/', ".")));
                 }

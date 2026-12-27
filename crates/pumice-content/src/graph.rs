@@ -138,7 +138,8 @@ pub async fn graph(ctx: &Ctx, p: GraphParams) -> Result<Graph> {
     let ctx = ctx.clone();
     fsx::blocking(move || {
         let list: Vec<ContentEntry> = lock.entries.into_iter().filter(|e| e.kind == ContentKind::Mod).collect();
-        let mut g = build(&inst, &sources(&ctx, &list)?);
+        let loose = loosened(&ctx.paths.game_dir(&inst.id));
+        let mut g = build_for(&inst, &sources(&ctx, &list)?, None, &loose);
         if !p.nested {
             let hidden: HashSet<String> = g.nodes.iter().filter(|n| n.kind == NodeKind::Nested).map(|n| n.id.clone()).collect();
             g.nodes.retain(|n| !hidden.contains(&n.id));
@@ -209,19 +210,69 @@ pub fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a
     chosen
 }
 
-pub fn build(inst: &Instance, files: &[Source]) -> Graph {
-    build_for(inst, files, None)
+/// A demand of a mod that the loader was told to forget, in a file next to the settings of the mods. Authors
+/// of modpacks use it when a mod asks for more than it needs.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Loose {
+    pub loader: &'static str,
+    pub id: String,
+    /// `None` for all kinds.
+    pub relation: Option<Relation>,
+    /// `None` for everything of that kind.
+    pub on: Option<String>,
+}
+
+/// Read the demands that do not count. Files that cannot be read count as absent, as they do for the loaders.
+pub fn loosened(game: &Path) -> Vec<Loose> {
+    let read = |name: &str| std::fs::read_to_string(game.join("config").join(name)).unwrap_or_default();
+    let mut out = vec![];
+    let fml: toml::Table = read("fml.toml").parse().unwrap_or_default();
+    for (id, list) in fml.get("dependencyOverrides").and_then(|t| t.as_table()).into_iter().flatten() {
+        // `-other` forgets a demand; `+other` only changes the order.
+        for on in list.as_array().into_iter().flatten().filter_map(|v| v.as_str()?.strip_prefix('-')) {
+            out.push(Loose { loader: "neoforge", id: id.clone(), relation: None, on: Some(on.trim().into()) });
+        }
+    }
+    let fabric: serde_json::Value = serde_json::from_str(&read("fabric_loader_dependencies.json")).unwrap_or_default();
+    for (id, kinds) in fabric["overrides"].as_object().into_iter().flatten() {
+        for (kind, list) in kinds.as_object().into_iter().flatten() {
+            let relation = match kind.trim_start_matches('-') {
+                "depends" => Relation::Depends,
+                "recommends" => Relation::Recommends,
+                "suggests" => Relation::Suggests,
+                "breaks" => Relation::Breaks,
+                "conflicts" => Relation::Conflicts,
+                // With a plus: one more demand, which its author does not make.
+                _ => continue,
+            };
+            let mut one = |on| out.push(Loose { loader: "fabric", id: id.clone(), relation: Some(relation), on });
+            if kind.starts_with('-') {
+                list.as_object().into_iter().flatten().for_each(|(on, _)| one(Some(on.clone())));
+            } else {
+                one(None);
+            }
+        }
+    }
+    out
 }
 
 /// `java` is the version that will run the game, when it is known.
-pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph {
+pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>, loose: &[Loose]) -> Graph {
     let loader = inst.loader.as_ref().map(|l| l.kind.as_str());
     let mut g = Graph { nodes: vec![], edges: vec![], problems: vec![] };
     let units = choose(files, loader);
     let mut top: BTreeMap<&str, Vec<&ContentEntry>> = BTreeMap::new();
     let mut off: HashMap<&str, &ContentEntry> = HashMap::new();
     // Sinytra Connector runs Fabric mods on Forge and NeoForge.
-    let connector = files.iter().any(|s| s.entry.enabled && s.entry.mod_ids.iter().any(|i| i == "connector" || i == "connectormod"));
+    let connector = units.contains_key("connector") || units.contains_key("connectormod");
+    let forgotten = |id: &str, d: &ModDep| {
+        loose.iter().any(|l| {
+            Some(l.loader) == loader
+                && l.id == id
+                && l.relation.is_none_or(|r| r == d.relation)
+                && l.on.as_ref().is_none_or(|on| *on == d.id)
+        })
+    };
 
     for s in files {
         let Some(meta) = &s.meta else { continue };
@@ -286,7 +337,7 @@ pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph 
         }
         // The launcher starts a client; what only servers need does not matter.
         let idle = u.meta.side == Side::Server && matches!(u.meta.loader.as_str(), "fabric" | "quilt");
-        for d in u.meta.dependencies.iter().filter(|d| d.side != Side::Server && !idle) {
+        for d in u.meta.dependencies.iter().filter(|d| d.side != Side::Server && !idle && !forgotten(id, d)) {
             let kind = match d.relation {
                 Relation::Depends => EdgeKind::Depends,
                 Relation::Recommends | Relation::Suggests => EdgeKind::Recommends,
@@ -727,5 +778,32 @@ mod tests {
             kinds(&check(&ctx).await),
             [(ProblemKind::OutOfRange, vec!["a", "b"]), (ProblemKind::OutOfRange, vec!["a", "neoforge"])]
         );
+    }
+
+    #[tokio::test]
+    async fn demands_the_loader_was_told_to_forget() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+        let game = ctx.paths.game_dir("i");
+        fabric_jar(&game.join("mods/a.jar"), "a", "1", r#","depends":{"b":">=2","c":"*"},"breaks":{"b":"*"}"#);
+        fabric_jar(&game.join("mods/b.jar"), "b", "1", "");
+        let all =
+            [(ProblemKind::Breaks, vec!["a", "b"]), (ProblemKind::Missing, vec!["a", "c"]), (ProblemKind::OutOfRange, vec!["a", "b"])];
+        let sorted = |g: &Graph| {
+            let mut k: Vec<_> = kinds(g).into_iter().map(|(k, v)| (format!("{k:?}"), v.join(" "))).collect();
+            k.sort();
+            k
+        };
+        let text = |list: &[(ProblemKind, Vec<&str>)]| list.iter().map(|(k, v)| (format!("{k:?}"), v.join(" "))).collect::<Vec<_>>();
+        assert_eq!(sorted(&check(&ctx).await), text(&all));
+
+        let file = game.join("config/fabric_loader_dependencies.json");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, r#"{"version":1,"overrides":{"a":{"-depends":{"b":""},"+depends":{"x":"*"},"breaks":{}}}}"#).unwrap();
+        assert_eq!(sorted(&check(&ctx).await), text(&all[1..2]));
+
+        std::fs::write(game.join("config/fml.toml"), "[dependencyOverrides]\na = [\"-c\", \"+b\"]").unwrap();
+        assert_eq!(sorted(&check(&ctx).await), text(&all[1..2]), "that file is for NeoForge");
+        assert!(loosened(&game).contains(&Loose { loader: "neoforge", id: "a".into(), relation: None, on: Some("c".into()) }));
     }
 }
