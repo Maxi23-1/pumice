@@ -4,13 +4,13 @@ import type { Software } from "../../../api/types";
 import { t } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { Button, Slider } from "../../../ui/kit";
-import { memory, takes } from "./shared";
+import { hasMods, memory } from "./shared";
 
 // The core uses these two rules when a server is made without a size (`flags.rs`, `recommend.rs`)
 // but has no method that tells the result beforehand.
 const most = (total: number) => Math.min(24 * 1024, Math.max(total - (2048 + Math.floor((total * 15) / 100)) - 1024, Math.floor((total * 35) / 100)));
 const suggested = (total: number, software: Software, mods: number) => {
-  const want = takes(software) === "mods" ? 3072 + Math.min(mods * 16, 5120) : 2048;
+  const want = hasMods(software) ? 3072 + Math.min(mods * 16, 5120) : 2048;
   return Math.floor(Math.min(want, Math.max(1024, Math.floor(most(total) / 2))) / 256) * 256;
 };
 
@@ -24,7 +24,7 @@ export function MemoryField(props: { value: number | undefined; software: Softwa
   const why = () => {
     if (value() > good() * 2) return t("hosting.memWhy_much");
     if (value() < good() && value() < 2048) return t("hosting.memWhy_little");
-    return takes(props.software) === "mods" ? t("hosting.memWhy_mods") : t("hosting.memWhy_plain");
+    return hasMods(props.software) ? t("hosting.memWhy_mods") : t("hosting.memWhy_plain");
   };
   return (
     <div class="hst-memory">

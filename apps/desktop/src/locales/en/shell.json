@@ -93,5 +93,23 @@
   "dropHint": "Mods, packs, shaders, worlds and modpacks",
   "dropWhere": "{count, one: Where should this file go?, other: Where should these files go?}",
   "dropPack": "It is a modpack",
-  "filesAdded": "{count, one: # file added to {name}, other: # files added to {name}}"
+  "filesAdded": "{count, one: # file added to {name}, other: # files added to {name}}",
+
+  "quit_title": "{count, =0: A server is still open, one: A server is still open, other: # servers are still open}",
+  "quit_players": "{count, =0: Nobody is playing, one: # person is playing, other: # people are playing}",
+  "quit_shared": "Shared world",
+  "quit_body": "In the background it stays open for your friends. Pumice shows an icon next to the clock, uses very little memory, and comes back with a click.",
+  "quit_off": "It ends when this computer is turned off or sleeps. The world is saved before stopping.",
+  "quit_background": "Keep it running in the background",
+  "quit_stop": "{count, =0: Stop the server and quit, one: Stop the server and quit, other: Stop the servers and quit}",
+  "quit_remember": "Remember my choice.",
+  "quit_rememberHint": "You can change it on the Servers page.",
+  "quit_noTray": "Pumice stays open as a small window",
+  "quit_noTrayBody": "This desktop has no place for icons next to the clock. The server goes on while the window is minimised.",
+  "tray_open": "Open Pumice",
+  "tray_quit": "Quit",
+  "tray_stopAndQuit": "Stop servers and quit",
+  "tray_stop": "Stop {name}",
+  "tray_world": "Shared world",
+  "tray_finishing": "Pumice is finishing its work and closes then"
 }

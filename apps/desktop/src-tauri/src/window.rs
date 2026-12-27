@@ -9,25 +9,63 @@ use parking_lot::Mutex;
 use pumice_core::Pumice;
 use pumice_core::base::events::{Event, GamePhase};
 use pumice_core::base::settings::OnLaunch;
+use pumice_core::hosting::quitting::{self, Hosted, WhenQuitting};
+use serde::Deserialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WebviewWindowBuilder, WindowEvent};
 
 const LABEL: &str = "main";
+
+/// Without them the tray speaks English.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TrayWords {
+    pub open: String,
+    pub quit: String,
+    /// Quits too, after saving.
+    pub stop_and_quit: String,
+    /// Holds `{name}`.
+    pub stop: String,
+    /// Name of a world that was shared from inside the game.
+    pub world: String,
+    pub finishing: String,
+}
+
+impl Default for TrayWords {
+    fn default() -> Self {
+        Self {
+            open: "Open Pumice".into(),
+            quit: "Quit".into(),
+            stop_and_quit: "Stop servers and quit".into(),
+            stop: "Stop {name}".into(),
+            world: "Shared world".into(),
+            finishing: "Pumice is finishing its work and closes then".into(),
+        }
+    }
+}
 
 pub struct Shell {
     started: Instant,
     shown: AtomicBool,
     hibernating: AtomicBool,
     tray: Mutex<Option<TrayIcon>>,
+    words: Mutex<TrayWords>,
     pub quit: Mutex<Quit>,
 }
 
 impl Shell {
     pub fn new(started: Instant) -> Self {
-        Self { started, shown: AtomicBool::new(false), hibernating: AtomicBool::new(false), tray: Mutex::new(None), quit: Mutex::default() }
+        Self {
+            started,
+            shown: AtomicBool::new(false),
+            hibernating: AtomicBool::new(false),
+            tray: Mutex::new(None),
+            words: Mutex::default(),
+            quit: Mutex::default(),
+        }
     }
 
     pub fn stays_alive(&self, app: &AppHandle) -> bool {
@@ -77,10 +115,23 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     let win = builder.build()?;
     let handle = app.clone();
     win.on_window_event(move |e| {
-        if let WindowEvent::CloseRequested { .. } = e
-            && stays_in_tray(&handle.state::<Pumice>())
-        {
-            ensure_tray(&handle);
+        if let WindowEvent::CloseRequested { api, .. } = e {
+            let pumice = handle.state::<Pumice>();
+            let in_tray = pumice.ctx.settings.get().close_to_tray;
+            if !pumice.hosts_something() {
+                if in_tray {
+                    ensure_tray(&handle);
+                }
+                return;
+            }
+            // The answer decides whether the window goes.
+            api.prevent_close();
+            match quitting::choice(&pumice.ctx) {
+                WhenQuitting::Background => drop(go_background(&handle)),
+                WhenQuitting::Stop => handle.exit(0),
+                WhenQuitting::Ask if in_tray => drop(go_background(&handle)),
+                WhenQuitting::Ask => ask_about_servers(&handle),
+            }
         }
     });
     let handle = app.clone();
@@ -96,13 +147,43 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The page asks. If it is broken, nothing may be lost: the servers go on.
+fn ask_about_servers(app: &AppHandle) {
+    const ASK: &str = "window.__PUMICE_QUIT__ ? window.__PUMICE_QUIT__() : window.__TAURI_INTERNALS__.invoke('quit_choice', { choice: 'background', remember: false })";
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.unminimize();
+        if w.eval(ASK).is_err() {
+            go_background(app);
+        }
+    }
+}
+
+/// Give the memory of the window back and go on in the tray. False when there is no tray: then the
+/// window is only minimised, because nothing else could bring it back.
+pub fn go_background(app: &AppHandle) -> bool {
+    ensure_tray(app);
+    let shell = app.state::<Shell>();
+    let tray = shell.tray.lock().is_some();
+    let Some(w) = app.get_webview_window(LABEL) else { return tray };
+    if tray {
+        shell.hibernating.store(true, Ordering::Relaxed);
+        let _ = w.destroy();
+    } else {
+        let _ = w.minimize();
+    }
+    tray
+}
+
+pub fn set_words(app: &AppHandle, words: TrayWords) {
+    *app.state::<Shell>().words.lock() = words;
+    refresh_tray(app);
+}
+
 /// Bring the window back, whatever state it is in.
 pub fn wake(app: &AppHandle, route: Option<String>) {
     let shell = app.state::<Shell>();
     shell.quit.lock().come_back();
-    if let Some(t) = shell.tray.lock().as_ref() {
-        let _ = t.set_tooltip(Some("Pumice"));
-    }
+    refresh_tray(app);
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.show();
         let _ = w.unminimize();
@@ -124,7 +205,7 @@ pub fn wake(app: &AppHandle, route: Option<String>) {
 pub fn step_back(app: &AppHandle) {
     ensure_tray(app);
     if let Some(t) = app.state::<Shell>().tray.lock().as_ref() {
-        let _ = t.set_tooltip(Some("Pumice is finishing its work and closes then"));
+        let _ = t.set_tooltip(Some(app.state::<Shell>().words.lock().finishing.as_str()));
     }
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.hide();
@@ -138,18 +219,13 @@ fn ensure_tray(app: &AppHandle) {
         return;
     }
     let build = || -> tauri::Result<TrayIcon> {
-        let menu = Menu::with_items(
-            app,
-            &[&MenuItem::with_id(app, "open", "Pumice", true, None::<&str>)?, &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?],
-        )?;
+        let hosted = quitting::hosted(&app.state::<Pumice>().ctx);
+        let words = shell.words.lock().clone();
         let mut b = TrayIconBuilder::new()
-            .tooltip("Pumice")
-            .menu(&menu)
+            .tooltip(tooltip(&hosted, &words))
+            .menu(&menu(app, &hosted, &words)?)
             .show_menu_on_left_click(false)
-            .on_menu_event(|app, e| match e.id().as_ref() {
-                "quit" => app.exit(0),
-                _ => wake(app, None),
-            })
+            .on_menu_event(|app, e| on_menu(app, e.id().as_ref()))
             .on_tray_icon_event(|tray, e| {
                 if let TrayIconEvent::Click { button: tauri::tray::MouseButton::Left, .. } = e {
                     wake(tray.app_handle(), None);
@@ -164,6 +240,97 @@ fn ensure_tray(app: &AppHandle) {
         Ok(t) => *slot = Some(t),
         // Some Linux desktops have no tray. The window still returns when the game ends.
         Err(e) => tracing::warn!("no tray icon: {e}"),
+    }
+}
+
+/// `Survival · 3/20`
+fn label(h: &Hosted, words: &TrayWords) -> String {
+    let name = if h.server.is_some() { &h.name } else { &words.world };
+    match h.max_players {
+        Some(max) => format!("{name} · {}/{max}", h.players),
+        None => format!("{name} · {}", h.players),
+    }
+}
+
+/// Windows cuts it off after 127 characters.
+fn tooltip(hosted: &[Hosted], words: &TrayWords) -> String {
+    let mut out = String::from("Pumice");
+    for h in hosted {
+        let line = label(h, words);
+        if out.encode_utf16().count() + line.encode_utf16().count() > 120 {
+            out.push('…');
+            break;
+        }
+        out.push('\n');
+        out.push_str(&line);
+    }
+    out
+}
+
+fn menu(app: &AppHandle, hosted: &[Hosted], words: &TrayWords) -> tauri::Result<Menu<tauri::Wry>> {
+    let item = |id: String, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let m = Menu::new(app)?;
+    m.append(&item("open".into(), &words.open)?)?;
+    if !hosted.is_empty() {
+        m.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    for h in hosted {
+        let Some(id) = &h.server else {
+            m.append(&item("open".into(), &label(h, words))?)?;
+            continue;
+        };
+        m.append(&item(format!("show:{id}"), &label(h, words))?)?;
+        m.append(&item(format!("stop:{id}"), &words.stop.replace("{name}", &h.name))?)?;
+    }
+    m.append(&PredefinedMenuItem::separator(app)?)?;
+    m.append(&item("quit".into(), if hosted.is_empty() { &words.quit } else { &words.stop_and_quit })?)?;
+    Ok(m)
+}
+
+fn on_menu(app: &AppHandle, id: &str) {
+    if id == "quit" {
+        app.exit(0);
+    } else if let Some(id) = id.strip_prefix("show:") {
+        wake(app, Some(format!("/servers/hosting/{id}")));
+    } else if let Some(id) = id.strip_prefix("stop:") {
+        let (app, id) = (app.clone(), id.to_string());
+        tauri::async_runtime::spawn(async move {
+            let ctx = app.state::<Pumice>().ctx.clone();
+            if let Err(e) = pumice_core::hosting::process::stop(&ctx, &id).await {
+                tracing::warn!("the server was not stopped from the tray: {e}");
+            }
+        });
+    } else {
+        wake(app, None);
+    }
+}
+
+fn refresh_tray(app: &AppHandle) {
+    let shell = app.state::<Shell>();
+    let slot = shell.tray.lock();
+    let Some(t) = slot.as_ref() else { return };
+    let hosted = quitting::hosted(&app.state::<Pumice>().ctx);
+    let words = shell.words.lock().clone();
+    let _ = t.set_tooltip(Some(tooltip(&hosted, &words)));
+    match menu(app, &hosted, &words) {
+        Ok(m) => drop(t.set_menu(Some(m))),
+        Err(e) => tracing::warn!("the tray menu was not changed: {e}"),
+    }
+}
+
+/// Keep names and players in the tray up to date.
+pub async fn follow_servers(app: AppHandle) {
+    let mut rx = app.state::<Pumice>().ctx.events.subscribe();
+    loop {
+        match rx.recv().await {
+            Ok(Event::HostingChanged { .. }) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+            Ok(_) => continue,
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+        }
+        // A starting server reports many changes at once. What came meanwhile is covered by one look.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        rx = rx.resubscribe();
+        refresh_tray(&app);
     }
 }
 
@@ -187,6 +354,8 @@ pub async fn follow_games(app: AppHandle) {
                 }
                 OnLaunch::Hibernate => hibernate(&app),
                 // The game is a detached process and keeps running.
+                // Friends on a server would be thrown out, so then only the window goes.
+                OnLaunch::Quit if app.state::<Pumice>().hosts_something() => drop(go_background(&app)),
                 OnLaunch::Quit => app.exit(0),
             },
             GamePhase::Exited | GamePhase::Crashed => {
@@ -228,7 +397,17 @@ pub fn route_of_link(link: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::route_of_link;
+    use super::*;
+
+    #[test]
+    fn the_tray_names_servers() {
+        let h = |name: &str| Hosted { server: Some("s".into()), name: name.into(), players: 3, max_players: Some(20) };
+        let w = TrayWords::default();
+        assert_eq!(tooltip(&[h("Survival")], &w), "Pumice\nSurvival · 3/20");
+        let world = Hosted { server: None, name: String::new(), players: 1, max_players: None };
+        assert_eq!(label(&world, &w), "Shared world · 1");
+        assert!(tooltip(&vec![h("A rather long name of a server"); 9], &w).encode_utf16().count() < 128);
+    }
 
     #[test]
     fn links_only_reach_known_pages() {

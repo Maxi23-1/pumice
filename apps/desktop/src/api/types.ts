@@ -389,13 +389,33 @@ export type HostBackupReason =
 export type Software =
   | "paper"
   | "purpur"
+  | "leaf"
+  | "pufferfish"
+  | "divinemc"
+  | "leaves"
   | "folia"
+  | "canvas"
   | "spigot"
+  | "sponge_vanilla"
   | "fabric"
   | "quilt"
   | "neoforge"
   | "forge"
+  | "arclight_neoforge"
+  | "arclight_forge"
+  | "arclight_fabric"
+  | "mohist"
+  | "youer"
+  | "sponge_neo"
+  | "sponge_forge"
   | "vanilla"
+export type BuildChannel =
+  | "stable"
+  | "beta"
+  /**
+   * Only for trying out.
+   */
+  | "alpha"
 export type JavaChoice =
   /**
    * The version the game asks for, downloaded when missing.
@@ -479,6 +499,22 @@ export type PlayerAction =
    * Remove from the server for now.
    */
   | "kick"
+/**
+ * How sure the answer is. A hint gives way when another mod needs the file on the server.
+ */
+export type ModVerdict =
+  /**
+   * Works on a server.
+   */
+  | "server"
+  /**
+   * Only works in the game.
+   */
+  | "client"
+  /**
+   * Nobody says, so it goes along.
+   */
+  | "unsure"
 export type PropertyCategory =
   | "gameplay"
   | "world"
@@ -506,6 +542,16 @@ export type PropertyKind =
       type: "choice";
       options: PropertyOption[];
     }
+export type WhenQuitting =
+  | "ask"
+  /**
+   * Close the window and go on in the tray.
+   */
+  | "background"
+  /**
+   * Save and stop the servers, then quit.
+   */
+  | "stop"
 /**
  * What a server can be extended with.
  */
@@ -519,6 +565,10 @@ export type Extends =
    * Players usually need the same mods.
    */
   | "mods"
+  /**
+   * Hybrids: mods and plugins side by side.
+   */
+  | "both"
 export type Launcher =
   | "prism"
   | "multimc"
@@ -1626,9 +1676,9 @@ export type Preset =
    */
   | "custom"
 export type TunnelKind =
-  | "playit"
-  | "bore"
   | "e4mc"
+  | "bore"
+  | "playit"
   | "essential"
   | "tailscale"
   | "radmin"
@@ -2228,6 +2278,13 @@ export interface Methods {
     result: HostBackup[];
   };
   /**
+   * Builds or loader versions of a kind of server for one Minecraft version, newest first. Empty when there is nothing to choose.
+   */
+  "hosting.builds": {
+    params: ServerBuildsParams;
+    result: ServerBuild[];
+  };
+  /**
    * Update, switch or repair the server software, after a backup.
    *
    * Runs as a background task.
@@ -2316,6 +2373,13 @@ export interface Methods {
     yields: ServerContentChange;
   };
   /**
+   * Explain in plain words why a server stopped, or what is wrong while it runs, with fixes.
+   */
+  "hosting.crash": {
+    params: ServerParams;
+    result: CrashAnalysis;
+  };
+  /**
    * Create a server, also from an instance or with an existing world. Needs the user's explicit consent to the Minecraft EULA.
    *
    * Runs as a background task.
@@ -2352,13 +2416,6 @@ export interface Methods {
     params: DuplicateServerParams;
     result: TaskInfo;
     yields: Server;
-  };
-  /**
-   * Companies that run servers for others. Only links.
-   */
-  "hosting.externalHosts": {
-    params: NoParams;
-    result: ExternalHost[];
   };
   /**
    * One server with its state.
@@ -2426,11 +2483,35 @@ export interface Methods {
     result: PlayersView;
   };
   /**
+   * Free network ports to choose from.
+   */
+  "hosting.ports": {
+    params: PortsParams;
+    result: Ports;
+  };
+  /**
+   * Which mods of an instance belong on a server made from it, and why the others stay out.
+   *
+   * Runs as a background task.
+   */
+  "hosting.previewMods": {
+    params: PreviewModsParams;
+    result: TaskInfo;
+    yields: PlannedMod[];
+  };
+  /**
    * Settings of server.properties as a form.
    */
   "hosting.properties": {
     params: ServerParams;
     result: PropertiesView;
+  };
+  /**
+   * What ends for friends when Pumice closes, and what the user wants to happen then.
+   */
+  "hosting.quitting": {
+    params: NoParams;
+    result: QuittingView;
   };
   /**
    * Stop a server and start it again.
@@ -2458,6 +2539,13 @@ export interface Methods {
   "hosting.setProperties": {
     params: SetPropertiesParams;
     result: PropertiesView;
+  };
+  /**
+   * Choose what happens to running servers when Pumice closes.
+   */
+  "hosting.setQuitting": {
+    params: QuittingParams;
+    result: Ok_;
   };
   /**
    * Kinds of servers, with one sentence about each.
@@ -5790,6 +5878,26 @@ export interface ServerParams {
    */
   server: string;
 }
+export interface ServerBuildsParams {
+  software: Software;
+  mcVersion: string;
+}
+export interface ServerBuild {
+  /**
+   * Build number, or version of the loader. Pass it as `build`.
+   */
+  id: string;
+  releasedAt?: number | null;
+  channel: BuildChannel;
+  /**
+   * The newest finished one, or the newest at all while there is no finished one.
+   */
+  recommended: boolean;
+  /**
+   * Version of Forge or NeoForge inside, for software that brings its own.
+   */
+  loader?: string | null;
+}
 export interface ChangeVersionParams2 {
   server?: string;
   /**
@@ -5879,6 +5987,17 @@ export interface Server {
    * How long recent starts took, oldest first.
    */
   startups?: Startup[];
+  /**
+   * Why mods are switched off that Pumice took out itself, by path.
+   */
+  takenOut?: {
+    [k: string]: TakenOut;
+  };
+  /**
+   * Mods came from an instance and the server never started yet: when one keeps it from starting,
+   * Pumice may take it out and try again.
+   */
+  proving?: boolean;
 }
 /**
  * When backups are made without asking.
@@ -5903,6 +6022,17 @@ export interface Startup {
    * Milliseconds from starting Java to accepting players.
    */
   ms: number;
+}
+/**
+ * A mod that Pumice switched off. The file stays next to the others.
+ */
+export interface TakenOut {
+  at: number;
+  reason: Text;
+  /**
+   * Found out by a failed start, not before.
+   */
+  by_start?: boolean;
 }
 export interface ServerCommandParams {
   server: string;
@@ -5945,6 +6075,10 @@ export interface ServerPick {
    * Left out: the newest one for this server.
    */
   versionId?: string | null;
+  /**
+   * `mod` or `plugin`, for servers that take both and projects that come as both.
+   */
+  kind?: ContentKind | null;
 }
 /**
  * Result of the tasks that install or update.
@@ -5985,6 +6119,10 @@ export interface RemoveContentParams {
 export interface ServerSearchParams {
   server: string;
   query?: string;
+  /**
+   * `mod` or `plugin`, for servers that take both. Left out: the main one.
+   */
+  kind?: ContentKind | null;
   /**
    * All of these.
    */
@@ -6032,6 +6170,12 @@ export interface CreateServerParams {
    */
   fromInstance?: string | null;
   /**
+   * Changes to what `hosting.previewMods` proposes: path of a mod to whether it goes along.
+   */
+  mods?: {
+    [k: string]: boolean;
+  };
+  /**
    * Copy this world, to play it with friends. The original is not touched.
    */
   world?: WorldRef | null;
@@ -6061,7 +6205,7 @@ export interface CreatedServer {
   experimental: boolean;
   mods: CopiedMod[];
   /**
-   * Left out because they only work in the game.
+   * Switched off on the server because they only work in the game.
    */
   skipped: CopiedMod[];
   /**
@@ -6096,17 +6240,6 @@ export interface DeleteBackupParams {
 export interface DuplicateServerParams {
   server: string;
   name?: string | null;
-}
-export interface ExternalHost {
-  id: string;
-  name: string;
-  url: string;
-  about: Text;
-  /**
-   * What to know before choosing it.
-   */
-  notes: Text[];
-  free: boolean;
 }
 /**
  * A server with its state, for lists.
@@ -6178,6 +6311,17 @@ export interface ServerView {
    * How long recent starts took, oldest first.
    */
   startups?: Startup[];
+  /**
+   * Why mods are switched off that Pumice took out itself, by path.
+   */
+  takenOut?: {
+    [k: string]: TakenOut;
+  };
+  /**
+   * Mods came from an instance and the server never started yet: when one keeps it from starting,
+   * Pumice may take it out and try again.
+   */
+  proving?: boolean;
   status: HostStatus;
 }
 /**
@@ -6348,6 +6492,63 @@ export interface ListedPlayer {
    */
   reason?: string | null;
 }
+export interface PortsParams {
+  /**
+   * Server the port is for. Its own port counts as free.
+   */
+  server?: string | null;
+  /**
+   * Also say whether this one can be used.
+   */
+  check?: number | null;
+}
+export interface Ports {
+  /**
+   * The one a new server gets when nothing is chosen.
+   */
+  automatic: number;
+  /**
+   * A few more that nobody uses right now.
+   */
+  free: number[];
+  checked?: CheckedPort | null;
+}
+export interface CheckedPort {
+  port: number;
+  free: boolean;
+  /**
+   * Program or other server that has it, if known.
+   */
+  by?: string | null;
+}
+export interface PreviewModsParams {
+  /**
+   * Id or exact name.
+   */
+  instance?: string;
+  /**
+   * Left out: the kind that matches the instance.
+   */
+  software?: Software | null;
+}
+/**
+ * One mod of an instance, and where it goes.
+ */
+export interface PlannedMod {
+  path: string;
+  name: string;
+  version: string;
+  /**
+   * Asset path of its picture.
+   */
+  iconUrl: string;
+  verdict: ModVerdict;
+  /**
+   * Whether it is copied to the server, unless the user decides otherwise.
+   */
+  goes: boolean;
+  reason: Text;
+}
 export interface PropertiesView {
   /**
    * Settings that exist in this version, in the order of their categories.
@@ -6395,6 +6596,25 @@ export interface OtherProperty {
   key: string;
   value: string;
 }
+export interface QuittingView {
+  choice: WhenQuitting;
+  hosted: Hosted[];
+}
+/**
+ * Something that friends use and that ends with the launcher.
+ */
+export interface Hosted {
+  /**
+   * Null for a world that was opened from inside the game.
+   */
+  server?: string | null;
+  /**
+   * Empty for such a world.
+   */
+  name: string;
+  players: number;
+  maxPlayers?: number | null;
+}
 export interface BackupRef {
   server: string;
   backup: string;
@@ -6415,9 +6635,15 @@ export interface SetPropertiesParams {
     [k: string]: string | null;
   };
 }
+export interface QuittingParams {
+  choice: WhenQuitting;
+}
 export interface SoftwareInfo {
   id: Software;
   name: string;
+  /**
+   * What it is for, in one line.
+   */
   about: Text;
   extends: Extends;
   website: string;
@@ -11263,7 +11489,10 @@ export interface StartTunnelParams {
    * Port of a world that was opened to the network from inside the game.
    */
   port?: number | null;
-  kind: TunnelKind;
+  /**
+   * Left out: the best relay that needs no account, and another one when it fails.
+   */
+  kind?: TunnelKind | null;
   /**
    * The user read `consent` of the option and agrees. Remembered for the next time.
    */
@@ -11302,7 +11531,7 @@ export interface TunnelStatus {
   action?: TunnelAction | null;
   note?: Text | null;
   /**
-   * Milliseconds there and back, from the last test.
+   * Milliseconds there and back through the tunnel, measured every few minutes.
    */
   latencyMs?: number | null;
   /**

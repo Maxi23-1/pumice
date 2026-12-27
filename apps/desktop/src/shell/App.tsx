@@ -11,6 +11,7 @@ import { DropHost } from "./DropHost";
 import { useUpdateCheck } from "../lib/updates";
 import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
+import { QuitDialog } from "./QuitDialog";
 import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
 import { ready } from "./window";
@@ -67,6 +68,7 @@ export function App() {
           </Show>
         </Match>
       </Switch>
+      <QuitDialog />
       <Overlays />
     </>
   );

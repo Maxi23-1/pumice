@@ -1,16 +1,16 @@
 // The list of servers as living cards: the land wakes up with the server.
 import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
 import { call } from "../../../api/client";
-import type { ServerView } from "../../../api/types";
-import { openExternal } from "../../../lib/files";
+import type { QuittingView, ServerView } from "../../../api/types";
 import { ago, t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { navigate } from "../../../lib/router";
-import { Badge, Button, ErrorNote, Icon, MenuButton, openMenu, Progress, Skeleton, tooltip } from "../../../ui/kit";
+import { Button, ErrorNote, Icon, MenuButton, openMenu, Progress, Select, Setting, Skeleton, toastError, tooltip } from "../../../ui/kit";
 import { Landscape } from "../../../ui/landscape";
+import { LoaderIcon } from "../../../ui/loader-icon";
 import { createServer } from "./create";
 import { shareWorld, WorldShared } from "./Lan";
-import { blockOf, clock, copyAddress, Face, fileTask, HostIcon, isActive, isRunning, memory, memoryOf, PowerButton, serverMenu, serverPath, startTask, stateOf, versionName, worldTunnels } from "./shared";
+import { blockOf, clock, copyAddress, Face, fileTask, HostIcon, isActive, isRunning, memory, memoryOf, PowerButton, serverMenu, serverPath, softwareIcon, startTask, stateOf, versionName, worldTunnels } from "./shared";
 
 export function HostList() {
   const list = useQuery("hosting.list", undefined, { on: ["hostingChanged"] });
@@ -48,7 +48,9 @@ export function HostList() {
           </div>
         </Show>
         <OpenWorld />
-        <Companies />
+        <Show when={ids()!.length}>
+          <WhenQuitting />
+        </Show>
       </Show>
     </div>
   );
@@ -115,7 +117,7 @@ function Card(props: { server: ServerView }) {
         </div>
         <div class="hst-card-name">
           <b class="truncate">{s().name}</b>
-          <span class="muted truncate">{versionName(s())}</span>
+          <span class="muted hst-card-kind"><LoaderIcon name={softwareIcon(s().software)} size={15} /><span class="truncate">{versionName(s())}</span></span>
         </div>
         <p class="hst-card-line clamp-2" data-tone={st().phase === "crashed" ? "danger" : undefined}>
           {line()}
@@ -190,33 +192,25 @@ function OpenWorld() {
   );
 }
 
-function Companies() {
-  const hosts = useQuery("hosting.externalHosts");
+/** What happens to servers when the window is closed. The dialog asks the first time. */
+function WhenQuitting() {
+  const view = useQuery("hosting.quitting");
+  const set = async (choice: QuittingView["choice"]) => {
+    await call("hosting.setQuitting", { choice }).catch(toastError);
+    await view.refetch();
+  };
   return (
-    <Show when={hosts()?.length}>
+    <Show when={view()}>
       <section class="section">
-        <header class="hst-head">
-          <h2>{t("hosting.companies")}</h2>
-          <p class="muted">{t("hosting.companiesHint")}</p>
-        </header>
-        <div class="hst-hosts">
-          <For each={hosts()}>
-            {(h) => (
-              <article class="card hst-host">
-                <div class="row between">
-                  <b>{h.name}</b>
-                  <Badge tone={h.free ? "ok" : undefined}>{t(h.free ? "hosting.free" : "hosting.paid")}</Badge>
-                </div>
-                <p>{tx(h.about)}</p>
-                <ul>
-                  <For each={h.notes}>{(n) => <li>{tx(n)}</li>}</For>
-                </ul>
-                <Button size="s" iconEnd="external-link" onClick={() => openExternal(h.url)}>
-                  {t("hosting.website")}
-                </Button>
-              </article>
-            )}
-          </For>
+        <div class="card">
+          <Setting title={t("hosting.quitSetting")} hint={t("hosting.quitSettingHint")}>
+            <Select
+              label={t("hosting.quitSetting")}
+              value={view()!.choice}
+              onChange={set}
+              options={(["ask", "background", "stop"] as const).map((v) => ({ value: v, label: t(`hosting.quit_${v}`) }))}
+            />
+          </Setting>
         </div>
       </section>
     </Show>

@@ -93,5 +93,23 @@
   "dropHint": "Mods, paquetes, shaders, mundos y modpacks",
   "dropWhere": "{count, one: ¿Dónde va este archivo?, other: ¿Dónde van estos archivos?}",
   "dropPack": "Es un modpack",
-  "filesAdded": "{count, one: # archivo agregado a {name}, other: # archivos agregados a {name}}"
+  "filesAdded": "{count, one: # archivo agregado a {name}, other: # archivos agregados a {name}}",
+
+  "quit_title": "{count, =0: Hay un servidor abierto, one: Hay un servidor abierto, other: Hay # servidores abiertos}",
+  "quit_players": "{count, =0: Nadie está jugando, one: # persona jugando, other: # personas jugando}",
+  "quit_shared": "Mundo compartido",
+  "quit_body": "En segundo plano sigue abierto para tus amigos. Pumice deja un icono junto al reloj, usa muy poca memoria y vuelve con un clic.",
+  "quit_off": "Se cierra cuando esta computadora se apaga o se suspende. El mundo se guarda antes de detenerse.",
+  "quit_background": "Dejarlo abierto en segundo plano",
+  "quit_stop": "{count, =0: Detener el servidor y salir, one: Detener el servidor y salir, other: Detener los servidores y salir}",
+  "quit_remember": "Recordar mi elección.",
+  "quit_rememberHint": "Puedes cambiarla en la página Servidores.",
+  "quit_noTray": "Pumice queda abierto como ventana minimizada",
+  "quit_noTrayBody": "Este escritorio no tiene lugar para iconos junto al reloj. El servidor sigue mientras la ventana está minimizada.",
+  "tray_open": "Abrir Pumice",
+  "tray_quit": "Salir",
+  "tray_stopAndQuit": "Detener servidores y salir",
+  "tray_stop": "Detener {name}",
+  "tray_world": "Mundo compartido",
+  "tray_finishing": "Pumice está terminando su trabajo y luego se cierra"
 }
