@@ -19,14 +19,21 @@ fn headers_of_every_software() {
     let main = || Some("Server thread".to_string());
     assert_eq!(p("[12:34:56] [Server thread/INFO]: Preparing spawn area: 0%"), (Info, main(), "Preparing spawn area: 0%".into()));
     assert_eq!(p("[12:34:56 WARN]: [Essentials] Old config"), (Warn, None, "[Essentials] Old config".into()));
-    assert_eq!(p("[27Dec2026 12:34:56.123] [Server thread/ERROR] [net.minecraft.server.MinecraftServer/]: Bad"), (Error, Some("MinecraftServer".into()), "Bad".into()));
-    assert_eq!(p("[12:34:56] [Server thread/INFO] [minecraft/DedicatedServer]: Done"), (Info, Some("DedicatedServer".into()), "Done".into()));
+    assert_eq!(
+        p("[27Dec2026 12:34:56.123] [Server thread/ERROR] [net.minecraft.server.MinecraftServer/]: Bad"),
+        (Error, Some("MinecraftServer".into()), "Bad".into())
+    );
+    assert_eq!(
+        p("[12:34:56] [Server thread/INFO] [minecraft/DedicatedServer]: Done"),
+        (Info, Some("DedicatedServer".into()), "Done".into())
+    );
     assert_eq!(p("2013-07-01 12:00:01 [SEVERE] Oh no"), (Error, None, "Oh no".into()));
     assert_eq!(p("Starting net.minecraft.server.Main"), (Info, None, "Starting net.minecraft.server.Main".into()));
     assert_eq!(p("Error: Unable to access jarfile server.jar").0, Error);
     assert_eq!(parse("\tat java.base/Foo.bar(Foo.java:1)", Error).level, Error, "a stack trace belongs to the line before");
     assert_eq!(p("[Not a header] text").2, "[Not a header] text");
-    for odd in ["", "[", "[12:00", "[12:00:00]", "[12:00:00] [x]: y", "[12:00:00 INFO]", "2013-07-01 12:00:01 [ñ", "ñññññññññññññññ"] {
+    for odd in ["", "[", "[12:00", "[12:00:00]", "[12:00:00] [x]: y", "[12:00:00 INFO]", "2013-07-01 12:00:01 [ñ", "ñññññññññññññññ"]
+    {
         p(odd);
     }
 }
@@ -53,7 +60,13 @@ fn players_come_and_go() {
         Some(Signal::Uuid { name: "Steve".into(), uuid: "069a79f4-44e9-4726-a5be-fca90e38aaf5".into() })
     );
     // Nobody can fake it in the chat.
-    for fake in ["<Eve> Bob joined the game", "[Not Secure] <Eve> Bob joined the game", "[Eve] Bob joined the game", "* Eve Bob joined the game", "/x lost connection: y"] {
+    for fake in [
+        "<Eve> Bob joined the game",
+        "[Not Secure] <Eve> Bob joined the game",
+        "[Eve] Bob joined the game",
+        "* Eve Bob joined the game",
+        "/x lost connection: y",
+    ] {
         assert_eq!(s(&format!("[12:00:00] [Server thread/INFO]: {fake}")), None, "{fake}");
     }
     assert_eq!(s("Bob joined the game"), None, "printed without a header by a plugin");
@@ -73,6 +86,8 @@ fn milestones_and_ticks() {
     assert_eq!(s("[12:00:00 INFO]: §6TPS from last 1m, 5m, 15m: §a*20.0, §a20.0, §a19.5"), Some(Signal::Tps(20.0)));
     assert_eq!(s("[12:00:00 INFO]: ◴ 1.5/0.3/2.0, 0.5/0.3/3.0, 0.4/0.2/9.9"), Some(Signal::Mspt(1.5)));
     assert_eq!(s("[12:00:00] [Server thread/INFO]: Average time per tick: 2.4ms (Target: 50.0ms)"), Some(Signal::Mspt(2.4)));
+    assert_eq!(s("Average time per tick: 0.1ms (Target: 50.0ms)"), Some(Signal::Mspt(0.1)), "recorded from 26.4.1");
+    assert_eq!(s("Done (1.0s)! For help, type \"help\""), None);
     assert_eq!(s("[12:00:00] [Server thread/INFO]: Overall: Mean tick time: 0.500 ms. Mean TPS: 19.900"), Some(Signal::Tps(19.9)));
     assert_eq!(s("[12:00:00] [Server thread/INFO]: Overall: 20.000 TPS (0.512 ms/tick)"), Some(Signal::Tps(20.0)));
     assert!(is_measurement("Target tick rate: 20.0 per second.") && !is_measurement("Steve joined the game"));
@@ -88,13 +103,24 @@ fn failures_in_plain_words() {
         lines.iter().for_each(|l| d.feed(l));
         d.failure(srv, &hw)
     };
-    let f = read(&srv, &["java.lang.UnsupportedClassVersionError: x has been compiled by a more recent version of the Java Runtime (class file version 69.0), this version"]);
+    let f = read(
+        &srv,
+        &[
+            "java.lang.UnsupportedClassVersionError: x has been compiled by a more recent version of the Java Runtime (class file version 69.0), this version",
+        ],
+    );
     assert_eq!(f.code, FailureCode::WrongJava);
     assert_eq!(f.fix.unwrap().params["javaMajor"], 25);
     let f = read(&srv, &["Unsupported Java detected (65.0). Only up to Java 17 is supported."]);
     assert_eq!(f.fix.unwrap().params["javaMajor"], 17);
 
-    let f = read(&srv, &["Exception in thread \"Server thread\" java.lang.OutOfMemoryError: Java heap space", "This crash report has been saved to: C:\\x\\crash-reports\\crash-1.txt"]);
+    let f = read(
+        &srv,
+        &[
+            "Exception in thread \"Server thread\" java.lang.OutOfMemoryError: Java heap space",
+            "This crash report has been saved to: C:\\x\\crash-reports\\crash-1.txt",
+        ],
+    );
     assert_eq!((f.code, f.report.as_deref()), (FailureCode::OutOfMemory, Some("crash-reports/crash-1.txt")));
     assert_eq!(f.fix.unwrap().params["memoryMb"], 1536);
 
@@ -112,7 +138,13 @@ fn failures_in_plain_words() {
     let mut e = pumice_content::scan::entry_from("mods/fancy-hud.jar", pumice_base::content::ContentKind::Mod, None, None);
     e.mod_ids = vec!["fancyhud".into()];
     srv.content.push(e);
-    let f = read(&srv, &["java.lang.RuntimeException: Cannot load class net.minecraft.client.gui.Screen in environment type SERVER", "Could not execute entrypoint provided by 'fancyhud'"]);
+    let f = read(
+        &srv,
+        &[
+            "java.lang.RuntimeException: Cannot load class net.minecraft.client.gui.Screen in environment type SERVER",
+            "Could not execute entrypoint provided by 'fancyhud'",
+        ],
+    );
     assert_eq!(f.code, FailureCode::ClientOnlyMod);
     assert_eq!(f.fix.unwrap().params["paths"][0], "mods/fancy-hud.jar");
 }
@@ -137,11 +169,20 @@ fn memory_and_options() {
     let hw = |total_mb, available_mb| Hardware { total_mb, available_mb, threads: 8, gpus: vec![] };
     let big = hw(32000, 24000);
     let a = flags::plan(&srv, &big).args;
-    assert!(a.contains(&"-Xmx1024M".into()) && a.contains(&"-Xms1024M".into()) && a.contains(&"-XX:+UseG1GC".into()) && a.contains(&"-XX:+AlwaysPreTouch".into()));
+    assert!(
+        a.contains(&"-Xmx1024M".into())
+            && a.contains(&"-Xms1024M".into())
+            && a.contains(&"-XX:+UseG1GC".into())
+            && a.contains(&"-XX:+AlwaysPreTouch".into())
+    );
     // Little free memory: nothing is reserved in advance.
     srv.recommended_flags = vec!["-XX:+UseCompactObjectHeaders".into(), "-XX:+AlwaysPreTouch".into()];
     let tight = flags::plan(&srv, &hw(16000, 900));
-    assert!(tight.args.contains(&"-Xms256M".into()) && !tight.args.contains(&"-XX:+AlwaysPreTouch".into()) && tight.args.contains(&"-XX:+UseCompactObjectHeaders".into()));
+    assert!(
+        tight.args.contains(&"-Xms256M".into())
+            && !tight.args.contains(&"-XX:+AlwaysPreTouch".into())
+            && tight.args.contains(&"-XX:+UseCompactObjectHeaders".into())
+    );
     assert_eq!(tight.warnings.len(), 1);
     srv.memory_mb = 60_000;
     assert_eq!(flags::plan(&srv, &hw(16000, 12000)).memory_mb, flags::max_mb(&hw(16000, 12000)));

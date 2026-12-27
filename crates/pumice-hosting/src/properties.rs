@@ -8,7 +8,11 @@ use std::collections::BTreeMap;
 enum Line {
     /// A comment, an empty line, or something unreadable. Written back as it was.
     Other(String),
-    Pair { raw: String, key: String, value: String },
+    Pair {
+        raw: String,
+        key: String,
+        value: String,
+    },
 }
 
 /// A file in the format of `java.util.Properties`.
@@ -86,7 +90,12 @@ impl Properties {
     }
 
     pub fn text(&self) -> String {
-        self.0.iter().map(|l| match l { Line::Other(s) | Line::Pair { raw: s, .. } => format!("{s}\n") }).collect()
+        self.0
+            .iter()
+            .map(|l| match l {
+                Line::Other(s) | Line::Pair { raw: s, .. } => format!("{s}\n"),
+            })
+            .collect()
     }
 
     pub fn flag(&self, key: &str, default: bool) -> bool {

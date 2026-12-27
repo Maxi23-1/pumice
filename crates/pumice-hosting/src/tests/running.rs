@@ -101,7 +101,10 @@ async fn a_whole_life() {
     assert_eq!(st["phase"], "running");
     let live = live::of(&ctx, "a");
     assert!(live.status().startup_ms.unwrap() >= 120);
-    assert_eq!(crate::properties::Properties::load(&dir.join("server.properties")).unwrap().get("server-port"), Some(s.port.to_string().as_str()));
+    assert_eq!(
+        crate::properties::Properties::load(&dir.join("server.properties")).unwrap().get("server-port"),
+        Some(s.port.to_string().as_str())
+    );
 
     process::command(&ctx, "a", "/echo UUID of player Steve is 069a79f4-44e9-4726-a5be-fca90e38aaf5").await.unwrap();
     process::command(&ctx, "a", "echo Steve joined the game").await.unwrap();
@@ -179,6 +182,7 @@ async fn crashes_are_explained_and_limited() {
     process::command(&ctx, "c", "die").await.unwrap();
     let st = wait_for(&live, "the crash", |s| s.phase == ServerPhase::Crashed).await;
     assert_eq!(st.failure.unwrap().code, FailureCode::Unknown);
+    assert!(live.lines(0, 1000).0.iter().any(|l| l.msg == "The server ended with exit code 3."));
     assert!(st.restart_at.is_some());
     // Stopping by hand cancels the next try.
     let t = process::stop(&ctx, "c").await.unwrap();
@@ -281,7 +285,11 @@ async fn a_server_of_an_earlier_session_is_found() {
     assert_eq!(live.phase(), ServerPhase::Stopped);
 
     // A stale note about a process that is gone, or whose number was used again.
-    std::fs::write(dir.join("run.json"), format!(r#"{{"pid":{},"started":5,"startedAt":5000,"port":1,"remote":null}}"#, std::process::id())).unwrap();
+    std::fs::write(
+        dir.join("run.json"),
+        format!(r#"{{"pid":{},"started":5,"startedAt":5000,"port":1,"remote":null}}"#, std::process::id()),
+    )
+    .unwrap();
     process::attach(&next, &s).await;
     assert!(!live.is_active() && !dir.join("run.json").exists());
 }
@@ -293,9 +301,13 @@ async fn player_lists_of_a_stopped_server() {
     let s = server(&ctx, "p", Software::Paper);
     let dir = store::dir(&ctx, "p");
     std::fs::write(dir.join("server.properties"), "online-mode=false\n").unwrap();
-    std::fs::write(dir.join("usercache.json"), r#"[{"name":"Steve","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","expiresOn":"x"}]"#).unwrap();
+    std::fs::write(dir.join("usercache.json"), r#"[{"name":"Steve","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","expiresOn":"x"}]"#)
+        .unwrap();
     let v = players::act(&ctx, &s, "steve", Op, None).await.unwrap();
-    assert_eq!((v.ops[0].name.as_str(), v.ops[0].uuid.as_str(), v.ops[0].level), ("Steve", "069a79f4-44e9-4726-a5be-fca90e38aaf5", Some(4)));
+    assert_eq!(
+        (v.ops[0].name.as_str(), v.ops[0].uuid.as_str(), v.ops[0].level),
+        ("Steve", "069a79f4-44e9-4726-a5be-fca90e38aaf5", Some(4))
+    );
     assert_eq!(v.warning.unwrap().key, "hosting.offline.open");
     let v = players::act(&ctx, &s, "Alex", Invite, None).await.unwrap();
     assert_eq!(v.whitelist[0].uuid, pumice_accounts::offline_uuid("Alex").to_string());

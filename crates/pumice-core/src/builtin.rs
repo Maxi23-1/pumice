@@ -71,7 +71,8 @@ struct Duplicate {
 #[derive(Deserialize, JsonSchema)]
 struct SetIcon {
     id: String,
-    /// Image file to copy into the instance, or null to remove the icon.
+    /// Image file to copy into the instance, or null to remove the icon. A full path, or a path inside the
+    /// game folder such as `screenshots/2026-12-24_20.00.00.png`.
     path: Option<PathBuf>,
     /// `icon` (default) or `banner`.
     #[serde(default)]
@@ -283,6 +284,7 @@ pub fn register(r: &mut Registry) {
             let value = match p.path {
                 None => None,
                 Some(path) => {
+                    let path = if path.is_absolute() { path } else { fsx::safe_join(&ctx.paths.game_dir(&id), &path.to_string_lossy())? };
                     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
                     if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif") {
                         return Err(Error::invalid("Use a PNG, JPEG, WebP or GIF image"));

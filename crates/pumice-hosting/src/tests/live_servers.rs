@@ -23,12 +23,21 @@ async fn whole_life(ctx: &Ctx, kind: Software, project: &str) {
     let versions = software::versions(ctx, kind).await.unwrap();
     let mc = versions.iter().find(|v| v.recommended).unwrap().id.clone();
     let t = Instant::now();
-    let p = CreateServerParams { name: format!("Live {}", kind.name()), software: Some(kind), mc_version: Some(mc.clone()), memory_mb: Some(1024), accept_eula: true, ..Default::default() };
+    let p = CreateServerParams {
+        name: format!("Live {}", kind.name()),
+        software: Some(kind),
+        mc_version: Some(mc.clone()),
+        memory_mb: Some(1024),
+        accept_eula: true,
+        ..Default::default()
+    };
     let id = create::create(ctx, p).await.unwrap().id;
     let made = ctx.tasks.wait_ok(&id).await.unwrap();
     let id = made["server"].as_str().unwrap().to_string();
     note!("{} {mc}: created in {:?}", kind.name(), t.elapsed());
-    crate::create::set_properties(ctx, &store::get(ctx, &id).unwrap(), [("view-distance".to_string(), Some("4".to_string()))].into()).await.unwrap();
+    crate::create::set_properties(ctx, &store::get(ctx, &id).unwrap(), [("view-distance".to_string(), Some("4".to_string()))].into())
+        .await
+        .unwrap();
 
     let mut r = Registry::default();
     crate::register(&mut r);
@@ -36,8 +45,12 @@ async fn whole_life(ctx: &Ctx, kind: Software, project: &str) {
         let t = r.call(ctx, name, p).await.unwrap_or_else(|e| panic!("{name}: {e:?}"));
         ctx.tasks.wait_ok(t["id"].as_str().unwrap()).await.unwrap_or_else(|e| panic!("{name}: {e:?}\n{}", tail(ctx, &id)))
     };
-    let change = task("hosting.content.install", json!({ "server": id, "picks": [{ "provider": "modrinth", "projectId": project }] })).await;
-    note!("installed {}", change["installed"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect::<Vec<_>>().join(", "));
+    let change =
+        task("hosting.content.install", json!({ "server": id, "picks": [{ "provider": "modrinth", "projectId": project }] })).await;
+    note!(
+        "installed {}",
+        change["installed"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect::<Vec<_>>().join(", ")
+    );
 
     let t = Instant::now();
     task("hosting.start", json!({ "server": id })).await;
@@ -75,9 +88,13 @@ async fn whole_life(ctx: &Ctx, kind: Software, project: &str) {
     let s = store::get(ctx, &id).unwrap();
     assert!(!content::list(ctx, &s).await.unwrap().is_empty());
     let props = std::fs::read_to_string(store::dir(ctx, &id).join("server.properties")).unwrap();
-    let unknown: Vec<&str> = props.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split('=').next()).filter(|k| !crate::schema::is_known(k)).collect();
+    let unknown: Vec<&str> =
+        props.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split('=').next()).filter(|k| !crate::schema::is_known(k)).collect();
     note!("properties without a description: {unknown:?}");
-    note!("schema keys the server does not write: {:?}", crate::schema::for_version(&mc).iter().filter(|p| !props.contains(&format!("{}=", p.key))).map(|p| &p.key).collect::<Vec<_>>());
+    note!(
+        "schema keys the server does not write: {:?}",
+        crate::schema::for_version(&mc).iter().filter(|p| !props.contains(&format!("{}=", p.key))).map(|p| &p.key).collect::<Vec<_>>()
+    );
 }
 
 /// Kept running, found by the next session, and controlled through the remote console.
@@ -119,6 +136,12 @@ async fn live_fabric() {
     whole_life(&home("fabric"), Software::Fabric, "lithium").await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads and runs a real server"]
+async fn live_neoforge() {
+    whole_life(&home("neoforge"), Software::Neoforge, "ferrite-core").await;
+}
+
 #[tokio::test]
 #[ignore = "asks the catalogues of every software"]
 async fn live_versions() {
@@ -138,7 +161,8 @@ async fn live_search() {
     let ctx = home("search");
     super::server(&ctx, "p", Software::Paper);
     for (query, sort) in [("viaversion", "relevance"), ("", "downloads")] {
-        let r = content::search(&ctx, serde_json::from_value(json!({ "server": "p", "query": query, "sort": sort })).unwrap()).await.unwrap();
+        let r =
+            content::search(&ctx, serde_json::from_value(json!({ "server": "p", "query": query, "sort": sort })).unwrap()).await.unwrap();
         assert!(r.providers.iter().all(|p| p.error.is_none()), "{:?}", r.providers);
         assert!(r.hits.len() > 1);
     }

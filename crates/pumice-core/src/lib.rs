@@ -92,6 +92,16 @@ impl Pumice {
     pub async fn asset(&self, path_and_query: &str) -> Result<Asset> {
         self.assets.serve(&self.ctx, path_and_query).await
     }
+
+    /// Something runs that ends with the launcher, such as a local server with friends on it.
+    pub fn hosts_something(&self) -> bool {
+        pumice_hosting::live::all(&self.ctx).iter().any(|l| l.is_active())
+    }
+
+    /// Save and stop what must not go on without the launcher. Call it before the process ends.
+    pub async fn shutdown(&self) {
+        pumice_hosting::shutdown(&self.ctx).await;
+    }
 }
 
 /// Give the crash rules of active plugins to the crash analyser, and take them back when a plugin

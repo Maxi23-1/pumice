@@ -56,8 +56,9 @@ async fn guard(State(s): State<Srv>, req: Request, next: Next) -> Response {
             let h = r.headers_mut();
             h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, v);
             h.insert(header::ACCESS_CONTROL_ALLOW_HEADERS, HeaderValue::from_static("authorization, content-type"));
-            h.insert(header::VARY, HeaderValue::from_static("origin"));
         }
+        // Also without a match: a browser must not reuse an answer made for another origin.
+        r.headers_mut().insert(header::VARY, HeaderValue::from_static("origin"));
         r
     };
     if req.method() == Method::OPTIONS {

@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { duration, t } from "../../lib/i18n";
 import { BLOCKS } from "../../ui/art";
 import { Button, Dialog, Setting, Switch, toast } from "../../ui/kit";
-import { download } from "../wardrobe/pixels";
+import { saveAs } from "../../lib/files";
 import { hourName, monthName, weekdayName } from "./charts";
 import { dayTime, favouriteTime, type Year } from "./data";
 import { hours } from "./parts";
@@ -121,7 +121,7 @@ export function RecapDialog(props: { year: Year; nameOf: (id: string) => string;
           <Button icon="copy" onClick={copy}>
             {t("insights.copyPicture")}
           </Button>
-          <Button tone="primary" icon="download" onClick={async () => download(await toBlob(canvas), `pumice-${props.year.year}.png`, "image/png")}>
+          <Button tone="primary" icon="download" onClick={async () => saveAs(await toBlob(canvas), `pumice-${props.year.year}.png`, "image/png")}>
             {t("insights.savePicture")}
           </Button>
         </>

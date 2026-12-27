@@ -1,8 +1,8 @@
 use super::{app, server};
 use crate::model::Software;
+use crate::store;
 use crate::tunnels::playit::{self, AgentTunnel, Answer, Update, read_answer, read_message};
 use crate::tunnels::{self, StartTunnelParams, TunnelKind, TunnelTarget};
-use crate::store;
 use pumice_base::prelude::*;
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -25,9 +25,14 @@ fn agent_messages() {
     assert_eq!((tunnels[1].port, tunnels[1].disabled.as_deref()), (Some(8080), Some("over limit")));
     assert_eq!(login.as_deref(), Some("https://playit.gg/login/x"));
 
-    let event = |l: Value| read_message(&json!({"message_kind": "event", "data": {"ipc_version": 3, "event": {"type": "lifecycle", "data": l}}}).to_string());
+    let event = |l: Value| {
+        read_message(&json!({"message_kind": "event", "data": {"ipc_version": 3, "event": {"type": "lifecycle", "data": l}}}).to_string())
+    };
     assert_eq!(event(json!({"state": "waiting_for_secret"})), [Update::BadKey]);
-    assert_eq!(event(json!({"state": "has_invalid_secret", "data": {"code": "invalid_secret", "message": "no", "retryable": false}})), [Update::BadKey]);
+    assert_eq!(
+        event(json!({"state": "has_invalid_secret", "data": {"code": "invalid_secret", "message": "no", "retryable": false}})),
+        [Update::BadKey]
+    );
     assert_eq!(event(json!({"state": "disabled_over_limit", "data": {"message": "4 agents"}})), [Update::OverLimit("4 agents".into())]);
     assert_eq!(event(json!({"state": "starting"})), [Update::Starting]);
     for odd in ["", "x", "{}", r#"{"message_kind":"event"}"#, r#"{"message_kind":"response","data":{"response":{"type":"new"}}}"#] {
@@ -85,7 +90,13 @@ async fn nothing_leaves_without_consent() {
     let (_d, ctx) = app();
     server(&ctx, "t", Software::Paper);
     let p = |kind, consent, port: Option<u16>| StartTunnelParams {
-        server: port.is_none().then(|| "t".into()), port, kind, consent, accept_risk: false, relay: None, relay_password: None,
+        server: port.is_none().then(|| "t".into()),
+        port,
+        kind,
+        consent,
+        accept_risk: false,
+        relay: None,
+        relay_password: None,
     };
     for kind in [TunnelKind::Direct, TunnelKind::Playit, TunnelKind::Bore] {
         let e = tunnels::start(&ctx, p(kind, false, None)).await.unwrap_err();

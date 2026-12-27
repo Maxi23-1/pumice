@@ -92,7 +92,10 @@ impl Relay {
         s.set_nodelay(true)?;
         let mut s = BufReader::new(s);
         if let Some(secret) = &self.secret {
-            match timeout(LIMIT, receive(&mut s)).await.map_err(|_| Error::network("The relay did not ask for the password. Remove the password and try again."))?? {
+            match timeout(LIMIT, receive(&mut s))
+                .await
+                .map_err(|_| Error::network("The relay did not ask for the password. Remove the password and try again."))??
+            {
                 Some(ServerMessage::Challenge(c)) => send(&mut s, &ClientMessage::Authenticate(answer(secret, &c))).await?,
                 _ => return Err(Error::denied("The relay does not use a password").hint("Remove the password and try again.")),
             }
@@ -107,7 +110,9 @@ impl Relay {
         match timeout(LIMIT, receive(&mut s)).await.map_err(|_| Error::network("The relay did not answer"))?? {
             Some(ServerMessage::Hello(port)) => Ok((s, port)),
             Some(ServerMessage::Challenge(_)) => Err(Error::denied("The relay needs a password")),
-            Some(ServerMessage::Error(e)) => Err(Error::external(format!("The relay refused: {}", e.chars().take(200).collect::<String>()))),
+            Some(ServerMessage::Error(e)) => {
+                Err(Error::external(format!("The relay refused: {}", e.chars().take(200).collect::<String>())))
+            }
             _ => Err(Error::external("The relay closed the connection")),
         }
     }
@@ -129,7 +134,9 @@ impl Relay {
                         traffic.open.fetch_sub(1, Ordering::Relaxed);
                     });
                 }
-                Ok(Ok(Some(ServerMessage::Error(e)))) => return Error::external(format!("The relay reported a problem: {}", e.chars().take(200).collect::<String>())),
+                Ok(Ok(Some(ServerMessage::Error(e)))) => {
+                    return Error::external(format!("The relay reported a problem: {}", e.chars().take(200).collect::<String>()));
+                }
                 Ok(Ok(Some(_))) => {}
                 Ok(Ok(None)) => return Error::network("The relay closed the connection"),
                 Ok(Err(e)) => return e,
@@ -153,7 +160,11 @@ impl Relay {
     }
 }
 
-async fn pump(from: &mut (impl tokio::io::AsyncRead + Unpin), to: &mut (impl tokio::io::AsyncWrite + Unpin), count: &AtomicU64) -> Result<()> {
+async fn pump(
+    from: &mut (impl tokio::io::AsyncRead + Unpin),
+    to: &mut (impl tokio::io::AsyncWrite + Unpin),
+    count: &AtomicU64,
+) -> Result<()> {
     let mut buf = vec![0; 32 * 1024];
     loop {
         let n = from.read(&mut buf).await?;

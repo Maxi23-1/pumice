@@ -40,9 +40,15 @@ pub struct PlayersView {
 /// What can happen when nobody checks accounts.
 pub fn offline_warning(whitelist: bool) -> Text {
     if whitelist {
-        text!("hosting.offline.whitelist", "Accounts are not checked, so anyone who knows the name of an invited player or of an operator can join as them. Only share the address with people you trust.")
+        text!(
+            "hosting.offline.whitelist",
+            "Accounts are not checked, so anyone who knows the name of an invited player or of an operator can join as them. Only share the address with people you trust."
+        )
     } else {
-        text!("hosting.offline.open", "Accounts are not checked and nobody has to be invited. Anyone who finds the address can join under any name, take over your operator rights and destroy the world. Turn on account checks or the guest list.")
+        text!(
+            "hosting.offline.open",
+            "Accounts are not checked and nobody has to be invited. Anyone who finds the address can join under any name, take over your operator rights and destroy the world. Turn on account checks or the guest list."
+        )
     }
 }
 
@@ -52,7 +58,12 @@ fn read(dir: &Path, file: &str) -> Vec<Value> {
 
 fn listed(v: &Value) -> Option<ListedPlayer> {
     let s = |k: &str| v[k].as_str().map(str::to_string);
-    Some(ListedPlayer { name: s("name")?, uuid: s("uuid").unwrap_or_default(), level: v["level"].as_u64().map(|l| l.min(4) as u8), reason: s("reason") })
+    Some(ListedPlayer {
+        name: s("name")?,
+        uuid: s("uuid").unwrap_or_default(),
+        level: v["level"].as_u64().map(|l| l.min(4) as u8),
+        reason: s("reason"),
+    })
 }
 
 pub async fn view(ctx: &Ctx, s: &Server) -> Result<PlayersView> {
@@ -121,7 +132,9 @@ pub async fn act(ctx: &Ctx, s: &Server, name: &str, action: PlayerAction, reason
             // The server asks Mojang for the name and then writes its lists.
             tokio::time::sleep(std::time::Duration::from_millis(400)).await;
         }
-        ServerPhase::Starting | ServerPhase::Stopping => return Err(Error::conflict("The server is starting or stopping").hint("Wait a moment and try again.")),
+        ServerPhase::Starting | ServerPhase::Stopping => {
+            return Err(Error::conflict("The server is starting or stopping").hint("Wait a moment and try again."));
+        }
         _ if action == PlayerAction::Kick => return Err(process::not_running()),
         _ => {
             let dir = store::dir(ctx, &s.id);
@@ -144,7 +157,10 @@ fn edit(dir: &Path, name: &str, uuid: &str, action: PlayerAction, reason: &str) 
         PlayerAction::Ban => {
             let now = pumice_base::chrono::Local::now().format("%Y-%m-%d %H:%M:%S %z").to_string();
             let reason = if reason.is_empty() { "Banned by an operator." } else { reason };
-            ("banned-players.json", Some(json!({ "uuid": uuid, "name": name, "created": now, "source": "Pumice", "expires": "forever", "reason": reason })))
+            (
+                "banned-players.json",
+                Some(json!({ "uuid": uuid, "name": name, "created": now, "source": "Pumice", "expires": "forever", "reason": reason })),
+            )
         }
         PlayerAction::Unban => ("banned-players.json", None),
         PlayerAction::Kick => return Ok(()),
@@ -171,7 +187,11 @@ async fn identify(ctx: &Ctx, dir: &Path, name: &str, online_mode: bool) -> Resul
         name: String,
     }
     let p: Profile = ctx.net.get_json(&format!("https://api.mojang.com/users/profiles/minecraft/{name}")).await.map_err(|e| {
-        if e.code == ErrorCode::NotFound { Error::not_found(format!("There is no Minecraft account called \"{name}\"")).hint("Check the spelling.") } else { e }
+        if e.code == ErrorCode::NotFound {
+            Error::not_found(format!("There is no Minecraft account called \"{name}\"")).hint("Check the spelling.")
+        } else {
+            e
+        }
     })?;
     let id = uuid::Uuid::parse_str(&p.id).map_err(|_| Error::external("Mojang sent an id that cannot be read"))?;
     Ok((p.name, id.to_string()))

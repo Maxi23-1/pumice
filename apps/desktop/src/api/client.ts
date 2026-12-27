@@ -14,11 +14,11 @@ export class ApiError extends Error {
   hint?: string;
   key?: string;
   details?: unknown;
-  constructor(e: { code: string; message: string; hint?: string; key?: string; details?: unknown }) {
+  constructor(e: { code: string; message: string; hint?: string | null; key?: string | null; details?: unknown }) {
     super(e.message);
     this.code = e.code;
-    this.hint = e.hint;
-    this.key = e.key;
+    this.hint = e.hint ?? undefined;
+    this.key = e.key ?? undefined;
     this.details = e.details;
   }
 }

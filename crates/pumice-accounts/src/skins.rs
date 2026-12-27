@@ -12,6 +12,7 @@ use crate::state::state;
 use crate::wardrobe::{self, Draft, WardrobeSkin};
 use crate::wiring::Wiring;
 use base64::Engine;
+use base64::prelude::BASE64_STANDARD as STANDARD;
 use image::RgbaImage;
 use pumice_base::hooks::before_change;
 use pumice_base::prelude::*;
@@ -342,6 +343,9 @@ struct AddParams {
     /// Copy the current skin of this player.
     #[serde(default)]
     player: Option<String>,
+    /// A PNG picture in Base64.
+    #[serde(default)]
+    data: Option<String>,
     #[serde(default)]
     name: Option<String>,
     /// Detected from the picture when omitted.
@@ -504,8 +508,8 @@ pub struct InstanceLayers {
 // Implementations
 
 async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
-    let (bytes, name, variant) = match (&p.path, &p.url, &p.player) {
-        (Some(path), None, None) => {
+    let (bytes, name, variant) = match (&p.path, &p.url, &p.player, &p.data) {
+        (Some(path), None, None, None) => {
             let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let path = path.clone();
             let bytes = fsx::blocking(move || {
@@ -518,7 +522,7 @@ async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
             .await?;
             (bytes, name, None)
         }
-        (None, Some(url), None) => {
+        (None, Some(url), None, None) => {
             let id = texture_id(url.trim()).ok_or_else(|| {
                 Error::invalid("Only addresses on textures.minecraft.net can be used")
                     .key("error.skins.badUrl")
@@ -526,14 +530,21 @@ async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
             })?;
             (texture(&ctx, &id, 3).await?, String::new(), None)
         }
-        (None, None, Some(player)) => {
+        (None, None, Some(player), None) => {
             let uuid = player_uuid(&ctx, player).await?;
             let s = public_skin(&ctx, &uuid)
                 .await?
                 .ok_or_else(|| Error::not_found(format!("{player} wears one of the built-in skins")).key("error.skins.builtIn"))?;
             (texture(&ctx, &s.texture, 3).await?, s.name, Some(s.variant))
         }
-        _ => return Err(Error::invalid("Give exactly one of `path`, `url` or `player`")),
+        (None, None, None, Some(data)) => {
+            if data.len() as u64 > pixels::MAX_FILE * 4 / 3 + 4 {
+                return Err(Error::invalid("This picture is far too big to be a skin").key("error.skins.size"));
+            }
+            let bytes = STANDARD.decode(data).map_err(|_| Error::invalid("The picture is not valid Base64"))?;
+            (bytes, String::new(), None)
+        }
+        _ => return Err(Error::invalid("Give exactly one of `path`, `url`, `player` or `data`")),
     };
     let name = p.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&name).to_owned();
     let draft = Draft {
@@ -752,8 +763,8 @@ fn read_layers(ctx: &Ctx, instance: &str) -> Result<InstanceLayers> {
 }
 
 fn has_model_parts(mc: &str) -> bool {
-    // Snapshots are assumed to be recent.
-    pack::release(mc).is_none_or(|v| v >= (1, 8, 0))
+    // Snapshots are assumed to be recent. Alphas and betas (`a1.2.6`, `b1.7.3`) start with a letter.
+    pack::release(mc).map_or(mc.starts_with(|c: char| c.is_ascii_digit()), |v| v >= (1, 8, 0))
 }
 
 async fn set_game_layers(ctx: Ctx, mut p: SetGameLayersParams) -> Result<Vec<InstanceLayers>> {
@@ -781,7 +792,7 @@ pub fn register(r: &mut Registry) {
     r.add("skins.list", Scope::AccountsRead, "The local wardrobe, most recently used first.", |ctx: Ctx, _: NoParams| {
         fsx::blocking(move || wardrobe::list(&ctx))
     });
-    r.add("skins.add", Scope::AccountsWrite, "Add a skin to the wardrobe from a PNG file, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.", add);
+    r.add("skins.add", Scope::AccountsWrite, "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.", add);
     r.add(
         "skins.update",
         Scope::AccountsWrite,

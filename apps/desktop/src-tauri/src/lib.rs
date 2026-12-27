@@ -84,6 +84,8 @@ pub fn run() {
                 api.prevent_exit();
             }
         }
+        // Servers save their worlds first. The windows are gone already, so nobody waits for this.
+        RunEvent::Exit => tauri::async_runtime::block_on(app.state::<Pumice>().shutdown()),
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => window::wake(app, None),
         _ => {}

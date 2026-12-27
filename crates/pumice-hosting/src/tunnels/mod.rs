@@ -252,15 +252,26 @@ pub async fn options(ctx: &Ctx, t: &TunnelTarget) -> Result<Vec<TunnelOption>> {
 }
 
 fn direct_consent() -> Text {
-    text!("tunnels.direct.consent", "Pumice asks your router to open a port to this computer, and asks api.ipify.org which address the internet sees. Everyone you give the address to learns your home address on the internet and can connect to the server. The port is closed again when the server stops.")
+    text!(
+        "tunnels.direct.consent",
+        "Pumice asks your router to open a port to this computer, and asks api.ipify.org which address the internet sees. Everyone you give the address to learns your home address on the internet and can connect to the server. The port is closed again when the server stops."
+    )
 }
 
 fn playit_consent() -> Text {
-    text!("tunnels.playit.consent", "Pumice downloads the playit agent {version} (8 MB, open source, by Developed Methods LLC) from its official GitHub release and checks it. You need an account at playit.gg and accept its terms (playit.gg/terms). All traffic between players and your server passes through playit.gg, which sees the addresses of the players.", version = playit::VERSION)
+    text!(
+        "tunnels.playit.consent",
+        "Pumice downloads the playit agent {version} (8 MB, open source, by Developed Methods LLC) from its official GitHub release and checks it. You need an account at playit.gg and accept its terms (playit.gg/terms). All traffic between players and your server passes through playit.gg, which sees the addresses of the players.",
+        version = playit::VERSION
+    )
 }
 
 fn bore_consent(relay: &str) -> Text {
-    text!("tunnels.bore.consent", "All traffic between players and your server passes through the relay {relay}, run by its owner without any guarantee. It sees the addresses of the players, and the port is open to everyone.", relay = relay)
+    text!(
+        "tunnels.bore.consent",
+        "All traffic between players and your server passes through the relay {relay}, run by its owner without any guarantee. It sees the addresses of the players, and the port is open to everyone.",
+        relay = relay
+    )
 }
 
 fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<TunnelOption> {
@@ -269,21 +280,55 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
     let relay = set.bore_server.clone().unwrap_or_else(|| bore::PUBLIC_SERVER.into());
     let (direct, direct_reason) = match reach {
         Reach::Open => (Yes, text!("tunnels.direct.yes", "Your router lets programs open ports.")),
-        Reach::Behind(Outside::Private) => (No, text!("tunnels.direct.doubleNat", "There is a second router between yours and the internet, so an open port here would lead nowhere.")),
-        Reach::Behind(_) => (No, text!("tunnels.direct.cgnat", "Your internet provider shares one address between many customers, so nobody can connect to you directly.")),
-        Reach::NoRouter => (No, text!("tunnels.direct.noRouter", "Your router does not let programs open ports. UPnP may be switched off in its settings.")),
+        Reach::Behind(Outside::Private) => (
+            No,
+            text!(
+                "tunnels.direct.doubleNat",
+                "There is a second router between yours and the internet, so an open port here would lead nowhere."
+            ),
+        ),
+        Reach::Behind(_) => (
+            No,
+            text!(
+                "tunnels.direct.cgnat",
+                "Your internet provider shares one address between many customers, so nobody can connect to you directly."
+            ),
+        ),
+        Reach::NoRouter => (
+            No,
+            text!("tunnels.direct.noRouter", "Your router does not let programs open ports. UPnP may be switched off in its settings."),
+        ),
     };
     let link = |kind, name: &str, url: &str, about, pros, cons, third_party, needs_account| TunnelOption {
-        kind, name: name.into(), about, pros, cons, available: Unknown, reason: None, third_party: Some(third_party), needs_account,
-        can_start: false, consent: None, consented: false, url: Some(url.into()), address: None, recommended: false,
+        kind,
+        name: name.into(),
+        about,
+        pros,
+        cons,
+        available: Unknown,
+        reason: None,
+        third_party: Some(third_party),
+        needs_account,
+        can_start: false,
+        consent: None,
+        consented: false,
+        url: Some(url.into()),
+        address: None,
+        recommended: false,
     };
     vec![
         TunnelOption {
             kind: TunnelKind::Lan,
             name: "LAN".into(),
-            about: text!("tunnels.lan.about", "For friends in the same house. They have to use the same Wi-Fi or cable network as this computer."),
+            about: text!(
+                "tunnels.lan.about",
+                "For friends in the same house. They have to use the same Wi-Fi or cable network as this computer."
+            ),
             pros: vec![text!("tunnels.lan.pro", "Nothing to set up, and the fastest there is.")],
-            cons: vec![text!("tunnels.lan.con", "Does not work over the internet. Windows may ask once whether Java may use the network: allow it.")],
+            cons: vec![text!(
+                "tunnels.lan.con",
+                "Does not work over the internet. Windows may ask once whether Java may use the network: allow it."
+            )],
             available: if lan.is_some() { Yes } else { No },
             reason: lan.is_none().then(|| text!("tunnels.lan.none", "This computer is not connected to a network.")),
             third_party: None,
@@ -298,12 +343,24 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
         TunnelOption {
             kind: TunnelKind::Direct,
             name: "UPnP".into(),
-            about: text!("tunnels.direct.about", "Friends connect straight to this computer, through a port that Pumice opens on your router."),
-            pros: vec![text!("tunnels.direct.pro.fast", "The fastest way over the internet."), text!("tunnels.direct.pro.free", "No account and no company in between.")],
-            cons: vec![text!("tunnels.direct.con.ip", "Friends learn your home address on the internet."), text!("tunnels.direct.con.router", "Does not work with every router and provider.")],
+            about: text!(
+                "tunnels.direct.about",
+                "Friends connect straight to this computer, through a port that Pumice opens on your router."
+            ),
+            pros: vec![
+                text!("tunnels.direct.pro.fast", "The fastest way over the internet."),
+                text!("tunnels.direct.pro.free", "No account and no company in between."),
+            ],
+            cons: vec![
+                text!("tunnels.direct.con.ip", "Friends learn your home address on the internet."),
+                text!("tunnels.direct.con.router", "Does not work with every router and provider."),
+            ],
             available: direct,
             reason: Some(direct_reason),
-            third_party: Some(text!("tunnels.direct.third", "Nobody carries your traffic. The service api.ipify.org is asked once for your public address.")),
+            third_party: Some(text!(
+                "tunnels.direct.third",
+                "Nobody carries your traffic. The service api.ipify.org is asked once for your public address."
+            )),
             needs_account: false,
             can_start: true,
             consent: Some(direct_consent()),
@@ -316,8 +373,14 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             kind: TunnelKind::Playit,
             name: "playit.gg".into(),
             about: text!("tunnels.playit.about", "A service made for game servers. Friends get an address that stays the same."),
-            pros: vec![text!("tunnels.playit.pro.any", "Works behind every router and provider."), text!("tunnels.playit.pro.ip", "Friends do not learn your home address.")],
-            cons: vec![text!("tunnels.playit.con.account", "Needs a free account and a few clicks in the browser the first time."), text!("tunnels.playit.con.detour", "The detour adds some delay.")],
+            pros: vec![
+                text!("tunnels.playit.pro.any", "Works behind every router and provider."),
+                text!("tunnels.playit.pro.ip", "Friends do not learn your home address."),
+            ],
+            cons: vec![
+                text!("tunnels.playit.con.account", "Needs a free account and a few clicks in the browser the first time."),
+                text!("tunnels.playit.con.detour", "The detour adds some delay."),
+            ],
             available: if playit::supported() { Yes } else { No },
             reason: (!playit::supported()).then(|| text!("tunnels.playit.none", "There is no agent for this computer.")),
             third_party: Some(text!("tunnels.playit.third", "playit.gg carries all traffic and sees the addresses of the players.")),
@@ -333,11 +396,21 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             kind: TunnelKind::Bore,
             name: "bore".into(),
             about: text!("tunnels.bore.about", "A small open-source relay. Use the public one, or run your own on any rented server."),
-            pros: vec![text!("tunnels.bore.pro.account", "No account and nothing to download."), text!("tunnels.bore.pro.own", "You can run the relay yourself.")],
-            cons: vec![text!("tunnels.bore.con.port", "The address changes every time with the public relay."), text!("tunnels.bore.con.promise", "Nobody promises that the public relay works.")],
+            pros: vec![
+                text!("tunnels.bore.pro.account", "No account and nothing to download."),
+                text!("tunnels.bore.pro.own", "You can run the relay yourself."),
+            ],
+            cons: vec![
+                text!("tunnels.bore.con.port", "The address changes every time with the public relay."),
+                text!("tunnels.bore.con.promise", "Nobody promises that the public relay works."),
+            ],
             available: Unknown,
             reason: None,
-            third_party: Some(text!("tunnels.bore.third", "The owner of {relay} carries all traffic and sees the addresses of the players.", relay = relay)),
+            third_party: Some(text!(
+                "tunnels.bore.third",
+                "The owner of {relay} carries all traffic and sees the addresses of the players.",
+                relay = relay
+            )),
             needs_account: false,
             can_start: true,
             consent: Some(bore_consent(&relay)),
@@ -346,26 +419,46 @@ fn list_options(set: &TunnelSettings, reach: Reach, lan: Option<String>) -> Vec<
             address: None,
             recommended: false,
         },
-        link(TunnelKind::E4mc, "e4mc", "https://modrinth.com/mod/e4mc",
+        link(
+            TunnelKind::E4mc,
+            "e4mc",
+            "https://modrinth.com/mod/e4mc",
             text!("tunnels.e4mc.about", "A mod that gives your singleplayer world an address for friends when you open it to the network."),
             vec![text!("tunnels.e4mc.pro", "Only you need the mod.")],
             vec![text!("tunnels.e4mc.con", "Only for Fabric, Quilt, Forge and NeoForge.")],
-            text!("tunnels.e4mc.third", "The relays of e4mc carry all traffic."), false),
-        link(TunnelKind::Essential, "Essential", "https://essential.gg",
+            text!("tunnels.e4mc.third", "The relays of e4mc carry all traffic."),
+            false,
+        ),
+        link(
+            TunnelKind::Essential,
+            "Essential",
+            "https://essential.gg",
             text!("tunnels.essential.about", "A mod with friend lists and invitations into singleplayer worlds."),
             vec![text!("tunnels.essential.pro", "Inviting works from inside the game.")],
             vec![text!("tunnels.essential.con", "Every player needs the mod. It is not open source and has a shop.")],
-            text!("tunnels.essential.third", "Essential knows your account and your friends, and helps to connect you."), true),
-        link(TunnelKind::Tailscale, "Tailscale", "https://tailscale.com",
+            text!("tunnels.essential.third", "Essential knows your account and your friends, and helps to connect you."),
+            true,
+        ),
+        link(
+            TunnelKind::Tailscale,
+            "Tailscale",
+            "https://tailscale.com",
             text!("tunnels.tailscale.about", "A private network between your computers and those of your friends."),
             vec![text!("tunnels.tailscale.pro", "Encrypted, and nobody else can reach the server.")],
             vec![text!("tunnels.tailscale.con", "Every player has to install it and sign in.")],
-            text!("tunnels.tailscale.third", "Tailscale knows which computers belong to the network, but cannot read the traffic."), true),
-        link(TunnelKind::Radmin, "Radmin VPN", "https://www.radmin-vpn.com",
+            text!("tunnels.tailscale.third", "Tailscale knows which computers belong to the network, but cannot read the traffic."),
+            true,
+        ),
+        link(
+            TunnelKind::Radmin,
+            "Radmin VPN",
+            "https://www.radmin-vpn.com",
             text!("tunnels.radmin.about", "Makes computers behave as if they were in the same house. Known from older games."),
             vec![text!("tunnels.radmin.pro", "No account needed.")],
             vec![text!("tunnels.radmin.con", "Only for Windows, every player has to install it, and it is not open source.")],
-            text!("tunnels.radmin.third", "Famatech, the maker, connects the computers."), false),
+            text!("tunnels.radmin.third", "Famatech, the maker, connects the computers."),
+            false,
+        ),
     ]
 }
 
@@ -418,7 +511,10 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
             TunnelKind::Playit => playit_consent(),
             _ => bore_consent(&relay),
         };
-        return Err(Error::denied("This needs your agreement first").key("error.tunnels.consent").hint(what.en.clone()).details(json!({ "needs": "consent", "text": what })));
+        return Err(Error::denied("This needs your agreement first")
+            .key("error.tunnels.consent")
+            .hint(what.en.clone())
+            .details(json!({ "needs": "consent", "text": what })));
     }
     if let Some(s) = &server {
         process::attach(ctx, s).await;
@@ -429,10 +525,14 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
         let whitelist = props.flag("white-list", false);
         if !props.flag("online-mode", true) && !whitelist && !p.accept_risk {
             let what = players::offline_warning(false);
-            return Err(Error::conflict("This server is open to everyone, under any name").key("error.tunnels.offline").hint(what.en.clone()).details(json!({ "needs": "acceptRisk", "text": what })));
+            return Err(Error::conflict("This server is open to everyone, under any name")
+                .key("error.tunnels.offline")
+                .hint(what.en.clone())
+                .details(json!({ "needs": "acceptRisk", "text": what })));
         }
     } else if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_err() {
-        return Err(Error::not_found(format!("Nothing is listening on port {port}")).hint("Open the world to LAN in the pause menu of the game first."));
+        return Err(Error::not_found(format!("Nothing is listening on port {port}"))
+            .hint("Open the world to LAN in the pause menu of the game first."));
     }
     if p.consent || p.relay.is_some() {
         ctx.settings.set_module(MODULE, &{
@@ -457,8 +557,19 @@ pub async fn start(ctx: &Ctx, p: StartTunnelParams) -> Result<TaskInfo> {
     let active = Arc::new(Active {
         port,
         info: Mutex::new(TunnelStatus {
-            kind: p.kind, server: server.as_ref().map(|s| s.id.clone()), port, phase: TunnelPhase::Connecting, address: None, action: None, note: None,
-            latency_ms: None, received: None, sent: None, connections: None, since: now_ms(), error: None,
+            kind: p.kind,
+            server: server.as_ref().map(|s| s.id.clone()),
+            port,
+            phase: TunnelPhase::Connecting,
+            address: None,
+            action: None,
+            note: None,
+            latency_ms: None,
+            received: None,
+            sent: None,
+            connections: None,
+            since: now_ms(),
+            error: None,
         }),
         phase: watch::channel(TunnelPhase::Connecting).0,
         stop: watch::channel(false).0,
@@ -534,7 +645,9 @@ async fn drive(ctx: Ctx, active: Arc<Active>, kind: TunnelKind, relay: String, t
 async fn run_direct(ctx: &Ctx, active: &Active, task: &TaskCtx, mut stop: watch::Receiver<bool>) -> Result<()> {
     task.stage(text!("tunnels.stage.router", "Asking the router"));
     let router = Router::find().await.ok_or_else(|| {
-        Error::unsupported("Your router does not let programs open ports").key("error.tunnels.noRouter").hint("Turn on UPnP in the settings of the router, or use another way.")
+        Error::unsupported("Your router does not let programs open ports")
+            .key("error.tunnels.noRouter")
+            .hint("Turn on UPnP in the settings of the router, or use another way.")
     })?;
     match direct::classify(router.external()) {
         Outside::Public => {}
@@ -566,7 +679,8 @@ async fn run_direct(ctx: &Ctx, active: &Active, task: &TaskCtx, mut stop: watch:
 
 async fn run_bore(ctx: &Ctx, active: &Arc<Active>, host: String, task: &TaskCtx) -> Result<()> {
     task.stage(text!("tunnels.stage.connecting", "Connecting"));
-    let secret = if host == bore::PUBLIC_SERVER { None } else { pumice_accounts::secrets::get(ctx, BORE_SECRET).await?.map(|s| s.into_inner()) };
+    let secret =
+        if host == bore::PUBLIC_SERVER { None } else { pumice_accounts::secrets::get(ctx, BORE_SECRET).await?.map(|s| s.into_inner()) };
     let relay = Arc::new(bore::Relay { host: host.clone(), control: bore::CONTROL_PORT, secret });
     let traffic = Arc::new(bore::Traffic::default());
     let (mut stream, mut port) = relay.hello(0).await?;
@@ -686,7 +800,10 @@ pub async fn test(ctx: &Ctx, t: &TunnelTarget) -> Result<TunnelTest> {
     let (key, server, port) = resolve(ctx, t)?;
     let active = ctx.ext::<Tunnels>().all.lock().get(&key).cloned();
     let info = active.as_ref().map(|a| a.status());
-    let address = info.as_ref().and_then(|i| i.address.clone()).ok_or_else(|| Error::conflict("There is no public address yet").hint("Open a tunnel first."))?;
+    let address = info
+        .as_ref()
+        .and_then(|i| i.address.clone())
+        .ok_or_else(|| Error::conflict("There is no public address yet").hint("Open a tunnel first."))?;
     if let Some(s) = &server
         && live::of(ctx, &s.id).phase() != crate::model::ServerPhase::Running
     {
@@ -698,7 +815,14 @@ pub async fn test(ctx: &Ctx, t: &TunnelTarget) -> Result<TunnelTest> {
     }
     let at_home = if r.online { true } else { ping::ping(&format!("127.0.0.1:{port}"), None).await.is_ok_and(|p| p.online) };
     let explanation = explain(r.online, at_home, info.map(|i| i.kind), &address);
-    Ok(TunnelTest { address, reachable: r.online, latency_ms: r.latency_ms, players_online: r.players.map(|p| p.online), version: r.version, explanation })
+    Ok(TunnelTest {
+        address,
+        reachable: r.online,
+        latency_ms: r.latency_ms,
+        players_online: r.players.map(|p| p.online),
+        version: r.version,
+        explanation,
+    })
 }
 
 fn explain(online: bool, at_home: bool, kind: Option<TunnelKind>, address: &str) -> Text {
@@ -709,9 +833,15 @@ fn explain(online: bool, at_home: bool, kind: Option<TunnelKind>, address: &str)
         return text!("tunnels.test.local", "The server does not even answer on this computer, so the tunnel is not the problem.");
     }
     if kind == Some(TunnelKind::Direct) {
-        return text!("tunnels.test.direct", "The server works, but its public address did not answer from here. Many routers cannot connect to themselves, so ask a friend to try. If it fails for them too, allow Java in the firewall, or use another way.");
+        return text!(
+            "tunnels.test.direct",
+            "The server works, but its public address did not answer from here. Many routers cannot connect to themselves, so ask a friend to try. If it fails for them too, allow Java in the firewall, or use another way."
+        );
     }
-    text!("tunnels.test.relay", "The server works, but the tunnel did not pass the connection on. New addresses can take a minute. Try again, then close the tunnel and open it again.")
+    text!(
+        "tunnels.test.relay",
+        "The server works, but the tunnel did not pass the connection on. New addresses can take a minute. Try again, then close the tunnel and open it again."
+    )
 }
 
 #[cfg(test)]

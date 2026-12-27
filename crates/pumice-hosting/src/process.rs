@@ -299,7 +299,7 @@ async fn watch(ctx: Ctx, live: Arc<Live>, mut child: Child, guard: job::Guard, r
         }
     };
     // Anything it started ends with it, which also closes the pipes.
-    drop(guard);
+    guard.end();
     for r in readers.into_iter().flatten() {
         let _ = tokio::time::timeout(Duration::from_secs(2), r).await;
     }
@@ -327,6 +327,12 @@ async fn ended(ctx: &Ctx, live: &Arc<Live>, code: Option<i32>) {
         tracing::warn!("settings were not applied after the server stopped: {e}");
     }
 
+    if !stopped && let Some(c) = code.filter(|c| *c != 0) {
+        // The only trace of a program that ends without printing anything.
+        let c = if c < 0 { format!("0x{c:08X}") } else { c.to_string() };
+        live.log(LogLevel::Error, Some("Pumice".into()), format!("The server ended with exit code {c}."), now_ms());
+    }
+
     let mut restart = None;
     let failure = match &record {
         Some(r) if !stopped => {
@@ -342,7 +348,9 @@ async fn ended(ctx: &Ctx, live: &Arc<Live>, code: Option<i32>) {
         let decision = live.state.lock().history.crashed(now_ms(), f.code, was_ready);
         match decision {
             Decision::After(d) => restart = Some(d),
-            Decision::GiveUp => live.log(LogLevel::Error, Some("Pumice".into()), "The server keeps crashing, so it is not started again.".into(), now_ms()),
+            Decision::GiveUp => {
+                live.log(LogLevel::Error, Some("Pumice".into()), "The server keeps crashing, so it is not started again.".into(), now_ms())
+            }
             Decision::Pointless => {}
         }
     }
@@ -386,7 +394,8 @@ fn restart_after_crash<'a>(ctx: &'a Ctx, live: &'a Arc<Live>, run: u64) -> futur
         if claim(ctx, live, &s, false).is_err() {
             return;
         }
-        let spec = TaskSpec::new("hosting.start", text!("hosting.task.restartCrash", "Starting {name} again after a crash", name = s.name)).subject(&s.id);
+        let spec = TaskSpec::new("hosting.start", text!("hosting.task.restartCrash", "Starting {name} again after a crash", name = s.name))
+            .subject(&s.id);
         let live = live.clone();
         ctx.tasks.spawn(ctx, spec, move |ctx, t| async move { run_start(&ctx, &live, &t).await });
     })
@@ -610,7 +619,8 @@ pub async fn attach(ctx: &Ctx, s: &Server) {
         return;
     }
     let log = store::dir(ctx, &s.id).join("logs/latest.log");
-    let max_players = Properties::load(&store::dir(ctx, &s.id).join("server.properties")).ok().and_then(|p| p.get("max-players")?.parse().ok());
+    let max_players =
+        Properties::load(&store::dir(ctx, &s.id).join("server.properties")).ok().and_then(|p| p.get("max-players")?.parse().ok());
     live.set(ctx, |st| {
         let id_run = st.run + 1;
         *st = State {
@@ -686,7 +696,7 @@ pub async fn shutdown(ctx: &Ctx) {
     let active = live::all(ctx).into_iter().filter(|l| l.is_active());
     let stops = active.filter_map(|l| {
         let keeps = store::get(ctx, &l.id).is_ok_and(|s| s.keep_running);
-        (!keeps && !l.state.lock().reattached).then(|| async move {
+        (!keeps && !l.state.lock().reattached).then_some(async move {
             if let Err(e) = stop_and_wait(ctx, &l, Duration::from_secs(45)).await {
                 tracing::error!("{}: {e}", l.id);
             }

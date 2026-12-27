@@ -52,9 +52,25 @@ pub fn dir(ctx: &App, server: &str) -> PathBuf {
 
 /// Whether a file or folder at the top of the server belongs into a backup.
 fn in_scope(name: &str) -> bool {
-    const LEFT_OUT: &[&str] = &["libraries", "versions", "cache", "bundler", "logs", "crash-reports", "debug", "run.json", "server.json", ".fabric", ".mixin.out"];
+    const LEFT_OUT: &[&str] = &[
+        "libraries",
+        "versions",
+        "cache",
+        "bundler",
+        "logs",
+        "crash-reports",
+        "debug",
+        "run.json",
+        "server.json",
+        ".fabric",
+        ".mixin.out",
+    ];
     let lower = name.to_ascii_lowercase();
-    !LEFT_OUT.contains(&lower.as_str()) && !lower.ends_with(".jar") && !lower.ends_with(".jar.new") && !lower.starts_with(STAGING) && !lower.starts_with("hs_err_pid")
+    !LEFT_OUT.contains(&lower.as_str())
+        && !lower.ends_with(".jar")
+        && !lower.ends_with(".jar.new")
+        && !lower.starts_with(STAGING)
+        && !lower.starts_with("hs_err_pid")
 }
 
 fn top_level(dir: &Path) -> Result<Vec<String>> {

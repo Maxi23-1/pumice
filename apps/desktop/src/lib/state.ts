@@ -2,7 +2,7 @@
 // kept fresh by events.
 import { batch, createMemo, createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
-import { assetUrl, call, callRaw, type Method, onEvent, type Params, type Yields } from "../api/client";
+import { ApiError, assetUrl, call, callRaw, type Method, onEvent, type Params, type Yields } from "../api/client";
 import type { GameState, Instance, LogLine, Settings, TaskInfo } from "../api/types";
 import { applyLook, type Look, onSystemMode } from "../theme/apply";
 import { BUILTIN, type Theme } from "../theme/themes";
@@ -160,7 +160,7 @@ const waiters = new Map<string, ((x: TaskInfo) => void)[]>();
 /** Resolve when a task finishes; reject when it fails. */
 export function waitTask(info: TaskInfo): Promise<TaskInfo> {
   return new Promise((resolve, reject) => {
-    const settle = (x: TaskInfo) => (x.state === "done" ? resolve(x) : reject(x.error ?? { code: "cancelled", message: "Cancelled" }));
+    const settle = (x: TaskInfo) => (x.state === "done" ? resolve(x) : reject(new ApiError(x.error ?? { code: "cancelled", message: "Cancelled" })));
     const now: TaskInfo = taskMap[info.id] ?? info;
     if (now.state !== "running") return settle(now);
     waiters.set(info.id, [...(waiters.get(info.id) ?? []), settle]);

@@ -1,9 +1,19 @@
 //! Child processes that must not outlive the launcher.
 
-#[cfg(windows)]
-pub type Guard = Option<win32job::Job>;
-#[cfg(not(windows))]
-pub type Guard = ();
+/// Keeps a job alive. Only Windows has jobs; elsewhere this holds nothing.
+#[derive(Default)]
+pub struct Guard {
+    #[cfg(windows)]
+    job: Option<win32job::Job>,
+}
+
+impl Guard {
+    /// End everything that is still in the job.
+    pub fn end(self) {
+        #[cfg(windows)]
+        drop(self.job);
+    }
+}
 
 /// Options every hidden child needs. Call it from an async task, not from a blocking thread: on
 /// Linux the child is tied to the thread that starts it.
@@ -22,9 +32,7 @@ pub fn die_with_parent(cmd: &mut tokio::process::Command) {
     // SAFETY: the only call between fork and exec is one `prctl` system call, which is
     // async-signal-safe and allocates nothing. There is no safe way to set this from outside.
     unsafe {
-        cmd.pre_exec(|| {
-            rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::TERM)).map_err(Into::into)
-        });
+        cmd.pre_exec(|| rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::TERM)).map_err(Into::into));
     }
 }
 
@@ -43,8 +51,10 @@ pub fn contain(child: &tokio::process::Child) -> Guard {
         job.assign_process(handle as isize).map_err(|e| e.to_string())?;
         Ok(job)
     };
-    make().inspect_err(|e| tracing::warn!("a child process may outlive the launcher: {e}")).ok()
+    Guard { job: make().inspect_err(|e| tracing::warn!("a child process may outlive the launcher: {e}")).ok() }
 }
 
 #[cfg(not(windows))]
-pub fn contain(_: &tokio::process::Child) -> Guard {}
+pub fn contain(_: &tokio::process::Child) -> Guard {
+    Guard::default()
+}

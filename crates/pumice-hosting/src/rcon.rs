@@ -24,7 +24,10 @@ pub fn encode(id: i32, kind: i32, body: &str) -> Vec<u8> {
 
 async fn read(s: &mut TcpStream) -> Result<(i32, String)> {
     let n = s.read_i32_le().await?;
-    let n = usize::try_from(n).ok().filter(|n| (10..=MAX_PACKET).contains(n)).ok_or_else(|| Error::external("The remote console sent something unexpected"))?;
+    let n = usize::try_from(n)
+        .ok()
+        .filter(|n| (10..=MAX_PACKET).contains(n))
+        .ok_or_else(|| Error::external("The remote console sent something unexpected"))?;
     let mut buf = vec![0; n];
     s.read_exact(&mut buf).await?;
     let id = i32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);

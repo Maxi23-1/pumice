@@ -4,14 +4,12 @@ import { call } from "../../api/client";
 import type { StatsDeleteParams } from "../../api/types";
 import { t } from "../../lib/i18n";
 import { Button, Callout, confirm, Dialog, Select, toast } from "../../ui/kit";
-import { download } from "../wardrobe/pixels";
+import { saveAs } from "../../lib/files";
 import type { Run } from "./data";
 
 export async function exportHistory(format: "json" | "csv") {
-  // The generated type of this method lost its `format`.
-  const r = await call("stats.export", { format } as never);
-  download(r.data, r.fileName, format === "json" ? "application/json" : "text/csv");
-  toast({ tone: "ok", title: t("insights.exported", { count: r.count }) });
+  const r = await call("stats.export", { format });
+  if (await saveAs(r.data, r.fileName, format === "json" ? "application/json" : "text/csv")) toast({ tone: "ok", title: t("insights.exported", { count: r.count }) });
 }
 
 const AGES = [12, 6, 3] as const;

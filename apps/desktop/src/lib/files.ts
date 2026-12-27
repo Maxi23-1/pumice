@@ -1,7 +1,7 @@
 // Native file dialogs, drag and drop, and the clipboard. In a normal browser the dialogs fall
 // back to asking for a path, which is enough for development.
 import { createSignal, onCleanup } from "solid-js";
-import { inApp } from "../api/client";
+import { call, inApp } from "../api/client";
 import { prompt } from "../ui/kit";
 import { t } from "./i18n";
 
@@ -36,6 +36,31 @@ export async function saveFile(o: { title: string; name: string; extension: stri
   if (!inApp) return prompt({ title: o.title, label: "Path", value: o.name, confirm: t("common.save") });
   const { save } = await import("@tauri-apps/plugin-dialog");
   return (await save({ title: o.title, defaultPath: o.name, filters: [{ name: o.extension, extensions: [o.extension] }] })) ?? undefined;
+}
+
+/**
+ * Hand something the interface made to the user: a save dialog in the app, a download in a browser.
+ * False when the user changed their mind.
+ */
+export async function saveAs(data: string | Uint8Array | Blob, name: string, type: string): Promise<boolean> {
+  const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type });
+  if (!inApp) {
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href: url, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return true;
+  }
+  const extension = name.slice(name.lastIndexOf(".") + 1);
+  const path = await saveFile({ title: t("common.save"), name, extension });
+  if (!path) return false;
+  const text = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve((r.result as string).split(",")[1] ?? "");
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+  await call("app.saveFile", { path, data: text });
+  return true;
 }
 
 export async function openExternal(url: string) {

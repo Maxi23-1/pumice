@@ -125,7 +125,10 @@ fn fill_project(s: Software) -> &'static str {
 
 /// Versions end up in addresses and in the arguments of BuildTools.
 fn checked(mc: &str) -> Result<&str> {
-    let ok = !mc.is_empty() && mc.len() < 40 && !mc.contains("..") && mc.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '));
+    let ok = !mc.is_empty()
+        && mc.len() < 40
+        && !mc.contains("..")
+        && mc.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '));
     if ok { Ok(mc) } else { Err(Error::invalid(format!("\"{mc}\" is not a Minecraft version"))) }
 }
 
@@ -301,14 +304,22 @@ async fn paper(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option<&str>
         },
     };
     let file = b.downloads.get("server:default").ok_or_else(|| no_build(s, mc))?;
-    fetch_jar(ctx, dir, s, Download::new(&file.url, dir.join(JAR)).size(file.size).hash(Hash::Sha256(file.checksums.sha256.clone())), task).await?;
+    fetch_jar(ctx, dir, s, Download::new(&file.url, dir.join(JAR)).size(file.size).hash(Hash::Sha256(file.checksums.sha256.clone())), task)
+        .await?;
     let java = &info.version.java;
     Ok(Installed {
         build: Some(b.id.to_string()),
         experimental: !b.channel.eq_ignore_ascii_case("STABLE"),
         java_major: java["version"]["minimum"].as_u64().unwrap_or(0) as u32,
         launch_args: jar_args(),
-        flags: java["flags"]["recommended"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|f| f.starts_with("-X")).map(str::to_string).collect(),
+        flags: java["flags"]["recommended"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|f| f.starts_with("-X"))
+            .map(str::to_string)
+            .collect(),
         ..Default::default()
     })
 }
@@ -406,7 +417,9 @@ async fn run_build_tools(ctx: &Ctx, work: &Path, rt: &JavaRuntime, mc: &str, dir
     let status = child.wait().await?;
     let made = work.join(format!("spigot-{mc}.jar"));
     if !status.success() || !made.is_file() {
-        return Err(Error::external("BuildTools could not make Spigot").hint("Try again later, or use Paper, which runs the same plugins.").details(json!({ "output": last })));
+        return Err(Error::external("BuildTools could not make Spigot")
+            .hint("Try again later, or use Paper, which runs the same plugins.")
+            .details(json!({ "output": last })));
     }
     let dest = dir.join(JAR);
     fsx::blocking(move || Ok(fsx::copy_file(&made, &dest)?)).await?;
@@ -444,8 +457,11 @@ mod tests {
 
     #[test]
     fn reads_a_recorded_build() {
-        let b: FillBuild = serde_json::from_value(json!({"id":133,"time":"2026-12-12T19:24:53Z","channel":"STABLE","commits":[],"downloads":{"server:default":{
-            "name":"paper-1.21.11-133.jar","size":54844192,"checksums":{"sha256":"2b1e11c0"},"url":"https://fill-data.papermc.io/x.jar"}}})).unwrap();
+        let b: FillBuild = serde_json::from_value(
+            json!({"id":133,"time":"2026-12-12T19:24:53Z","channel":"STABLE","commits":[],"downloads":{"server:default":{
+            "name":"paper-1.21.11-133.jar","size":54844192,"checksums":{"sha256":"2b1e11c0"},"url":"https://fill-data.papermc.io/x.jar"}}}),
+        )
+        .unwrap();
         assert_eq!(b.downloads["server:default"].checksums.sha256, "2b1e11c0");
     }
 }

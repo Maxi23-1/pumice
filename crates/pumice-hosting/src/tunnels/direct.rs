@@ -82,7 +82,9 @@ impl Router {
     /// Map a port and return the public one. The same call renews a mapping.
     pub async fn open(&self, port: u16, wanted: u16) -> Result<u16> {
         let refused = |why: String| {
-            Error::external(format!("The router refused to open the port: {why}")).key("error.tunnels.router").hint("Turn on UPnP in the settings of the router, or use another way.")
+            Error::external(format!("The router refused to open the port: {why}"))
+                .key("error.tunnels.router")
+                .hint("Turn on UPnP in the settings of the router, or use another way.")
         };
         let local = ports::lan_ip().ok_or_else(|| Error::network("This computer is not connected to a network"))?;
         match self {
@@ -102,7 +104,8 @@ impl Router {
                 Err(refused("all ports are taken".into()))
             }
             Self::Pmp { gateway, .. } => {
-                let answer = pmp_ask(*gateway, &pmp_request(port, wanted, LEASE)).await.ok_or_else(|| refused("it did not answer".into()))?;
+                let answer =
+                    pmp_ask(*gateway, &pmp_request(port, wanted, LEASE)).await.ok_or_else(|| refused("it did not answer".into()))?;
                 read_pmp_mapping(&answer, port).ok_or_else(|| refused("it does not allow it".into()))
             }
         }
@@ -147,7 +150,9 @@ fn read_pmp_address(b: &[u8]) -> Option<Ipv4Addr> {
 }
 
 fn read_pmp_mapping(b: &[u8], port: u16) -> Option<u16> {
-    (b.len() >= 16 && b[..4] == [0, 130, 0, 0] && b[8..10] == port.to_be_bytes()).then(|| u16::from_be_bytes([b[10], b[11]])).filter(|p| *p > 0)
+    (b.len() >= 16 && b[..4] == [0, 130, 0, 0] && b[8..10] == port.to_be_bytes())
+        .then(|| u16::from_be_bytes([b[10], b[11]]))
+        .filter(|p| *p > 0)
 }
 
 #[cfg(windows)]
@@ -188,9 +193,11 @@ pub async fn seen_from_outside(ctx: &Ctx) -> Option<IpAddr> {
 
 pub fn unreachable(kind: Outside) -> Error {
     match kind {
-        Outside::Private => Error::unsupported("There is a second router between yours and the internet, so opening a port here is not enough")
-            .key("error.tunnels.doubleNat")
-            .hint("Use a tunnel service, or connect the computer to the first router."),
+        Outside::Private => {
+            Error::unsupported("There is a second router between yours and the internet, so opening a port here is not enough")
+                .key("error.tunnels.doubleNat")
+                .hint("Use a tunnel service, or connect the computer to the first router.")
+        }
         _ => Error::unsupported("Your internet provider shares one address between many customers, so nobody can connect to you directly")
             .key("error.tunnels.cgnat")
             .hint("Use a tunnel service, or ask the provider for an address of your own."),

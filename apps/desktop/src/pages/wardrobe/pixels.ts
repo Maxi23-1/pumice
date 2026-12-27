@@ -1,5 +1,5 @@
 // Skin pictures as pixels: loading, painting and writing PNG files.
-import { ApiError, assetUrl, callRaw } from "../../api/client";
+import { assetUrl, call } from "../../api/client";
 import type { WardrobeSkin } from "../../api/types";
 import { FACES, faceRect, skinBoxes, type SkinVariant, texelTable } from "./model";
 
@@ -149,23 +149,8 @@ export async function toPng(d: Uint8ClampedArray, width = SIZE, height = SIZE): 
   return new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer());
 }
 
-/**
- * Put painted pixels in the wardrobe. Resolves to undefined when the core only takes files; then
- * the picture has to go through one.
- */
-export async function addPixels(d: Uint8ClampedArray, name: string, variant: SkinVariant): Promise<WardrobeSkin | undefined> {
+/** Put painted pixels in the wardrobe. */
+export async function addPixels(d: Uint8ClampedArray, name: string, variant: SkinVariant): Promise<WardrobeSkin> {
   const png = await toPng(d);
-  try {
-    return (await callRaw("skins.add", { data: btoa(String.fromCharCode(...png)), name, variant })) as WardrobeSkin;
-  } catch (e) {
-    if (e instanceof ApiError && e.message.startsWith("Give exactly one of")) return undefined;
-    throw e;
-  }
-}
-
-/** Hand a file to the user through the browser's downloads. */
-export function download(data: BlobPart, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
-  Object.assign(document.createElement("a"), { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return call("skins.add", { data: btoa(String.fromCharCode(...png)), name, variant });
 }

@@ -135,7 +135,11 @@ pub async fn create(ctx: &Ctx, p: CreateServerParams) -> Result<TaskInfo> {
     let memory_mb = p.memory_mb.unwrap_or_else(|| flags::suggested_mb(&hw, software, mods));
     flags::check_memory(&hw, memory_mb)?;
     let name = match p.name.trim() {
-        "" => world.as_ref().map(|(w, _)| w.folder.clone()).or(inst.as_ref().map(|i| i.name.clone())).ok_or_else(|| Error::invalid("The server needs a name"))?,
+        "" => world
+            .as_ref()
+            .map(|(w, _)| w.folder.clone())
+            .or(inst.as_ref().map(|i| i.name.clone()))
+            .ok_or_else(|| Error::invalid("The server needs a name"))?,
         n => n.chars().take(80).collect(),
     };
 
@@ -282,7 +286,10 @@ async fn copy_mods(ctx: &Ctx, inst: &Instance, dir: &Path, out: &mut CreatedServ
                 }
                 ServerSide::Yes => yes.push(note(text!("hosting.mod.server", "Works on servers."))),
                 ServerSide::Unsure => {
-                    unsure.push(note(text!("hosting.mod.unsure", "Nothing says whether it works on a server. If the server does not start, switch it off first.")));
+                    unsure.push(note(text!(
+                        "hosting.mod.unsure",
+                        "Nothing says whether it works on a server. If the server does not start, switch it off first."
+                    )));
                 }
             }
             let to = fsx::safe_join(&dir, &e.path)?;
@@ -370,7 +377,9 @@ pub async fn update(ctx: &Ctx, p: UpdateServerParams) -> Result<Server> {
 pub async fn set_properties(ctx: &Ctx, s: &Server, changes: BTreeMap<String, Option<String>>) -> Result<bool> {
     process::attach(ctx, s).await;
     let port = match changes.get("server-port") {
-        Some(Some(p)) => Some(p.trim().parse::<u16>().ok().filter(|p| *p > 0).ok_or_else(|| Error::invalid("The port must be 1 to 65535"))?),
+        Some(Some(p)) => {
+            Some(p.trim().parse::<u16>().ok().filter(|p| *p > 0).ok_or_else(|| Error::invalid("The port must be 1 to 65535"))?)
+        }
         Some(None) => Some(ports::DEFAULT),
         None => None,
     };
@@ -418,7 +427,17 @@ pub async fn change_version(ctx: &Ctx, p: ChangeVersionParams) -> Result<TaskInf
             .hint("Restore a backup from before the update, or make a new server.")
             .details(json!({ "needs": "allowOlder" })));
     }
-    let spec = TaskSpec::new("hosting.files.version", text!("hosting.task.version", "Installing {software} {version} for {name}", software = software.name(), version = mc, name = s.name)).subject(&s.id);
+    let spec = TaskSpec::new(
+        "hosting.files.version",
+        text!(
+            "hosting.task.version",
+            "Installing {software} {version} for {name}",
+            software = software.name(),
+            version = mc,
+            name = s.name
+        ),
+    )
+    .subject(&s.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, t| async move {
         if has_world {
             backup::create(&ctx, &s, backup::HostBackupReason::BeforeUpdate, None, &t.phase(0.0, 0.3)).await?;

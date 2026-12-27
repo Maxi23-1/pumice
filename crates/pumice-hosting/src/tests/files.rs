@@ -71,11 +71,26 @@ async fn updates_are_checked() {
         f(&mut p);
         p
     };
-    let new = create::update(&ctx, p(&|p| { p.name = Some(" Fun ".into()); p.port = Some(25999); p.memory_mb = Some(1536) })).await.unwrap();
+    let new = create::update(
+        &ctx,
+        p(&|p| {
+            p.name = Some(" Fun ".into());
+            p.port = Some(25999);
+            p.memory_mb = Some(1536)
+        }),
+    )
+    .await
+    .unwrap();
     assert_eq!((new.name.as_str(), new.port, new.memory_mb), ("Fun", 25999, 1536));
     let file = std::fs::read_to_string(store::dir(&ctx, "u").join("server.properties")).unwrap();
     assert_eq!(file, "server-port=25999\n");
-    for bad in [p(&|p| p.memory_mb = Some(1)), p(&|p| p.memory_mb = Some(9_000_000)), p(&|p| p.port = Some(0)), p(&|p| p.name = Some(" ".into())), p(&|p| p.jvm_args = Some(vec!["-Da=1\n-Db".into()]))] {
+    for bad in [
+        p(&|p| p.memory_mb = Some(1)),
+        p(&|p| p.memory_mb = Some(9_000_000)),
+        p(&|p| p.port = Some(0)),
+        p(&|p| p.name = Some(" ".into())),
+        p(&|p| p.jvm_args = Some(vec!["-Da=1\n-Db".into()])),
+    ] {
         assert_eq!(create::update(&ctx, bad).await.unwrap_err().code, ErrorCode::InvalidInput);
     }
     assert_eq!(store::get(&ctx, "u").unwrap().name, "Fun");
@@ -102,7 +117,8 @@ async fn copies_and_old_backups() {
 
     s.backups.keep = 2;
     store::save(&ctx, &s).unwrap();
-    let make = async |reason, label: Option<&str>| backup::create(&ctx, &s, reason, label.map(String::from), &TaskCtx::silent()).await.unwrap();
+    let make =
+        async |reason, label: Option<&str>| backup::create(&ctx, &s, reason, label.map(String::from), &TaskCtx::silent()).await.unwrap();
     make(HostBackupReason::Manual, None).await;
     make(HostBackupReason::Scheduled, Some("keep me")).await;
     for _ in 0..4 {

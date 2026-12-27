@@ -1,5 +1,7 @@
 //! Logs, cache, disk usage and the diagnostics report.
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD as STANDARD;
 use pumice_base::paths::Paths;
 use pumice_base::prelude::*;
 use std::fmt::Write as _;
@@ -44,7 +46,34 @@ struct Cleared {
     bytes: u64,
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct SaveFileParams {
+    /// Where to write, as the user chose it in a dialog.
+    path: PathBuf,
+    /// Contents in Base64.
+    data: String,
+}
+
+/// Things the interface makes itself: pictures, tables, texts. Nothing a computer would run.
+const SAVED: [&str; 7] = ["png", "jpg", "webp", "json", "csv", "txt", "css"];
+
+fn save_file(p: SaveFileParams) -> Result<Ok_> {
+    let ext = p.path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    if !p.path.is_absolute() || !SAVED.contains(&ext.as_str()) {
+        return Err(Error::invalid(format!("Choose a full path that ends in one of: {}", SAVED.join(", "))));
+    }
+    let bytes = STANDARD.decode(&p.data).map_err(|_| Error::invalid("The contents are not valid Base64"))?;
+    fsx::write_atomic(&p.path, &bytes)?;
+    Ok(Ok_::Yes)
+}
+
 pub fn register(r: &mut Registry) {
+    r.add(
+        "app.saveFile",
+        Scope::System,
+        "Write a picture, table or text that the interface made to a place the user chose.",
+        |_, p: SaveFileParams| fsx::blocking(move || save_file(p)),
+    );
     r.add("app.openDataFolder", Scope::System, "Open the data folder in the file manager.", |ctx, _: NoParams| async move {
         fsx::open_path(ctx.paths.root())?;
         Ok(Ok_::Yes)

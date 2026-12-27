@@ -1,17 +1,16 @@
 //! `hosting.*` and `tunnels.*`.
 
 use crate::backup::{self, HostBackup, HostBackupReason, HostRestored};
-use crate::content::{self, ServerContentChange, ServerContentUpdate, ServerPick, ServerSearchParams};
+use crate::content::{self, ServerContentChange, ServerPick, ServerSearchParams};
 use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer, UpdateServerParams};
 use crate::hosts::ExternalHost;
 use crate::live::{self, HostLogLine};
 use crate::model::*;
 use crate::players::{self, PlayerAction};
-use crate::properties::{self, PropertiesView, Properties};
-use crate::software::{self, ServerVersion};
+use crate::properties::{self, Properties, PropertiesView};
+use crate::software;
 use crate::tunnels::{self, StartTunnelParams, TunnelKind, TunnelStatus, TunnelTarget};
 use crate::{complete, eula, flags, hosts, process, store};
-use pumice_base::content::ContentEntry;
 use pumice_base::prelude::*;
 use pumice_game::tuning::hardware::Hardware;
 use std::collections::BTreeMap;
@@ -186,14 +185,22 @@ pub fn register(r: &mut Registry) {
     use Scope::{Hosting, System};
 
     r.add("hosting.software", Hosting, "Kinds of servers, with one sentence about each.", |_, _: NoParams| async { Ok(software::all()) });
-    r.add("hosting.versions", Hosting, "Minecraft versions a kind of server exists for, newest first.", |c, p: ServerVersionsParams| async move {
-        Ok::<Vec<ServerVersion>, Error>(software::versions(&c, p.software).await?)
+    r.add(
+        "hosting.versions",
+        Hosting,
+        "Minecraft versions a kind of server exists for, newest first.",
+        |c, p: ServerVersionsParams| async move { software::versions(&c, p.software).await },
+    );
+    r.add("hosting.externalHosts", Hosting, "Companies that run servers for others. Only links.", |_, _: NoParams| async {
+        Ok::<Vec<ExternalHost>, Error>(hosts::all())
     });
-    r.add("hosting.externalHosts", Hosting, "Companies that run servers for others. Only links.", |_, _: NoParams| async { Ok::<Vec<ExternalHost>, Error>(hosts::all()) });
 
-    r.add("hosting.create", Hosting, "Create a server, also from an instance or with an existing world. Needs the user's explicit consent to the Minecraft EULA.", |c, p: CreateServerParams| async move {
-        create::create(&c, p).await
-    })
+    r.add(
+        "hosting.create",
+        Hosting,
+        "Create a server, also from an instance or with an existing world. Needs the user's explicit consent to the Minecraft EULA.",
+        |c, p: CreateServerParams| async move { create::create(&c, p).await },
+    )
     .yields::<CreatedServer>();
     r.add("hosting.list", Hosting, "All servers with their state, last used first.", |c, _: NoParams| async move {
         let ctx = c.clone();
@@ -204,11 +211,23 @@ pub fn register(r: &mut Registry) {
         }
         Ok(out)
     });
-    r.add("hosting.get", Hosting, "One server with its state.", |c, p: ServerParams| async move { Ok(view(&c, store::find(&c, &p.server)?).await) });
-    r.add("hosting.update", Hosting, "Change the name, memory, port, Java or habits of a server.", |c, p: UpdateServerParams| async move { create::update(&c, p).await });
-    r.add("hosting.changeVersion", Hosting, "Update, switch or repair the server software, after a backup.", |c, p: ChangeVersionParams| async move { create::change_version(&c, p).await })
-        .yields::<Server>();
-    r.add("hosting.duplicate", Hosting, "Copy a stopped server.", |c, p: DuplicateServerParams| async move { create::duplicate(&c, &p.server, p.name).await }).yields::<Server>();
+    r.add("hosting.get", Hosting, "One server with its state.", |c, p: ServerParams| async move {
+        Ok(view(&c, store::find(&c, &p.server)?).await)
+    });
+    r.add("hosting.update", Hosting, "Change the name, memory, port, Java or habits of a server.", |c, p: UpdateServerParams| async move {
+        create::update(&c, p).await
+    });
+    r.add(
+        "hosting.changeVersion",
+        Hosting,
+        "Update, switch or repair the server software, after a backup.",
+        |c, p: ChangeVersionParams| async move { create::change_version(&c, p).await },
+    )
+    .yields::<Server>();
+    r.add("hosting.duplicate", Hosting, "Copy a stopped server.", |c, p: DuplicateServerParams| async move {
+        create::duplicate(&c, &p.server, p.name).await
+    })
+    .yields::<Server>();
     r.add("hosting.delete", Hosting, "Move a server and its world to the trash.", |c, p: DeleteServerParams| async move {
         create::delete(&c, &p.server, p.with_backups).await?;
         Ok(Ok_::Yes)
@@ -219,23 +238,40 @@ pub fn register(r: &mut Registry) {
         fsx::open_path(&store::dir(&c, &s.id))?;
         Ok(Ok_::Yes)
     });
-    r.add("hosting.acceptEula", Hosting, "Accept the Minecraft EULA for a server. Only after the user said so.", |c, p: AcceptEulaParams| async move {
-        let s = store::find(&c, &p.server)?;
-        if !p.accept {
-            return Err(eula::required());
-        }
-        eula::accept(&store::dir(&c, &s.id))?;
-        Ok(Ok_::Yes)
-    });
+    r.add(
+        "hosting.acceptEula",
+        Hosting,
+        "Accept the Minecraft EULA for a server. Only after the user said so.",
+        |c, p: AcceptEulaParams| async move {
+            let s = store::find(&c, &p.server)?;
+            if !p.accept {
+                return Err(eula::required());
+            }
+            eula::accept(&store::dir(&c, &s.id))?;
+            Ok(Ok_::Yes)
+        },
+    );
     r.add("hosting.javaOptions", Hosting, "Memory and Java options the next start will use, and why.", |c, p: ServerParams| async move {
         Ok(flags::plan(&store::find(&c, &p.server)?, &Hardware::read(false)))
     });
 
-    r.add("hosting.start", Hosting, "Start a server. The task ends when players can join, or says why not.", |c, p: ServerParams| async move { process::start(&c, &p.server).await })
+    r.add(
+        "hosting.start",
+        Hosting,
+        "Start a server. The task ends when players can join, or says why not.",
+        |c, p: ServerParams| async move { process::start(&c, &p.server).await },
+    )
+    .yields::<HostStatus>();
+    r.add("hosting.stop", Hosting, "Save and stop a server.", |c, p: ServerParams| async move { process::stop(&c, &p.server).await })
         .yields::<HostStatus>();
-    r.add("hosting.stop", Hosting, "Save and stop a server.", |c, p: ServerParams| async move { process::stop(&c, &p.server).await }).yields::<HostStatus>();
-    r.add("hosting.restart", Hosting, "Stop a server and start it again.", |c, p: ServerParams| async move { process::restart(&c, &p.server).await }).yields::<HostStatus>();
-    r.add("hosting.kill", Hosting, "End a server at once. What was not saved is lost.", |c, p: ServerParams| async move { process::kill(&c, &p.server).await }).destructive();
+    r.add("hosting.restart", Hosting, "Stop a server and start it again.", |c, p: ServerParams| async move {
+        process::restart(&c, &p.server).await
+    })
+    .yields::<HostStatus>();
+    r.add("hosting.kill", Hosting, "End a server at once. What was not saved is lost.", |c, p: ServerParams| async move {
+        process::kill(&c, &p.server).await
+    })
+    .destructive();
     r.add("hosting.command", Hosting, "Type a command into the console of a server.", |c, p: ServerCommandParams| async move {
         process::command(&c, &p.server, &p.line).await?;
         Ok(Ok_::Yes)
@@ -251,7 +287,9 @@ pub fn register(r: &mut Registry) {
         let (lines, next) = live::of(&c, &s.id).lines(p.after, MAX_LINES);
         Ok(ServerLog { lines, next })
     });
-    r.add("hosting.status", Hosting, "What a server is doing: players, speed, memory, addresses.", |c, p: ServerStatusParams| async move { process::status(&c, &p.server, p.measure).await });
+    r.add("hosting.status", Hosting, "What a server is doing: players, speed, memory, addresses.", |c, p: ServerStatusParams| async move {
+        process::status(&c, &p.server, p.measure).await
+    });
 
     r.add("hosting.properties", Hosting, "Settings of server.properties as a form.", |c, p: ServerParams| async move {
         let s = store::find(&c, &p.server)?;
@@ -260,38 +298,70 @@ pub fn register(r: &mut Registry) {
         let props = Properties::load(&file)?;
         Ok::<PropertiesView, Error>(properties::view(&props, &s.mc_version, waiting))
     });
-    r.add("hosting.setProperties", Hosting, "Change settings of server.properties. A running server takes them over on its next start.", |c, p: SetPropertiesParams| async move {
-        let s = store::find(&c, &p.server)?;
-        create::set_properties(&c, &s, p.values).await?;
-        let s = store::get(&c, &s.id)?;
-        let waiting = !live::of(&c, &s.id).state.lock().pending.is_empty();
-        Ok::<PropertiesView, Error>(properties::view(&Properties::load(&store::dir(&c, &s.id).join("server.properties"))?, &s.mc_version, waiting))
+    r.add(
+        "hosting.setProperties",
+        Hosting,
+        "Change settings of server.properties. A running server takes them over on its next start.",
+        |c, p: SetPropertiesParams| async move {
+            let s = store::find(&c, &p.server)?;
+            create::set_properties(&c, &s, p.values).await?;
+            let s = store::get(&c, &s.id)?;
+            let waiting = !live::of(&c, &s.id).state.lock().pending.is_empty();
+            Ok::<PropertiesView, Error>(properties::view(
+                &Properties::load(&store::dir(&c, &s.id).join("server.properties"))?,
+                &s.mc_version,
+                waiting,
+            ))
+        },
+    );
+    r.add("hosting.players", Hosting, "Who is online, invited, an operator or banned.", |c, p: ServerParams| async move {
+        players::view(&c, &store::find(&c, &p.server)?).await
     });
-    r.add("hosting.players", Hosting, "Who is online, invited, an operator or banned.", |c, p: ServerParams| async move { players::view(&c, &store::find(&c, &p.server)?).await });
-    r.add("hosting.playerAction", Hosting, "Invite, promote, kick or ban a player, and take it back.", |c, p: PlayerActionParams| async move {
-        players::act(&c, &store::find(&c, &p.server)?, p.player.trim(), p.action, p.reason.as_deref()).await
-    });
+    r.add(
+        "hosting.playerAction",
+        Hosting,
+        "Invite, promote, kick or ban a player, and take it back.",
+        |c, p: PlayerActionParams| async move {
+            players::act(&c, &store::find(&c, &p.server)?, p.player.trim(), p.action, p.reason.as_deref()).await
+        },
+    );
     r.add("hosting.whitelist", Hosting, "Only let invited players in, or everyone.", |c, p: WhitelistParams| async move {
         players::set_whitelist(&c, &store::find(&c, &p.server)?, p.enabled).await
     });
 
-    r.add("hosting.content.search", Hosting, "Search plugins or mods that run on a server.", |c, p: ServerSearchParams| async move { content::search(&c, p).await });
-    r.add("hosting.content.install", Hosting, "Install plugins or mods with everything they need.", |c, p: InstallContentParams| async move { content::install(&c, &p.server, p.picks).await })
-        .yields::<ServerContentChange>();
-    r.add("hosting.content.list", Hosting, "Plugins or mods of a server.", |c, p: ServerParams| async move { content::list(&c, &store::find(&c, &p.server)?).await });
+    r.add("hosting.content.search", Hosting, "Search plugins or mods that run on a server.", |c, p: ServerSearchParams| async move {
+        content::search(&c, p).await
+    });
+    r.add(
+        "hosting.content.install",
+        Hosting,
+        "Install plugins or mods with everything they need.",
+        |c, p: InstallContentParams| async move { content::install(&c, &p.server, p.picks).await },
+    )
+    .yields::<ServerContentChange>();
+    r.add("hosting.content.list", Hosting, "Plugins or mods of a server.", |c, p: ServerParams| async move {
+        content::list(&c, &store::find(&c, &p.server)?).await
+    });
     r.add("hosting.content.toggle", Hosting, "Switch plugins or mods on or off.", |c, p: ToggleContentParams| async move {
         content::toggle(&c, &store::find(&c, &p.server)?, p.paths, p.enabled).await
     });
-    r.add("hosting.content.remove", Hosting, "Move plugins or mods to the trash. Their settings stay.", |c, p: ContentPathsParams| async move {
-        Ok::<Vec<ContentEntry>, Error>(content::remove(&c, &store::find(&c, &p.server)?, p.paths).await?)
-    })
+    r.add(
+        "hosting.content.remove",
+        Hosting,
+        "Move plugins or mods to the trash. Their settings stay.",
+        |c, p: ContentPathsParams| async move { content::remove(&c, &store::find(&c, &p.server)?, p.paths).await },
+    )
     .destructive();
     r.add("hosting.content.checkUpdates", Hosting, "Look for newer versions of plugins or mods.", |c, p: ServerParams| async move {
-        Ok::<Vec<ServerContentUpdate>, Error>(content::check_updates(&c, &store::find(&c, &p.server)?).await?)
+        content::check_updates(&c, &store::find(&c, &p.server)?).await
     });
-    r.add("hosting.content.update", Hosting, "Update plugins or mods.", |c, p: UpdateContentParams| async move { content::update(&c, &p.server, p.paths).await })
-        .yields::<ServerContentChange>();
-    r.add("hosting.content.addFile", System, "Add a plugin or mod from this computer.", |c, p: AddFileParams| async move { content::add_file(&c, &store::find(&c, &p.server)?, p.path).await });
+    r.add("hosting.content.update", Hosting, "Update plugins or mods.", |c, p: UpdateContentParams| async move {
+        content::update(&c, &p.server, p.paths).await
+    })
+    .yields::<ServerContentChange>();
+    r.add("hosting.content.addFile", System, "Add a plugin or mod from this computer.", |c, p: AddFileParams| async move {
+        content::add_file(&c, &store::find(&c, &p.server)?, p.path).await
+    });
 
     r.add("hosting.backup", Hosting, "Back up a server, also while it runs.", |c, p: BackupParams| async move {
         let s = store::find(&c, &p.server)?;
@@ -303,13 +373,19 @@ pub fn register(r: &mut Registry) {
         let s = store::find(&c, &p.server)?;
         fsx::blocking(move || Ok(backup::list(&c, &s.id))).await
     });
-    r.add("hosting.restoreBackup", Hosting, "Go back to a backup. What is there now becomes a backup itself.", |c, p: BackupRef| async move {
-        let s = store::find(&c, &p.server)?;
-        process::ensure_stopped(&c, &s).await?;
-        process::ensure_free(&c, &s)?;
-        let spec = TaskSpec::new("hosting.files.restore", text!("hosting.task.restore", "Restoring {name}", name = s.name)).subject(&s.id);
-        Ok(c.tasks.spawn(&c, spec, move |c, t| async move { backup::restore(&c, &s.id, &p.backup, &t).await }))
-    })
+    r.add(
+        "hosting.restoreBackup",
+        Hosting,
+        "Go back to a backup. What is there now becomes a backup itself.",
+        |c, p: BackupRef| async move {
+            let s = store::find(&c, &p.server)?;
+            process::ensure_stopped(&c, &s).await?;
+            process::ensure_free(&c, &s)?;
+            let spec =
+                TaskSpec::new("hosting.files.restore", text!("hosting.task.restore", "Restoring {name}", name = s.name)).subject(&s.id);
+            Ok(c.tasks.spawn(&c, spec, move |c, t| async move { backup::restore(&c, &s.id, &p.backup, &t).await }))
+        },
+    )
     .yields::<HostRestored>();
     r.add("hosting.labelBackup", Hosting, "Name a backup to keep it, or take the name away.", |c, p: LabelBackupParams| async move {
         backup::set_label(&c, &store::find(&c, &p.server)?.id, &p.backup, p.label)
@@ -321,18 +397,37 @@ pub fn register(r: &mut Registry) {
     })
     .destructive();
 
-    r.add("tunnels.options", Hosting, "Ways to let friends in, best first for this network, and what each one means.", |c, p: TunnelTarget| async move { tunnels::options(&c, &p).await });
-    r.add("tunnels.start", Hosting, "Open a server or a world to friends. Needs the user's consent the first time.", |c, p: StartTunnelParams| async move { tunnels::start(&c, p).await })
-        .yields::<TunnelStatus>();
+    r.add(
+        "tunnels.options",
+        Hosting,
+        "Ways to let friends in, best first for this network, and what each one means.",
+        |c, p: TunnelTarget| async move { tunnels::options(&c, &p).await },
+    );
+    r.add(
+        "tunnels.start",
+        Hosting,
+        "Open a server or a world to friends. Needs the user's consent the first time.",
+        |c, p: StartTunnelParams| async move { tunnels::start(&c, p).await },
+    )
+    .yields::<TunnelStatus>();
     r.add("tunnels.stop", Hosting, "Close a tunnel.", |c, p: TunnelTarget| async move {
         tunnels::stop(&c, &p).await?;
         Ok(Ok_::Yes)
     });
     r.add("tunnels.status", Hosting, "Open tunnels with their addresses.", |c, _: NoParams| async move { Ok(tunnels::status(&c)) });
-    r.add("tunnels.test", Hosting, "Try to reach the public address, and explain what is wrong.", |c, p: TunnelTarget| async move { tunnels::test(&c, &p).await });
-    r.add("tunnels.lanGames", Hosting, "Worlds that are open to the network right now. Takes three seconds.", |_, _: NoParams| async { tunnels::lan::listen().await });
-    r.add("tunnels.forget", Hosting, "Take back the consent to a tunnel service, and remove its keys and programs.", |c, p: ForgetTunnelParams| async move {
-        tunnels::forget(&c, p.kind).await?;
-        Ok(Ok_::Yes)
+    r.add("tunnels.test", Hosting, "Try to reach the public address, and explain what is wrong.", |c, p: TunnelTarget| async move {
+        tunnels::test(&c, &p).await
     });
+    r.add("tunnels.lanGames", Hosting, "Worlds that are open to the network right now. Takes three seconds.", |_, _: NoParams| async {
+        tunnels::lan::listen().await
+    });
+    r.add(
+        "tunnels.forget",
+        Hosting,
+        "Take back the consent to a tunnel service, and remove its keys and programs.",
+        |c, p: ForgetTunnelParams| async move {
+            tunnels::forget(&c, p.kind).await?;
+            Ok(Ok_::Yes)
+        },
+    );
 }

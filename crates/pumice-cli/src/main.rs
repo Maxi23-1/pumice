@@ -225,8 +225,9 @@ async fn run(cli: Cli) -> Result<()> {
                 out::line(&e);
             }
         }
-        Command::Serve { port, token, origin } => serve::run(p, port, token, origin).await?,
+        Command::Serve { port, token, origin } => serve::run(p.clone(), port, token, origin).await?,
     }
+    p.shutdown().await;
     Ok(())
 }
 

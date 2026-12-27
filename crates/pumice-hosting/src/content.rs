@@ -34,7 +34,9 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
         "neoforge" => "NeoForge".to_string(),
         other => other[..1].to_uppercase() + &other[1..],
     };
-    let e = |message: String, hint: &str| Err(Error::unsupported(message).key("error.hosting.wrongJar").hint(hint).details(json!({ "file": file, "loaders": loaders })));
+    let e = |message: String, hint: &str| {
+        Err(Error::unsupported(message).key("error.hosting.wrongJar").hint(hint).details(json!({ "file": file, "loaders": loaders })))
+    };
     if loaders.is_empty() {
         return e(format!("{file} is neither a plugin nor a mod"), "Pick a .jar file made for servers.");
     }
@@ -47,13 +49,18 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
             format!("{file} is a {} mod, and {} takes plugins", name(&loaders[0]), s.name()),
             "Look for a plugin that does the same, or make a server for mods.",
         ),
-        (Extends::Mods, true) => e(
-            format!("{file} is a plugin, and {} takes mods", s.name()),
-            "Look for a mod that does the same, or make a Paper server.",
-        ),
+        (Extends::Mods, true) => {
+            e(format!("{file} is a plugin, and {} takes mods", s.name()), "Look for a mod that does the same, or make a Paper server.")
+        }
         (Extends::Plugins, true) => e(format!("{file} only works on Paper"), "Switch the server to Paper. It runs Spigot plugins too."),
-        (Extends::Mods, false) => e(format!("{file} is made for {}, not for {}", loaders.iter().map(|l| name(l)).collect::<Vec<_>>().join(" and "), s.name()), "Download the version for this loader."),
-        (Extends::Nothing, _) => e("The original server takes neither plugins nor mods".into(), "Switch it to Paper for plugins, or to Fabric for mods. The world stays."),
+        (Extends::Mods, false) => e(
+            format!("{file} is made for {}, not for {}", loaders.iter().map(|l| name(l)).collect::<Vec<_>>().join(" and "), s.name()),
+            "Download the version for this loader.",
+        ),
+        (Extends::Nothing, _) => e(
+            "The original server takes neither plugins nor mods".into(),
+            "Switch it to Paper for plugins, or to Fabric for mods. The world stays.",
+        ),
     }
 }
 
@@ -191,7 +198,13 @@ fn choose(s: &Server, list: Vec<Version>) -> Option<Version> {
     source::best(list.into_iter().filter(|v| rank(v) == first).collect())
 }
 
-async fn plan(ctx: &Ctx, s: &Server, have: &[ContentEntry], picks: Vec<ServerPick>, task: &TaskCtx) -> Result<(Vec<Planned>, Vec<MissingDependency>)> {
+async fn plan(
+    ctx: &Ctx,
+    s: &Server,
+    have: &[ContentEntry],
+    picks: Vec<ServerPick>,
+    task: &TaskCtx,
+) -> Result<(Vec<Planned>, Vec<MissingDependency>)> {
     let q = version_query(s);
     let mut queue: VecDeque<(ServerPick, Option<String>)> = picks.into_iter().map(|p| (p, None)).collect();
     let (mut out, mut missing): (Vec<Planned>, Vec<MissingDependency>) = (vec![], vec![]);
@@ -226,13 +239,20 @@ async fn plan(ctx: &Ctx, s: &Server, have: &[ContentEntry], picks: Vec<ServerPic
             continue;
         }
         if !version.loaders.is_empty() && !version.loaders.iter().any(|l| q.loaders.contains(l)) {
-            return Err(Error::unsupported(format!("{} is made for {}, not for {}", version.name, version.loaders.join(", "), s.software.name())).key("error.hosting.wrongJar"));
+            return Err(Error::unsupported(format!(
+                "{} is made for {}, not for {}",
+                version.name,
+                version.loaders.join(", "),
+                s.software.name()
+            ))
+            .key("error.hosting.wrongJar"));
         }
         let label = title.clone().unwrap_or_else(|| version.name.clone());
         for d in version.requires() {
             let name = d.name.clone().or(d.project_id.clone()).unwrap_or_default();
             let present = have.iter().filter(|e| e.enabled).any(|e| {
-                let same = d.project_id.is_some() && e.origin.as_ref().is_some_and(|o| o.provider == version.provider && Some(&o.project_id) == d.project_id.as_ref());
+                let same = d.project_id.is_some()
+                    && e.origin.as_ref().is_some_and(|o| o.provider == version.provider && Some(&o.project_id) == d.project_id.as_ref());
                 let named = |n: &str| !name.is_empty() && pumice_content::model::squash(n) == pumice_content::model::squash(&name);
                 same || named(&e.name) || e.mod_ids.iter().any(|i| named(i))
             });
@@ -243,7 +263,11 @@ async fn plan(ctx: &Ctx, s: &Server, have: &[ContentEntry], picks: Vec<ServerPic
                 missing.push(MissingDependency { name, needed_by: label.clone(), url: d.url.clone() });
                 continue;
             }
-            let pick = ServerPick { provider: version.provider.clone(), project_id: d.project_id.clone().unwrap_or_default(), version_id: d.version_id.clone().filter(|_| d.project_id.is_none()) };
+            let pick = ServerPick {
+                provider: version.provider.clone(),
+                project_id: d.project_id.clone().unwrap_or_default(),
+                version_id: d.version_id.clone().filter(|_| d.project_id.is_none()),
+            };
             queue.push_back((pick, Some(label.clone())));
         }
         let replaces = have
@@ -265,7 +289,9 @@ async fn carry_out(ctx: &Ctx, s: &Server, picks: Vec<ServerPick>, task: &TaskCtx
     let (plan, missing) = plan(ctx, s, &have, picks, task).await?;
     let active = live::of(ctx, &s.id).is_active();
     if active && plan.iter().any(|p| p.replaces.is_some()) {
-        return Err(Error::conflict("Files that a running server uses cannot be replaced").key("error.hosting.running").hint("Stop the server and try again."));
+        return Err(Error::conflict("Files that a running server uses cannot be replaced")
+            .key("error.hosting.running")
+            .hint("Stop the server and try again."));
     }
     let tmp = ctx.paths.tmp().join(format!("server-content-{}", uuid::Uuid::new_v4()));
     let done = fetch_and_place(ctx, s, folder, kind, plan, &have, &tmp, task).await;
@@ -275,7 +301,16 @@ async fn carry_out(ctx: &Ctx, s: &Server, picks: Vec<ServerPick>, task: &TaskCtx
 }
 
 #[allow(clippy::too_many_arguments, reason = "one step of the function above, split off to clean up after it")]
-async fn fetch_and_place(ctx: &Ctx, s: &Server, folder: &str, kind: ContentKind, plan: Vec<Planned>, have: &[ContentEntry], tmp: &Path, task: &TaskCtx) -> Result<Vec<ContentEntry>> {
+async fn fetch_and_place(
+    ctx: &Ctx,
+    s: &Server,
+    folder: &str,
+    kind: ContentKind,
+    plan: Vec<Planned>,
+    have: &[ContentEntry],
+    tmp: &Path,
+    task: &TaskCtx,
+) -> Result<Vec<ContentEntry>> {
     let mut downloads = vec![];
     for (i, p) in plan.iter().enumerate() {
         let src = source::get(ctx, &p.version.provider)?;
@@ -286,7 +321,8 @@ async fn fetch_and_place(ctx: &Ctx, s: &Server, folder: &str, kind: ContentKind,
         }
         let name = d.dest.file_name().and_then(|n| n.to_str()).map(fsx::sanitize_filename).unwrap_or_default();
         if !name.to_ascii_lowercase().ends_with(".jar") {
-            return Err(Error::unsupported(format!("{} is not a .jar file", p.version.name)).hint("Open its page and follow the instructions there."));
+            return Err(Error::unsupported(format!("{} is not a .jar file", p.version.name))
+                .hint("Open its page and follow the instructions there."));
         }
         // A folder each: two projects may use the same file name.
         d.dest = tmp.join(i.to_string()).join(name);
@@ -383,7 +419,10 @@ pub async fn add_file(ctx: &Ctx, s: &Server, file: PathBuf) -> Result<ContentEnt
 }
 
 fn known<'a>(all: &'a [ContentEntry], paths: &[String]) -> Result<Vec<&'a ContentEntry>> {
-    paths.iter().map(|p| all.iter().find(|e| e.path == *p).ok_or_else(|| Error::not_found(format!("{p} is not installed on this server")))).collect()
+    paths
+        .iter()
+        .map(|p| all.iter().find(|e| e.path == *p).ok_or_else(|| Error::not_found(format!("{p} is not installed on this server"))))
+        .collect()
 }
 
 pub async fn toggle(ctx: &Ctx, s: &Server, paths: Vec<String>, enabled: bool) -> Result<Vec<ContentEntry>> {
@@ -399,7 +438,8 @@ pub async fn toggle(ctx: &Ctx, s: &Server, paths: Vec<String>, enabled: bool) ->
                 fsx::rename_retry(&disk_path(&dir, e)?, &disk_path(&dir, &new)?)?;
             }
         }
-        store::update(&c, &s.id, |r| r.content.iter_mut().filter(|e| paths.contains(&e.path)).for_each(|e| e.enabled = enabled)).map(|s| s.content)
+        store::update(&c, &s.id, |r| r.content.iter_mut().filter(|e| paths.contains(&e.path)).for_each(|e| e.enabled = enabled))
+            .map(|s| s.content)
     })
     .await
 }
@@ -441,7 +481,12 @@ pub async fn check_updates(ctx: &Ctx, s: &Server) -> Result<Vec<ServerContentUpd
         }
         let asked: Vec<UpdateQuery> = mine
             .iter()
-            .map(|e| UpdateQuery { sha1: e.sha1.clone(), kind: e.kind, origin: e.origin.as_ref().map(|o| (o.project_id.clone(), o.version_id.clone())), filter: filter.clone() })
+            .map(|e| UpdateQuery {
+                sha1: e.sha1.clone(),
+                kind: e.kind,
+                origin: e.origin.as_ref().map(|o| (o.project_id.clone(), o.version_id.clone())),
+                filter: filter.clone(),
+            })
             .collect();
         for (e, v) in mine.into_iter().zip(src.updates(ctx, &asked).await?) {
             if let Some(version) = v {

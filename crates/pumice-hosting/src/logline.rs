@@ -19,8 +19,13 @@ pub struct Parsed {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Signal {
     /// `Done (3.2s)! For help, type "help"`
-    Ready { seconds: f32 },
-    Uuid { name: String, uuid: String },
+    Ready {
+        seconds: f32,
+    },
+    Uuid {
+        name: String,
+        uuid: String,
+    },
     Joined(String),
     Left(String),
     /// Everything was written after `save-all`.
@@ -145,13 +150,17 @@ fn player(s: &str) -> Option<&str> {
     ok.then_some(s)
 }
 
-/// Only lines with a header are looked at, so text printed by a plugin cannot pass for the game.
+/// Apart from tick times, only lines with a header count, so text printed by a plugin cannot pass for the game.
 /// Chat cannot either: its lines start with `<name>`, `[name]` or `* name`.
 pub fn signal(p: &Parsed) -> Option<Signal> {
     // Newer versions mark chat that is not signed.
     let m = p.msg.strip_prefix("[Not Secure] ").unwrap_or(&p.msg).trim();
-    if !p.header || m.starts_with('<') {
+    if m.starts_with('<') {
         return None;
+    }
+    if !p.header {
+        // The answer to `tick query` is one message with several lines.
+        return ticks(m);
     }
     if let Some(r) = m.strip_prefix("Done (")
         && let Some((t, after)) = r.split_once(')')
@@ -188,7 +197,8 @@ pub fn signal(p: &Parsed) -> Option<Signal> {
 }
 
 fn number(s: &str) -> Option<f32> {
-    let s: String = s.trim_start_matches(|c: char| !c.is_ascii_digit()).chars().take_while(|c| c.is_ascii_digit() || matches!(c, '.' | ',')).collect();
+    let s: String =
+        s.trim_start_matches(|c: char| !c.is_ascii_digit()).chars().take_while(|c| c.is_ascii_digit() || matches!(c, '.' | ',')).collect();
     s.trim_end_matches([',', '.']).replace(',', ".").parse().ok()
 }
 
@@ -220,6 +230,8 @@ fn ticks(m: &str) -> Option<Signal> {
 pub fn is_measurement(msg: &str) -> bool {
     let m = msg.trim();
     ticks(m).is_some()
-        || ["Server tick times", "The game is running", "Target tick rate", "Percentiles: ", "Dimension ", "Dim ", "Dim"].iter().any(|p| m.starts_with(p))
+        || ["Server tick times", "The game is running", "Target tick rate", "Percentiles: ", "Dimension ", "Dim ", "Dim"]
+            .iter()
+            .any(|p| m.starts_with(p))
         || m.contains(" TPS (") && m.contains("ms/tick")
 }

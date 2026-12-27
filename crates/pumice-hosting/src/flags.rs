@@ -78,7 +78,11 @@ pub fn plan(s: &Server, hw: &Hardware) -> JvmPlan {
     // would have to move other programs to the disk for it.
     let roomy = hw.available_mb / 3 * 2 > mb;
     if hw.available_mb > 0 && hw.available_mb < mb {
-        warnings.push(text!("hosting.jvm.busy", "Only {free} MB of memory are free right now. Close other programs before starting.", free = hw.available_mb));
+        warnings.push(text!(
+            "hosting.jvm.busy",
+            "Only {free} MB of memory are free right now. Close other programs before starting.",
+            free = hw.available_mb
+        ));
     }
     let mut args = vec![format!("-Xms{}M", if roomy { mb } else { (mb / 4).max(256) }), format!("-Xmx{mb}M")];
     let why = match s.jvm_preset {
@@ -98,7 +102,11 @@ pub fn plan(s: &Server, hw: &Hardware) -> JvmPlan {
                 args.push("-XX:+AlwaysPreTouch".into());
             }
             if recommended {
-                text!("hosting.jvm.recommended", "The options that the makers of {software} recommend for this version. They keep the pauses for cleaning memory short.", software = s.software.name())
+                text!(
+                    "hosting.jvm.recommended",
+                    "The options that the makers of {software} recommend for this version. They keep the pauses for cleaning memory short.",
+                    software = s.software.name()
+                )
             } else {
                 text!("hosting.jvm.aikar", "Aikar's options, used by most servers. They keep the pauses for cleaning memory short.")
             }

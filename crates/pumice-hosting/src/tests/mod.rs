@@ -1,8 +1,8 @@
 //! Tests that need more than one module.
 
 mod files;
-mod live_servers;
 mod lines;
+mod live_servers;
 mod properties;
 mod running;
 mod tunnels;

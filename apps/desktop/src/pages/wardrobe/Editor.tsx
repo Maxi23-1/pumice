@@ -1,14 +1,13 @@
 // "Touch up": paint a skin on the 3D player or on the flat template.
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { pickFile } from "../../lib/files";
+import { saveAs } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { back, canBack, navigate } from "../../lib/router";
-import { Button, Dialog, ErrorNote, Icon, type IconName, MenuButton, prompt, Segmented, Select, Skeleton, Switch, toast, tooltip } from "../../ui/kit";
+import { Button, ErrorNote, Icon, type IconName, MenuButton, prompt, Segmented, Select, Skeleton, Switch, toast, tooltip } from "../../ui/kit";
 import { ColourPicker } from "./ColourPicker";
-import { addFiles } from "./dialogs";
 import { faceRect, type Layer, mirrored, PARTS, skinBoxes, type SkinVariant, texelTable } from "./model";
-import { addPixels, area, blankSkin, download, fromHex, getPixel, line, loadImage, mainColours, type RGBA, setPixel, SIZE, toHex, toPixels, toPng } from "./pixels";
+import { addPixels, area, blankSkin, fromHex, getPixel, line, loadImage, mainColours, type RGBA, setPixel, SIZE, toHex, toPixels, toPng } from "./pixels";
 import { Template } from "./Template";
 import { createViewer, type Viewer } from "./viewer";
 
@@ -83,7 +82,6 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
   const [colour, setColour] = createSignal(mainColours(d.image.data, 1)[0] ?? "#f5b83d");
   const [recent, setRecent] = createSignal<string[]>([]);
   const [hover, setHover] = createSignal<[number, number]>();
-  const [rescue, setRescue] = createSignal<string>();
   let viewer: Viewer | undefined;
   let canvas!: HTMLCanvasElement;
 
@@ -246,12 +244,8 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
     const name = await prompt({ title: t("wardrobe.saveTitle"), label: t("shell.name"), value: props.name ? t("wardrobe.copyOf", { name: props.name }) : t("wardrobe.mySkin"), confirm: t("common.save") });
     if (!name) return;
     const s = await addPixels(d.image.data, name, variant());
-    if (s) {
-      toast({ tone: "ok", title: t("wardrobe.added", { name: s.name }) });
-      return saved(s.sha1);
-    }
-    download(await toPng(d.image.data), `${name}.png`, "image/png");
-    setRescue(name);
+    toast({ tone: "ok", title: t("wardrobe.added", { name: s.name }) });
+    saved(s.sha1);
   };
   const startOver = () => {
     const first = d.undo[0];
@@ -305,7 +299,7 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
           tip={t("common.more")}
           items={() => [
             { label: t("wardrobe.startOver"), icon: "rotate-ccw", disabled: !d.undo.length, onSelect: startOver },
-            { label: t("wardrobe.exportPng"), icon: "file-down", onSelect: async () => download(await toPng(d.image.data), `${props.name ?? t("wardrobe.mySkin")}.png`, "image/png") },
+            { label: t("wardrobe.exportPng"), icon: "file-down", onSelect: async () => saveAs(await toPng(d.image.data), `${props.name ?? t("wardrobe.mySkin")}.png`, "image/png") },
           ]}
         />
       </header>
@@ -397,28 +391,6 @@ function Studio(props: { id: string; draft: Draft; name?: string }) {
           </label>
         </div>
       </div>
-
-      <Dialog
-        open={!!rescue()}
-        width={460}
-        title={t("wardrobe.oneMoreStep")}
-        onClose={() => setRescue()}
-        footer={
-          <Button
-            tone="primary"
-            icon="folder-open"
-            onClick={async () => {
-              const path = await pickFile({ title: t("wardrobe.chooseFile"), extensions: ["png"] });
-              const s = path && (await addFiles([path]));
-              if (s) saved(s.sha1);
-            }}
-          >
-            {t("wardrobe.chooseSaved")}
-          </Button>
-        }
-      >
-        <p class="soft">{t("wardrobe.oneMoreStepBody", { file: `${rescue()}.png` })}</p>
-      </Dialog>
     </>
   );
 }

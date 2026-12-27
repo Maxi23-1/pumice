@@ -34,7 +34,8 @@ const clean = (v) => {
   if (!v || typeof v !== "object") return v;
   const out = {};
   for (const [k, x] of Object.entries(v)) {
-    if (["format", "minimum", "maximum", "$schema"].includes(k)) continue;
+    // Inside `properties` the same words are names of fields.
+    if (["format", "minimum", "maximum", "$schema"].includes(k) && typeof x !== "object") continue;
     if (k === "default") continue;
     out[k] = clean(x);
   }

@@ -49,7 +49,9 @@ pub struct Property {
 
 impl Property {
     pub fn check(&self, value: &str) -> Result<()> {
-        let bad = |why: String| Err(Error::invalid(format!("{}: {why}", self.name.en)).key("error.hosting.property").details(json!({ "key": self.key })));
+        let bad = |why: String| {
+            Err(Error::invalid(format!("{}: {why}", self.name.en)).key("error.hosting.property").details(json!({ "key": self.key })))
+        };
         match &self.kind {
             PropertyKind::Toggle if !matches!(value, "true" | "false") => bad("only true or false is possible".into()),
             PropertyKind::Number { min, max } => match value.trim().parse::<i64>() {

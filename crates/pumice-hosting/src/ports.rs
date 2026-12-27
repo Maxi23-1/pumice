@@ -10,7 +10,10 @@ pub const DEFAULT: u16 = 25565;
 pub fn is_free(port: u16) -> bool {
     // Windows lets a program listen on every address while another has the same port on one of
     // them, so a successful bind is not enough.
-    port > 0 && TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).is_ok() && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok() && !answers(port)
+    port > 0
+        && TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).is_ok()
+        && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+        && !answers(port)
 }
 
 /// Something accepts connections. Catches servers that only listen on IPv6.

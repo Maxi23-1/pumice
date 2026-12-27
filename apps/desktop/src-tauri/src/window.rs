@@ -29,7 +29,7 @@ impl Shell {
     }
 
     pub fn stays_alive(&self, app: &AppHandle) -> bool {
-        self.hibernating.load(Ordering::Relaxed) || app.state::<Pumice>().ctx.settings.get().close_to_tray
+        self.hibernating.load(Ordering::Relaxed) || stays_in_tray(&app.state::<Pumice>())
     }
 
     /// Show the window once it has something to show.
@@ -48,6 +48,12 @@ impl Shell {
         }
         ms
     }
+}
+
+/// Closing the window does not end the launcher: the user wants it that way, or friends are playing on
+/// a server that would stop.
+fn stays_in_tray(p: &Pumice) -> bool {
+    p.ctx.settings.get().close_to_tray || p.hosts_something()
 }
 
 /// Create the window, hidden. `ui_ready` shows it; if the page never gets there, a timer does,
@@ -70,7 +76,7 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     let handle = app.clone();
     win.on_window_event(move |e| {
         if let WindowEvent::CloseRequested { .. } = e
-            && handle.state::<Pumice>().ctx.settings.get().close_to_tray
+            && stays_in_tray(&handle.state::<Pumice>())
         {
             ensure_tray(&handle);
         }
@@ -102,7 +108,7 @@ pub fn wake(app: &AppHandle, route: Option<String>) {
     if let Err(e) = open(app, route) {
         tracing::error!("cannot open the window: {e}");
     }
-    if !app.state::<Pumice>().ctx.settings.get().close_to_tray {
+    if !stays_in_tray(&app.state::<Pumice>()) {
         app.state::<Shell>().tray.lock().take();
     }
 }
