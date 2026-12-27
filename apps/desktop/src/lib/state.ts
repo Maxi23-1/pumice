@@ -6,7 +6,7 @@ import { ApiError, assetUrl, call, callRaw, type Method, onEvent, type Params, t
 import type { GameState, Instance, LogLine, Settings, TaskInfo } from "../api/types";
 import { applyLook, type Look, onSystemMode } from "../theme/apply";
 import { BUILTIN, type Theme } from "../theme/themes";
-import { resolveLanguage, setLanguage } from "./i18n";
+import { language, resolveLanguage, setLanguage } from "./i18n";
 
 // ---- settings ------------------------------------------------------------------------------
 
@@ -193,6 +193,14 @@ export const samples = (session: string) => metrics[session] ?? [];
 
 // ---- start-up ------------------------------------------------------------------------------
 
+/** Games started by another window or by the command line are found this way; events follow from then on. */
+async function readGames() {
+  const running = (await callRaw("game.running").catch(() => [])) as GameState[];
+  batch(() => {
+    for (const g of running) setGames(g.session, reconcile(g));
+  });
+}
+
 export async function boot() {
   const s = await call("settings.get");
   setSettingsStore("value", s);
@@ -207,6 +215,8 @@ export async function boot() {
         void call("settings.get").then((v) => {
           setSettingsStore("value", reconcile(v));
           refreshLook();
+          const lang = resolveLanguage(v.language ?? "");
+          if (lang !== language()) void setLanguage(lang);
         });
         break;
       case "themesChanged":
@@ -245,15 +255,15 @@ export async function boot() {
     if (Date.now() - looked < 2000) return;
     looked = Date.now();
     void call("instances.reload").catch(() => {});
+    void readGames();
   });
   // Not needed for the first paint.
   queueMicrotask(async () => {
     if (!BUILTIN.some((b) => b.id === ui().theme)) await loadThemes().then(refreshLook);
     else void loadThemes();
-    const [list, running] = await Promise.all([call("tasks.list"), callRaw("game.running").catch(() => []) as Promise<GameState[]>]);
+    const [list] = await Promise.all([call("tasks.list"), readGames()]);
     batch(() => {
       for (const x of list) setTaskMap(x.id, x);
-      for (const g of running) setGames(g.session, g);
     });
   });
 }
