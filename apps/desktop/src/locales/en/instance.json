@@ -531,5 +531,11 @@
   "sharedWithMany": "{count, one: Shares with # instance, other: Shares with # instances}",
   "sharedMore": "Share something else",
   "sharedHint": "What you change here also changes in the other instances of the group. You decide what is shared.",
-  "sharedTitle": "Shared with other instances"
+  "sharedTitle": "Shared with other instances",
+  "createPack": "Create a pack",
+  "mergePacks": "Merge packs",
+  "mergeThese": "Merge them",
+  "mergeWith": "Merge with others",
+  "mergeCount": "Merge these {count}",
+  "editCopy": "Edit a copy"
 }

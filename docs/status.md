@@ -35,6 +35,9 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Server directory | Three lists at once, with their repeats joined (`play.` addresses, several addresses of one server) and players counted by our own ping |
 | Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. A merge of two packs (5,109 files, 0.9 s) was looked at in the game: colours from one, textures from the other |
 | Skin catalogue | Browse, search and categories from Photo2Skin, MC Skins Free and MineSkin, plus the skin of any player by name, against the real sites. Wearing a found skin was tested with an offline account only. None of the sites marks adult content; Pumice filters by words and looks at the pictures of MineSkin, which can miss something |
+| Item pictures | All 1,686 items of 26.4 drawn from the game's own models and looked at; samples from 1.21.1, three mods and old numeric ids |
+| Texture pack editor | Painted, resized, recoloured and put into an instance in the running app; not yet looked at inside the game |
+| Merging from an instance | Two packs merged, the originals switched off, and undone again in the running app |
 | World editor, map and backups | Copies of a 26.2 and a 1.21.1 world: 24,659 chunks read, and about 310 data files written back byte for byte |
 | Command line | Creating, starting, listing and closing a game; crash analysis; timeline |
 <!-- tested:end -->

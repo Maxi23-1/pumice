@@ -792,6 +792,7 @@
   "plugin.perm.worldsRead": "Ver tus mundos",
   "plugin.perm.worldsWrite": "Cambiar y eliminar tus mundos",
   "respack.reason.build": "Antes de agregar el paquete fusionado {name}",
+  "respack.reason.studio": "Antes de agregar el paquete de texturas {name}",
   "respack.warn.bedrock": "Este paquete es para Minecraft: Bedrock Edition y no funciona en Java Edition.",
   "respack.warn.broken": "{count} archivos no se pudieron leer y se omiten al fusionar.",
   "respack.warn.companions": "Se dejaron fuera {count} archivos de animación, normales, especulares o emisivos porque su textura viene de otro paquete.",
@@ -1161,5 +1162,7 @@
   "task.packs.await": "Esperando descargas para {name}",
   "task.packs.awaitLeft": "Faltan {count} archivos por descargar",
   "task.packs.manual": "Agregando a {name} los archivos descargados",
-  "compat.why.twice": "Los dos archivos tienen el mismo identificador, y Quilt se detiene cuando encuentra eso."
+  "task.studio.export": "Guardar {name}",
+  "task.studio.install": "Poner {name} en {instance}",
+  "task.textures.download": "Descargar las imágenes de Minecraft {version}"
 }

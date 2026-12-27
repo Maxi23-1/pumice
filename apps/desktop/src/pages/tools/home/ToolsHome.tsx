@@ -9,7 +9,9 @@ import { Button, Icon, type IconName, TextField } from "../../../ui/kit";
 import { type FoundLauncher, importPath, type SyncGroup } from "../api";
 import { MergeArt } from "../merge/MergeArt";
 import { StorageBar } from "../storage/StorageBar";
+import { PaintArt } from "../textures/PaintArt";
 import "../merge/merge.css";
+import "../textures/textures.css";
 import "./home.css";
 
 const go = (path: string) => () => navigate(path);
@@ -32,17 +34,30 @@ export default function ToolsHome() {
       </header>
 
       <div class="th">
-        <section class="card th-merge" data-hover data-part="tool-merge">
-          <button type="button" class="tl-cover" aria-label={t("tools.merge.title")} onClick={go("/tools/merge")} />
-          <MergeArt />
-          <div class="th-text">
-            <h2>{t("tools.merge.title")}</h2>
-            <p>{t("tools.home.merge")}</p>
-            <span class="th-go">
-              {t("tools.home.mergeGo")} <Icon name="arrow-right" />
-            </span>
-          </div>
-        </section>
+        <div class="th-two">
+          <section class="card th-big" data-hover data-part="tool-merge">
+            <button type="button" class="tl-cover" aria-label={t("tools.merge.title")} onClick={go("/tools/merge")} />
+            <MergeArt />
+            <div class="th-text">
+              <h2>{t("tools.merge.title")}</h2>
+              <p>{t("tools.home.merge")}</p>
+              <span class="th-go">
+                {t("tools.home.mergeGo")} <Icon name="arrow-right" />
+              </span>
+            </div>
+          </section>
+          <section class="card th-big" data-hover data-part="tool-textures">
+            <button type="button" class="tl-cover" aria-label={t("tools.tex.title")} onClick={go("/tools/textures")} />
+            <PaintArt />
+            <div class="th-text">
+              <h2>{t("tools.tex.title")}</h2>
+              <p>{t("tools.home.textures")}</p>
+              <span class="th-go">
+                {t("tools.home.texturesGo")} <Icon name="arrow-right" />
+              </span>
+            </div>
+          </section>
+        </div>
 
         <section class="card th-box" data-part="tool-import">
           <h2>{t("tools.import.title")}</h2>

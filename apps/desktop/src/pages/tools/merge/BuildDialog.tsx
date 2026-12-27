@@ -1,24 +1,27 @@
 // Turn the project into a pack: where it goes, the progress, and what came out.
-import { createSignal, Match, Show, Switch } from "solid-js";
+// With `now` nothing is asked: it goes to that instance, or to a file.
+import { createSignal, Match, onMount, Show, Switch } from "solid-js";
 import { ApiError, call } from "../../../api/client";
 import type { RespackBuildReport, TaskInfo } from "../../../api/types";
 import { saveFile } from "../../../lib/files";
 import { bytes, t, tx } from "../../../lib/i18n";
 import { gameOf, instanceById, instances, taskFor, waitTask } from "../../../lib/state";
 import { openFolder, play } from "../../../shell/actions";
-import { Button, Callout, Dialog, ErrorNote, Icon, Progress, Segmented, Select, Setting, Switch as Toggle } from "../../../ui/kit";
+import { Button, Callout, Dialog, ErrorNote, Icon, Progress, Segmented, Select, Setting, Switch as Toggle, toast, toastError } from "../../../ui/kit";
 import type { Merge } from "./model";
 import { MergeArt } from "./MergeArt";
 
-export function BuildDialog(props: { merge: Merge; onClose: () => void }) {
+export function BuildDialog(props: { merge: Merge; now?: { instance?: string }; onClose: () => void }) {
   const m = props.merge;
   const p = () => m.project()!;
-  const [where, setWhere] = createSignal<"instance" | "file">(p().instance || instances().length ? "instance" : "file");
-  const [inst, setInst] = createSignal(instanceById(p().instance)?.id ?? instances().find((i) => i.mcVersion === p().target.mcVersion)?.id ?? instances()[0]?.id);
+  const [where, setWhere] = createSignal<"instance" | "file">(props.now ? (props.now.instance ? "instance" : "file") : p().instance || instances().length ? "instance" : "file");
+  const [inst, setInst] = createSignal(props.now?.instance ?? instanceById(p().instance)?.id ?? instances().find((i) => i.mcVersion === p().target.mcVersion)?.id ?? instances()[0]?.id);
   const [enable, setEnable] = createSignal(true);
   const [state, setState] = createSignal<"ask" | "work" | "done">("ask");
   const [error, setError] = createSignal<unknown>();
   const [report, setReport] = createSignal<RespackBuildReport>();
+  /** The packs of the mix that were switched off, as paths of the instance. */
+  const [off, setOff] = createSignal<string[]>([]);
   const running = () => !!inst() && !!gameOf(inst()!);
   const task = () => taskFor(p().id, "respack.build");
   const totals = () => m.plan()?.totals;
@@ -31,18 +34,34 @@ export function BuildDialog(props: { merge: Merge; onClose: () => void }) {
     let path: string | undefined;
     if (where() === "file") {
       path = await saveFile({ title: t("tools.merge.saveAs"), name: `${p().output?.fileName || p().name}.zip`, extension: "zip" });
-      if (!path) return;
+      if (!path) return props.now && state() === "ask" ? props.onClose() : undefined;
     }
     setError();
     setState("work");
     try {
-      const info = await call("respack.build", path ? { project: p().id, path, overwrite: true } : { project: p().id, instance: inst(), enable: enable() && !running(), overwrite });
+      const on = !path && enable() && !running();
+      const info = await call("respack.build", path ? { project: p().id, path, overwrite: true } : { project: p().id, instance: inst(), enable: on, overwrite });
       const done: TaskInfo = await waitTask(info);
-      setReport(done.result as RespackBuildReport);
+      const result = done.result as RespackBuildReport;
+      setReport(result);
+      if (on) setOff(await switchOff(inst()!, (p().sources ?? []).map((s) => s.path), result.path).catch(() => []));
       setState("done");
     } catch (e) {
       setError(e);
       setState("ask");
+    }
+  };
+
+  onMount(() => props.now && void go());
+
+  const undo = async () => {
+    props.onClose();
+    try {
+      if (off().length) await call("content.toggle", { instance: inst()!, paths: off(), enabled: true });
+      await call("respack.undo", { token: report()!.undo! });
+      toast({ tone: "ok", title: t("tools.tex.undone") });
+    } catch (e) {
+      toastError(e);
     }
   };
 
@@ -66,6 +85,11 @@ export function BuildDialog(props: { merge: Merge; onClose: () => void }) {
           </Match>
           <Match when={state() === "done"}>
             <Show when={where() === "instance" && inst()}>
+              <Show when={report()?.undo}>
+                <Button tone="ghost" icon="undo-2" style={{ "margin-inline-end": "auto" }} onClick={undo}>
+                  {t("common.undo")}
+                </Button>
+              </Show>
               <Button icon="folder-open" onClick={() => openFolder(inst()!, "resourcepacks")}>
                 {t("common.openFolder")}
               </Button>
@@ -153,6 +177,12 @@ export function BuildDialog(props: { merge: Merge; onClose: () => void }) {
                     {t("tools.merge.isOn", { name: instanceById(inst())?.name ?? "" })}
                   </li>
                 </Show>
+                <Show when={off().length}>
+                  <li>
+                    <Icon name="check" />
+                    {t("tools.merge.originalsOff", { count: off().length })}
+                  </li>
+                </Show>
                 <Show when={r().merged}>
                   <li>
                     <Icon name="check" />
@@ -193,4 +223,14 @@ export function BuildDialog(props: { merge: Merge; onClose: () => void }) {
       </Switch>
     </Dialog>
   );
+}
+
+/** Switch the packs of the mix off where they came from, so that only the new one is left on. */
+async function switchOff(instance: string, sources: string[], made: string): Promise<string[]> {
+  const clean = (p: string) => p.replace(/\\/g, "/").replace(/\.disabled$/, "").toLowerCase();
+  // Packs of other instances and of the disk are not touched.
+  const mine = new Set(sources.map(clean).filter((p) => p.includes(`/${instance.toLowerCase()}/`) && p !== clean(made)).map((p) => p.split("/").slice(-2).join("/")));
+  const paths = (await call("content.list", { instance })).filter((i) => i.entry.kind === "resourcepack" && i.entry.enabled && mine.has(clean(i.entry.path))).map((i) => i.entry.path);
+  if (paths.length) await call("content.toggle", { instance, paths, enabled: false });
+  return paths;
 }

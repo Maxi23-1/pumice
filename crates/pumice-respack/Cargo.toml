@@ -8,6 +8,9 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
+# Draws the blocks and items of a pack while it is edited, and finds the files of the game.
+pumice-game.workspace = true
+base64.workspace = true
 flate2.workspace = true
 image.workspace = true
 parking_lot.workspace = true

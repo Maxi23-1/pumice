@@ -11,18 +11,23 @@ import { Reorder, ToolHead } from "../parts";
 import { BuildDialog } from "./BuildDialog";
 import { Compare, widerChoices } from "./Compare";
 import { assetName, assetPlace, CATEGORIES, createMerge, type Merge, packName, type View } from "./model";
+import { Easy } from "./Easy";
 import { PackPicker } from "./PackPicker";
 import { PackIcon, PackPicture } from "./parts";
 import { Thumb } from "./Texture";
 
-type Tab = "files" | "choices" | "notes" | "result";
+type Tab = "easy" | "files" | "choices" | "notes" | "result";
 
 export function Editor(props: { id: string }) {
   const m = createMerge(() => props.id);
-  const [picking, setPicking] = createSignal(false);
-  const [building, setBuilding] = createSignal(false);
+  const [picking, setPicking] = createSignal(query().has("add"));
+  const [building, setBuilding] = createSignal<{ now?: { instance?: string } }>();
+  const stopPicking = () => {
+    setPicking(false);
+    setQuery({ add: null });
+  };
   const p = m.project;
-  const tab = () => (query().get("tab") ?? "files") as Tab;
+  const tab = () => (query().get("tab") ?? "easy") as Tab;
   const formats = useQuery("respack.formats");
   const versions = createMemo(() => {
     const list = (formats() ?? []).flatMap((f) => [...f.versions].reverse());
@@ -38,7 +43,7 @@ export function Editor(props: { id: string }) {
   const serious = () => (m.plan()?.warnings ?? []).filter((w) => w.severity !== "info").length;
 
   useCommands(() => [
-    { id: "merge:build", title: t("tools.merge.build"), group: t("tools.merge.title"), icon: "hammer", run: () => ready() && setBuilding(true) },
+    { id: "merge:build", title: t("tools.merge.build"), group: t("tools.merge.title"), icon: "hammer", run: () => ready() && setBuilding({}) },
     { id: "merge:add", title: t("tools.merge.addPacks"), group: t("tools.merge.title"), icon: "plus", run: () => setPicking(true) },
   ]);
   onMount(() => {
@@ -74,9 +79,14 @@ export function Editor(props: { id: string }) {
           <>
             <Button icon="undo-2" tip={t("tools.merge.undo")} disabled={!m.canUndo()} onClick={() => m.undo()} />
             <Select icon="box" label={t("tools.merge.target")} value={p()?.target.mcVersion ?? undefined} options={versions()} onChange={(v) => void m.retarget(v)} searchable />
-            <Button tone="primary" icon="hammer" disabled={!ready()} onClick={() => void setBuilding(true)}>
-              {t("tools.merge.build")}
-            </Button>
+            <Show when={tab() !== "easy"}>
+              <Button icon="wand" onClick={() => setQuery({ tab: null })}>
+                {t("tools.merge.simple")}
+              </Button>
+              <Button tone="primary" icon="hammer" disabled={!ready()} onClick={() => void setBuilding({})}>
+                {t("tools.merge.build")}
+              </Button>
+            </Show>
           </>
         }
       />
@@ -103,41 +113,46 @@ export function Editor(props: { id: string }) {
                   </div>
                 }
               >
-                <Tabs<Tab>
-                  label={t("tools.merge.title")}
-                  value={tab()}
-                  onChange={(v) => setQuery({ tab: v === "files" ? null : v })}
-                  tabs={[
-                    { value: "files", label: t("tools.merge.tabFiles") },
-                    { value: "choices", label: t("tools.merge.tabChoices"), badge: m.choices().length + (p()!.excluded?.length ?? 0) ? <span class="badge num">{num(m.choices().length + (p()!.excluded?.length ?? 0))}</span> : undefined },
-                    { value: "notes", label: t("tools.merge.tabNotes"), badge: m.plan()?.warnings.length ? <span class="badge num" data-tone={serious() ? "warn" : undefined}>{num(m.plan()!.warnings.length)}</span> : undefined },
-                    { value: "result", label: t("tools.merge.tabResult") },
-                  ]}
-                />
-                <Switch>
-                  <Match when={tab() === "files"}>
-                    <Files merge={m} />
-                  </Match>
-                  <Match when={tab() === "choices"}>
-                    <Choices merge={m} />
-                  </Match>
-                  <Match when={tab() === "notes"}>
-                    <Notes merge={m} />
-                  </Match>
-                  <Match when={tab() === "result"}>
-                    <Result merge={m} />
-                  </Match>
-                </Switch>
+                <Show
+                  when={tab() !== "easy"}
+                  fallback={<Easy merge={m} tile={(i) => <Sample merge={m} index={i} />} onAdd={() => setPicking(true)} onCustomise={(tab) => setQuery({ tab })} onBuild={(now) => setBuilding({ now })} />}
+                >
+                  <Tabs<Tab>
+                    label={t("tools.merge.title")}
+                    value={tab()}
+                    onChange={(v) => setQuery({ tab: v })}
+                    tabs={[
+                      { value: "files", label: t("tools.merge.tabFiles") },
+                      { value: "choices", label: t("tools.merge.tabChoices"), badge: m.choices().length + (p()!.excluded?.length ?? 0) ? <span class="badge num">{num(m.choices().length + (p()!.excluded?.length ?? 0))}</span> : undefined },
+                      { value: "notes", label: t("tools.merge.tabNotes"), badge: m.plan()?.warnings.length ? <span class="badge num" data-tone={serious() ? "warn" : undefined}>{num(m.plan()!.warnings.length)}</span> : undefined },
+                      { value: "result", label: t("tools.merge.tabResult") },
+                    ]}
+                  />
+                  <Switch>
+                    <Match when={tab() === "files"}>
+                      <Files merge={m} />
+                    </Match>
+                    <Match when={tab() === "choices"}>
+                      <Choices merge={m} />
+                    </Match>
+                    <Match when={tab() === "notes"}>
+                      <Notes merge={m} />
+                    </Match>
+                    <Match when={tab() === "result"}>
+                      <Result merge={m} />
+                    </Match>
+                  </Switch>
+                </Show>
               </Show>
             </section>
           </div>
         </div>
       </Show>
       <Show when={picking()}>
-        <PackPicker instance={p()?.instance ?? undefined} mcVersion={p()?.target.mcVersion} have={(p()?.sources ?? []).map((s) => s.path)} onClose={() => setPicking(false)} onAdd={(paths) => m.addSources(paths)} />
+        <PackPicker instance={p()?.instance ?? undefined} mcVersion={p()?.target.mcVersion} have={(p()?.sources ?? []).map((s) => s.path)} onClose={stopPicking} onAdd={(paths) => m.addSources(paths)} />
       </Show>
       <Show when={building()}>
-        <BuildDialog merge={m} onClose={() => setBuilding(false)} />
+        <BuildDialog merge={m} now={building()!.now} onClose={() => setBuilding()} />
       </Show>
     </Show>
   );
@@ -331,6 +346,19 @@ function Files(props: { merge: Merge }) {
         <Compare merge={m} index={open()!} total={total()} onIndex={setOpen} onClose={() => setOpen()} />
       </Show>
     </div>
+  );
+}
+
+/** One conflict with its comparison, for the short way. */
+function Sample(props: { merge: Merge; index: number }) {
+  const [open, setOpen] = createSignal<number>();
+  return (
+    <>
+      <Tile merge={props.merge} index={props.index} onOpen={() => setOpen(props.index)} />
+      <Show when={open() !== undefined}>
+        <Compare merge={props.merge} index={open()!} total={props.merge.plan()?.total ?? 0} onIndex={setOpen} onClose={() => setOpen()} />
+      </Show>
+    </>
   );
 }
 

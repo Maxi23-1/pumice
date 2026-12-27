@@ -34,7 +34,7 @@ const SHOTS = [
   { name: "crash", path: "/instance/cherry-grove/logs", steps: ["text=See what happened"] },
   { name: "impact", path: "/instance/harvest-valley/content", steps: [{ rclick: "text=Farmer's Delight" }, { click: "[role=menuitem]:has-text('Remove')", wait: 4000 }] },
   { name: "lab", path: `/instance/harvest-valley/performance/lab/${experiment}`, wait: 4000 },
-  { name: "merge", path: `/tools/merge/${merge}`, wait: 4000, steps: [".tl-cover[aria-label^='Stone']"] },
+  { name: "merge", path: `/tools/merge/${merge}?tab=files`, wait: 4000, steps: [".tl-cover[aria-label^='Stone']"] },
   { name: "compat", path: "/instance/old-favourites/compat", wait: 6000, before: ["compat.check", { instance: "old-favourites", fresh: true }] },
   { name: "sync", path: `/tools/sync/${group}` },
   { name: "wardrobe", path: "/wardrobe", wait: 4000, moving: true, steps: ["button:text-is('Elytra')", "button:text-is('Walk')", { drag: [262, 300, 150, 0] }] },

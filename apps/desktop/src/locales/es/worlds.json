@@ -488,5 +488,9 @@
   "everything": "Todo lo demás",
   "everythingHint": "Efectos, habilidades, recetas y lo que guardan los mods.",
   "openData": "Abrir los datos",
-  "playerSaved": "Jugador guardado: {name}"
+  "playerSaved": "Jugador guardado: {name}",
+  "inside": "Lo que hay adentro",
+  "itemsHere": "{count, one: # ítem, other: # ítems} aquí",
+  "picturesOffer": "Las imágenes reales de los ítems vienen con el juego, que todavía no está en esta computadora.",
+  "picturesGet": "Traer las imágenes"
 }

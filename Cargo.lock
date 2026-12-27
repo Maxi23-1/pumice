@@ -3679,6 +3679,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "futures-util",
+ "image",
  "parking_lot 0.13.0",
  "pumice-accounts",
  "pumice-base",
@@ -3807,10 +3808,12 @@ dependencies = [
 name = "pumice-respack"
 version = "0.2.1"
 dependencies = [
+ "base64 0.23.1",
  "flate2",
  "image",
  "parking_lot 0.13.0",
  "pumice-base",
+ "pumice-game",
  "regex",
  "schemars 1.2.3",
  "serde",

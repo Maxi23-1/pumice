@@ -1,4 +1,4 @@
-//! Resource packs: describe one, or merge several into one.
+//! Resource packs: describe one, make or edit one ([`studio`]), or merge several into one.
 //!
 //! * [`pack`] reads zips and folders, [`mcmeta`] understands `pack.mcmeta`, and [`formats`] knows
 //!   which version uses which format.
@@ -23,6 +23,8 @@ mod png;
 pub mod project;
 mod provider;
 pub mod resolve;
+pub mod studio;
+mod undo;
 
 mod api;
 #[cfg(test)]
@@ -37,11 +39,13 @@ use pumice_base::prelude::*;
 /// Add this crate's methods to the registry.
 pub fn register(r: &mut Registry) {
     api::register(r);
+    studio::register(r);
 }
 
 /// Add this crate's binary asset providers.
 pub fn register_assets(a: &mut AssetRegistry) {
     a.add("respack", provider::serve);
+    a.add("studio", studio::serve);
 }
 
 /// Called once after start-up, on the async runtime. Must return quickly.

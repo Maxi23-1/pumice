@@ -7,7 +7,7 @@ use crate::options;
 use crate::pack::Pack;
 use crate::plan::{self, PlanFilter, PlanPage};
 use crate::project::{self, OutputSettings, OverrideRule, Project};
-use crate::{cache, provider};
+use crate::{cache, provider, undo};
 use pumice_base::prelude::*;
 use std::time::Instant;
 
@@ -98,6 +98,10 @@ pub struct FromInstanceParams {
     /// Name of the project. Defaults to the name of the instance.
     #[serde(default)]
     pub name: Option<String>,
+    /// Only these files of `resourcepacks`, also when they are not selected in the game. Their
+    /// order is that of the game, followed by the others as given.
+    #[serde(default)]
+    pub files: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -144,6 +148,7 @@ pub fn register(r: &mut Registry) {
     );
     r.add("respack.build", Scope::System, "Write the merged pack into an instance or to a file.", build::start)
         .yields::<build::BuildReport>();
+    r.add("respack.undo", Scope::ContentWrite, "Take a pack that was just built or installed out of its instance again.", undo::undo);
     r.add(
         "respack.inspect",
         Scope::ContentRead,
@@ -252,13 +257,28 @@ fn from_instance(ctx: &Ctx, p: &FromInstanceParams) -> Result<FromInstance> {
     let text = std::fs::read(game.join("options.txt")).unwrap_or_default();
     let mut skipped = Vec::new();
     let mut sources = Vec::new();
+    let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    let wanted = p.files.as_ref().map(|l| l.iter().map(|f| f.strip_prefix("resourcepacks/").unwrap_or(f)).collect::<Vec<_>>());
     // The file lists the lowest priority first.
     for id in options::active(&text).into_iter().rev() {
+        let name = options::file_name(&id, target.format.major).unwrap_or("");
+        if wanted.as_ref().is_some_and(|w| !w.iter().any(|f| same(f, name))) {
+            continue;
+        }
         let file = options::file_name(&id, target.format.major).and_then(|n| fsx::safe_join(&game.join("resourcepacks"), n).ok());
         match file.filter(|f| cache::open(ctx, f).is_ok()) {
             Some(f) => sources.push(f),
             None if id == "vanilla" => {}
             None => skipped.push(id),
+        }
+    }
+    for f in wanted.into_iter().flatten() {
+        let path = fsx::safe_join(&game.join("resourcepacks"), f)?;
+        let known = sources.iter().any(|s| s.file_name().is_some_and(|n| same(&n.to_string_lossy(), f)));
+        match cache::open(ctx, &path) {
+            Ok(_) if !known => sources.push(path),
+            Ok(_) => {}
+            Err(_) => skipped.push(f.to_string()),
         }
     }
     if sources.is_empty() {

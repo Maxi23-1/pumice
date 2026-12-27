@@ -2,6 +2,7 @@
 
 use crate::formats::{self, Format, FormatRange};
 use crate::paths::Patterns;
+use pumice_base::content::DISABLED;
 use pumice_base::prelude::*;
 use pumice_base::store::sha1_file;
 
@@ -236,6 +237,11 @@ pub fn delete(ctx: &Ctx, id: &str, permanent: bool) -> Result<()> {
 pub fn locate(ctx: &Ctx, s: &SourceRef) -> Option<PathBuf> {
     if s.path.exists() {
         return Some(s.path.clone());
+    }
+    // Switched off in its instance since.
+    let off = s.path.with_file_name(format!("{}{DISABLED}", s.path.file_name()?.to_string_lossy()));
+    if off.is_file() {
+        return Some(off);
     }
     s.sha1.as_deref().filter(|h| ctx.store.has(h)).map(|h| ctx.store.path(h))
 }

@@ -2794,6 +2794,19 @@
       },
       "yields": null
     },
+    "respack.undo": {
+      "doc": "Take a pack that was just built or installed out of its instance again.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/RespackUndoParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
     "respack.update": {
       "doc": "Change the packs, rules or settings of a merge project.",
       "scope": "system",
@@ -3492,6 +3505,286 @@
       },
       "yields": null
     },
+    "studio.animate": {
+      "doc": "Change the speed of an animated texture.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioAnimateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioTexture"
+      },
+      "yields": null
+    },
+    "studio.create": {
+      "doc": "Start an empty texture pack for a version of the game.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioCreateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioDraftInfo"
+      },
+      "yields": null
+    },
+    "studio.delete": {
+      "doc": "Move a texture pack to the trash. Packs saved from it stay.",
+      "scope": "content:write",
+      "destructive": true,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "studio.export": {
+      "doc": "Save a texture pack as a .zip file.",
+      "scope": "system",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/StudioExportParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/StudioBuilt"
+      }
+    },
+    "studio.files": {
+      "doc": "Every texture that can be edited, and what the pack changes.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioFiles"
+      },
+      "yields": null
+    },
+    "studio.get": {
+      "doc": "One texture pack being made.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioDraftInfo"
+      },
+      "yields": null
+    },
+    "studio.icon": {
+      "doc": "Use a drawn item as the icon of the pack.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioIconParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioDraftInfo"
+      },
+      "yields": null
+    },
+    "studio.install": {
+      "doc": "Put a texture pack into an instance and select it.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/StudioInstallParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/StudioBuilt"
+      }
+    },
+    "studio.list": {
+      "doc": "Texture packs being made, last edited first.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/NoParams"
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/StudioDraftInfo"
+        }
+      },
+      "yields": null
+    },
+    "studio.open": {
+      "doc": "Copy an existing pack to edit it. The pack itself stays as it is.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioDraftInfo"
+      },
+      "yields": null
+    },
+    "studio.openOutside": {
+      "doc": "Open a texture in the program this computer uses for pictures.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioPathParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "studio.replace": {
+      "doc": "Use a picture or sound from this computer.",
+      "scope": "system",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioReplaceParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "studio.reset": {
+      "doc": "Put files back to how the game has them.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioResetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioReset"
+      },
+      "yields": null
+    },
+    "studio.restore": {
+      "doc": "Undo `studio.reset`.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioRestoreParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "studio.save": {
+      "doc": "Save a painted texture.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioSaveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioTexture"
+      },
+      "yields": null
+    },
+    "studio.setText": {
+      "doc": "Change one text of the game, or take the original again.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioTextParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Ok_"
+      },
+      "yields": null
+    },
+    "studio.sounds": {
+      "doc": "Sounds of the game and those the pack replaces.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioSounds"
+      },
+      "yields": null
+    },
+    "studio.takeBack": {
+      "doc": "Take over what another program saved. True when something changed.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioPathParams"
+      },
+      "result": {
+        "type": "boolean"
+      },
+      "yields": null
+    },
+    "studio.texts": {
+      "doc": "Texts of the game in one language, with the changes of the pack.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioTextsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioTexts"
+      },
+      "yields": null
+    },
+    "studio.texture": {
+      "doc": "Size, animation and use of one texture.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioPathParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioTexture"
+      },
+      "yields": null
+    },
+    "studio.update": {
+      "doc": "Change the name, description or version of a texture pack.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/StudioUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StudioDraftInfo"
+      },
+      "yields": null
+    },
     "sync.apply": {
       "doc": "Sync a group now. The result is a SyncReport.",
       "scope": "instances:write",
@@ -3693,6 +3986,32 @@
       },
       "result": {
         "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": null
+    },
+    "textures.download": {
+      "doc": "Download the client of a Minecraft version from Mojang, only for the pictures inside it.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/TextureDownloadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": null
+    },
+    "textures.status": {
+      "doc": "Which game files the pictures of items come from.",
+      "scope": "basic",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/TextureStatusParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TextureStatus"
       },
       "yields": null
     },
@@ -20843,6 +21162,13 @@
           "type": "integer",
           "format": "uint64",
           "minimum": 0
+        },
+        "undo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Pass it to `respack.undo` to take the pack out of the instance again."
         }
       },
       "required": [
@@ -21261,6 +21587,17 @@
             "null"
           ],
           "description": "Name of the project. Defaults to the name of the instance.",
+          "default": null
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Only these files of `resourcepacks`, also when they are not selected in the game. Their\norder is that of the game, followed by the others as given.",
           "default": null
         }
       },
@@ -22164,6 +22501,18 @@
         "same",
         "hidden",
         "url"
+      ]
+    },
+    "RespackUndoParams": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "`undo` from the result of a build or an installation."
+        }
+      },
+      "required": [
+        "token"
       ]
     },
     "RespackUpdateParams": {
@@ -26215,6 +26564,765 @@
       ],
       "description": "The change of content after which a metric got clearly worse."
     },
+    "StudioAnimateParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "animation": {
+          "$ref": "#/$defs/StudioAnimation"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "animation"
+      ]
+    },
+    "StudioAnimation": {
+      "type": "object",
+      "properties": {
+        "frametime": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "How long each picture stays, in game ticks. There are 20 in a second."
+        },
+        "interpolate": {
+          "type": "boolean",
+          "description": "Blend from one picture to the next.",
+          "default": false
+        }
+      },
+      "required": [
+        "frametime"
+      ],
+      "description": "Settings of an animated texture."
+    },
+    "StudioTexture": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "original": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Size in the game. Null for textures that only this pack has."
+        },
+        "animation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StudioAnimation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "description": "Order of the pictures when it is not simply one after the other."
+        },
+        "frameHeight": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "stamp": {
+          "type": "string",
+          "description": "Time of the last change, for addresses."
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioUse"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "changed",
+        "width",
+        "height",
+        "frames",
+        "frameHeight",
+        "stamp",
+        "uses"
+      ]
+    },
+    "StudioUse": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StudioUseKind"
+        },
+        "id": {
+          "type": "string",
+          "description": "`minecraft/furnace` for items, `minecraft/block/furnace_on` for models."
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "description": "Something that can be drawn with `/studio/<draft>/<kind>/<id>`."
+    },
+    "StudioUseKind": {
+      "type": "string",
+      "enum": [
+        "item",
+        "model"
+      ]
+    },
+    "StudioCreateParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "mcVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Defaults to the version of the instance.",
+          "default": null
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Instance the pack is meant for.",
+          "default": null
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "StudioDraftInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "description": "Shown below the name in the pack list of the game."
+        },
+        "mcVersion": {
+          "type": "string",
+          "description": "Game version the pack is made for."
+        },
+        "format": {
+          "$ref": "#/$defs/PackFormat2"
+        },
+        "wide": {
+          "type": "boolean",
+          "description": "Also declare every other version with the same kind of files.",
+          "default": false
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Instance it was made for.",
+          "default": null
+        },
+        "original": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "File it was opened from, relative to the `resourcepacks` folder of `instance`.",
+          "default": null
+        },
+        "installed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "File name it got in each instance.",
+          "default": {}
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "changes": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "Number of changed files."
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Address of the icon, when it has one."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "mcVersion",
+        "format",
+        "createdAt",
+        "updatedAt",
+        "changes"
+      ]
+    },
+    "StudioDeleteParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "Delete for good instead of using the trash. Only after a person agreed to it.",
+          "default": false
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StudioExportParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Full path of the `.zip` to write. An existing file is replaced."
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ]
+    },
+    "StudioBuilt": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "files": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name inside `resourcepacks`, when it went into an instance."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "wrongVersion": {
+          "type": "boolean",
+          "description": "The instance has another version of the game, which may complain about the pack."
+        },
+        "undo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Pass it to `respack.undo` to take the pack out again."
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "files",
+        "enabled",
+        "wrongVersion"
+      ]
+    },
+    "StudioIdParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StudioFiles": {
+      "type": "object",
+      "properties": {
+        "textures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioFile"
+          },
+          "description": "All textures of the version and of the pack, sorted by path."
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other changed files, such as texts and sounds."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version whose files are shown. Null when there are none on this computer."
+        },
+        "exact": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "textures",
+        "others",
+        "exact"
+      ]
+    },
+    "StudioFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Without `assets/`."
+        },
+        "category": {
+          "$ref": "#/$defs/PackCategory"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "animated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "category",
+        "changed",
+        "animated"
+      ]
+    },
+    "StudioIconParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string",
+          "description": "Draw this item as the icon, such as `minecraft/grass_block`."
+        }
+      },
+      "required": [
+        "id",
+        "item"
+      ]
+    },
+    "StudioInstallParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "enable": {
+          "type": "boolean",
+          "description": "Select it in the game, above the other packs.",
+          "default": false
+        }
+      },
+      "required": [
+        "id",
+        "instance"
+      ]
+    },
+    "StudioOpenParams": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Full path of a zip or folder, or the name inside `resourcepacks` when an instance is given."
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the copy. Defaults to the name of the pack.",
+          "default": ""
+        },
+        "mcVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "StudioPathParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Such as `assets/minecraft/textures/block/stone.png`."
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ]
+    },
+    "StudioReplaceParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Texture, sound or `pack.png`."
+        },
+        "file": {
+          "type": "string",
+          "description": "Full path of a picture or sound on this computer."
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "file"
+      ]
+    },
+    "StudioResetParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "paths"
+      ]
+    },
+    "StudioReset": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "For `studio.restore`."
+        }
+      },
+      "required": [
+        "token"
+      ]
+    },
+    "StudioRestoreParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "token"
+      ]
+    },
+    "StudioSaveParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string",
+          "description": "The PNG file in base64."
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "data"
+      ]
+    },
+    "StudioTextParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null for the original again."
+        }
+      },
+      "required": [
+        "id",
+        "language",
+        "key"
+      ]
+    },
+    "StudioSounds": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths such as `assets/minecraft/sounds/dig/stone1.ogg`, sorted."
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Those that this pack replaces."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "The sounds of the game are on this computer. They come with a full installation."
+        }
+      },
+      "required": [
+        "items",
+        "changed",
+        "available"
+      ]
+    },
+    "StudioTextsParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "description": "Language such as `es_es`."
+        },
+        "search": {
+          "type": "string",
+          "description": "Look in the text, in the change and in the internal name.",
+          "default": ""
+        },
+        "changed": {
+          "type": "boolean",
+          "description": "Only texts this pack changes.",
+          "default": false
+        },
+        "offset": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 200
+        }
+      },
+      "required": [
+        "id",
+        "language"
+      ]
+    },
+    "StudioTexts": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioText"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Languages whose texts are on this computer, or that this pack changes."
+        },
+        "english": {
+          "type": "boolean",
+          "description": "The original texts are English, because those of the language are not on this computer."
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "languages",
+        "english"
+      ]
+    },
+    "StudioText": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "original": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What this pack says instead."
+        }
+      },
+      "required": [
+        "key",
+        "original"
+      ]
+    },
+    "StudioUpdateParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "mcVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wide": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Also declare every other version with the same kind of files.",
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "Fields left out stay as they are."
+    },
     "SyncGroupParams": {
       "type": "object",
       "properties": {
@@ -27108,6 +28216,75 @@
       },
       "required": [
         "id"
+      ]
+    },
+    "TextureDownloadParams": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Defaults to the newest release.",
+          "default": null
+        }
+      }
+    },
+    "TextureStatusParams": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version of the world or pack. Defaults to that of the instance.",
+          "default": null
+        },
+        "instance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "TextureStatus": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version of the game whose pictures are used. Null when there is no game on this computer."
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "It is the version that was asked for."
+        },
+        "elsewhere": {
+          "type": "boolean",
+          "description": "The files belong to another launcher."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Add it to addresses of pictures as `r`, so that they can be kept for good."
+        },
+        "offer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version that `textures.download` would get."
+        }
+      },
+      "required": [
+        "exact",
+        "elsewhere",
+        "revision"
       ]
     },
     "ThemeAddFile": {

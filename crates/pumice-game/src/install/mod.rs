@@ -262,7 +262,7 @@ fn plan_file(meta: &Path, path: &Path) -> Result<PlanFile> {
     Ok(PlanFile { path: fsx::rel_str(meta, path).ctx("Finding a game file")?, size })
 }
 
-fn client_download(ctx: &Ctx, v: &VersionJson) -> Result<Download> {
+pub(crate) fn client_download(ctx: &Ctx, v: &VersionJson) -> Result<Download> {
     let c = v.downloads.as_ref().and_then(|d| d.get("client")).with_ctx(|| format!("Minecraft {} has no client to download", v.id))?;
     let dest = meta::version_dir(ctx, &v.id)?.join(format!("{}.jar", v.id));
     Ok(Download::new(&c.url, dest).size(c.size).hash(c.sha1.clone().map(Hash::Sha1)))

@@ -295,6 +295,57 @@
   .mg-main {
     min-width: 0;
   }
+  .mg-easy {
+    padding: 22px;
+  }
+  .mg-easy > header,
+  .mg-easy > footer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .mg-easy h2 {
+    font-family: var(--p-font-display);
+    font-size: var(--p-text-xl);
+    font-weight: var(--p-weight-strong);
+    letter-spacing: -0.015em;
+  }
+  .mg-easy header p {
+    margin-top: 2px;
+    color: var(--p-ink-2);
+  }
+  .mg-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .mg-samples .mg-tile {
+    background: var(--p-bg);
+    box-shadow: none;
+  }
+  .mg-easy-links {
+    margin: 10px 0 0 -10px;
+  }
+  .mg-easy > footer {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .mg-easy-where {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: var(--p-border) solid var(--p-line);
+  }
+  .mg-easy-safe {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+  }
   .mg-files {
     display: flex;
     flex-direction: column;

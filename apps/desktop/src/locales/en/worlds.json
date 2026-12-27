@@ -488,5 +488,9 @@
   "everything": "Everything else",
   "everythingHint": "Effects, abilities, recipes and what mods store.",
   "openData": "Open data",
-  "playerSaved": "Player saved: {name}"
+  "playerSaved": "Player saved: {name}",
+  "inside": "What is inside",
+  "itemsHere": "{count, one: # item, other: # items} here",
+  "picturesOffer": "The real pictures of the items come with the game, which is not on this computer yet.",
+  "picturesGet": "Get the pictures"
 }

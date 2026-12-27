@@ -531,5 +531,11 @@
   "sharedWithMany": "{count, one: Comparte con # instancia, other: Comparte con # instancias}",
   "sharedMore": "Compartir otra cosa",
   "sharedHint": "Lo que cambies aquí también cambia en las otras instancias del grupo. Tú decides qué se comparte.",
-  "sharedTitle": "Compartido con otras instancias"
+  "sharedTitle": "Compartido con otras instancias",
+  "createPack": "Crear un paquete",
+  "mergePacks": "Fusionar paquetes",
+  "mergeThese": "Fusionarlos",
+  "mergeWith": "Fusionar con otros",
+  "mergeCount": "Fusionar estos {count}",
+  "editCopy": "Editar una copia"
 }
