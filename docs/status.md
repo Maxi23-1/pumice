@@ -1,4 +1,4 @@
-# Status of version 0.1
+# Status of version 0.2
 
 Written on 27 December 2026. This page says plainly what works, what nobody has tried yet, and what is missing. If your
 experience differs, please open an issue.
@@ -16,6 +16,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Java 8, 17, 21 and 25 | Downloaded, verified and used by the versions above. The presets were accepted by Java 8, 17, 21, 22 and 25 |
 | The app itself, on Windows | First start with every step of the welcome, in Spanish and English; a world opened with one click in Fabric 26.4.1 with Sodium, Iris and six more; the window went away while the game ran, and came back to the same page when it closed |
 | Installing and updating on Windows | The published installer of 0.1.0, the update to 0.1.1 from inside the app (ten seconds, signature checked, opened again by itself), and the uninstaller |
+| The portable copy for Windows | Unpacked, opened, renamed and updated from inside the app with a signed test release. The data and the name stayed, and nothing was written outside its folder |
 | Quitting in the middle of work | The window was closed while a modpack with 48 files was being installed. The installation finished, and then the app ended |
 | Linux | On Ubuntu 24.04 inside Windows (WSL): the command line tool installed Minecraft 1.21.1 with Fabric, Java and Sodium and started it. The AppImage opened with its welcome page, and the game started from inside it saw nothing of the AppImage |
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
@@ -63,6 +64,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 * **Rust Edition is the work of another project** (Horizon, unofficial). It plays the Minecraft version it was made for, runs its own mods and no Java mods, and has no timeline, sharing or lab in Pumice. When Discord is open, the game itself connects to it to show what is played.
 * **Mods of Rust Edition with full access are compiled on your computer.** The first one downloads about 2 GB of tools and takes some minutes. After an update of the game, some wait until their author updates them.
 * Texts are complete in the languages listed in the settings; several were translated without a native speaker checking them.
+* **CurseForge without a key goes through a public mirror run by other people.** If it closes, that source needs a key; all others go on.
 * The app is not signed or notarised, so Windows and macOS warn on the first start.
 
 ## Left out on purpose

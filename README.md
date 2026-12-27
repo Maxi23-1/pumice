@@ -16,7 +16,7 @@
 
 No ads. No telemetry. No account with us. Your games, worlds and settings stay in plain folders on your computer.
 
-> **Version 0.1 is young.** What was tested, what was not, and what is missing is written down honestly in
+> **Version 0.2 is young.** What was tested, what was not, and what is missing is written down honestly in
 > [docs/status.md](docs/status.md). Keep backups of worlds you love; Pumice makes that easy.
 
 ## Only in Pumice
