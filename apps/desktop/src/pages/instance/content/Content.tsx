@@ -5,12 +5,14 @@ import { copyText, openExternal, pickFiles, useFileDrop } from "../../../lib/fil
 import { bytes, num, t } from "../../../lib/i18n";
 import { navigate, query, segments, setQuery } from "../../../lib/router";
 import { openFolder } from "../../../shell/actions";
-import { Badge, Button, Checkbox, Empty, ErrorNote, Icon, MenuButton, type MenuEntry, openMenu, SearchField, Segmented, Select, Skeleton, Switch as Toggle, toast, VirtualList } from "../../../ui/kit";
+import { Badge, Button, Checkbox, Empty, ErrorNote, Icon, MenuButton, type MenuEntry, openMenu, SearchField, Segmented, Select, Skeleton, Switch as Toggle, toast, toastError, VirtualList } from "../../../ui/kit";
 import { type InstData, useInst } from "../data";
 import * as ops from "../ops";
 import { EntryIcon, shortVersion, sourceName } from "../parts";
 import { discover } from "../problems";
 import { ProblemRow } from "../Overview";
+import { mergePacks } from "../../tools/merge/from";
+import { editCopy } from "../../tools/textures/model";
 import { MoveDialog } from "./Move";
 import { openVersions } from "./versions-state";
 
@@ -120,6 +122,7 @@ function List() {
   };
   const choose = async () => ops.addFiles(d, await pickFiles({ title: t("instance.addFiles"), extensions: ["jar", "zip", "litemod"] }));
   const kinds = createMemo(() => KINDS.map((k) => ({ k, n: items().filter((i) => i.entry.kind === k).length })));
+  const packs = createMemo(() => items().filter((i) => i.entry.kind === "resourcepack").map((i) => i.entry));
   const allPicked = () => shown().length > 0 && shown().every((i) => picked().has(i.entry.path));
 
   return (
@@ -146,8 +149,18 @@ function List() {
             { label: t("common.openFolder"), icon: "folder-open", onSelect: () => openFolder(d.id, FOLDER[kind() ?? "mod"]) },
           ]}
         />
-        <Button icon="file-plus" onClick={choose}>
-          {t("instance.addFile")}
+        <Show when={kind() === "resourcepack"}>
+          <Button icon="paintbrush" onClick={() => navigate(`/tools/textures?new=1&instance=${encodeURIComponent(d.id)}`)}>
+            {t("instance.createPack")}
+          </Button>
+          <Show when={packs().length > 1}>
+            <Button icon="layers" onClick={() => mergePacks(d.id, packs().filter((e) => ops.enabledNow(d.id, e)).length > 1 ? packs().filter((e) => ops.enabledNow(d.id, e)) : packs())}>
+              {t("instance.mergePacks")}
+            </Button>
+          </Show>
+        </Show>
+        <Button icon="file-plus" tip={kind() === "resourcepack" ? t("instance.addFile") : undefined} onClick={choose}>
+          {kind() === "resourcepack" ? undefined : t("instance.addFile")}
         </Button>
         <Button tone="primary" icon="plus" onClick={() => discover(d.id, kind() ?? "mod")}>
           {t("instance.browse")}
@@ -199,7 +212,7 @@ function List() {
           >
             <div class="list ins-items" role="list">
               <VirtualList items={shown()} rowHeight={62} overscan={6}>
-                {(i) => <Row d={d} item={i} picked={picked().has(i.entry.path)} picking={picked().size > 0} trouble={troubled().has(i.entry.path)} onPick={pick} onMove={(e) => setMoving([e])} />}
+                {(i) => <Row d={d} item={i} picked={picked().has(i.entry.path)} picking={picked().size > 0} trouble={troubled().has(i.entry.path)} chosen={chosen} onPick={pick} onMove={(e) => setMoving([e])} />}
               </VirtualList>
             </div>
           </Show>
@@ -216,6 +229,11 @@ function List() {
           <Show when={chosen().some((e) => d.updateFor(e.path))}>
             <Button size="s" tone="ghost" icon="download" onClick={() => ops.update(d, chosen().filter((e) => d.updateFor(e.path)).map((e) => e.path))}>
               {t("common.update")}
+            </Button>
+          </Show>
+          <Show when={chosen().length > 1 && chosen().every((e) => e.kind === "resourcepack")}>
+            <Button size="s" tone="soft" icon="layers" onClick={() => mergePacks(d.id, chosen())}>
+              {t("instance.mergeThese")}
             </Button>
           </Show>
           <Button size="s" tone="ghost" icon="arrow-left-right" onClick={() => void setMoving(chosen())}>
@@ -347,8 +365,10 @@ export async function copyList(entries: ContentEntry[]) {
   toast({ tone: "ok", title: t("instance.listCopied", { count: entries.length }) });
 }
 
-export function rowMenu(d: InstData, i: ContentItem, onMove?: (e: ContentEntry) => void): MenuEntry[] {
+export function rowMenu(d: InstData, i: ContentItem, onMove?: (e: ContentEntry) => void, chosen: ContentEntry[] = []): MenuEntry[] {
   const e = i.entry;
+  // A right click on one of several chosen packs is about all of them.
+  const packs = chosen.length > 1 && chosen.includes(e) && chosen.every((x) => x.kind === "resourcepack") ? chosen : [e];
   const up = d.updateFor(e.path);
   return [
     { label: t(e.enabled ? "common.disable" : "common.enable"), icon: "power", onSelect: () => ops.toggle(d, [e], !e.enabled) },
@@ -357,6 +377,9 @@ export function rowMenu(d: InstData, i: ContentItem, onMove?: (e: ContentEntry) 
       ? { label: t("instance.changeVersion"), icon: "replace", onSelect: () => openVersions(e.path) }
       : { label: t("instance.identify"), icon: "fingerprint", onSelect: () => ops.identify(d, [e.path]) },
     { label: t(e.pinned ? "instance.unpin" : "instance.pin"), icon: e.pinned ? "pin-off" : "pin", onSelect: () => ops.pin(d, [e], !e.pinned) },
+    e.kind === "resourcepack" && { separator: true },
+    e.kind === "resourcepack" && { label: packs.length > 1 ? t("instance.mergeCount", { count: packs.length }) : t("instance.mergeWith"), icon: "layers", onSelect: () => mergePacks(d.id, packs) },
+    e.kind === "resourcepack" && { label: t("instance.editCopy"), icon: "paintbrush", onSelect: () => editCopy(e.path.split("/").pop()!, { instance: d.id, name: e.name }).catch(toastError) },
     { separator: true },
     !!e.origin && { label: t("instance.aboutMod"), icon: "info", onSelect: () => navigate(`/project/${e.origin!.provider}/${encodeURIComponent(e.origin!.slug ?? e.origin!.projectId)}?instance=${encodeURIComponent(d.id)}`) },
     !!i.homepage?.startsWith("https://") && { label: t("instance.website"), icon: "external-link", onSelect: () => openExternal(i.homepage!) },
@@ -367,7 +390,7 @@ export function rowMenu(d: InstData, i: ContentItem, onMove?: (e: ContentEntry) 
   ];
 }
 
-function Row(props: { d: InstData; item: ContentItem; picked: boolean; picking: boolean; trouble: boolean; onPick: (path: string, on: boolean, shift: boolean) => void; onMove: (e: ContentEntry) => void }) {
+function Row(props: { d: InstData; item: ContentItem; picked: boolean; picking: boolean; trouble: boolean; chosen: () => ContentEntry[]; onPick: (path: string, on: boolean, shift: boolean) => void; onMove: (e: ContentEntry) => void }) {
   const e = () => props.item.entry;
   const up = () => props.d.updateFor(e().path);
   const on = () => ops.enabledNow(props.d.id, e());
@@ -380,7 +403,7 @@ function Row(props: { d: InstData; item: ContentItem; picked: boolean; picking: 
       data-part="content-row"
       data-off={on() ? undefined : ""}
       data-picked={props.picked ? "" : undefined}
-      onContextMenu={(ev) => openMenu(ev, rowMenu(props.d, props.item, props.onMove))}
+      onContextMenu={(ev) => openMenu(ev, rowMenu(props.d, props.item, props.onMove, props.chosen()))}
       onClick={(ev) => {
         if ((ev.target as Element).closest("button")) return;
         if (props.picking || ev.shiftKey || ev.ctrlKey || ev.metaKey) props.onPick(e().path, !props.picked || ev.shiftKey, ev.shiftKey);
@@ -423,7 +446,7 @@ function Row(props: { d: InstData; item: ContentItem; picked: boolean; picking: 
         </Show>
       </div>
       <Toggle checked={on()} label={t(on() ? "instance.switchOff" : "instance.switchOn", { name: e().name })} onChange={(v) => ops.toggle(props.d, [e()], v)} />
-      <MenuButton tone="ghost" size="s" icon="ellipsis-vertical" tip={t("common.more")} items={() => rowMenu(props.d, props.item, props.onMove)} />
+      <MenuButton tone="ghost" size="s" icon="ellipsis-vertical" tip={t("common.more")} items={() => rowMenu(props.d, props.item, props.onMove, props.chosen())} />
     </div>
   );
 }
