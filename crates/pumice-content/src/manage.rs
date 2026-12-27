@@ -471,6 +471,8 @@ pub async fn update_now(ctx: &Ctx, inst: &Instance, paths: Vec<String>, task: &T
         plan.enable.clear();
     }
     stopped(ctx, &inst.id, &updates.iter().map(|u| u.path.clone()).collect::<Vec<_>>())?;
+    let mut items = items;
+    crate::compat::vet::hold_back(ctx, inst, &mut plan, &mut items).await?;
     let count = plan.steps.iter().filter(|s| s.reason == StepReason::Requested).count();
     hooks::before_change(ctx, &inst.id, text!("timeline.content.update", "Before updating {count} files", count = count)).await;
     let installed = install::apply(ctx, &inst.id, items, task).await?;

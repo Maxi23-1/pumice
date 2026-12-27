@@ -4,7 +4,8 @@ use pumice_base::Result;
 use pumice_base::app::App;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const STEPS: &[&str] = &["
+const STEPS: &[&str] = &[
+    "
 CREATE TABLE insight_sessions (
   session TEXT PRIMARY KEY, instance TEXT NOT NULL,
   started_at INTEGER NOT NULL, spawned_at INTEGER, ready_at INTEGER, ended_at INTEGER, last_beat INTEGER NOT NULL,
@@ -22,7 +23,13 @@ CREATE TABLE insight_visits (
 CREATE INDEX insight_visits_by_session ON insight_visits(session);
 CREATE TABLE insight_content (hash TEXT PRIMARY KEY, items TEXT NOT NULL);
 CREATE TABLE insight_jars (key TEXT PRIMARY KEY, info TEXT NOT NULL);
-"];
+",
+    "
+CREATE TABLE insight_troubles (
+  files TEXT NOT NULL, mc_version TEXT NOT NULL, loader TEXT NOT NULL, at INTEGER NOT NULL, tested INTEGER NOT NULL,
+  PRIMARY KEY (files, mc_version, loader)) WITHOUT ROWID;
+",
+];
 
 #[derive(Default)]
 struct Ready(AtomicBool);

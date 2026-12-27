@@ -64,27 +64,6 @@ pub fn impact_of(slug: &str, categories: &[String]) -> (Option<PerformanceImpact
     (min, max.filter(|m| min.is_some_and(|l| l != Improves && l != *m)))
 }
 
-/// Pairs that do not work together although neither says so in its metadata.
-// i18n-texts
-pub const INCOMPATIBLE: &[(&str, &str, &str)] = &[
-    ("optifine", "sodium", "Both replace the world renderer."),
-    ("optifine", "embeddium", "Both replace the world renderer."),
-    ("optifine", "rubidium", "Both replace the world renderer."),
-    ("optifine", "iris", "Both load shader packs."),
-    ("optifine", "oculus", "Both load shader packs."),
-    ("optifine", "canvas", "Both replace the world renderer."),
-    ("sodium", "embeddium", "Embeddium is a fork of Sodium; keep one of them."),
-    ("sodium", "rubidium", "Rubidium is a port of Sodium; keep one of them."),
-    ("embeddium", "rubidium", "Embeddium is the successor of Rubidium; keep one of them."),
-    ("canvas", "sodium", "Both replace the world renderer."),
-    ("canvas", "iris", "Both load shader packs."),
-    ("iris", "oculus", "Oculus is a port of Iris; keep one of them."),
-    ("phosphor", "starlight", "Both replace the light engine."),
-    ("scalablelux", "starlight", "Both replace the light engine."),
-    ("lithium", "radium", "Radium is a port of Lithium; keep one of them."),
-    ("lithium", "canary", "Canary is a port of Lithium; keep one of them."),
-];
-
 /// Licences approved by the OSI or FSF, by SPDX prefix.
 pub fn is_open_source(license: &str) -> Option<bool> {
     let l = license.trim().to_ascii_lowercase();
@@ -135,6 +114,5 @@ mod tests {
         assert_eq!(is_open_source("LicenseRef-All-Rights-Reserved"), Some(false));
         assert_eq!(is_open_source("custom"), None);
         assert!(IMPACT.windows(2).all(|w| w[0].0 < w[1].0), "keep the table sorted");
-        assert!(INCOMPATIBLE.iter().all(|(a, b, _)| a != b));
     }
 }

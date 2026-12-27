@@ -333,6 +333,59 @@ pub async fn crash(p: &Pumice, instance: String, file: Option<PathBuf>, mode: Mo
     })
 }
 
+#[derive(Args)]
+pub struct CheckArgs {
+    instance: String,
+    /// Tell the reasons as well.
+    #[arg(long, short)]
+    why: bool,
+    /// Solve what stops the game from starting, then check again.
+    #[arg(long)]
+    fix: bool,
+}
+
+/// The exit code when the game will crash. Smaller ones are errors of the program itself.
+const WILL_CRASH: i32 = 20;
+
+/// A text of the backend.
+fn said(v: &Value) -> &str {
+    v["en"].as_str().unwrap_or_default()
+}
+
+pub async fn check(p: &Pumice, a: CheckArgs, mode: Mode) -> Result<i32> {
+    let (done, v) = if a.fix {
+        let r = out::call(p, "compat.fix", json!({ "instance": a.instance }), mode).await?;
+        (r["done"].clone(), r["report"].clone())
+    } else {
+        (Value::Null, out::call(p, "compat.check", json!({ "instance": a.instance }), mode).await?)
+    };
+    let code = if v["verdict"] == "will_crash" { WILL_CRASH } else { 0 };
+    show(v, mode, |v| {
+        rows(&done).iter().for_each(|d| out::text(said(d)));
+        for f in rows(&v["findings"]) {
+            let sure = match f["certainty"].as_str() {
+                Some("will_crash") => "will crash",
+                Some("probably") => "probably",
+                Some("may_misbehave") => "maybe",
+                _ => "note",
+            };
+            out::text(format!("[{sure}] {}", said(&f["message"])));
+            if a.why {
+                rows(&f["evidence"]).iter().for_each(|e| out::text(format!("    {}", said(e))));
+            }
+            if let Some(x) = rows(&f["fixes"]).first() {
+                out::text(format!("  - {}: pumice call {} '{}'", said(&x["label"]), field("method")(x), x["params"]));
+            }
+        }
+        out::text(match v["verdict"].as_str() {
+            Some("will_crash") => "The game will not start like this.",
+            Some("careful") => "The game should start.",
+            _ => "Ready to play.",
+        });
+    })?;
+    Ok(code)
+}
+
 // ---- content ---------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

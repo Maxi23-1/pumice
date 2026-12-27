@@ -12,7 +12,7 @@ use zip::ZipArchive;
 pub const READER_VERSION: i64 = 1;
 
 const MAX_DEPTH: u8 = 4;
-const MAX_NESTED: u64 = 128 * 1024 * 1024;
+pub(crate) const MAX_NESTED: u64 = 128 * 1024 * 1024;
 const MAX_ICON: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -222,7 +222,8 @@ fn shape<R: Read + Seek>(zip: &ZipArchive<R>) -> Shape {
     s
 }
 
-fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
+/// The jar itself without the ones inside it, and where those are.
+pub(crate) fn describe<R: Read + Seek>(zip: &mut ZipArchive<R>) -> (ModFile, Vec<String>) {
     let mut out = ModFile::default();
     let mut jars: Vec<String> = Vec::new();
 
@@ -315,10 +316,14 @@ fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
     let candidates = out.mods.iter().filter_map(|m| m.icon_path.clone()).chain(["pack.png".into(), "logo.png".into()]);
     out.icon_path =
         candidates.map(|p| p.trim_start_matches("./").trim_start_matches('/').to_string()).find(|p| zip.index_for_name(p).is_some());
+    jars.sort();
+    jars.dedup();
+    (out, jars)
+}
 
+fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
+    let (mut out, jars) = describe(zip);
     if depth < MAX_DEPTH {
-        jars.sort();
-        jars.dedup();
         for path in jars {
             let small = zip.by_name(&path).is_ok_and(|e| e.size() <= MAX_NESTED);
             let inner = small
@@ -356,7 +361,7 @@ fn is_curse_pack<R: Read + Seek>(zip: &mut ZipArchive<R>) -> bool {
 }
 
 /// Main section of a jar manifest. Long lines continue with a leading space.
-fn manifest(bytes: &[u8]) -> Vec<(String, String)> {
+pub(crate) fn manifest(bytes: &[u8]) -> Vec<(String, String)> {
     let text = String::from_utf8_lossy(bytes);
     let mut out: Vec<(String, String)> = Vec::new();
     for line in text.lines() {

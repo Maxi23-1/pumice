@@ -1,8 +1,7 @@
 //! Who needs whom: the dependency graph of an instance and what is wrong with it.
 
-use crate::curated;
+use crate::compat::{Certainty, known};
 use crate::icons;
-use crate::model::squash;
 use crate::modfile::{ModDep, ModFile, ModMeta, Relation};
 use crate::ranges::{Dialect, cmp_any, normal_mc, satisfies};
 use crate::scan;
@@ -151,16 +150,74 @@ pub async fn graph(ctx: &Ctx, p: GraphParams) -> Result<Graph> {
 }
 
 /// One id as the loader resolves it.
-struct Unit<'a> {
-    meta: &'a ModMeta,
-    entry: &'a ContentEntry,
-    parent: Option<&'a str>,
+#[derive(Clone, Copy)]
+pub struct Unit<'a> {
+    pub meta: &'a ModMeta,
+    pub entry: &'a ContentEntry,
+    /// Id of the mod it is bundled in.
+    pub parent: Option<&'a str>,
+    /// Path of the bundled jar inside the file.
+    pub inside: Option<&'a str>,
+}
+
+/// Which copy of every mod the loader takes, by id.
+pub fn choose<'a>(files: &'a [Source<'a>], loader: Option<&str>) -> BTreeMap<&'a str, Unit<'a>> {
+    let mut all: BTreeMap<&str, Vec<Unit>> = BTreeMap::new();
+    for s in files.iter().filter(|s| s.entry.enabled) {
+        let Some(meta) = &s.meta else { continue };
+        if loader.is_some_and(|l| meta.runs_on(l) == Some(false)) {
+            continue;
+        }
+        let mods = meta.mods_for(loader);
+        for m in &mods {
+            all.entry(&m.id).or_default().push(Unit { meta: m, entry: s.entry, parent: None, inside: None });
+        }
+        let parent = mods.first().map(|m| m.id.as_str());
+        for n in &meta.nested {
+            // A jar for several loaders brings a copy for each. The ones for others are not looked at.
+            let wanted = crate::modfile::pick_loader(&n.mods, loader);
+            for m in n.mods.iter().filter(|m| loader.is_none() || wanted == Some(m.loader.as_str())) {
+                all.entry(&m.id).or_default().push(Unit { meta: m, entry: s.entry, parent, inside: Some(&n.path) });
+            }
+        }
+    }
+    let mut chosen: BTreeMap<&str, Unit> = BTreeMap::new();
+    for (id, list) in &mut all {
+        // The newest; a file of its own wins over an equal bundled one.
+        list.sort_by(|a, b| cmp_any(&b.meta.version, &a.meta.version).then(a.parent.is_some().cmp(&b.parent.is_some())));
+        chosen.insert(id, list[0]);
+    }
+    // Fabric looks for a combination that suits everybody, so an older copy that somebody bundles can
+    // win when the newest one is refused.
+    if loader.is_some_and(|l| l == "fabric" || l == "quilt") {
+        for (id, list) in all.iter().filter(|(_, l)| l.len() > 1) {
+            let suits = |u: &Unit| {
+                chosen.values().filter(|c| c.meta.id != **id).flat_map(|c| &c.meta.dependencies).filter(|d| d.id == **id).all(|d| {
+                    match (d.relation, satisfies(d.dialect, &u.meta.version, &d.ranges)) {
+                        (Relation::Depends, Some(false)) | (Relation::Breaks, Some(true)) => false,
+                        _ => true,
+                    }
+                })
+            };
+            if !suits(&list[0])
+                && let Some(u) = list.iter().find(|u| suits(u)).copied()
+            {
+                chosen.insert(id, u);
+            }
+        }
+    }
+    chosen
 }
 
 pub fn build(inst: &Instance, files: &[Source]) -> Graph {
+    build_for(inst, files, None)
+}
+
+/// `java` is the version that will run the game, when it is known.
+pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>) -> Graph {
     let loader = inst.loader.as_ref().map(|l| l.kind.as_str());
     let mut g = Graph { nodes: vec![], edges: vec![], problems: vec![] };
-    let mut units: BTreeMap<&str, Unit> = BTreeMap::new();
+    let units = choose(files, loader);
     let mut top: BTreeMap<&str, Vec<&ContentEntry>> = BTreeMap::new();
     let mut off: HashMap<&str, &ContentEntry> = HashMap::new();
     // Sinytra Connector runs Fabric mods on Forge and NeoForge.
@@ -198,29 +255,21 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
                 loader = l
             );
             g.problems.push(problem(ProblemKind::WrongLoader, Severity::Error, m, &ids, &[s.entry]));
-            // Its dependencies mean nothing here.
             continue;
         }
         for m in &mods {
             top.entry(&m.id).or_default().push(s.entry);
-            offer(&mut units, Unit { meta: m, entry: s.entry, parent: None });
-        }
-        let parent = mods.first().map(|m| m.id.as_str());
-        for n in &meta.nested {
-            let wanted = crate::modfile::pick_loader(&n.mods, loader);
-            for m in n.mods.iter().filter(|m| wanted.is_none_or(|w| w == m.loader)) {
-                offer(&mut units, Unit { meta: m, entry: s.entry, parent });
-            }
         }
     }
 
     for (id, list) in top.iter().filter(|(_, l)| l.len() > 1) {
         let m = text!("graph.duplicate", "{name} is installed {count} times.", name = list[0].name.clone(), count = list.len());
-        g.problems.push(problem(ProblemKind::Duplicate, Severity::Error, m, &[id], list));
+        // The loaders take the newest of them, so the game starts, though perhaps not with the one meant.
+        g.problems.push(problem(ProblemKind::Duplicate, Severity::Warning, m, &[id], list));
     }
 
     // Ids that answer for something, own ids before aliases.
-    let builtin = builtins(inst);
+    let builtin = builtins(inst, java);
     let mut answers: HashMap<&str, &str> = HashMap::new();
     for (id, u) in &units {
         for alias in &u.meta.provides {
@@ -236,7 +285,8 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
             g.edges.push(GraphEdge { from: p.into(), to: id.to_string(), kind: EdgeKind::Provides, ranges: vec![], ok: None });
         }
         // The launcher starts a client; what only servers need does not matter.
-        for d in u.meta.dependencies.iter().filter(|d| d.side != Side::Server) {
+        let idle = u.meta.side == Side::Server && matches!(u.meta.loader.as_str(), "fabric" | "quilt");
+        for d in u.meta.dependencies.iter().filter(|d| d.side != Side::Server && !idle) {
             let kind = match d.relation {
                 Relation::Depends => EdgeKind::Depends,
                 Relation::Recommends | Relation::Suggests => EdgeKind::Recommends,
@@ -374,11 +424,16 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
         }
     }
 
-    let by_squash: HashMap<String, &str> = units.keys().map(|id| (squash(id), *id)).collect();
-    for (a, b, why) in curated::INCOMPATIBLE {
-        let (Some(x), Some(y)) = (by_squash.get(*a), by_squash.get(*b)) else { continue };
+    let here: Vec<(&str, &str)> = units.iter().map(|(id, u)| (*id, u.meta.version.as_str())).collect();
+    for k in known::matching(&here, loader, &inst.mc_version) {
+        let (x, y) = (k.a, k.b);
         let told =
             g.problems.iter().any(|p| p.kind == ProblemKind::Breaks && p.mods.iter().any(|m| m == x) && p.mods.iter().any(|m| m == y));
+        let severity = match k.case.certainty {
+            Certainty::WillCrash => Severity::Error,
+            Certainty::Information => continue,
+            _ => Severity::Warning,
+        };
         let (ux, uy) = (&units[x], &units[y]);
         if !told {
             let m = text!(
@@ -386,9 +441,9 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
                 "{a} and {b} do not work together. {why}",
                 a = ux.meta.name.clone(),
                 b = uy.meta.name.clone(),
-                why = *why
+                why = k.case.why().en
             );
-            g.problems.push(problem(ProblemKind::KnownIncompatible, Severity::Error, m, &[x, y], &[ux.entry, uy.entry]));
+            g.problems.push(problem(ProblemKind::KnownIncompatible, severity, m, &[x, y], &[ux.entry, uy.entry]));
         }
     }
 
@@ -422,17 +477,6 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
     g.nodes.extend(missing.into_iter().map(|id| bare(id, String::new(), NodeKind::Missing)));
     g.problems.sort_by_key(|p| p.severity);
     g
-}
-
-/// The loader uses the newest copy of an id; a file of its own wins over an equal bundled one.
-fn offer<'a>(units: &mut BTreeMap<&'a str, Unit<'a>>, u: Unit<'a>) {
-    let better = units.get(u.meta.id.as_str()).is_none_or(|old| {
-        let o = cmp_any(&u.meta.version, &old.meta.version);
-        o.is_gt() || (o.is_eq() && u.parent.is_none() && old.parent.is_some())
-    });
-    if better {
-        units.insert(&u.meta.id, u);
-    }
 }
 
 fn verdict(d: &ModDep, inside: Option<bool>) -> Option<bool> {
@@ -472,9 +516,8 @@ fn stand_ins(inst: &Instance) -> &'static [(&'static str, &'static str)] {
 }
 
 /// Ids the game and the loader provide. No version means "there, but unknown".
-fn builtins(inst: &Instance) -> Vec<(&'static str, Option<String>)> {
-    // Java is chosen by the launcher to fit the game.
-    let mut v = vec![("minecraft", Some(normal_mc(&inst.mc_version))), ("java", None)];
+fn builtins(inst: &Instance, java: Option<u32>) -> Vec<(&'static str, Option<String>)> {
+    let mut v = vec![("minecraft", Some(normal_mc(&inst.mc_version))), ("java", java.map(|j| j.to_string()))];
     if let Some(l) = &inst.loader {
         let version = l.version.strip_prefix(&format!("{}-", inst.mc_version)).unwrap_or(&l.version).to_string();
         let version = Some(version).filter(|v| !v.is_empty());

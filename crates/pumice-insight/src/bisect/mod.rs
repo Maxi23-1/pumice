@@ -345,6 +345,14 @@ fn advance(ctx: &App, instance: &str, s: &mut Saved) -> Result<()> {
                     CulpritGroup { needs: s.named(&g.difference(&tops).copied().collect()), mods: s.named(&tops) }
                 })
                 .collect();
+            if s.symptom == Symptom::Crash {
+                for g in &culprits {
+                    let paths: Vec<String> = g.mods.iter().map(|m| m.path.clone()).collect();
+                    if let Err(e) = crate::learned::blame(ctx, instance, &paths, true) {
+                        tracing::warn!("the result of the search is not remembered: {e}");
+                    }
+                }
+            }
             s.result = Some(found(instance, culprits));
         }
         Step::NotMods => {

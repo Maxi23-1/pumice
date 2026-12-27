@@ -1,5 +1,6 @@
 //! Putting files into an instance: download into the store, check, link, write the lock file.
 
+use crate::compat::Candidate;
 use crate::model::*;
 use crate::modfile::{self, ModFile};
 use crate::scan::{entry_from, scan_held};
@@ -37,7 +38,7 @@ pub struct Item {
 }
 
 impl Item {
-    fn new(version: Version, card: Option<&SearchHit>) -> Self {
+    pub(crate) fn new(version: Version, card: Option<&SearchHit>) -> Self {
         // CurseForge only lets us keep ids, so its titles and pictures are not written down.
         let keep = version.provider != crate::curseforge::ID;
         Self {
@@ -121,6 +122,39 @@ pub(crate) async fn apply(ctx: &Ctx, id: &str, items: Vec<Item>, task: &TaskCtx)
 }
 
 async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, task: &TaskCtx) -> Result<Vec<ContentEntry>> {
+    let ready = fetch(ctx, items, scratch, task).await?;
+    let out = place(ctx, id, ready).await?;
+    task.finish_phase();
+    Ok(out)
+}
+
+/// The mods among some items as they would be in the instance, which is left alone. They stay in the
+/// store, so that installing them afterwards does not download them again.
+pub(crate) async fn preview(ctx: &Ctx, inst: &Instance, items: Vec<Item>) -> Result<Vec<Candidate>> {
+    let _hold = ctx.store.hold().await;
+    let scratch = ctx.paths.tmp().join(format!("preview-{}-{}", std::process::id(), now_ms()));
+    let ready = fetch(ctx, items, &scratch, &TaskCtx::silent()).await;
+    if scratch.exists() {
+        let dir = scratch.clone();
+        let _ = fsx::blocking(move || fsx::remove_all(&dir)).await;
+    }
+    let loader = inst.loader.as_ref().map(|l| l.kind.as_str());
+    let mut out = vec![];
+    for r in ready? {
+        let mut entry = entry_from(&format!("mods/{}", r.file_name), ContentKind::Mod, Some(&r.meta), loader);
+        entry.sha1 = r.sha1.clone();
+        let disk = ctx.store.path(&r.sha1);
+        entry.size = std::fs::metadata(&disk)?.len();
+        if let Some(i) = &r.item {
+            credit(&mut entry, i);
+        }
+        out.push(Candidate { entry, meta: Some(r.meta), disk });
+    }
+    Ok(out)
+}
+
+/// Download into the store and look inside.
+async fn fetch(ctx: &Ctx, items: Vec<Item>, scratch: &Path, task: &TaskCtx) -> Result<Vec<Ready>> {
     let mut downloads = Vec::new();
     // Where each file ends up, and whether it was fetched just now.
     let mut files: Vec<(Item, String, PathBuf, bool)> = Vec::new();
@@ -150,7 +184,7 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
 
     task.stage(text!("task.content.place", "Adding files to the instance"));
     let c = ctx.clone();
-    let ready = fsx::blocking(move || {
+    fsx::blocking(move || {
         files
             .into_iter()
             .map(|(item, file_name, path, fresh)| {
@@ -170,10 +204,7 @@ async fn fetch_and_place(ctx: &Ctx, id: &str, items: Vec<Item>, scratch: &Path, 
             })
             .collect::<Result<Vec<_>>>()
     })
-    .await?;
-    let out = place(ctx, id, ready).await?;
-    task.finish_phase();
-    Ok(out)
+    .await
 }
 
 fn inspected(ctx: &Ctx, sha1: &str, path: &Path) -> Result<Arc<ModFile>> {
@@ -298,31 +329,38 @@ fn place_one(ctx: &Ctx, id: &str, lock: &mut ContentLock, r: Ready, seen: &mut H
     entry.size = meta.len();
     entry.sha1 = r.sha1.clone();
     if let Some(i) = item {
-        let v = &i.version;
-        let file = v.primary();
-        entry.sha512 = file.and_then(|f| f.sha512.clone());
-        entry.origin = Some(Origin {
-            provider: v.provider.clone(),
-            project_id: v.project_id.clone(),
-            version_id: v.id.clone(),
-            slug: i.slug.clone(),
-            url: file.and_then(|f| f.url.clone()).filter(|_| v.provider != crate::curseforge::ID),
-        });
+        credit(&mut entry, i);
         if old.is_none() {
             entry.dependency = i.dependency;
-        }
-        entry.icon = i.icon.clone().or(entry.icon);
-        if entry.mod_ids.is_empty() {
-            entry.name = i.title.clone().unwrap_or(entry.name);
-        }
-        if entry.version.is_empty() {
-            entry.version = v.number.clone();
         }
     }
     let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as i64);
     seen.insert(entry.path.clone(), Seen { size: entry.size, mtime, key: r.sha1 });
     lock.upsert(entry.clone());
     Ok(Some(entry))
+}
+
+/// Write down where a file came from, and what only its page tells.
+fn credit(entry: &mut ContentEntry, i: &Item) {
+    let v = &i.version;
+    let file = v.primary();
+    entry.sha512 = file.and_then(|f| f.sha512.clone());
+    entry.origin = Some(Origin {
+        provider: v.provider.clone(),
+        project_id: v.project_id.clone(),
+        version_id: v.id.clone(),
+        slug: i.slug.clone(),
+        url: file.and_then(|f| f.url.clone()).filter(|_| v.provider != crate::curseforge::ID),
+    });
+    entry.icon = i.icon.clone().or(entry.icon.take());
+    if entry.mod_ids.is_empty()
+        && let Some(t) = &i.title
+    {
+        entry.name = t.clone();
+    }
+    if entry.version.is_empty() {
+        entry.version = v.number.clone();
+    }
 }
 
 /// What the bytes say, unless they are ambiguous.

@@ -1,6 +1,7 @@
 //! From "install this" to the full list of files, with everything they need.
 
-use crate::curated;
+use crate::compat::findings::Finding;
+use crate::compat::{known, vet};
 use crate::install::{self, Item, Pick};
 use crate::model::*;
 use crate::modfile::{ModFile, Relation};
@@ -75,6 +76,21 @@ pub struct PlanStep {
     pub required_by: Vec<String>,
     /// Path of the installed file it replaces.
     pub replaces: Option<String>,
+    /// The newest version, when an older one was picked because of `because`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instead_of: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub because: Option<Text>,
+}
+
+/// An update that was left out, because the game would not start with it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct HeldUpdate {
+    pub title: String,
+    pub path: String,
+    pub version: String,
+    pub because: Text,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -129,6 +145,11 @@ pub struct InstallPlan {
     pub satisfied: Vec<String>,
     pub optional: Vec<OptionalStep>,
     pub problems: Vec<PlanProblem>,
+    /// What does not work between the new mods and the installed ones, worst first, see `compat.check`.
+    #[serde(default)]
+    pub findings: Vec<Finding>,
+    #[serde(default)]
+    pub held: Vec<HeldUpdate>,
     pub download_size: u64,
 }
 
@@ -152,7 +173,9 @@ pub async fn install(ctx: &Ctx, p: InstallParams) -> Result<InstallResponse> {
         return Err(Error::invalid("Nothing to install"));
     }
     if p.dry_run {
-        let (plan, _) = plan(ctx, &inst, &p.items, p.skip_dependencies).await?;
+        let (mut plan, mut items) = plan(ctx, &inst, &p.items, p.skip_dependencies).await?;
+        let exact = picked(&p.items, &items);
+        vet::plan(ctx, &inst, &mut plan, &mut items, &exact, true).await?;
         return Ok(InstallResponse { plan: Some(plan), task: None });
     }
     let title = text!("task.content.install", "Installing content in {name}", name = inst.name);
@@ -171,7 +194,11 @@ pub(crate) async fn run(
     task: &TaskCtx,
 ) -> Result<InstallOutcome> {
     task.stage(text!("task.content.resolve", "Looking for what it needs"));
-    let (plan, items) = plan(ctx, inst, wants, alone).await?;
+    let (mut plan, mut items) = plan(ctx, inst, wants, alone).await?;
+    if !force && !plan.problems.iter().any(|p| p.serious) {
+        let exact = picked(wants, &items);
+        vet::plan(ctx, inst, &mut plan, &mut items, &exact, false).await?;
+    }
     if !force && let Some(p) = plan.problems.iter().find(|p| p.serious) {
         return Err(Error::conflict(p.message.en.clone()).key(p.message.key.clone()).details(serde_json::to_value(&plan)?));
     }
@@ -185,6 +212,11 @@ pub(crate) async fn run(
         crate::manage::set_enabled(ctx, &inst.id, &plan.enable, Some(true)).await?;
     }
     Ok(InstallOutcome { installed, plan })
+}
+
+/// Whether somebody asked for exactly this version of each item.
+fn picked(wants: &[InstallItem], items: &[Item]) -> Vec<bool> {
+    items.iter().map(|i| wants.iter().any(|w| w.version_id.as_ref() == Some(&i.version.id))).collect()
 }
 
 /// A project to add, seen from one catalogue.
@@ -349,6 +381,8 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
             reason: if c.requested { StepReason::Requested } else { StepReason::Dependency },
             required_by: c.required_by,
             replaces: c.replaces.clone(),
+            instead_of: None,
+            because: None,
         });
         let mut item = Item::with_card(c.version, &c.card);
         item.kind = Some(c.kind);
@@ -560,19 +594,14 @@ fn incompatibilities(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], chose
                 add(&e.name, &c.card.title, "");
             }
         }
-        for (a, b, why) in curated::INCOMPATIBLE {
-            let other = if slug == *a {
-                b
-            } else if slug == *b {
-                a
-            } else {
-                continue;
-            };
-            for e in staying.iter().filter(|e| e.mod_ids.iter().any(|i| squash(i) == *other)) {
-                add(&c.card.title, &e.name, why);
+        for e in &staying {
+            if let Some(k) = known::between(&c.card.slug, &e.mod_ids) {
+                add(&c.card.title, &e.name, &k.why().en);
             }
-            for o in chosen.iter().filter(|o| squash(&o.card.slug) == *other) {
-                add(&c.card.title, &o.card.title, why);
+        }
+        for o in chosen {
+            if let Some(k) = known::between(&c.card.slug, std::slice::from_ref(&o.card.slug)) {
+                add(&c.card.title, &o.card.title, &k.why().en);
             }
         }
         if inst.loader.as_ref().is_some_and(|l| l.kind == LoaderKind::Optifine) {

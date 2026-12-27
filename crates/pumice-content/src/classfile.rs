@@ -1,4 +1,5 @@
-//! Just enough of the Java class-file format to read annotations.
+//! Just enough of the Java class-file format to read annotations, and with [`Full`] also what a class
+//! has, what it calls and in which order.
 //!
 //! The parser never trusts a length: every read is checked, so a damaged or hostile class gives
 //! `None` instead of a panic.
@@ -30,19 +31,71 @@ impl<'a> Cur<'a> {
 enum Const<'a> {
     Utf8(&'a [u8]),
     Int(i32),
-    /// Class and string entries point at text.
-    Ref(u16),
+    Float(u32),
+    /// Long and double, as they are in the file.
+    Wide(u8, u64),
+    /// Class, string and method type entries point at text.
+    Ref(u8, u16),
+    /// Field, method and interface method: the class, and its name with the descriptor.
+    Member(u8, u16, u16),
+    NameType(u16, u16),
+    /// A method handle points at a member.
+    Handle(u16),
     Other,
 }
 
 struct Pool<'a>(Vec<Const<'a>>);
+
+/// A field or method another class is asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MemberRef<'a> {
+    /// Internal name of the class, or an array type.
+    pub owner: &'a str,
+    pub name: &'a str,
+    pub desc: &'a str,
+    pub kind: RefKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefKind {
+    Field,
+    Method,
+    InterfaceMethod,
+}
+
+impl<'a> Pool<'a> {
+    fn str(&self, i: u16) -> Option<&'a str> {
+        match self.0.get(i as usize)? {
+            // A name that is not plain text belongs to an obfuscated class. All of them look the same
+            // here, which can only hide a problem, never invent one.
+            Const::Utf8(b) => Some(std::str::from_utf8(b).unwrap_or("\u{fffd}")),
+            _ => None,
+        }
+    }
+    fn class(&self, i: u16) -> Option<&'a str> {
+        match self.0.get(i as usize)? {
+            Const::Ref(7, j) => self.str(*j),
+            _ => None,
+        }
+    }
+    fn member(&self, i: u16) -> Option<MemberRef<'a>> {
+        let Const::Member(tag, class, nt) = *self.0.get(i as usize)? else { return None };
+        let Const::NameType(name, desc) = *self.0.get(nt as usize)? else { return None };
+        let kind = match tag {
+            9 => RefKind::Field,
+            10 => RefKind::Method,
+            _ => RefKind::InterfaceMethod,
+        };
+        Some(MemberRef { owner: self.class(class)?, name: self.str(name)?, desc: self.str(desc)?, kind })
+    }
+}
 
 impl Pool<'_> {
     fn text(&self, i: u16) -> Option<String> {
         match self.0.get(i as usize)? {
             // Names are ASCII in practice; modified UTF-8 only differs for characters nobody uses.
             Const::Utf8(b) => Some(String::from_utf8_lossy(b).into_owned()),
-            Const::Ref(j) => match self.0.get(*j as usize)? {
+            Const::Ref(_, j) => match self.0.get(*j as usize)? {
                 Const::Utf8(b) => Some(String::from_utf8_lossy(b).into_owned()),
                 _ => None,
             },
@@ -66,6 +119,8 @@ pub enum Element {
     Class(String),
     Annotation(Annotation),
     Array(Vec<Element>),
+    /// `F`, `D` or `J` with the bits of the number.
+    Number(u8, u64),
     Other,
 }
 
@@ -114,12 +169,7 @@ pub struct Class {
     pub methods: Vec<Method>,
 }
 
-pub fn parse(bytes: &[u8]) -> Option<Class> {
-    let mut c = Cur { b: bytes, at: 0 };
-    if c.u32()? != 0xCAFE_BABE {
-        return None;
-    }
-    c.take(4)?;
+fn constants<'a>(c: &mut Cur<'a>) -> Option<Pool<'a>> {
     let count = c.u16()? as usize;
     let mut pool = Vec::with_capacity(count);
     pool.push(Const::Other);
@@ -130,34 +180,38 @@ pub fn parse(bytes: &[u8]) -> Option<Class> {
                 Const::Utf8(c.take(n)?)
             }
             3 => Const::Int(c.u32()? as i32),
-            4 => {
-                c.take(4)?;
-                Const::Other
-            }
-            5 | 6 => {
-                c.take(8)?;
+            4 => Const::Float(c.u32()?),
+            tag @ (5 | 6) => {
+                let v = (c.u32()? as u64) << 32 | c.u32()? as u64;
                 // Long and double use two slots.
-                pool.push(Const::Other);
+                pool.push(Const::Wide(tag, v));
                 Const::Other
             }
-            7 | 8 => Const::Ref(c.u16()?),
-            16 | 19 | 20 => {
-                c.take(2)?;
-                Const::Other
-            }
-            9..=12 | 17 | 18 => {
-                c.take(4)?;
-                Const::Other
-            }
+            tag @ (7 | 8 | 16 | 19 | 20) => Const::Ref(tag, c.u16()?),
+            tag @ 9..=11 => Const::Member(tag, c.u16()?, c.u16()?),
+            12 => Const::NameType(c.u16()?, c.u16()?),
             15 => {
-                c.take(3)?;
+                c.take(1)?;
+                Const::Handle(c.u16()?)
+            }
+            17 | 18 => {
+                c.take(4)?;
                 Const::Other
             }
             _ => return None,
         };
         pool.push(entry);
     }
-    let pool = Pool(pool);
+    Some(Pool(pool))
+}
+
+pub fn parse(bytes: &[u8]) -> Option<Class> {
+    let mut c = Cur { b: bytes, at: 0 };
+    if c.u32()? != 0xCAFE_BABE {
+        return None;
+    }
+    c.take(4)?;
+    let pool = constants(&mut c)?;
     c.take(2)?;
     let name = pool.text(c.u16()?)?;
     c.take(2)?;
@@ -225,10 +279,11 @@ fn element(c: &mut Cur, pool: &Pool, depth: u8) -> Option<Element> {
     }
     Some(match c.u8()? {
         b'B' | b'C' | b'I' | b'S' | b'Z' => Element::Int(pool.int(c.u16()?).unwrap_or(0)),
-        b'D' | b'F' | b'J' => {
-            c.take(2)?;
-            Element::Other
-        }
+        tag @ (b'D' | b'F' | b'J') => match pool.0.get(c.u16()? as usize) {
+            Some(Const::Float(v)) => Element::Number(tag, *v as u64),
+            Some(Const::Wide(_, v)) => Element::Number(tag, *v),
+            _ => Element::Other,
+        },
         b's' => Element::Text(pool.text(c.u16()?)?),
         b'e' => {
             c.take(2)?;
@@ -242,6 +297,280 @@ fn element(c: &mut Cur, pool: &Pool, depth: u8) -> Option<Element> {
         }
         _ => return None,
     })
+}
+
+// ---------------------------------------------------------------- the whole class
+
+pub const ACC_PRIVATE: u16 = 0x0002;
+pub const ACC_STATIC: u16 = 0x0008;
+pub const ACC_BRIDGE: u16 = 0x0040;
+pub const ACC_INTERFACE: u16 = 0x0200;
+pub const ACC_ABSTRACT: u16 = 0x0400;
+pub const ACC_SYNTHETIC: u16 = 0x1000;
+
+/// Everything about a class, borrowed from its bytes.
+pub struct Full<'a> {
+    pool: Pool<'a>,
+    /// Java version it was compiled for, as the class file counts them: 65 is Java 21.
+    pub major: u16,
+    pub access: u16,
+    pub name: &'a str,
+    pub parent: Option<&'a str>,
+    pub interfaces: Vec<&'a str>,
+    pub fields: Vec<Member<'a>>,
+    pub methods: Vec<Member<'a>>,
+    pub annotations: Vec<Annotation>,
+}
+
+pub struct Member<'a> {
+    pub access: u16,
+    pub name: &'a str,
+    pub desc: &'a str,
+    /// Only read when asked for in [`Full::read`].
+    pub annotations: Vec<Annotation>,
+    pub code: Option<Code<'a>>,
+}
+
+#[derive(Clone)]
+pub struct Code<'a> {
+    bytes: &'a [u8],
+    /// First and last instruction covered, and the class caught. `None` catches everything, for `finally`.
+    pub handlers: Vec<(u16, u16, Option<&'a str>)>,
+}
+
+/// One instruction of interest, with its position in the code.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Op<'a> {
+    Invoke(MemberRef<'a>, u8),
+    Field(MemberRef<'a>, u8),
+    New(&'a str),
+    /// `checkcast`, `instanceof`, arrays and class literals.
+    Type(&'a str),
+    Const(Value<'a>),
+    /// Goes somewhere else, always or sometimes.
+    Jump {
+        to: u32,
+        always: bool,
+    },
+    /// Several targets at once; the furthest one is given.
+    Switch {
+        to: u32,
+    },
+    Return,
+    Throw,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Value<'a> {
+    Int(i32),
+    /// The bits, so that values can be compared.
+    Float(u32),
+    Long(u64),
+    Double(u64),
+    Text(&'a str),
+    Null,
+}
+
+impl<'a> Full<'a> {
+    /// `deep` says whether the annotations of fields and methods are wanted, once the constants are
+    /// known: few classes need them, and they are the slow part.
+    pub fn read(bytes: &'a [u8], deep: impl Fn(&dyn Fn(&str) -> bool) -> bool) -> Option<Self> {
+        let mut c = Cur { b: bytes, at: 0 };
+        if c.u32()? != 0xCAFE_BABE {
+            return None;
+        }
+        c.take(2)?;
+        let major = c.u16()?;
+        let pool = constants(&mut c)?;
+        let deep = deep(&|s: &str| pool.0.iter().any(|e| matches!(e, Const::Utf8(b) if *b == s.as_bytes())));
+        let access = c.u16()?;
+        let name = pool.class(c.u16()?)?;
+        let parent = pool.class(c.u16()?);
+        let interfaces = (0..c.u16()?).map(|_| pool.class(c.u16()?)).collect::<Option<_>>()?;
+        let fields = members(&mut c, &pool, deep)?;
+        let methods = members(&mut c, &pool, deep)?;
+        let annotations = annotations(&mut c, &pool)?;
+        Some(Self { pool, major, access, name, parent, interfaces, fields, methods, annotations })
+    }
+
+    /// Classes the constants name, array types reduced to what they hold.
+    pub fn classes(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.pool.0.iter().filter_map(|e| match e {
+            Const::Ref(7, j) => self.pool.str(*j).and_then(element_type),
+            _ => None,
+        })
+    }
+
+    /// Fields and methods the constants name, also those only used through a method handle.
+    pub fn members(&self) -> impl Iterator<Item = (u16, MemberRef<'a>)> + '_ {
+        (0..self.pool.0.len()).filter_map(|i| Some((i as u16, self.pool.member(i as u16)?)))
+    }
+
+    /// The members behind the method handles: lambdas and `Type::method`.
+    pub fn handles(&self) -> impl Iterator<Item = MemberRef<'a>> + '_ {
+        self.pool.0.iter().filter_map(|e| match e {
+            Const::Handle(i) => self.pool.member(*i),
+            _ => None,
+        })
+    }
+
+    /// Texts used as values.
+    pub fn texts(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.pool.0.iter().filter_map(|e| match e {
+            Const::Ref(8, j) => self.pool.str(*j),
+            _ => None,
+        })
+    }
+
+    /// Walk the instructions of a method. `None` when the code makes no sense.
+    pub fn walk(&self, code: &Code<'a>, mut each: impl FnMut(u32, Op<'a>)) -> Option<()> {
+        let b = code.bytes;
+        let mut c = Cur { b, at: 0 };
+        while c.at < b.len() {
+            let pc = c.at;
+            let op = c.u8()?;
+            let jump = |d: i32| (pc as i64 + d as i64).clamp(0, u32::MAX as i64) as u32;
+            let what = match op {
+                0x01 => Op::Const(Value::Null),
+                0x02..=0x08 => Op::Const(Value::Int(op as i32 - 3)),
+                0x09 | 0x0a => Op::Const(Value::Long((op - 9) as u64)),
+                0x0b..=0x0d => Op::Const(Value::Float(((op - 0x0b) as f32).to_bits())),
+                0x0e | 0x0f => Op::Const(Value::Double(((op - 0x0e) as f64).to_bits())),
+                0x10 => Op::Const(Value::Int(c.u8()? as i8 as i32)),
+                0x11 => Op::Const(Value::Int(c.u16()? as i16 as i32)),
+                0x12 => self.constant(c.u8()? as u16),
+                0x13 | 0x14 => self.constant(c.u16()?),
+                0x15..=0x19 | 0x36..=0x3a | 0xbc => {
+                    c.take(1)?;
+                    Op::Other
+                }
+                0x84 => {
+                    c.take(2)?;
+                    Op::Other
+                }
+                0x99..=0xa6 | 0xc6 | 0xc7 => Op::Jump { to: jump(c.u16()? as i16 as i32), always: false },
+                0xa7 => Op::Jump { to: jump(c.u16()? as i16 as i32), always: true },
+                0xa8 => Op::Jump { to: jump(c.u16()? as i16 as i32), always: false },
+                0xa9 => {
+                    c.take(1)?;
+                    Op::Return
+                }
+                0xaa | 0xab => {
+                    c.at = (pc + 4) & !3;
+                    let mut far = jump(c.u32()? as i32);
+                    let count = if op == 0xaa {
+                        let (low, high) = (c.u32()? as i32 as i64, c.u32()? as i32 as i64);
+                        (high - low + 1).max(0)
+                    } else {
+                        c.u32()? as i32 as i64
+                    };
+                    if count < 0 || count as usize > b.len() {
+                        return None;
+                    }
+                    for _ in 0..count {
+                        if op == 0xab {
+                            c.take(4)?;
+                        }
+                        far = far.max(jump(c.u32()? as i32));
+                    }
+                    Op::Switch { to: far }
+                }
+                0xac..=0xb1 => Op::Return,
+                0xb2..=0xb5 => Op::Field(self.pool.member(c.u16()?)?, op),
+                0xb6..=0xb8 => Op::Invoke(self.pool.member(c.u16()?)?, op),
+                0xb9 => {
+                    let m = self.pool.member(c.u16()?)?;
+                    c.take(2)?;
+                    Op::Invoke(m, op)
+                }
+                0xba => {
+                    c.take(4)?;
+                    Op::Other
+                }
+                0xbb => Op::New(self.pool.class(c.u16()?)?),
+                0xbd | 0xc0 | 0xc1 => Op::Type(self.pool.class(c.u16()?)?),
+                0xbf => Op::Throw,
+                0xc4 => {
+                    let wide = c.u8()?;
+                    c.take(if wide == 0x84 { 4 } else { 2 })?;
+                    Op::Other
+                }
+                0xc5 => {
+                    let t = self.pool.class(c.u16()?)?;
+                    c.take(1)?;
+                    Op::Type(t)
+                }
+                0xc8 => Op::Jump { to: jump(c.u32()? as i32), always: true },
+                0xc9 => Op::Jump { to: jump(c.u32()? as i32), always: false },
+                0xca.. => return None,
+                _ => Op::Other,
+            };
+            each(pc as u32, what);
+        }
+        Some(())
+    }
+
+    fn constant(&self, i: u16) -> Op<'a> {
+        match self.pool.0.get(i as usize) {
+            Some(Const::Int(v)) => Op::Const(Value::Int(*v)),
+            Some(Const::Float(v)) => Op::Const(Value::Float(*v)),
+            Some(Const::Wide(5, v)) => Op::Const(Value::Long(*v)),
+            Some(Const::Wide(_, v)) => Op::Const(Value::Double(*v)),
+            Some(Const::Ref(8, j)) => self.pool.str(*j).map_or(Op::Other, |s| Op::Const(Value::Text(s))),
+            Some(Const::Ref(7, j)) => self.pool.str(*j).map_or(Op::Other, Op::Type),
+            _ => Op::Other,
+        }
+    }
+}
+
+/// `a/B` from `a/B` and from `[[La/B;`; nothing for arrays of numbers.
+pub fn element_type(s: &str) -> Option<&str> {
+    if !s.starts_with('[') {
+        return Some(s);
+    }
+    s.trim_start_matches('[').strip_prefix('L')?.strip_suffix(';')
+}
+
+fn members<'a>(c: &mut Cur<'a>, pool: &Pool<'a>, deep: bool) -> Option<Vec<Member<'a>>> {
+    let count = c.u16()?;
+    let mut out = Vec::with_capacity(count as usize);
+    for _ in 0..count {
+        let access = c.u16()?;
+        let (name, desc) = (pool.str(c.u16()?)?, pool.str(c.u16()?)?);
+        let mut m = Member { access, name, desc, annotations: vec![], code: None };
+        for _ in 0..c.u16()? {
+            let kind = c.u16()?;
+            let len = c.u32()? as usize;
+            let body = c.take(len)?;
+            match pool.0.get(kind as usize) {
+                Some(Const::Utf8(b"Code")) => m.code = Some(code(body, pool)?),
+                Some(Const::Utf8(b"RuntimeInvisibleAnnotations" | b"RuntimeVisibleAnnotations")) if deep => {
+                    let mut a = Cur { b: body, at: 0 };
+                    for _ in 0..a.u16()? {
+                        m.annotations.push(annotation(&mut a, pool, 0)?);
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(m);
+    }
+    Some(out)
+}
+
+fn code<'a>(body: &'a [u8], pool: &Pool<'a>) -> Option<Code<'a>> {
+    let mut c = Cur { b: body, at: 0 };
+    c.take(4)?;
+    let len = c.u32()? as usize;
+    let bytes = c.take(len)?;
+    let mut handlers = Vec::new();
+    for _ in 0..c.u16()? {
+        let (from, to) = (c.u16()?, c.u16()?);
+        c.take(2)?;
+        handlers.push((from, to, pool.class(c.u16()?)));
+    }
+    Some(Code { bytes, handlers })
 }
 
 #[cfg(test)]
@@ -310,7 +639,7 @@ pub mod tests {
                         self.element(e, out);
                     }
                 }
-                Element::Other => unreachable!(),
+                Element::Number(..) | Element::Other => unreachable!(),
             }
         }
         fn annotation(&mut self, a: &Annotation, out: &mut Vec<u8>) {

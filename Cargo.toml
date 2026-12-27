@@ -4,7 +4,7 @@ members = ["crates/*", "apps/desktop/src-tauri"]
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.1.24"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Maxi23-1/pumice"
@@ -66,6 +66,18 @@ debug = false
 # The script engine is C and unusably slow without optimisation, which upsets the time limits of plugins.
 [profile.dev.package.rquickjs-sys]
 opt-level = 2
+
+# Reading the bytecode of hundreds of mods takes minutes without optimisation.
+[profile.dev.package.pumice-content]
+opt-level = 1
+[profile.dev.package.zlib-rs]
+opt-level = 3
+[profile.dev.package.flate2]
+opt-level = 3
+[profile.dev.package.zip]
+opt-level = 3
+[profile.dev.package.sha1]
+opt-level = 3
 
 [profile.release]
 opt-level = 3

@@ -54,6 +54,10 @@ enum Command {
         #[arg(long)]
         file: Option<PathBuf>,
     },
+    /// Say whether the mods of an instance work together, without starting the game.
+    ///
+    /// Ends with 0 when it should start, and with 20 when it will crash.
+    Check(cmds::CheckArgs),
     /// Search mods, packs, shaders and plugins.
     Search(cmds::SearchArgs),
     /// Add projects or files to an instance, with everything they need.
@@ -170,7 +174,11 @@ fn main() {
     let result = rt.block_on(run(cli));
     // Background listeners must not keep the process alive.
     rt.shutdown_background();
-    if let Err(e) = result {
+    let e = match result {
+        Ok(code) => std::process::exit(code),
+        Err(e) => e,
+    };
+    {
         if json {
             eprintln!("{}", serde_json::to_string(&json!({ "error": e })).unwrap_or_else(|_| e.to_string()));
         } else {
@@ -183,14 +191,15 @@ fn main() {
     }
 }
 
-async fn run(cli: Cli) -> Result<()> {
+/// Gives back the exit code.
+async fn run(cli: Cli) -> Result<i32> {
     let mode = Mode { json: cli.json, quiet: cli.quiet, detach: cli.detach };
     // These need no data folder.
     match &cli.command {
-        Command::Api(api) => return explore(api, mode),
+        Command::Api(api) => return explore(api, mode).map(|()| 0),
         Command::Completions { shell } => {
             clap_complete::generate(*shell, &mut Cli::command(), "pumice", &mut std::io::stdout());
-            return Ok(());
+            return Ok(0);
         }
         _ => {}
     }
@@ -202,7 +211,7 @@ async fn run(cli: Cli) -> Result<()> {
     done
 }
 
-async fn execute(p: &Pumice, command: Command, mode: Mode) -> Result<()> {
+async fn execute(p: &Pumice, command: Command, mode: Mode) -> Result<i32> {
     match command {
         Command::Api(_) | Command::Completions { .. } => unreachable!("handled above"),
         Command::Call { method, params } => {
@@ -215,6 +224,7 @@ async fn execute(p: &Pumice, command: Command, mode: Mode) -> Result<()> {
         Command::Ps => cmds::running(p, mode).await?,
         Command::Kill { session, force } => cmds::kill(p, session, force, mode).await?,
         Command::Crash { instance, file } => cmds::crash(p, instance, file, mode).await?,
+        Command::Check(a) => return cmds::check(p, a, mode).await,
         Command::Search(a) => cmds::search(p, a, mode).await?,
         Command::Add { instance, items, dry_run, force } => cmds::add(p, instance, items, dry_run, force, mode).await?,
         Command::Content(c) => cmds::content(p, c, mode).await?,
@@ -234,7 +244,7 @@ async fn execute(p: &Pumice, command: Command, mode: Mode) -> Result<()> {
         }
         Command::Serve { port, token, origin } => serve::run(p.clone(), port, token, origin).await?,
     }
-    Ok(())
+    Ok(0)
 }
 
 fn explore(api: &Api, mode: Mode) -> Result<()> {
