@@ -28,8 +28,13 @@ Notes on terms of service are an engineer's reading, not legal advice.
 | SpigotMC official API | **NOT USED** | It has no search and no download. Spiget has both |
 | Spiget | **INTEGRATE** for free plugins | Its terms allow applications; paid resources only as a link (section 6) |
 | dev.bukkit.org | **INTEGRATE through CurseForge** classId 5 | No separate API |
-| Planet Minecraft (content and servers) | **LINK-OUT ONLY** | Cloudflare challenge, no public API found |
-| ShaderLabs | **LINK-OUT ONLY** | Wiki and Discord, not a file host |
+| CurseForge worlds (class 17) | **INTEGRATE** (primary for maps) | 6,880 worlds with versions, pictures and hashes (section 3) |
+| GitHub releases of map makers | **INTEGRATE, a list of our own** | Eight maps with an open licence, each looked at (section 3) |
+| hielkemaps.com | **INTEGRATE** | The author's own site; its terms allow the downloads (section 3) |
+| Horizon registry | **INTEGRATE** for Rust Edition | Signed index with mods, shaders and packs (section 4) |
+| Planet Minecraft (content and servers) | **NOT USED** | Every address answers with a Cloudflare challenge, also its feeds and its terms |
+| minecraftmaps.com, mapcraft.me | **NOT USED** | The terms or `robots.txt` forbid it (section 3) |
+| ShaderLabs | **NOT USED** | Wiki and Discord, not a file host |
 | newminecraftservers.net | **INTEGRATE, optional secondary** | Documented public API that its terms allow; new, small operator |
 | Lunar Client ServerMappings | **INTEGRATE** | Open data under MIT, "free to use for anything you wish" |
 | LabyMod server-media | **NOT USED** | The repository has no licence |
@@ -354,18 +359,33 @@ Read from Prism's parser. `[VERIFIED source]` I found no official format page, a
 
 ---
 
-## 3. Planet Minecraft: LINK-OUT ONLY
+## 3. Maps
 
-- `robots.txt` (Cloudflare challenge) and the terms page both returned 403 to non-browser clients. I did not try to get around it. `[VERIFIED live]`
-- No public API was found in search. `[UNVERIFIED]` that none exists. Its terms could not be read. `[UNVERIFIED]`
-- Offer a "Search on Planet Minecraft" button that opens the system browser, plus drag-and-drop or "import from file" for zips and `.schem` files.
+Looked at on 2026-12-27, with plain requests and no attempt to get around a refusal.
 
-## 4. ShaderLabs: LINK-OUT ONLY
+| Site | What was found | Verdict |
+|---|---|---|
+| CurseForge, class 17 | 6,880 worlds. Categories: Adventure 248, Creation 249, Game Map 250, Parkour 251, Puzzle 252, Survival 253, Modded World 4464. In the 200 most downloaded all files are `.zip` with hashes; 31 authors do not allow downloads by other programs and 66 have no pictures `[VERIFIED live]` | **INTEGRATE** through the mirror of section 2.4. For the 31, the page opens and Pumice waits for the file |
+| Modrinth | No project type or tag for maps (`/tag/project_type`). A handful exist as modpacks `[VERIFIED live]` | Nothing to search |
+| hielkemaps.com | `robots.txt` allows everything. The terms allow downloading for personal, non-commercial use and say nothing against programs. 11 parkour maps as direct `.zip`, no checksum. Page with map version and Minecraft version `[VERIFIED live]` | **INTEGRATE**. Files come only from its own host over https and are read before use |
+| GitHub | Searching by topic gives data packs, tools and unfinished things. Some makers publish finished maps as releases, with SHA-256 digests since 2025. 60 questions an hour without an account `[VERIFIED live]` | **INTEGRATE** the list in `crates/pumice-content/src/makers.json`: published by its author, open licence, holds a `level.dat`. Answers are kept for six hours |
+| Planet Minecraft | `robots.txt`, RSS feeds, `api.` and the terms all answer 403 with a Cloudflare challenge `[VERIFIED live]` | **NOT USED** |
+| minecraftmaps.com | Its terms forbid "any automated means to access the Site or collect any information"; `robots.txt` closes `/api/` and `/search` `[VERIFIED docs]` | **NOT USED** |
+| mapcraft.me | `robots.txt` closes `/files/`, which is where the downloads are; no terms page `[VERIFIED live]` | **NOT USED** |
+| mcmap.net | Answered 503 `[VERIFIED live]` | **NOT USED** |
 
-- shaderLABS is a community of shader developers: a small MediaWiki (<https://shaderlabs.org/wiki/Main_Page>, 8 articles) and a Discord. It documents the OptiFine and Iris pipelines and the LabPBR standard. `[VERIFIED live]` It does not host shader pack files; its Shaderpacks page is a list. `[UNVERIFIED]` for every entry.
-- `api.php` answers, but `robots.txt` allows only `/wiki/` and `/load.php`. `[VERIFIED live]` Do not call the API from Pumice.
-- Wiki text is CC BY-NC-SA. `[VERIFIED live]` Do not bundle it.
-- Use Modrinth `project_type:shader` (facets `iris`, `optifine`, `canvas`, `vanilla`; performance `potato`, `low`, `medium`, `high`, `screenshot`) and CurseForge class 6552 for shader downloads. Link to the wiki from the shader page as help.
+A world opens in the version that saved it and in newer ones. Pumice compares twice: with what the catalogue says before
+the download, and with `Data.Version.Name` in `level.dat` before anything is put in place. Worlds saved before 1.9 do not
+say their version.
+
+## 4. Shaders, and what Rust Edition can load
+
+- Java shader packs come from Modrinth `project_type:shader` (facets `iris`, `optifine`, `canvas`, `vanilla`; performance `potato`, `low`, `medium`, `high`, `screenshot`) and CurseForge class 6552.
+- shaderLABS is a wiki (<https://shaderlabs.org/wiki/Main_Page>) and a Discord for people who write shaders. It hosts no packs, and `robots.txt` allows only `/wiki/`. `[VERIFIED live]` Not used.
+- Horizon (Rust Edition) loads its own `.hshader` files and packs with a `shaders/` folder made for Iris or OptiFine. Its documentation names Complementary, BSL and Sildur's as tested and marks such packs as partly supported: some effects may be missing. One pack runs at a time. `[VERIFIED docs]`
+- It also loads the resource packs and data packs of the Minecraft version it was made for, and worlds of the Java Edition. `[VERIFIED docs]`
+- Its registry (`playhorizon.dev/mods`, a signed index) had 554 mods, 21 shaders of its own, Java shader packs, 6 resource packs, 3 data packs and 4 modpacks on 2026-12-27. `[VERIFIED live]` Mods exist nowhere else; a search on GitHub gave a few loose files. 436 of the mods come as source with full access. They are compiled on the computer against the installed build, so only adding one tells whether it works; Discover lists them all and their page says so.
+- Horizon's own launcher offers the shaders, resource packs and data packs of Modrinth, and mods only from its registry. Pumice does the same and adds CurseForge.
 
 ## 5. Hangar: INTEGRATE
 
@@ -611,7 +631,7 @@ in a front such as `play.` or `mc.`, are only a hint: they are joined when both 
 | **minecraftservers.org** | Disallows `/search` `[VERIFIED live]` | Copies for personal use only ([terms](https://minecraftservers.org/terms)) `[VERIFIED docs]` | None; `/api` is a 404 `[VERIFIED live]` | **LINK-OUT ONLY** |
 | **minecraft-server.net** | - | - | Redirects to minecraftservers.org `[VERIFIED live]` | **SKIP** |
 | **minecraft-server-list.com** | Disallows `/servers/`, `/searcher/`, `/tools/api/` `[VERIFIED live]` | "Not allowed to use any kinds of scripts or macros to communicate with this site" ([terms](https://minecraft-server-list.com/terms-of-use/)) `[VERIFIED docs]` | None found | **LINK-OUT ONLY** |
-| **Planet Minecraft servers** | 403 challenge `[VERIFIED live]` | Not readable `[UNVERIFIED]` | None found `[UNVERIFIED]` | **LINK-OUT ONLY** |
+| **Planet Minecraft servers** | 403 challenge `[VERIFIED live]` | Not readable `[UNVERIFIED]` | None found `[UNVERIFIED]` | **NOT USED** |
 | **minecraftserver.buzz** | Disallows `/api/`, `/search` `[VERIFIED live]` | No scraping at scale without written permission `[VERIFIED docs]` | `api.minecraftserver.buzz` returns 401 `[VERIFIED live]` | **LINK-OUT ONLY** |
 | **mclist.io** | Allows all; `search=yes` content signal `[VERIFIED live]` | No terms page found `[VERIFIED live]` | None found `[VERIFIED live]` | **LINK-OUT ONLY** |
 | **minecraft-statistic.net** | Disallows `/api/` `[VERIFIED live]` | - | "API access is currently disabled" since 2026-07-29 ([page](https://minecraft-statistic.net/en/api_description.html)) `[VERIFIED docs]` | **SKIP** |
