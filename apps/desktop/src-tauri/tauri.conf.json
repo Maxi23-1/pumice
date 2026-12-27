@@ -55,6 +55,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Pumice contributors",
     "category": "Game",
     "copyright": "Copyright (C) 2026 Pumice contributors. GPL-3.0-or-later.",
     "licenseFile": "../../../LICENSE",
