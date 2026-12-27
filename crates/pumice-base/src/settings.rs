@@ -80,19 +80,13 @@ impl Default for GameDefaults {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Network {
     /// Parallel downloads. 0 picks a value from the CPU count.
     pub concurrency: u32,
     /// Bytes per second, 0 for unlimited.
     pub limit_bps: u64,
-}
-
-impl Default for Network {
-    fn default() -> Self {
-        Self { concurrency: 0, limit_bps: 0 }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]

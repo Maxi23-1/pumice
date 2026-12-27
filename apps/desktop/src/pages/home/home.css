@@ -194,6 +194,17 @@
     opacity: 1;
     transform: none;
   }
+  /* The name uses the whole card; it fades under the button when there is one. */
+  .lib-grid .inst .act {
+    position: absolute;
+    inset-inline-end: 12px;
+  }
+  .lib-grid .inst:is(:hover, :focus-within, [data-running], [data-busy]) .text {
+    mask-image: linear-gradient(to left, transparent 42px, #000 76px);
+  }
+  [dir="rtl"] .lib-grid .inst:is(:hover, :focus-within, [data-running], [data-busy]) .text {
+    mask-image: linear-gradient(to right, transparent 42px, #000 76px);
+  }
   .inst .bar-under {
     position: absolute;
     inset: auto 12px 6px;

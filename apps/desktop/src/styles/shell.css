@@ -208,6 +208,34 @@
     margin: 6px 0;
     background: var(--p-line-strong);
   }
+  /* Navigation always fits; pinned instances give way and scroll. */
+  .dock-pins {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: inherit;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+    min-height: 46px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  .dock-pins[hidden] {
+    display: none;
+  }
+  .app:is([data-dock="bottom"], [data-dock="top"]) .dock-pins {
+    overflow: auto hidden;
+  }
+  @media (max-height: 860px) {
+    .dock-item {
+      min-height: 48px;
+      gap: 2px;
+      padding-block: 5px 4px;
+    }
+    .dock {
+      gap: 2px;
+    }
+  }
   .dock-pin {
     position: relative;
     flex: none;

@@ -41,6 +41,7 @@
         "base-uri": "'none'",
         "form-action": "'none'"
       },
+      "dangerousDisableAssetCspModification": ["style-src"],
       "capabilities": ["main"]
     }
   },

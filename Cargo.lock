@@ -3572,6 +3572,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumice-bench"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "pumice-core",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "pumice-cli"
 version = "0.1.0"
 dependencies = [
@@ -3730,6 +3744,7 @@ dependencies = [
  "toml",
  "tracing",
  "walkdir 3.1.1",
+ "zip",
 ]
 
 [[package]]
@@ -3795,6 +3810,7 @@ dependencies = [
  "schemars 1.2.3",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
  "tempfile",
  "tokio",

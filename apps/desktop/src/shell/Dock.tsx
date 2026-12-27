@@ -59,24 +59,26 @@ export function Dock() {
     <nav class="dock" data-part="dock" data-labels={ui().dock.labels} aria-label={t("shell.navigation")} onContextMenu={layoutMenu}>
       <For each={items()}>{(n) => <Item id={n} icon={ICONS[n]} label={t(`shell.nav_${n}`)} path={n === "home" ? "/" : `/${n}`} />}</For>
       <div class="dock-sep" />
-      <For each={pins()}>
-        {(i) => (
-          <button
-            type="button"
-            class="dock-pin"
-            aria-label={i.name}
-            aria-current={here() === "instance" && segments()[1] === i.id ? "page" : undefined}
-            onClick={() => navigate(`/instance/${encodeURIComponent(i.id)}`)}
-            onContextMenu={(e) => openMenu(e, instanceMenu(i))}
-            ref={(el) => tooltip(el, () => i.name, side)}
-          >
-            <InstanceIcon instance={i} size={36} />
-            <Show when={gameOf(i.id)}>
-              <span class="dot" data-tone="ok" />
-            </Show>
-          </button>
-        )}
-      </For>
+      <div class="dock-pins" hidden={!pins().length}>
+        <For each={pins()}>
+          {(i) => (
+            <button
+              type="button"
+              class="dock-pin"
+              aria-label={i.name}
+              aria-current={here() === "instance" && segments()[1] === i.id ? "page" : undefined}
+              onClick={() => navigate(`/instance/${encodeURIComponent(i.id)}`)}
+              onContextMenu={(e) => openMenu(e, instanceMenu(i))}
+              ref={(el) => tooltip(el, () => i.name, side)}
+            >
+              <InstanceIcon instance={i} size={36} />
+              <Show when={gameOf(i.id)}>
+                <span class="dot" data-tone="ok" />
+              </Show>
+            </button>
+          )}
+        </For>
+      </div>
       <button type="button" class="dock-item" style={{ "min-height": "46px" }} aria-label={t("shell.newInstance")} onClick={() => openCreate()} ref={(el) => tooltip(el, () => t("shell.newInstance"), side)}>
         <Icon name="plus" />
       </button>

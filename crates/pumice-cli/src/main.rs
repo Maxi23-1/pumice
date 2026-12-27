@@ -1,5 +1,6 @@
 //! The `pumice` command.
 
+mod cmds;
 mod mcp;
 mod out;
 mod serve;
@@ -31,6 +32,73 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Create, list and change instances.
+    #[command(subcommand, visible_alias = "i")]
+    Instance(cmds::InstanceCmd),
+    /// Start an instance.
+    Launch(cmds::LaunchArgs),
+    /// List running games.
+    Ps,
+    /// Close a running game.
+    Kill {
+        /// Session or instance.
+        session: String,
+        /// End it at once, without giving it time to save.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Explain the last crash of an instance.
+    Crash {
+        instance: String,
+        /// A crash report or log to read instead of the newest one.
+        #[arg(long)]
+        file: Option<PathBuf>,
+    },
+    /// Search mods, packs, shaders and plugins.
+    Search(cmds::SearchArgs),
+    /// Add projects or files to an instance, with everything they need.
+    Add {
+        instance: String,
+        /// `sodium`, `curseforge:394468`, `modrinth:sodium@<version id>` or a file.
+        #[arg(required = true)]
+        items: Vec<String>,
+        /// Only show the plan.
+        #[arg(long)]
+        dry_run: bool,
+        /// Go ahead although the plan has serious problems.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Manage the mods, packs and shaders of an instance.
+    #[command(subcommand)]
+    Content(cmds::ContentCmd),
+    /// Install, update, export and share modpacks.
+    #[command(subcommand)]
+    Pack(cmds::PackCmd),
+    /// Go back in time: every change of an instance is recorded.
+    #[command(subcommand)]
+    Timeline(cmds::TimelineCmd),
+    /// Back up, restore and export worlds.
+    #[command(subcommand)]
+    World(cmds::WorldCmd),
+    /// Add and switch accounts.
+    #[command(subcommand)]
+    Account(cmds::AccountCmd),
+    /// Bring instances over from other launchers.
+    #[command(subcommand)]
+    Import(cmds::ImportCmd),
+    /// Manage Java runtimes.
+    #[command(subcommand)]
+    Java(cmds::JavaCmd),
+    /// List Minecraft versions.
+    Versions {
+        /// Include snapshots, betas and alphas.
+        #[arg(long)]
+        all: bool,
+        /// List the mod loaders of this version instead.
+        #[arg(long)]
+        loaders: Option<String>,
+    },
     /// Explore the API that the interface, the CLI and plugins share.
     #[command(subcommand)]
     Api(Api),
@@ -116,6 +184,21 @@ async fn run(cli: Cli) -> Result<()> {
             let params = serde_json::from_str(&params).map_err(|e| Error::invalid(format!("The parameters are not JSON: {e}")))?;
             out::pretty(&out::call(&p, &method, params, Mode { json: true, ..mode }).await?);
         }
+        Command::Instance(c) => cmds::instance(&p, c, mode).await?,
+        Command::Launch(a) => cmds::launch(&p, a, mode).await?,
+        Command::Ps => cmds::running(&p, mode).await?,
+        Command::Kill { session, force } => cmds::kill(&p, session, force, mode).await?,
+        Command::Crash { instance, file } => cmds::crash(&p, instance, file, mode).await?,
+        Command::Search(a) => cmds::search(&p, a, mode).await?,
+        Command::Add { instance, items, dry_run, force } => cmds::add(&p, instance, items, dry_run, force, mode).await?,
+        Command::Content(c) => cmds::content(&p, c, mode).await?,
+        Command::Pack(c) => cmds::pack(&p, c, mode).await?,
+        Command::Timeline(c) => cmds::timeline(&p, c, mode).await?,
+        Command::World(c) => cmds::world(&p, c, mode).await?,
+        Command::Account(c) => cmds::account(&p, c, mode).await?,
+        Command::Import(c) => cmds::import(&p, c, mode).await?,
+        Command::Java(c) => cmds::java(&p, c, mode).await?,
+        Command::Versions { all, loaders } => cmds::versions(&p, all, loaders, mode).await?,
         Command::Mcp { access } => mcp::run(p, access).await?,
         Command::Events => {
             let mut rx = p.ctx.events.subscribe();

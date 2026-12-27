@@ -144,6 +144,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn starting_does_no_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = Pumice::open(Paths::at(dir.path())).unwrap();
+        p.init();
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        let made: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(made, ["instances"], "no database, cache or download may be opened by init");
+    }
+
+    #[tokio::test]
     async fn opens_and_answers() {
         let dir = tempfile::tempdir().unwrap();
         let p = Pumice::open(Paths::at(dir.path())).unwrap();

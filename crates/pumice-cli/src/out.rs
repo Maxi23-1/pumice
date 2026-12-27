@@ -41,6 +41,11 @@ pub fn text(s: impl AsRef<str>) {
 pub async fn call(p: &Pumice, name: &str, params: Value, mode: Mode) -> Result<Value> {
     let result = p.call(name, params).await?;
     let Some(task) = started(p, name, &result).filter(|_| !mode.detach) else { return Ok(result) };
+    finish(p, task, mode).await
+}
+
+/// Follow a task to its end and return what it produced.
+pub async fn finish(p: &Pumice, task: TaskInfo, mode: Mode) -> Result<Value> {
     let done = follow(p, task, mode).await?;
     match done.state {
         TaskState::Done => Ok(done.result.filter(|v| !v.is_null()).unwrap_or_else(|| json!({ "ok": true }))),
@@ -123,8 +128,11 @@ pub fn duration(secs: u64) -> String {
     }
 }
 
-/// A plain aligned table. Columns are taken from the objects by path, such as `loader.kind`.
-pub fn table(rows: &[Value], columns: &[(&str, &dyn Fn(&Value) -> String)]) {
+/// Heading of a column and how to read its text from a row.
+pub type Column<'a> = (&'a str, &'a dyn Fn(&Value) -> String);
+
+/// A plain aligned table.
+pub fn table(rows: &[Value], columns: &[Column]) {
     if rows.is_empty() {
         return eprintln!("Nothing here.");
     }

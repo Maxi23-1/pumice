@@ -110,6 +110,8 @@ impl Writer {
         SimpleFileOptions::default()
             .large_file(true)
             .compression_method(if stored { zip::CompressionMethod::Stored } else { zip::CompressionMethod::Deflated })
+            // Chunks are compressed already, but regions have padding that is worth squeezing out.
+            .compression_level((ext == "mca").then_some(1))
     }
 
     pub fn add_bytes(&mut self, name: &str, bytes: &[u8]) -> Result<()> {
