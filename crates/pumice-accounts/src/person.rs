@@ -67,7 +67,7 @@ pub fn draw(uuid: uuid::Uuid, variant: SkinVariant) -> RgbaImage {
         1 => skin,
         3 => {
             let edge = i == 0 || i == 7;
-            let fringe = if side_parting { i < 5 } else { i < 2 || i > 5 };
+            let fringe = if side_parting { i < 5 } else { !(2..=5).contains(&i) };
             match (i, j) {
                 (_, 0) => hair,
                 (_, 1) if fringe => hair,

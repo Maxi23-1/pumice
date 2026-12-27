@@ -711,7 +711,7 @@ mod tests {
         let (p, now) = (Pace::default(), Instant::now());
         let waits: Vec<_> = (0..70).map(|_| p.book(now).unwrap()).collect();
         assert!(waits[..60].iter().all(Duration::is_zero));
-        assert!(waits[69] > Duration::from_secs(8) && waits[69] < Duration::from_secs(11), "{:?}", waits[69]);
+        assert!((8..11).contains(&waits[69].as_secs()), "{:?}", waits[69]);
         assert!((0..60).any(|_| p.book(now).is_none()), "nobody waits for minutes");
         assert_eq!(p.book(now + Duration::from_secs(600)), Some(Duration::ZERO));
     }

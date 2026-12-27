@@ -28,9 +28,15 @@ async fn live_catalogue() {
     let mut assets = pumice_base::assets::AssetRegistry::default();
     crate::register_assets(&mut assets);
     for p in [json!({}), json!({"sort": "new"}), json!({"category": "knights"}), json!({"query": "jeb_"}), json!({"query": "pirate"})] {
-        let page = api.call(&ctx, "skins.catalogue", p.clone()).await.unwrap();
-        assert_eq!(page["unavailable"], json!([]), "{p}");
-        let skins = page["skins"].as_array().unwrap();
+        let mut skins = Vec::new();
+        let mut ask = p.clone();
+        // A site that answers late is on the second page.
+        for _ in 0..2 {
+            let page = api.call(&ctx, "skins.catalogue", ask.clone()).await.unwrap();
+            assert_eq!(page["unavailable"], json!([]), "{p}");
+            skins.extend(page["skins"].as_array().unwrap().clone());
+            ask["cursor"] = page["next"].clone();
+        }
         assert!(skins.len() > 8, "{p}: {}", skins.len());
         for site in ["photo2skin", "mcSkinsFree"] {
             if let Some(s) = skins.iter().find(|s| s["site"] == site) {
