@@ -10,6 +10,7 @@ pub mod db;
 pub mod error;
 pub mod events;
 pub mod fsx;
+pub mod hooks;
 pub mod instance;
 pub mod net;
 pub mod paths;

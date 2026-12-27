@@ -67,3 +67,36 @@ Build with your own target folder so that parallel builds do not block each othe
 The UI loads images from `assetUrl("/provider/...")`. Providers: `instance` (core), `skin` and `head`
 (accounts), `screenshot`, `world-icon` and `server-icon` (worlds), `mod-icon` (content), `respack` (respack),
 `theme` and `plugin` (extend), `game-texture` (game: textures read from the user's own client jar).
+
+## Interfaces between crates
+
+Keep these signatures. Add more public items freely.
+
+```rust
+// pumice-game
+pub mod meta    { pub async fn required_java(ctx: &Ctx, mc_version: &str) -> Result<u32>; }
+pub mod java    { pub struct JavaRuntime { pub path: PathBuf, pub version: String, pub major: u32, pub arch: String, pub vendor: String, pub managed: bool }
+                  pub async fn ensure(ctx: &Ctx, major: u32, task: &TaskCtx) -> Result<JavaRuntime>; }
+pub mod install { pub async fn install(ctx: &Ctx, instance: &str, repair: bool, task: &TaskCtx) -> Result<()>;
+                  /// Install a loader or vanilla server into `dir`; returns the launch arguments after `java`.
+                  pub async fn install_server(ctx: &Ctx, dir: &Path, mc_version: &str, loader: Option<&Loader>, task: &TaskCtx) -> Result<Vec<String>>; }
+pub mod launch  { pub async fn launch(ctx: &Ctx, req: LaunchRequest) -> Result<GameState>;
+                  pub fn kill(ctx: &Ctx, session: &str) -> Result<()>; }
+
+// pumice-accounts
+pub struct LaunchAccount { pub id: String, pub name: String, pub uuid: String, pub access_token: String, pub user_type: String, pub xuid: String, pub client_id: String, pub offline: bool }
+pub async fn for_launch(ctx: &Ctx, account: Option<&str>) -> Result<LaunchAccount>;
+
+// pumice-content
+pub mod install { pub struct Pick { pub provider: String, pub project_id: String, pub version_id: String }
+                  /// Download into the store, link into the instance, update content.json. No dependency resolution.
+                  pub async fn install_exact(ctx: &Ctx, instance: &str, picks: Vec<Pick>, task: &TaskCtx) -> Result<Vec<ContentEntry>>; }
+pub mod scan    { /// Reconcile content.json with what is really on disk and return it.
+                  pub async fn scan(ctx: &Ctx, instance: &str) -> Result<ContentLock>; }
+pub mod modfile { /// Read fabric.mod.json, quilt.mod.json, mods.toml, neoforge.mods.toml, mcmod.info, plugin.yml, pack.mcmeta.
+                  pub fn inspect(path: &Path) -> Result<ModFile>; }
+pub mod modrinth, curseforge { version, project and hash lookups, `download(&version) -> pumice_base::net::Download` }
+```
+
+Before any crate changes an instance's content it calls `pumice_base::hooks::before_change(ctx, instance, reason)`;
+the timeline (in `pumice-packs`) subscribes and takes the snapshot.
