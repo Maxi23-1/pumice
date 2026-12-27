@@ -3,16 +3,19 @@
 use super::findings::Finding;
 use super::{Around, Candidate, Certainty, CompatReport, fix};
 use crate::install::{self, Item};
-use crate::model::Version;
-use crate::resolve::{InstallPlan, StepReason};
+use crate::model::{Version, squash};
+use crate::resolve::{InstallPlan, PlanProblem, PlanProblemKind, StepReason};
 use pumice_base::content::ContentKind;
 use pumice_base::prelude::*;
 use std::collections::HashSet;
+use std::time::{Duration, Instant};
 
 /// Only planning should not fetch more than this. Whatever is fetched is used when it is installed.
 const MAX_AHEAD: u64 = 80 << 20;
 /// Rounds of exchanging versions. Every round looks at all mods again.
 const MAX_ROUNDS: usize = 8;
+/// Every version that is tried has to be downloaded, and somebody is looking at the dialog.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Compare the mods of a plan with what is installed, and write down what is new. Versions that nobody
 /// asked for by name are exchanged for older ones when that avoids a crash.
@@ -37,9 +40,10 @@ pub(crate) async fn plan(
     }
     let Some(mut s) = Stand::new(ctx, inst, items, &mods).await? else { return Ok(()) };
     let mut tried: HashSet<String> = HashSet::new();
+    let began = Instant::now();
     for _ in 0..MAX_ROUNDS {
         // Something that would stop the game, and that another version may avoid.
-        let bad = s.news().into_iter().filter(|f| f.certainty <= Certainty::Probably).find_map(|f| {
+        let bad = s.news().into_iter().filter(|f| f.certainty <= Certainty::Probably && !fix::hopeless(f)).find_map(|f| {
             let i = mods.iter().find(|i| !picked[**i] && s.is_in(&f, **i) && !tried.contains(&items[**i].version.project_id))?;
             Some((f, *i))
         });
@@ -47,6 +51,9 @@ pub(crate) async fn plan(
         tried.insert(items[i].version.project_id.clone());
         let first = items[i].version.clone();
         for v in fix::alternatives(ctx, inst, &first).await.unwrap_or_default() {
+            if began.elapsed() > PATIENCE {
+                break;
+            }
             let before = s.badness();
             let Some(back) = s.exchange(i, &items[i], v.clone()).await? else { continue };
             if s.badness() < before {
@@ -58,8 +65,20 @@ pub(crate) async fn plan(
             s.undo(i, back).await?;
         }
     }
-    out.findings = s.news();
+    let names = |f: &Finding| f.mods.iter().map(|m| m.name.clone()).collect::<Vec<_>>();
+    out.findings = s.news().into_iter().filter(|f| !out.problems.iter().any(|p| told(p, &names(f)))).collect();
     Ok(())
+}
+
+/// Whether the plan already says that these two do not go together.
+fn told(p: &PlanProblem, names: &[String]) -> bool {
+    // One side has the title of the project, the other the name in the file: "Iris Shaders" and "Iris".
+    let same = |title: &str, name: &str| squash(title).starts_with(&squash(name)) || squash(name).starts_with(&squash(title));
+    let titles: Vec<&str> = ["a", "b"].iter().filter_map(|k| p.message.args.get(*k)?.as_str()).collect();
+    p.kind == PlanProblemKind::Incompatible
+        && names.len() == 2
+        && titles.len() == 2
+        && titles.iter().all(|t| names.iter().any(|n| same(t, n)))
 }
 
 fn swap(out: &mut InstallPlan, i: usize, from: &Version, to: &Version, f: &Finding) {
@@ -201,4 +220,23 @@ impl<'a> Stand<'a> {
 async fn run(ctx: &Ctx, inst: &Arc<Instance>, list: &[Candidate], around: &Around) -> Result<CompatReport> {
     let (c, i, l, a) = (ctx.clone(), inst.clone(), list.to_vec(), around.clone());
     fsx::blocking(move || super::run(&c, &i, &l, &a)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn says_it_once() {
+        let problem = |a: &str, b: &str| PlanProblem {
+            kind: PlanProblemKind::Incompatible,
+            message: text!("content.plan.incompatible", "{a} does not work together with {b}. {why}", a = a, b = b, why = ""),
+            subject: a.into(),
+            url: None,
+            serious: true,
+        };
+        let names = ["Sodium".to_string(), "Iris".to_string()];
+        assert!(told(&problem("Iris Shaders", "Sodium"), &names));
+        assert!(!told(&problem("Iris Shaders", "Canvas"), &names));
+    }
 }

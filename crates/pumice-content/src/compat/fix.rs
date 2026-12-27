@@ -143,7 +143,8 @@ pub fn offer(c: &Compared, f: &Finding) -> Vec<CompatFix> {
         }
     }
     let versions = !matches!(f.problem.as_ref().map(|p| p.kind), Some(ProblemKind::Missing | ProblemKind::Disabled | ProblemKind::Damaged))
-        && !matches!(f.kind, FindingKind::ServerOnly | FindingKind::Known);
+        && f.kind != FindingKind::ServerOnly
+        && !hopeless(f);
     if versions {
         // The first says what it needs and the second has another version. When that is a newer one, the first
         // has most likely been updated for it. Going back would take it away from everybody else.
@@ -198,6 +199,13 @@ fn newer_than(version: &str, ranges: &[String]) -> bool {
         .filter(|n| n.starts_with(|c: char| c.is_ascii_digit()))
         .peekable();
     numbers.peek().is_some() && numbers.all(|n| crate::ranges::cmp_any(version, n).is_gt())
+}
+
+/// Whether these mods go against each other in every version, so that looking for another one is in vain.
+pub fn hopeless(f: &Finding) -> bool {
+    let Some((first, rest)) = f.mods.split_first() else { return false };
+    let ids: Vec<String> = rest.iter().map(|m| m.id.clone()).collect();
+    f.kind == FindingKind::Known || known::between(&first.id, &ids).is_some()
 }
 
 /// How many files need something from this one.

@@ -45,7 +45,11 @@ installed, the parts that need it are skipped and the page says so.
 A false alarm is worse than silence, so doubt always lowers the level or hides a finding:
 
 * Code in a `try` that catches the error, behind a check for the other mod, or that nothing leads to, is not reported.
-* Mixins that a plugin of the mod switches on and off are not reported, because the plugin may already know.
+* Mixins that a plugin of the mod switches on and off are not reported, because the plugin may already know. The
+  exception are mixins for a mod that is needed anyway.
+* Many mods carry code for several versions of an optional partner, and use the part that fits. Parts of which little
+  fits are passed over when others do.
+* What only a bundled part asks for does not count on Fabric, which leaves such a part out when it does not fit.
 * When exactly these files have started before, a finding drops to *May misbehave* at most, and says so.
 * "This works for me" hides a finding for exactly these files. When one of them changes, it is judged again.
 
@@ -59,6 +63,48 @@ timeline, so it can be undone.
 ## How well it works
 
 <!-- numbers:start -->
+
+Measured on 27 December 2026 with mods and packs from Modrinth.
+
+**Packs that work must not raise an alarm.** The mods of four packs, as they are published:
+
+| Pack | Loader | Mods | Will crash | Probably | May misbehave |
+| --- | --- | --- | --- | --- | --- |
+| Create+ 6.0.0 Alpha f | NeoForge 1.21.1 | 150 | 0 | 1 | 1 |
+| Slimes Adventure | Fabric 1.21.1 | 144 | 0 | 0 | 1 |
+| Zombie Invade 100 Days 2.3 | Forge 1.20.1 | 143 | 0 | 0 | 1 |
+| Fabulously Optimized 16.1.0 Alpha 3 | Fabric 26.4.1 | 43 | 0 | 0 | 0 |
+
+The four remarks are true as far as we can tell from the code. In Create+, *Sable Beyond* calls a method of *Sable* whose result has another
+type since, so Java will not find it. That happens in an event of the game, not at the start, which is why the pack starts. Whether
+players ever notice the others is open.
+
+**Pairs that do not work must be found.** 22 combinations with the wrong version of Sodium, Iris, Create, Indium and others, and ten
+combinations that fit:
+
+| | Found | Said to crash | False alarms |
+| --- | --- | --- | --- |
+| With everything Pumice knows | 22 of 22 | 21 | 0 of 10 |
+| With the version demands of the authors switched off, from code and known cases alone | 22 of 22 | 4 | 0 of 10 |
+
+The second line matters because authors often forget to say what they need. *Create: Enchantment Industry 2.0.0* accepts every
+Create 6, and does not work with 6.0.10. Only the code gives it away, and "Find versions that work together" moved it to 2.5.4c in five seconds.
+
+**What this does not prove.** The bad pairs come from well-known mods, and most were chosen because their authors rule each other
+out. The rules were tuned on these same packs. Nobody started the game to confirm each answer. Expect worse results with
+rare mods, and please [report](https://github.com/Maxi23-1/pumice/issues) false alarms.
+
+**Speed**, on the computer described in [performance.md](performance.md), with a build that is not fully optimised and other work going on:
+
+| | 43 mods | 143 to 150 mods |
+| --- | --- | --- |
+| First time, every file and the game are read | 9 s | 8 to 14 s |
+| After adding one mod | | 0.6 s |
+| Nothing new | 0.3 s | 0.2 to 0.5 s |
+| Most memory of the whole process, first time / afterwards | 135 / 55 MB | 165 / 70 MB |
+
+The index of these 480 files takes 170 MB on disk.
+
 <!-- numbers:end -->
 
 ## What it does not see
@@ -67,7 +113,7 @@ timeline, so it can be undone.
 * **Data.** Recipes, tags, loot tables, shaders and models are not compared here.
 * **Code that is made while the game runs**: reflection, coremods in JavaScript, class processors. If a mod adds a method
   that way and another one uses it, the check would not know.
-* **Decisions made by plugins** of mixin configs. Conflicts there are left out, so some real ones are missed.
+* **Decisions made by plugins** of mixin configs. Most conflicts there are left out, so some real ones are missed.
 * **Several `@Inject` with `cancellable` at the start of the same method** are legal and common. They are listed in the
   tool *Mixins*, not here.
 * **Fabric mods that run through Sinytra Connector** are translated while they load. Only their metadata is looked at.

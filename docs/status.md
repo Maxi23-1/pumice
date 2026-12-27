@@ -21,6 +21,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Linux | On Ubuntu 24.04 inside Windows (WSL): the command line tool installed Minecraft 1.21.1 with Fabric, Java and Sodium and started it. The AppImage opened with its welcome page, and the game started from inside it saw nothing of the AppImage |
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
 | The lab | Six runs of the real game in five minutes: 1,834 frames per second with Sodium and 1,232 without. With two runs per side it said, rightly, that this is too few to be sure |
+| Compatibility check | Four modpacks from Modrinth with 43 to 150 mods, of which none was said to crash, and 22 combinations that do not fit, of which all were found. Its fixes were tried on three of them and worked. The numbers and how they were made are in [compatibility.md](compatibility.md). What it says was compared with the version demands of the authors, not with a start of the game |
 | The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
 | Rust Edition (Horizon) | Installed from its signed list, prepared, and given two ordinary mods and one with full access, which was compiled on the computer in six minutes. The game started with all three, reached its menu and closed again. This was a test run with a made-up session, not the Play button with a real account |
 | Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
@@ -63,6 +64,8 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 * **With three runs per side, the lab finds about six in ten real differences of 20 %.** More runs find more. It rarely claims a difference that is not there.
 * **Rust Edition is the work of another project** (Horizon, unofficial). It plays the Minecraft version it was made for, runs its own mods and no Java mods, and has no timeline, sharing or lab in Pumice. When Discord is open, the game itself connects to it to show what is played.
 * **Mods of Rust Edition with full access are compiled on your computer.** The first one downloads about 2 GB of tools and takes some minutes. After an update of the game, some wait until their author updates them.
+* **The compatibility check reads code, not intentions.** It does not see two mods that spoil each other's balance, conflicts in recipes or
+  other data, or code that is made while the game runs. [What it does not see](compatibility.md#what-it-does-not-see) has the list.
 * Texts are complete in the languages listed in the settings; several were translated without a native speaker checking them.
 * **CurseForge without a key goes through a public mirror run by other people.** If it closes, that source needs a key; all others go on.
 * The app is not signed or notarised, so Windows and macOS warn on the first start.
