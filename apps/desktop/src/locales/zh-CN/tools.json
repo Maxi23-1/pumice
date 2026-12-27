@@ -421,5 +421,13 @@
     "folder_screenshots": "截图",
     "folder_logs": "日志",
     "folder_config": "设置"
-  }
+  },
+  "sync.everyone": "我的全部实例",
+  "sync.everyoneHint": "也包括之后创建的实例",
+  "home.import": "从其他启动器导入你的实例，或打开朋友分享的整合包或代码。",
+  "import.title": "导入实例",
+  "import.notALauncher": "该文件夹中没有可导入的实例",
+  "import.from": "从 {name} 导入实例",
+  "storage.javaHint": "由 Pumice 下载。实例需要时会自动重新下载。",
+  "storage.javaBody": "下次实例需要时会重新下载。"
 }

@@ -112,6 +112,10 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     } else {
         builder = builder.decorations(false);
     }
+    let paths = &app.state::<Pumice>().ctx.paths;
+    if paths.is_portable() {
+        builder = builder.data_directory(paths.root().join("webview"));
+    }
     let win = builder.build()?;
     let handle = app.clone();
     win.on_window_event(move |e| {

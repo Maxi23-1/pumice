@@ -13,7 +13,7 @@ import { exportText, favorites, favoritesError, importText, loadFavorites } from
 import { ActiveFilters, change, FilterPanel, panelOpen, setPanelOpen } from "./Filters";
 import { Front, hasFront, topFilters, topOf } from "./Front";
 import { BasketBar, InstallHost, InstancePick, packWorld, useInstalled } from "./install";
-import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, readFilters, rowHeight, setView, SORTS, toParams, viewOf } from "./model";
+import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, ownMods, readFilters, rowHeight, setView, SORTS, toParams, viewOf } from "./model";
 import { Notes } from "./Notes";
 import { type Report, search, type Session } from "./search";
 import "./discover.css";
@@ -150,6 +150,7 @@ export default function Discover() {
     }
   };
 
+  const savedCount = () => t("discover.savedCount", { count: favorites()?.length ?? 0 });
   return (
     <div class="page disc" ref={page} data-part="discover">
       <header class="disc-head">
@@ -169,7 +170,7 @@ export default function Discover() {
               </button>
             )}
           </Show>
-          <Show when={inst()}>
+          <Show when={!ownMods(inst(), kind()) && inst()}>
             {(i) => (
               <button
                 type="button"
@@ -185,7 +186,7 @@ export default function Discover() {
           </Show>
         </Show>
         <span class="grow" />
-        <Show when={saved()} fallback={<Button tone="ghost" icon="bookmark" onClick={() => setQuery({ saved: "1" })}>{t("discover.savedCount", { count: favorites()?.length ?? 0 })}</Button>}>
+        <Show when={saved()} fallback={<Button tone="ghost" class="disc-saved" icon="bookmark" aria-label={savedCount()} onClick={() => setQuery({ saved: "1" })}><span>{savedCount()}</span></Button>}>
           <Button tone="ghost" icon="arrow-left" onClick={() => setQuery({ saved: null })}>
             {t("discover.backToSearch")}
           </Button>
@@ -200,6 +201,7 @@ export default function Discover() {
           tabs={kinds().map((k) => ({ value: k, label: t(`discover.kind_${k}`), icon: KIND_ICON[k] }))}
         />
 
+        <Show when={!ownMods(inst(), kind())}>
         <div class="disc-bar">
           <SearchField
             // The browser draws a second clear button in fields of type "search".
@@ -238,10 +240,13 @@ export default function Discover() {
           <FilterPanel kind={kind()} filters={filters()} instance={inst()} match={match()} categories={categories} providers={ready()} />
         </Show>
         <ActiveFilters kind={kind()} filters={filters()} categories={categories()} />
+        </Show>
 
         <div ref={measure} id="disc-results" class="disc-results">
           <Notes kind={kind()} instance={inst()?.id} />
           <Switch>
+            {/* The note above leads to where its mods are. */}
+            <Match when={ownMods(inst(), kind())}>{null}</Match>
             <Match when={sources.error()}>
               <ErrorNote error={sources.error()} retry={sources.refetch} />
             </Match>

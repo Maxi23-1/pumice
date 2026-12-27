@@ -121,5 +121,11 @@
   "tag_buildbattle": "Битва строителей",
   "tag_recording-smp": "SMP для съёмок",
   "tag_gens": "Генераторы",
-  "hostingTitle": "Здесь будут жить твои собственные серверы"
+  "hostingTitle": "Здесь будут жить твои собственные серверы",
+  "region_north_america": "Северная Америка",
+  "region_africa": "Африка",
+  "stillAsking": "Ещё ждём ответа: {names}…",
+  "onLists": "Есть в списках: {names}",
+  "otherAddresses": "Другие адреса",
+  "listedOn": "Есть в списках"
 }

@@ -204,5 +204,7 @@
   "javaNone": "No Java yet",
   "javaNoneBody": "The first game you install brings the one it needs.",
   "javaManaged": "From Pumice",
-  "javaSystem": "On this computer"
+  "javaSystem": "On this computer",
+  "portable": "Portable copy",
+  "portableHint": "Everything is in one folder. Move it wherever you like, or delete it to remove Pumice."
 }

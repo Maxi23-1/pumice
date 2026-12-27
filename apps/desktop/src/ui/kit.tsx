@@ -611,23 +611,53 @@ export function Segmented<T extends string>(props: { value: T; options: Option<T
   );
 }
 
+/** Tabs that do not fit go into a menu at the end, so none is ever cut off. */
 export function Tabs<T extends string>(props: { value: T; tabs: (Option<T> & { badge?: JSX.Element })[]; onChange: (v: T) => void; label?: string }) {
+  let bar!: HTMLDivElement;
+  let more!: HTMLDivElement;
+  const [room, setRoom] = createSignal(Infinity);
+  // Measured with everything in place, before the browser paints.
+  const measure = () => {
+    const tabs = [...bar.querySelectorAll<HTMLElement>("[data-tab]")];
+    bar.dataset.measure = "";
+    const gap = Number.parseFloat(getComputedStyle(bar).columnGap) || 0;
+    const width = bar.clientWidth;
+    const sizes = tabs.map((x) => x.offsetWidth + gap);
+    const end = more.offsetWidth + gap;
+    delete bar.dataset.measure;
+    if (!width || sizes.reduce((a, b) => a + b, -gap) <= width) return setRoom(Infinity);
+    let n = 0;
+    for (let used = end; n < sizes.length && used + sizes[n]! <= width; n++) used += sizes[n]!;
+    setRoom(Math.max(1, n));
+  };
+  // Runs again when the window, a language or a number on a tab changes the widths.
+  const seen = new ResizeObserver(measure);
+  createEffect(() => {
+    void props.tabs.length;
+    seen.disconnect();
+    seen.observe(bar);
+    for (const x of bar.querySelectorAll("[data-tab]")) seen.observe(x);
+  });
+  onCleanup(() => seen.disconnect());
+  const hidden = () => props.tabs.slice(room());
+  const current = () => hidden().find((x) => x.value === props.value);
   const key = (e: KeyboardEvent) => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
     const i = props.tabs.findIndex((x) => x.value === props.value);
     const next = props.tabs[(i + d + props.tabs.length) % props.tabs.length]!;
     props.onChange(next.value);
-    ((e.currentTarget as HTMLElement).querySelector(`[data-tab="${next.value}"]`) as HTMLElement | null)?.focus();
+    ((e.currentTarget as HTMLElement).querySelector(`[data-tab="${next.value}"]:not([hidden])`) as HTMLElement | null)?.focus();
   };
   return (
-    <div class="tabs" role="tablist" aria-label={props.label} onKeyDown={key}>
+    <div class="tabs" role="tablist" aria-label={props.label} ref={bar} onKeyDown={key}>
       <For each={props.tabs}>
-        {(o) => (
+        {(o, i) => (
           <button
             type="button"
             role="tab"
             data-tab={o.value}
+            hidden={i() >= room()}
             aria-selected={o.value === props.value}
             tabindex={o.value === props.value ? 0 : -1}
             onClick={() => props.onChange(o.value)}
@@ -638,6 +668,15 @@ export function Tabs<T extends string>(props: { value: T; tabs: (Option<T> & { b
           </button>
         )}
       </For>
+      <div class="tabs-more" ref={more} hidden={!hidden().length} data-on={current() ? "" : undefined}>
+        <MenuButton
+          tone="ghost"
+          iconEnd="chevron-down"
+          items={() => hidden().map((x) => ({ label: x.label, icon: x.icon, checked: x.value === props.value, onSelect: () => props.onChange(x.value) }))}
+        >
+          {current()?.label ?? t("common.more")}
+        </MenuButton>
+      </div>
     </div>
   );
 }

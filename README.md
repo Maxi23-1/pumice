@@ -138,7 +138,8 @@ need; while you play, the window is thrown away and its memory with it.
 
 ## Get started
 
-1. [Download](https://github.com/Maxi23-1/pumice/releases/latest) and install it. Windows and macOS show a warning, because the app is not
+1. [Download](https://github.com/Maxi23-1/pumice/releases/latest) and install it, or take the [portable copy](docs/install.md#portable)
+   that needs no installation. Windows and macOS show a warning, because the app is not
    signed with a paid certificate yet: [what to do](docs/install.md).
 2. Choose your colour and style.
 3. Add your account. *Sign in with Microsoft needs an application id that Microsoft has to approve first; see

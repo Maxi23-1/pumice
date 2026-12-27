@@ -1,0 +1,26 @@
+Pumice, portable copy
+=====================
+
+1. Unpack the whole .zip file into a folder of your own, or onto a USB drive.
+2. Open Pumice-Portable.exe.
+
+Your instances, worlds, settings and downloads are kept in the "data" folder that appears here.
+To move Pumice, move the whole folder. To remove it, delete the folder.
+
+Sign-ins are locked to the computer where you made them, so that nobody can use them if you lose
+the drive. On another computer you sign in again; everything else is there.
+
+"cli" holds the command line tool. You do not need it to play.
+
+--------------------------------------------------------------------------------
+
+1. Extrae todo el archivo .zip en una carpeta tuya o en un pendrive.
+2. Abre Pumice-Portable.exe.
+
+Tus instancias, mundos, ajustes y descargas se guardan en la carpeta "data" que aparece al lado.
+Para mover Pumice, mueve la carpeta completa. Para quitarlo, borra la carpeta.
+
+Las cuentas quedan atadas a la computadora donde iniciaste sesion, para que nadie las use si pierdes
+el pendrive. En otra computadora vuelves a iniciar sesion; todo lo demas esta ahi.
+
+https://github.com/Maxi23-1/pumice

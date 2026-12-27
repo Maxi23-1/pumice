@@ -1,4 +1,4 @@
-// The tabs of an instance, in order. A tab is a lazy component that receives nothing: it reads the
+// The tabs of an instance, in order. The last ones go into a menu when there is little room. A tab is a lazy component that receives nothing: it reads the
 // instance with `useInst()`. Add one here and give it a label under `instance.tab_<id>`.
 import { type Component, lazy } from "solid-js";
 import type { IconName } from "../../ui/kit";
@@ -25,9 +25,9 @@ export const TABS: InstanceTab[] = [
     tone: "warn",
   },
   { id: "worlds", icon: "globe", component: lazy(() => import("./Worlds")) },
+  { id: "settings", icon: "settings-2", component: lazy(() => import("./settings/Settings")) },
   { id: "logs", icon: "scroll-text", component: lazy(() => import("./logs/Logs")) },
   { id: "timeline", icon: "history", component: lazy(() => import("./Timeline")) },
   { id: "performance", icon: "gauge", component: lazy(() => import("./Performance")) },
   { id: "share", icon: "share-2", component: lazy(() => import("./Share")) },
-  { id: "settings", icon: "settings-2", component: lazy(() => import("./settings/Settings")) },
 ];

@@ -7,6 +7,7 @@ Microsoft account that owns Minecraft: Java Edition. You do not need Java: Pumic
 | --- | --- | --- |
 | Windows 10 and 11, 64 bit | `Pumice_x.y.z_x64-setup.exe` | Installs for your user, no administrator needed |
 | Windows on ARM | `Pumice_x.y.z_arm64-setup.exe` | |
+| Windows, nothing to install | `Pumice_x.y.z_x64_portable.zip` | [Portable](#portable): unpack it and open it, also from a USB drive |
 | Windows, managed computers | `Pumice_x.y.z_x64_en-US.msi` | For deployment tools |
 | macOS 12 or newer, Apple silicon | `Pumice_x.y.z_aarch64.dmg` | See below |
 | macOS 12 or newer, Intel | `Pumice_x.y.z_x64.dmg` | See below |
@@ -56,8 +57,18 @@ If you have a key of your own from [console.curseforge.com](https://console.curs
 
 ## Portable
 
-Put an empty file called `pumice-portable` next to the program. Everything is then kept in a `data` folder
-beside it, so it works from a USB drive.
+Download `Pumice_x.y.z_x64_portable.zip`, unpack **the whole folder** wherever you like and open `Pumice-Portable.exe`.
+Instances, worlds, settings, Java and even the files of the web view are kept in the `data` folder beside it. Nothing
+is installed and nothing is left on the computer, so it can live on a USB drive. It does not get in the way of an
+installed Pumice either: they have separate data and can both be open.
+
+* It updates itself with a click, like the installed one.
+* Sign-ins are locked to the computer where you made them, in case the drive is lost. On another computer you sign in
+  again; everything else is there.
+* `pumice://` links in web pages keep opening the installed Pumice, not the portable one.
+* It needs the WebView2 runtime of Microsoft, which Windows 11 and an updated Windows 10 already have.
+
+On Linux, put an empty file called `pumice-portable` next to the AppImage and it does the same.
 
 ## Updating
 

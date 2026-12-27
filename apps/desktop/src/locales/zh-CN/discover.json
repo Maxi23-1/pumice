@@ -413,5 +413,9 @@
   "usedByHint": "需要 {name} 的内容",
   "addedAuto": "Pumice 会帮你一并添加。",
   "versionsFrom": "{count} 个版本",
-  "everyVersion": "任意版本"
+  "everyVersion": "任意版本",
+  "noSourceHint": "Pumice 没有这些内容的商店。你可以在浏览器中查找，然后把文件拖到 Pumice 中。",
+  "fit_rust": "自带模组",
+  "rustMods": "{name} 使用 Rust Edition 的模组",
+  "rustModsHint": "Modrinth 和 CurseForge 上的模组是为 Java Edition 制作的，在这里不起作用。Rust Edition 有自己的模组列表。"
 }

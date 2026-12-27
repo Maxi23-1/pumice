@@ -7,6 +7,8 @@ const base = `https://github.com/${process.env.GITHUB_REPOSITORY ?? "Maxi23-1/pu
 const rules = {
   "windows-x86_64": /_x64-setup\.exe$/,
   "windows-aarch64": /_arm64-setup\.exe$/,
+  "windows-x86_64-portable": /_x64_portable\.zip$/,
+  "windows-aarch64-portable": /_arm64_portable\.zip$/,
   "darwin-aarch64": /aarch64-apple-darwin\.app\.tar\.gz$/,
   "darwin-x86_64": /x86_64-apple-darwin\.app\.tar\.gz$/,
   "linux-x86_64": /_amd64\.AppImage$/,

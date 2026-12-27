@@ -217,8 +217,8 @@ impl Provider for Lunar {
                 let status = tokio::time::timeout(PING_WITHIN, servers::ping(ctx, &s.address, None)).await.ok().and_then(Result::ok);
                 s.online = Some(status.as_ref().is_some_and(|p| p.online));
                 if let Some(p) = status.filter(|p| p.online) {
-                    s.players = p.players.as_ref().map(|c| c.online.into());
-                    s.max_players = p.players.as_ref().map(|c| c.max.into());
+                    s.players = p.players.as_ref().map(|c| c.online);
+                    s.max_players = p.players.as_ref().map(|c| c.max);
                     s.version_name = p.version;
                     s.motd = Some(p.motd.plain).filter(|m| !m.trim().is_empty());
                 }

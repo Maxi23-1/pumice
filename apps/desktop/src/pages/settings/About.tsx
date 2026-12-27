@@ -5,7 +5,7 @@ import { bytes, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { checkForUpdate, installUpdate, update } from "../../lib/updates";
 import { Logo } from "../../ui/art";
-import { Button, Callout, Setting, toast } from "../../ui/kit";
+import { Button, Callout, Icon, Setting, toast } from "../../ui/kit";
 import { Group } from "./parts";
 
 const REPO = "https://github.com/Maxi23-1/pumice";
@@ -70,6 +70,11 @@ export default function About() {
         <Setting title={t("shell.memory")}>
           <span class="soft">{info() ? bytes(info()!.totalRamMb * 1024 * 1024) : ""}</span>
         </Setting>
+        <Show when={info()?.portable}>
+          <Setting title={t("settings.portable")} hint={t("settings.portableHint")}>
+            <Icon name="usb" />
+          </Setting>
+        </Show>
         <Setting title={t("settings.dataFolder")} hint={<span class="mono selectable">{info()?.dataDir}</span>}>
           <Button icon="folder-open" onClick={() => callRaw("app.openDataFolder")}>
             {t("common.open")}

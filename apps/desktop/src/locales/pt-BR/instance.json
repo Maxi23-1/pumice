@@ -516,5 +516,9 @@
   "changeTo": "Mudar para {version}",
   "pickOther": "Escolha outra coisa primeiro",
   "versionChanged": "Agora está na {version}",
-  "seeMods": "Ver mods"
+  "seeMods": "Ver mods",
+  "tab_mods": "Mods",
+  "tab_compat": "Compatibilidade",
+  "set_graphics": "Gráficos",
+  "versionNow": "Agora"
 }

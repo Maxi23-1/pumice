@@ -102,5 +102,22 @@
   "changeCover": "Titelbild ändern",
   "changeIcon": "Symbol ändern",
   "changeVersion": "Version oder Loader ändern",
-  "openInstance": "{name} öffnen"
+  "openInstance": "{name} öffnen",
+  "quit_title": "{count, =0: Ein Server ist noch offen, one: Ein Server ist noch offen, other: # Server sind noch offen}",
+  "quit_players": "{count, =0: Niemand spielt, one: # Person spielt, other: # Leute spielen}",
+  "quit_shared": "Geteilte Welt",
+  "quit_body": "Im Hintergrund bleibt er für deine Freunde offen. Pumice zeigt ein Symbol neben der Uhr, braucht sehr wenig Speicher und ist mit einem Klick wieder da.",
+  "quit_off": "Der Server stoppt, wenn dieser Computer ausgeht, und im Ruhezustand kann niemand spielen. Die Welt wird immer zuerst gespeichert.",
+  "quit_background": "Im Hintergrund weiterlaufen lassen",
+  "quit_stop": "{count, =0: Server stoppen und beenden, one: Server stoppen und beenden, other: Alle Server stoppen und beenden}",
+  "quit_remember": "Auswahl merken.",
+  "quit_rememberHint": "Du kannst das auf der Seite Server ändern.",
+  "quit_noTray": "Pumice bleibt als minimiertes Fenster offen",
+  "quit_noTrayBody": "Dieser Desktop hat keinen Platz für Symbole neben der Uhr. Der Server läuft weiter, solange das Fenster minimiert ist.",
+  "tray_open": "Pumice öffnen",
+  "tray_quit": "Beenden",
+  "tray_stopAndQuit": "Server stoppen und beenden",
+  "tray_stop": "{name} stoppen",
+  "tray_world": "Geteilte Welt",
+  "tray_finishing": "Pumice macht noch seine Arbeit fertig und schließt sich dann"
 }

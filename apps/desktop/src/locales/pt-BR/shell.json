@@ -102,5 +102,22 @@
   "changeCover": "Mudar a capa",
   "changeIcon": "Mudar o ícone",
   "changeVersion": "Mudar versão ou loader",
-  "openInstance": "Abrir {name}"
+  "openInstance": "Abrir {name}",
+  "quit_title": "{count, =0: Ainda há um servidor aberto, one: Ainda há um servidor aberto, other: Ainda há # servidores abertos}",
+  "quit_players": "{count, =0: Ninguém está jogando, one: # pessoa está jogando, other: # pessoas estão jogando}",
+  "quit_shared": "Mundo compartilhado",
+  "quit_body": "Em segundo plano ele continua aberto para os seus amigos. O Pumice mostra um ícone ao lado do relógio, usa bem pouca memória e volta com um clique.",
+  "quit_off": "O servidor se encerra quando este computador é desligado, e ninguém pode jogar enquanto ele dorme. O mundo sempre é salvo antes.",
+  "quit_background": "Deixar aberto em segundo plano",
+  "quit_stop": "{count, =0: Parar o servidor e sair, one: Parar o servidor e sair, other: Parar os servidores e sair}",
+  "quit_remember": "Lembrar a minha escolha.",
+  "quit_rememberHint": "Você pode mudá-la na página Servidores.",
+  "quit_noTray": "O Pumice continua aberto como janela minimizada",
+  "quit_noTrayBody": "Esta área de trabalho não tem lugar para ícones ao lado do relógio. O servidor continua enquanto a janela está minimizada.",
+  "tray_open": "Abrir o Pumice",
+  "tray_quit": "Sair",
+  "tray_stopAndQuit": "Parar os servidores e sair",
+  "tray_stop": "Parar {name}",
+  "tray_world": "Mundo compartilhado",
+  "tray_finishing": "O Pumice está terminando o trabalho e depois fecha"
 }

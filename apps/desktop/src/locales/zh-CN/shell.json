@@ -102,5 +102,22 @@
   "changeCover": "更换封面",
   "changeIcon": "更换图标",
   "changeVersion": "更改版本或加载器",
-  "openInstance": "打开 {name}"
+  "openInstance": "打开 {name}",
+  "quit_title": "{count, =0: 仍有一个服务器开放, other: 仍有 # 个服务器开放}",
+  "quit_players": "{count, =0: 没有人在玩, other: # 人正在玩}",
+  "quit_shared": "已开放的世界",
+  "quit_body": "服务器会在后台继续为朋友开放。Pumice 会在时钟旁显示一个图标，占用的内存很少，点击一下即可回到窗口。",
+  "quit_off": "电脑关机时服务器会结束，电脑睡眠时也无法游玩。世界总会先被保存。",
+  "quit_background": "在后台保持运行",
+  "quit_stop": "{count, =0: 停止服务器并退出, other: 停止这些服务器并退出}",
+  "quit_remember": "记住我的选择。",
+  "quit_rememberHint": "你可以在“服务器”页面中更改。",
+  "quit_noTray": "Pumice 将以小窗口的形式保持开启",
+  "quit_noTrayBody": "这个桌面没有可放置时钟旁图标的地方。窗口最小化时，服务器会继续运行。",
+  "tray_open": "打开 Pumice",
+  "tray_quit": "退出",
+  "tray_stopAndQuit": "停止服务器并退出",
+  "tray_stop": "停止 {name}",
+  "tray_world": "已开放的世界",
+  "tray_finishing": "Pumice 正在完成工作，之后会关闭"
 }

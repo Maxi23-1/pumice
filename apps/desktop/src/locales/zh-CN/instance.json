@@ -516,5 +516,9 @@
   "changeTo": "更换为 {version}",
   "pickOther": "请先选择别的",
   "versionChanged": "现在是 {version}",
-  "seeMods": "查看模组"
+  "seeMods": "查看模组",
+  "tab_mods": "模组",
+  "tab_compat": "兼容性",
+  "set_graphics": "画面",
+  "versionNow": "当前"
 }

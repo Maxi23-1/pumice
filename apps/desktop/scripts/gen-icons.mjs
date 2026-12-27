@@ -10,7 +10,7 @@ clipboard clipboard-paste clock cloud cloud-off code coffee columns-2 combine co
 database dices download droplet drumstick ellipsis ellipsis-vertical eraser external-link eye eye-off file file-archive file-code
 file-down file-input file-plus file-text file-up fingerprint flag flame flask-conical folder folder-git-2 folder-input folder-open
 folder-output folder-plus folder-sync folder-tree funnel funnel-plus gamepad-2 gauge gem git-branch git-compare git-fork
-globe grid-2x2 grid-3x3 grip-vertical hammer hard-drive hash heart heart-pulse history house image image-down image-off image-plus
+globe grid-2x2 grid-3x3 grip-vertical hammer hard-drive usb hash heart heart-pulse history house image image-down image-off image-plus
 images infinity info key key-round keyboard languages layers layout-dashboard layout-grid layout-list layout-template leaf library
 life-buoy lightbulb link link-2 list list-filter list-ordered list-tree loader-circle lock log-in log-out map map-pin
 maximize maximize-2 memory-stick menu message-square microscope minimize minus monitor moon mouse-pointer-click move

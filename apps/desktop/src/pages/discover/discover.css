@@ -7,6 +7,13 @@
     gap: 8px 12px;
     margin-bottom: 14px;
     min-height: 46px;
+    container: disc-head / inline-size;
+  }
+  /* The heading keeps to one line. */
+  @container disc-head (max-width: 900px) {
+    .disc-head:has(.disc-match) .disc-saved > span {
+      display: none;
+    }
   }
   .disc-head h1 {
     font-family: var(--p-font-display);

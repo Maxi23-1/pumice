@@ -10,20 +10,30 @@ pub const PORTABLE_MARKER: &str = "pumice-portable";
 pub struct Paths {
     root: PathBuf,
     instances: PathBuf,
+    portable: bool,
 }
 
 impl Paths {
     /// Resolution order: explicit argument, `PUMICE_HOME`, portable marker, platform default.
     pub fn resolve(explicit: Option<PathBuf>) -> Self {
-        let root =
-            explicit.or_else(|| std::env::var_os("PUMICE_HOME").map(PathBuf::from)).or_else(portable_root).unwrap_or_else(default_root);
-        Self::at(root)
+        if let Some(root) = explicit.or_else(|| std::env::var_os("PUMICE_HOME").map(PathBuf::from)) {
+            return Self::at(root);
+        }
+        match portable_root() {
+            Some(root) => Self { portable: true, ..Self::at(root) },
+            None => Self::at(default_root()),
+        }
+    }
+
+    /// Everything lies next to the program, and nothing is left behind on the computer.
+    pub fn is_portable(&self) -> bool {
+        self.portable
     }
 
     pub fn at(root: impl Into<PathBuf>) -> Self {
         let root = root.into();
         let root = std::path::absolute(&root).unwrap_or(root);
-        Self { instances: root.join("instances"), root }
+        Self { instances: root.join("instances"), root, portable: false }
     }
 
     /// Point the instances folder somewhere else (setting `dirs.instances`).
@@ -104,11 +114,37 @@ impl Paths {
 }
 
 fn portable_root() -> Option<PathBuf> {
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    dir.join(PORTABLE_MARKER).exists().then(|| dir.join("data"))
+    // An AppImage runs from a mounted folder; the file people see is somewhere else.
+    let image = if cfg!(target_os = "linux") { std::env::var_os("APPIMAGE").map(PathBuf::from) } else { None };
+    image.into_iter().chain(std::env::current_exe().ok()).find_map(|exe| portable_next_to(&exe))
+}
+
+fn portable_next_to(exe: &Path) -> Option<PathBuf> {
+    let dir = exe.parent()?;
+    // The command line tool of the portable download has a folder of its own.
+    let above = dir.parent().filter(|_| dir.file_name().is_some_and(|n| n == "cli"));
+    [Some(dir), above].into_iter().flatten().find(|d| d.join(PORTABLE_MARKER).exists()).map(|d| d.join("data"))
 }
 
 fn default_root() -> PathBuf {
     let name = if cfg!(any(windows, target_os = "macos")) { "Pumice" } else { "pumice" };
     directories::BaseDirs::new().map(|b| b.data_dir().join(name)).unwrap_or_else(|| PathBuf::from(".pumice"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_marker_keeps_everything_beside_the_program() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir(d.path().join("cli")).unwrap();
+        let (app, cli) = (d.path().join("Pumice-Portable.exe"), d.path().join("cli/pumice.exe"));
+        assert_eq!(portable_next_to(&app), None);
+        std::fs::write(d.path().join(PORTABLE_MARKER), "").unwrap();
+        assert_eq!(portable_next_to(&app), Some(d.path().join("data")));
+        assert_eq!(portable_next_to(&cli), Some(d.path().join("data")));
+        // Only the folder of the command line tool looks one level up.
+        assert_eq!(portable_next_to(&d.path().join("other/pumice.exe")), None);
+    }
 }

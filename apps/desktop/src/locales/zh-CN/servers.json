@@ -121,5 +121,11 @@
   "tag_buildbattle": "建筑大赛",
   "tag_recording-smp": "录制用多人生存",
   "tag_gens": "刷物机",
-  "hostingTitle": "你自己的服务器会住在这里"
+  "hostingTitle": "你自己的服务器会住在这里",
+  "region_north_america": "北美",
+  "region_africa": "非洲",
+  "stillAsking": "仍在询问 {names}…",
+  "onLists": "已列于 {names}",
+  "otherAddresses": "其他地址",
+  "listedOn": "列于"
 }

@@ -93,6 +93,14 @@ jobs:
           npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
             --config '{"bundle":{"externalBin":["binaries/pumice"],"createUpdaterArtifacts":true}}'
 
+      - name: Portable copy
+        if: runner.os == 'Windows'
+        run: |
+          arch=x64; case "${{ matrix.target }}" in aarch64*) arch=arm64;; esac
+          bash scripts/portable.sh "target/${{ matrix.target }}/release" "out/Pumice_${TAG#v}_${arch}_portable.zip"
+          # Portable copies update themselves with this file.
+          cd apps/desktop && npx tauri signer sign --app-version "${TAG#v}" "../../out/Pumice_${TAG#v}_${arch}_portable.zip"
+
       - name: Collect
         run: |
           dir="target/${{ matrix.target }}/release/bundle"

@@ -121,5 +121,11 @@
   "tag_buildbattle": "Batalha de construção",
   "tag_recording-smp": "SMP para gravar",
   "tag_gens": "Geradores",
-  "hostingTitle": "Seus próprios servidores vão morar aqui"
+  "hostingTitle": "Seus próprios servidores vão morar aqui",
+  "region_north_america": "América do Norte",
+  "region_africa": "África",
+  "stillAsking": "Ainda perguntando a {names}…",
+  "onLists": "Listado em {names}",
+  "otherAddresses": "Outros endereços",
+  "listedOn": "Listado em"
 }

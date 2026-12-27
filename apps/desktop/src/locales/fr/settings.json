@@ -204,5 +204,7 @@
   "javaNone": "Pas encore de Java",
   "javaNoneBody": "Le premier jeu que tu installes apporte celui qu'il lui faut.",
   "javaManaged": "Fourni par Pumice",
-  "javaSystem": "Sur cet ordinateur"
+  "javaSystem": "Sur cet ordinateur",
+  "portable": "Copie portable",
+  "portableHint": "Tout est dans un seul dossier. Déplacez-le où vous voulez, ou supprimez-le pour retirer Pumice."
 }

@@ -421,5 +421,13 @@
     "folder_screenshots": "Capturas de tela",
     "folder_logs": "Logs",
     "folder_config": "Opções"
-  }
+  },
+  "sync.everyone": "Todas as minhas instâncias",
+  "sync.everyoneHint": "Também as que você criar depois",
+  "home.import": "Traga as suas instâncias de outro launcher ou abra um modpack ou código de um amigo.",
+  "import.title": "Traga as suas instâncias",
+  "import.notALauncher": "Não há instâncias para trazer nessa pasta",
+  "import.from": "Trazer instâncias de {name}",
+  "storage.javaHint": "Baixado pelo Pumice. Volta sozinho quando uma instância precisar dele.",
+  "storage.javaBody": "É baixado de novo na próxima vez que uma instância precisar dele."
 }

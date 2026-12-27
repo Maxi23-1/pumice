@@ -413,5 +413,9 @@
   "usedByHint": "Was {name} braucht",
   "addedAuto": "Pumice fügt das für dich hinzu.",
   "versionsFrom": "{count, one: # Version, other: # Versionen}",
-  "everyVersion": "Jede Version"
+  "everyVersion": "Jede Version",
+  "noSourceHint": "Pumice kennt dafür keine Website. Du kannst in deinem Browser suchen und die Datei dann in Pumice hinzufügen.",
+  "fit_rust": "Hat eigene Mods",
+  "rustMods": "{name} verwendet die Mods von Rust Edition",
+  "rustModsHint": "Die Mods von Modrinth und CurseForge sind für die Java Edition gemacht und funktionieren darin nicht. Rust Edition hat eine eigene Liste."
 }

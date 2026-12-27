@@ -417,5 +417,5 @@
   "everyVersion": "Cualquier versión",
   "fit_rust": "Tiene sus propios mods",
   "rustMods": "{name} usa los mods de Rust Edition",
-  "rustModsHint": "Lo que ves aquí está hecho para la Java Edition y no funciona en ella. Rust Edition tiene su propia lista, lista para agregar."
+  "rustModsHint": "Los mods de Modrinth y CurseForge están hechos para la Java Edition y en ella no funcionan. Rust Edition tiene su propia lista."
 }

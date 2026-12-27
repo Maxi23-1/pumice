@@ -421,5 +421,13 @@
     "folder_screenshots": "Screenshots",
     "folder_logs": "Logs",
     "folder_config": "Einstellungen"
-  }
+  },
+  "sync.everyone": "Alle meine Instanzen",
+  "sync.everyoneHint": "Auch die, die du später erstellst",
+  "home.import": "Hol deine Instanzen aus einem anderen Launcher oder öffne ein Pack oder einen Code von Freunden.",
+  "import.title": "Hol deine Instanzen",
+  "import.notALauncher": "In diesem Ordner gibt es keine Instanzen zum Importieren",
+  "import.from": "Instanzen aus {name} holen",
+  "storage.javaHint": "Von Pumice heruntergeladen. Es kommt von selbst zurück, wenn eine Instanz es braucht.",
+  "storage.javaBody": "Es wird neu heruntergeladen, wenn das nächste Mal eine Instanz es braucht."
 }

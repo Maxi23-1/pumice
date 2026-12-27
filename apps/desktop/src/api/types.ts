@@ -4717,6 +4717,10 @@ export interface AppInfo {
   os: string;
   arch: string;
   dataDir: string;
+  /**
+   * Everything is kept next to the program.
+   */
+  portable: boolean;
   instancesDir: string;
   totalRamMb: number;
   cpu: string;

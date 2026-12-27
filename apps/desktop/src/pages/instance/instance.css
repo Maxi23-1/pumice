@@ -1319,7 +1319,7 @@
   .main:has(.ins) {
     container: ins / inline-size;
   }
-  @container ins (max-width: 1080px) {
+  @container ins (max-width: 1290px) {
     .ins-bar .tabs > button {
       gap: 0;
     }

@@ -421,5 +421,13 @@
     "folder_screenshots": "Captures d'écran",
     "folder_logs": "Journaux",
     "folder_config": "Réglages"
-  }
+  },
+  "sync.everyone": "Toutes mes instances",
+  "sync.everyoneHint": "Aussi celles que tu créeras plus tard",
+  "home.import": "Importe tes instances depuis un autre launcher, ou ouvre un pack ou un code envoyé par un ami.",
+  "import.title": "Importe tes instances",
+  "import.notALauncher": "Il n'y a pas d'instances à importer dans ce dossier",
+  "import.from": "Importer des instances depuis {name}",
+  "storage.javaHint": "Téléchargé par Pumice. Il revient tout seul quand une instance en a besoin.",
+  "storage.javaBody": "Il est retéléchargé la prochaine fois qu'une instance en a besoin."
 }

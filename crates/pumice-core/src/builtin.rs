@@ -29,6 +29,8 @@ struct AppInfo {
     os: String,
     arch: String,
     data_dir: PathBuf,
+    /// Everything is kept next to the program.
+    portable: bool,
     instances_dir: PathBuf,
     total_ram_mb: u64,
     cpu: String,
@@ -179,6 +181,7 @@ pub fn register(r: &mut Registry) {
             os: std::env::consts::OS.into(),
             arch: std::env::consts::ARCH.into(),
             data_dir: ctx.paths.root().to_path_buf(),
+            portable: ctx.paths.is_portable(),
             instances_dir: ctx.paths.instances().to_path_buf(),
             total_ram_mb: hw.0,
             cpu: hw.1,

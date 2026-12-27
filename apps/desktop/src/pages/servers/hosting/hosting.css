@@ -1114,6 +1114,9 @@
     gap: 18px;
     align-items: flex-start;
   }
+  .hst-look .icon-grid {
+    max-height: 148px;
+  }
   .hst-look-art {
     flex: none;
     border-radius: 24%;

@@ -204,5 +204,7 @@
   "javaNone": "还没有 Java",
   "javaNoneBody": "你安装的第一个游戏会带来它需要的版本。",
   "javaManaged": "来自 Pumice",
-  "javaSystem": "电脑上已有"
+  "javaSystem": "电脑上已有",
+  "portable": "便携版",
+  "portableHint": "所有内容都在一个文件夹里。可以随意移动，删除它就能移除 Pumice。"
 }

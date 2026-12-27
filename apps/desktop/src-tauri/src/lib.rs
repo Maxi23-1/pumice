@@ -4,6 +4,7 @@
 mod commands;
 mod events;
 mod leave;
+mod portable;
 mod scheme;
 mod session;
 mod trim;
@@ -35,7 +36,24 @@ pub fn run() {
     choose_renderer();
     let started = Instant::now();
     let paths = Paths::resolve(None);
+    #[cfg(windows)]
+    if portable::is_loose(&paths) {
+        portable::tell(
+            "Unpack the whole .zip file first, then open Pumice from the new folder.\n\n\
+             Primero extrae todo el archivo .zip y luego abre Pumice desde la carpeta nueva.",
+        );
+        return;
+    }
     pumice_core::init_logging(Some(&paths));
+    let mut context = tauri::generate_context!();
+    let portable = paths.is_portable();
+    let mut places = tauri_plugin_window_state::Builder::new();
+    if portable {
+        let name = portable::identity(&context.config().identifier, &paths);
+        context.config_mut().identifier = name;
+        places = places.with_filename(paths.root().join("window.json").to_string_lossy());
+        portable::tidy();
+    }
 
     let pumice = match Pumice::open(paths) {
         Ok(p) => p,
@@ -56,7 +74,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
-            tauri_plugin_window_state::Builder::new()
+            places
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::SIZE
                         | tauri_plugin_window_state::StateFlags::POSITION
@@ -79,7 +97,7 @@ pub fn run() {
             updates::update_check,
             updates::update_install,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
             let link = std::env::args().find(|a| a.starts_with("pumice://"));
             window::open(&handle, link.as_deref().and_then(window::route_of_link))?;
@@ -90,19 +108,18 @@ pub fn run() {
                 tauri::async_runtime::spawn(window::follow_servers(handle.clone()));
                 window::follow_games(handle).await;
             });
-            // Copies made for tests must not take the links away from the installed one.
+            // Links belong to the installed copy. A portable one, or one made for tests, does not take them away.
             #[cfg(any(windows, target_os = "linux"))]
-            if std::env::var_os("PUMICE_NO_LINKS").is_none() {
+            if !portable && std::env::var_os("PUMICE_NO_LINKS").is_none() {
                 use tauri_plugin_deep_link::DeepLinkExt;
-                // Portable copies are not registered by an installer.
                 let _ = app.deep_link().register_all();
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Tauri application starts");
 
-    app.run(|app, event| match event {
+    app.run(move |app, event| match event {
         RunEvent::ExitRequested { api, code, .. } => {
             // The last window closing is not the end while hibernating or living in the tray.
             let stays = code.is_none() && app.state::<Shell>().stays_alive(app);
@@ -111,7 +128,13 @@ pub fn run() {
             }
         }
         // Usually there is nothing left to do. A restart comes here directly.
-        RunEvent::Exit => tauri::async_runtime::block_on(leave::last_words(app)),
+        RunEvent::Exit => {
+            tauri::async_runtime::block_on(leave::last_words(app));
+            // The window plugin makes this folder even when its file is somewhere else. It only goes when empty.
+            if portable && let Ok(d) = app.path().app_config_dir() {
+                let _ = std::fs::remove_dir(d);
+            }
+        }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => window::wake(app, None),
         _ => {}

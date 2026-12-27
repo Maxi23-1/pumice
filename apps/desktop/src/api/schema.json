@@ -5324,6 +5324,10 @@
         "dataDir": {
           "type": "string"
         },
+        "portable": {
+          "type": "boolean",
+          "description": "Everything is kept next to the program."
+        },
         "instancesDir": {
           "type": "string"
         },
@@ -5346,6 +5350,7 @@
         "os",
         "arch",
         "dataDir",
+        "portable",
         "instancesDir",
         "totalRamMb",
         "cpu",

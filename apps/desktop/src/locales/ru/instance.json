@@ -516,5 +516,9 @@
   "changeTo": "Перейти на {version}",
   "pickOther": "Сначала выбери что-то другое",
   "versionChanged": "Теперь версия {version}",
-  "seeMods": "К модам"
+  "seeMods": "К модам",
+  "tab_mods": "Моды",
+  "tab_compat": "Совместимость",
+  "set_graphics": "Графика",
+  "versionNow": "Сейчас"
 }

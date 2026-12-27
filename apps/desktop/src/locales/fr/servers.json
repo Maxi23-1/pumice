@@ -121,5 +121,11 @@
   "tag_buildbattle": "Build Battle",
   "tag_recording-smp": "SMP pour vidéos",
   "tag_gens": "Générateurs",
-  "hostingTitle": "Tes propres serveurs vivront ici"
+  "hostingTitle": "Tes propres serveurs vivront ici",
+  "region_north_america": "Amérique du Nord",
+  "region_africa": "Afrique",
+  "stillAsking": "En attente de la réponse de {names}…",
+  "onLists": "Présent sur {names}",
+  "otherAddresses": "Autres adresses",
+  "listedOn": "Présent sur"
 }

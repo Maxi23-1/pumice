@@ -347,11 +347,30 @@
     display: flex;
     gap: 4px;
     border-bottom: 1px solid var(--p-line);
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: hidden;
   }
-  .tabs::-webkit-scrollbar {
+  .tabs:not([data-measure]) > [hidden] {
     display: none;
+  }
+  .tabs[data-measure] > [hidden] {
+    display: inline-flex;
+  }
+  .tabs-more {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+  }
+  .tabs-more[data-on]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--p-accent);
+  }
+  .tabs-more:not([data-on]) .btn {
+    color: var(--p-ink-3);
   }
   .tabs > button {
     position: relative;
