@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 
 #[derive(Debug, Default, Deserialize)]
 pub(super) struct Index {
-    projects: Vec<Project>,
+    pub(super) projects: Vec<Project>,
     #[serde(default)]
     revoked: Vec<Revoked>,
     #[serde(skip)]
@@ -22,37 +22,39 @@ pub(super) struct Project {
     kind: String,
     pub name: String,
     pub summary: String,
-    description: String,
+    pub(super) description: String,
     pub authors: Vec<String>,
-    license: String,
+    pub(super) license: String,
     pub source: String,
     pub icon: Option<String>,
-    categories: Vec<String>,
+    pub(super) categories: Vec<String>,
     tags: Vec<String>,
-    screenshots: Vec<String>,
-    companion_of: Option<String>,
-    downloads: u64,
-    updated: Option<String>,
-    versions: Vec<Version>,
+    pub(super) screenshots: Vec<String>,
+    pub(super) companion_of: Option<String>,
+    pub(super) downloads: u64,
+    pub(super) updated: Option<String>,
+    pub(super) versions: Vec<Version>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-struct Version {
-    version: String,
-    published: String,
-    changelog: String,
+pub(super) struct Version {
+    pub(super) version: String,
+    pub(super) published: String,
+    pub(super) changelog: String,
     /// For mods with full access `native-1/<commit of the build>/<another>`.
     api: String,
-    game: String,
+    pub(super) game: String,
     side: String,
-    file: VersionFile,
+    pub(super) file: VersionFile,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-struct VersionFile {
-    size: u64,
+pub(super) struct VersionFile {
+    pub(super) name: String,
+    pub(super) sha256: String,
+    pub(super) size: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -86,7 +88,7 @@ impl Project {
     }
 
     /// How sure it is that a version works with a build, before anything is downloaded.
-    fn fit(&self, build: Option<&str>) -> HorizonFit {
+    pub(super) fn fit(&self, build: Option<&str>) -> HorizonFit {
         let Some(number) = build.and_then(|b| b.rsplit('-').next()).filter(|_| self.full_access()) else {
             return HorizonFit::Works;
         };
@@ -254,7 +256,7 @@ fn hit(p: &Project, build: Option<&str>) -> HorizonHit {
 }
 
 /// How well a project answers the words. `None` when one of them is nowhere.
-fn score(p: &Project, words: &[String]) -> Option<u32> {
+pub(super) fn score(p: &Project, words: &[String]) -> Option<u32> {
     let (name, id) = (p.name.to_lowercase(), p.id.to_lowercase());
     let rest = format!("{} {} {}", p.summary, p.tags.join(" "), p.authors.join(" ")).to_lowercase();
     let mut sum = 0;
@@ -328,10 +330,10 @@ pub(super) fn details(i: &Index, id: &str, build: Option<&str>) -> Result<Horizo
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
-    fn sample() -> Index {
+    pub fn sample() -> Index {
         let d = tempfile::tempdir().unwrap();
         let f = d.path().join("i.json");
         let p = |id: &str, kind: &str, name: &str, downloads: u64, api: &str, cat: &str| {

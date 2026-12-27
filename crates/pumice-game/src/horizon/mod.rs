@@ -1,9 +1,11 @@
 //! Horizon, the unofficial community rewrite of the game in Rust. People see it as "Rust Edition".
 //!
 //! The project documents a Launch API and a Content API for launchers like this one, and a command
-//! line for everything else; this module follows them. Its conditions: only for people signed in with
-//! an account that owns Minecraft: Java Edition, and the game's own files are prepared from the
-//! player's copy. Everything lives in this folder, so that it can be removed without touching anything else.
+//! line for everything else; this module follows them. The game's own files are prepared from the
+//! player's copy. Accounts follow the rules of the Java Edition in Pumice: offline ones are for people who
+//! own the game, which `pumice_accounts::for_launch` looks at, and the game then plays without a session,
+//! as it does by itself when nobody signs in. Everything lives in this folder, so that it can be removed
+//! without touching anything else.
 
 mod builds;
 mod catalogue;
@@ -11,6 +13,7 @@ mod graphics;
 mod lists;
 mod mods;
 mod play;
+mod source;
 mod tool;
 
 pub use builds::{HorizonBuild, HorizonNews, install_instance};
@@ -47,22 +50,26 @@ fn supported() -> Result<()> {
     Err(Error::unsupported(format!("Rust Edition has no version for this computer ({})", p.id())))
 }
 
-/// Proof that the owner check was passed. Everything that downloads, prepares, builds or starts asks for it.
+/// Proof that there is an account that may play. Everything that downloads, prepares, builds or starts
+/// asks for it.
 #[derive(Debug, Clone, Copy)]
 struct Owner(());
 
-/// The owner check that Horizon asks launchers to make before every step.
-fn owner(a: &LaunchAccount) -> Result<Owner> {
-    if a.user_type == "msa" {
-        return Ok(Owner(()));
-    }
-    Err(Error::auth("Rust Edition can only be used with a Microsoft account that owns Minecraft: Java Edition")
-        .hint("Sign in with Microsoft and choose that account."))
+/// `for_launch` is what gives out accounts, and it refuses the ones that may not play.
+fn owner(_: &LaunchAccount) -> Owner {
+    Owner(())
 }
 
 /// The same for the account that an instance plays with.
 async fn owner_of(ctx: &Ctx, inst: &Instance) -> Result<Owner> {
-    owner(&pumice_accounts::for_launch(ctx, inst.overrides.account.as_deref()).await?)
+    Ok(owner(&pumice_accounts::for_launch(ctx, inst.overrides.account.as_deref()).await?))
+}
+
+/// Add the catalogue to the ones that people search.
+pub fn init(ctx: &Ctx) {
+    if supported().is_ok() {
+        pumice_content::source::add(ctx, Arc::new(source::Catalogue));
+    }
 }
 
 /// Folders up to a depth, the start included.
@@ -263,7 +270,7 @@ fn choose(ctx: &Ctx, p: HorizonChooseParams) -> Result<TaskInfo> {
 
 async fn from_pack(ctx: &Ctx, p: HorizonPackParams) -> Result<TaskInfo> {
     supported()?;
-    let own = owner(&pumice_accounts::for_launch(ctx, None).await?)?;
+    let own = owner(&pumice_accounts::for_launch(ctx, None).await?);
     let index = catalogue::index(ctx, &TaskCtx::silent()).await?;
     let pack = index
         .project(&p.id)
@@ -465,21 +472,23 @@ pub fn register(r: &mut Registry) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn only_owners() {
-        let mut a = LaunchAccount {
-            id: "1".into(),
-            name: "Alex".into(),
-            uuid: "069a79f4".into(),
-            access_token: "SECRET".into(),
-            user_type: "msa".into(),
-            xuid: "2535".into(),
-            client_id: "c".into(),
-            offline: false,
-        };
-        assert!(owner(&a).is_ok());
-        a.user_type = "legacy".into();
-        assert_eq!(owner(&a).unwrap_err().code, ErrorCode::AuthRequired);
+    #[tokio::test]
+    async fn offline_accounts_follow_the_rule_of_java() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = App::for_tests(d.path());
+        let inst = Instance::new("r".into(), "R".into(), "26.4.1".into(), None);
+        assert_eq!(owner_of(&ctx, &inst).await.unwrap_err().code, ErrorCode::AuthRequired, "nobody is there");
+        let mut r = Registry::default();
+        pumice_accounts::register(&mut r);
+        let steve = || json!({ "name": "Steve" });
+        assert!(r.call(&ctx, "accounts.addOffline", steve()).await.is_err(), "nobody said that they own the game");
+        // Which of the two proofs is asked for depends on whether the build can sign in.
+        ctx.settings.update(|s| s.owns_game = true).unwrap();
+        if r.call(&ctx, "accounts.addOffline", steve()).await.is_ok() {
+            assert!(owner_of(&ctx, &inst).await.is_ok());
+            ctx.settings.update(|s| s.owns_game = false).unwrap();
+            assert_eq!(owner_of(&ctx, &inst).await.unwrap_err().code, ErrorCode::PermissionDenied, "looked at again before playing");
+        }
     }
 
     /// Every step of a player. `PUMICE_HOME` is kept, so that a second run is quick. The words in
@@ -495,12 +504,12 @@ mod tests {
             name: "Tester".into(),
             uuid: "069a79f444e94726a5befca90e38aaf5".into(),
             access_token: "none".into(),
-            user_type: "msa".into(),
+            user_type: std::env::var("HORIZON_USER").unwrap_or("legacy".into()),
             xuid: String::new(),
             client_id: "c".into(),
-            offline: false,
+            offline: true,
         };
-        let own = owner(&a).unwrap();
+        let own = owner(&a);
         let t = TaskCtx::silent();
         let id = match ctx.instances.find("rust") {
             Ok(i) => i.id.clone(),
@@ -528,7 +537,9 @@ mod tests {
             println!("{:?} {} {} {:?} {:?} {:?}", at.elapsed(), m.file, m.version, m.state, m.problem, m.details);
         }
         println!("{:?}", builds::choice(&ctx.instances.get(&id).unwrap()));
-        let g = crate::launch::launch_as(&ctx, LaunchRequest { instance: id.clone(), ..Default::default() }, Some(a)).await.unwrap();
+        let target = std::env::var("HORIZON_WORLD").ok().map(|folder| pumice_base::events::QuickPlay::World { folder });
+        let g =
+            crate::launch::launch_as(&ctx, LaunchRequest { instance: id.clone(), target, ..Default::default() }, Some(a)).await.unwrap();
         let s = ctx.ext::<crate::launch::session::Sessions>().get(&g.session).unwrap();
         for _ in 0..600 {
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;

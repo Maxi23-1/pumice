@@ -41,4 +41,6 @@ pub fn register_assets(a: &mut AssetRegistry) {
 ///
 /// Nothing to do: games left running by an earlier launcher, and options left behind by a crash,
 /// are picked up by the first call that looks at running games.
-pub fn init(_ctx: &Ctx) {}
+pub fn init(ctx: &Ctx) {
+    horizon::init(ctx);
+}
