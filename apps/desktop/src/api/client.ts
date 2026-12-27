@@ -60,7 +60,7 @@ export async function callRaw(method: string, params: unknown = {}): Promise<unk
   if (inApp) {
     const { invoke } = await tauri();
     try {
-      return JSON.parse(await invoke<string>("rpc", { method, params: params ?? {} }));
+      return await invoke("rpc", { method, params: params ?? {} });
     } catch (e) {
       throw toError(e);
     }

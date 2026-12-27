@@ -7,6 +7,7 @@ import { InstanceIcon } from "../ui/art";
 import { Icon, type IconName, Kbd, toastError } from "../ui/kit";
 import { play, stop } from "./actions";
 import { openCreate } from "./create";
+import { score } from "./score";
 import { isMac } from "./window";
 
 export interface Command {
@@ -63,26 +64,6 @@ function builtin(): Command[] {
   );
   for (const th of themes()) list.push({ id: `theme:${th.id}`, title: t("shell.cmdTheme", { name: th.name }), group: t("shell.actions"), icon: "palette", run: () => setUi({ theme: th.id }) });
   return list;
-}
-
-/** Subsequence match with bonuses for word starts and runs. Higher is better, 0 is no match. */
-export function score(needle: string, text: string): number {
-  if (!needle) return 1;
-  const n = needle.toLowerCase();
-  const h = text.toLowerCase();
-  const at = h.indexOf(n);
-  if (at >= 0) return 1000 - at * 2 - h.length * 0.2 + (at === 0 || h[at - 1] === " " ? 300 : 0);
-  let i = 0;
-  let total = 0;
-  let run = 0;
-  for (let j = 0; j < h.length && i < n.length; j++) {
-    if (h[j] === n[i]) {
-      run++;
-      total += 6 + run * 4 + (j === 0 || h[j - 1] === " " ? 14 : 0);
-      i++;
-    } else run = 0;
-  }
-  return i === n.length ? total - h.length * 0.2 : 0;
 }
 
 export function CommandPalette() {

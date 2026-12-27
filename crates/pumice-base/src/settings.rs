@@ -116,7 +116,6 @@ pub struct Settings {
     /// Keep running in the tray when the window is closed.
     pub close_to_tray: bool,
     pub check_updates: bool,
-    pub discord_presence: bool,
     pub game: GameDefaults,
     pub network: Network,
     pub dirs: Dirs,
@@ -135,7 +134,6 @@ impl Default for Settings {
             on_launch: OnLaunch::default(),
             close_to_tray: false,
             check_updates: true,
-            discord_presence: false,
             game: Default::default(),
             network: Default::default(),
             dirs: Default::default(),

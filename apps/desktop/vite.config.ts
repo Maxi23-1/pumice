@@ -1,10 +1,11 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import solid from "vite-plugin-solid";
 
 export default defineConfig({
   plugins: [solid()],
   base: "./",
   clearScreen: false,
+  test: { environment: "node", include: ["src/**/*.test.ts"] },
   server: { port: 5183, strictPort: true },
   build: {
     target: "es2022",

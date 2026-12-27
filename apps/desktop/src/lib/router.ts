@@ -8,7 +8,27 @@ interface Entry {
   scroll: number;
 }
 
-const initial = typeof location !== "undefined" && location.hash.startsWith("#/") ? location.hash.slice(1) : "/";
+declare global {
+  interface Window {
+    /** Set by the native side: a page to open, and whether the window is waking from hibernation. */
+    __PUMICE__?: { route?: string | null; resume?: boolean };
+    __PUMICE_GO__?: (path: string) => void;
+  }
+}
+
+function initialPath(): string {
+  if (typeof window === "undefined") return "/";
+  const boot = window.__PUMICE__;
+  if (boot?.route) return boot.route;
+  if (location.hash.startsWith("#/")) return location.hash.slice(1);
+  try {
+    if (boot?.resume) return localStorage.getItem("pumice.route") ?? "/";
+  } catch {
+    /* storage can be unavailable */
+  }
+  return "/";
+}
+const initial = initialPath();
 const [stack, setStack] = createSignal<Entry[]>([{ path: initial, scroll: 0 }]);
 const [index, setIndex] = createSignal(0);
 
@@ -49,11 +69,14 @@ export function setQuery(patch: Record<string, string | null>) {
   navigate(pathname() + (s ? `?${s}` : ""), { replace: true });
 }
 
-// The hash survives a webview reload, which is what happens when the app wakes from hibernation.
+// Remember the page, for reloads during development and for waking from hibernation.
 function mirror() {
   try {
     history.replaceState(null, "", `#${location_()}`);
+    localStorage.setItem("pumice.route", location_());
   } catch {
     /* not in a browser */
   }
 }
+
+if (typeof window !== "undefined") window.__PUMICE_GO__ = (path) => navigate(path);

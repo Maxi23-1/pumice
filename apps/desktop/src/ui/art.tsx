@@ -3,21 +3,32 @@ import { createMemo, For, Show } from "solid-js";
 import { assetUrl, remoteImage } from "../api/client";
 import type { Instance } from "../api/types";
 
+/** The mark: a block of pumice whose pores glow in the accent colour. */
 export const Logo = (props: { size?: number }) => (
   <svg viewBox="0 0 64 64" width={props.size ?? 28} height={props.size ?? 28} aria-hidden="true">
-    <path
-      fill="var(--p-accent)"
-      d="M28.1 5.2a8 8 0 0 1 7.8 0l18 10.1a8 8 0 0 1 4.1 7v19.4a8 8 0 0 1-4.1 7l-18 10.1a8 8 0 0 1-7.8 0l-18-10.1a8 8 0 0 1-4.1-7V22.3a8 8 0 0 1 4.1-7z"
-    />
-    <path fill="#000" opacity=".16" d="M32 32 57 17.4a8 8 0 0 1 1 4.900v19.4a8 8 0 0 1-4.1 7l-18 10.1a8 8 0 0 1-3.9 1z" />
-    <g fill="var(--p-accent-ink)" opacity=".88">
-      <ellipse cx="27" cy="16.5" rx="7.5" ry="4.2" />
-      <ellipse cx="41.500" cy="20.500" rx="3.6" ry="2.1" />
-      <ellipse cx="18.5" cy="35" rx="5" ry="6.6" transform="rotate(-12 18.5 35)" />
-      <ellipse cx="25" cy="47" rx="2.6" ry="3.5" transform="rotate(-12 25 47)" />
-      <ellipse cx="45" cy="40" rx="5.6" ry="7.4" transform="rotate(12 45 40)" />
-      <ellipse cx="38" cy="51" rx="1.9" ry="2.6" />
-      <ellipse cx="52.5" cy="29" rx="1.9" ry="2.7" transform="rotate(12 52.5 29)" />
+    <clipPath id="pm-c"><path d="M28.1 5.2a8 8 0 0 1 7.8 0l18 10.1a8 8 0 0 1 4.1 7v19.4a8 8 0 0 1-4.1 7l-18 10.1a8 8 0 0 1-7.8 0l-18-10.1a8 8 0 0 1-4.1-7V22.3a8 8 0 0 1 4.1-7z" /></clipPath>
+    <g clip-path="url(#pm-c)">
+    <path fill="#e9e4da" d="M0 0h64v64H0z" />
+    <path fill="#c4bdb0" d="M32 32 0 13.3V64h32z" />
+    <path fill="#9a9286" d="M32 32 64 13.3V64H32z" />
+    <ellipse cx="26.5" cy="16" rx="7.6" ry="4.1" fill="#2f2a23" />
+    <ellipse cx="26.5" cy="17.07" rx="5.47" ry="2.71" fill="var(--p-accent)" />
+    <ellipse cx="41.5" cy="19.6" rx="3.7" ry="2.1" fill="#2f2a23" />
+    <ellipse cx="41.5" cy="20.15" rx="2.66" ry="1.39" fill="var(--p-accent)" />
+    <ellipse cx="38.6" cy="11.6" rx="2.2" ry="1.2" fill="#2f2a23" />
+    <ellipse cx="38.6" cy="11.91" rx="1.58" ry="0.79" fill="var(--p-accent)" />
+    <ellipse cx="17.6" cy="33.5" rx="5" ry="6.8" fill="#2f2a23" transform="rotate(-14 17.6 33.5)" />
+    <ellipse cx="17.6" cy="35.27" rx="3.6" ry="4.49" fill="var(--p-accent)" transform="rotate(-14 17.6 33.5)" />
+    <ellipse cx="25.2" cy="47" rx="2.9" ry="3.9" fill="#2f2a23" transform="rotate(-14 25.2 47)" />
+    <ellipse cx="25.2" cy="48.01" rx="2.09" ry="2.57" fill="var(--p-accent)" transform="rotate(-14 25.2 47)" />
+    <ellipse cx="12.6" cy="43.6" rx="1.7" ry="2.4" fill="#2f2a23" transform="rotate(-14 12.6 43.6)" />
+    <ellipse cx="12.6" cy="44.22" rx="1.22" ry="1.58" fill="var(--p-accent)" transform="rotate(-14 12.6 43.6)" />
+    <ellipse cx="45.6" cy="39.5" rx="5.4" ry="7.4" fill="#2f2a23" transform="rotate(14 45.6 39.5)" />
+    <ellipse cx="45.6" cy="41.42" rx="3.89" ry="4.88" fill="var(--p-accent)" transform="rotate(14 45.6 39.5)" />
+    <ellipse cx="37.6" cy="51.2" rx="2.1" ry="2.9" fill="#2f2a23" transform="rotate(14 37.6 51.2)" />
+    <ellipse cx="37.6" cy="51.95" rx="1.51" ry="1.91" fill="var(--p-accent)" transform="rotate(14 37.6 51.2)" />
+    <ellipse cx="53" cy="28.6" rx="1.8" ry="2.7" fill="#2f2a23" transform="rotate(14 53 28.6)" />
+    <ellipse cx="53" cy="29.3" rx="1.3" ry="1.78" fill="var(--p-accent)" transform="rotate(14 53 28.6)" />
     </g>
   </svg>
 );

@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the launcher window may ask from the native side. Files, network and processes are only reachable through the `rpc` command.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
+    "core:webview:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "allow-rpc",
+    "allow-subscribe",
+    "allow-ui-ready",
+    "allow-open-url",
+    "allow-update-check",
+    "allow-update-install"
+  ]
+}
