@@ -6,6 +6,7 @@ import { t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate, query } from "../../lib/router";
 import { instanceById } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { useCommands } from "../../shell/CommandPalette";
 import { Head } from "../../ui/art";
 import {
@@ -508,5 +509,5 @@ async function exportSkin(s: WardrobeSkin) {
 }
 
 async function removeSkin(s: WardrobeSkin) {
-  if (await confirm({ title: t("wardrobe.deleteTitle", { name: s.name }), body: t("wardrobe.deleteBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" })) await call("skins.delete", { skin: s.sha1 });
+  if (await confirm({ title: t("wardrobe.deleteTitle", { name: s.name }), body: t("wardrobe.deleteBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" })) await toTrash("skins.delete", { skin: s.sha1 });
 }

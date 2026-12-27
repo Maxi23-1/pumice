@@ -7,6 +7,7 @@ import { ago, t } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { navigate } from "../../../lib/router";
 import { instances } from "../../../lib/state";
+import { toTrash } from "../../../lib/trash";
 import { InstanceIcon } from "../../../ui/art";
 import { Button, Callout, confirm, ErrorNote, Icon, MenuButton, openMenu, prompt, Skeleton, toast, toastError } from "../../../ui/kit";
 import { ToolHead } from "../parts";
@@ -48,7 +49,7 @@ export function Start() {
   const over = useFileDrop((paths) => void create(paths).catch(toastError));
 
   const remove = async (p: RespackProject) => {
-    if (await confirm({ title: t("tools.merge.deleteTitle", { name: p.name }), body: t("tools.merge.deleteBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" })) await call("respack.delete", { id: p.id });
+    if (await confirm({ title: t("tools.merge.deleteTitle", { name: p.name }), body: t("tools.merge.deleteBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" })) await toTrash("respack.delete", { id: p.id });
   };
   const menu = (p: RespackProject) => [
     { label: t("common.open"), icon: "arrow-right" as const, onSelect: () => open(p.id) },

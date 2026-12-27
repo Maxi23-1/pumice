@@ -481,6 +481,7 @@
   "hosting.stage.checking": "Checking the server",
   "hosting.stage.download": "Downloading {name}",
   "hosting.stage.downloadContent": "Downloading",
+  "hosting.stage.files": "Waiting until the files of the server are free",
   "hosting.stage.mods": "Copying the mods that belong on a server",
   "hosting.stage.plan": "Looking up versions and what they need",
   "hosting.stage.restore": "Putting the backup in place",

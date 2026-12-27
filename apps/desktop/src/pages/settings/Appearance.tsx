@@ -3,6 +3,7 @@ import { call } from "../../api/client";
 import { pickFile, saveFile } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { chooseTheme, loadThemes, refreshLook, setUi, themes, ui } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { effectiveMode, seedOf } from "../../theme/apply";
 import { ACCENTS, buildPalette } from "../../theme/palette";
 import type { Theme } from "../../theme/themes";
@@ -66,7 +67,7 @@ export default function Appearance() {
   const removeTheme = async (x: Theme) => {
     if (!(await confirm({ title: t("settings.deleteTheme", { name: x.name }), confirm: t("shell.moveToTrash"), tone: "danger" }))) return;
     if (ui().theme === x.id) await chooseTheme("pumice");
-    await call("themes.delete", { id: x.id });
+    await toTrash("themes.delete", { id: x.id });
     await loadThemes();
   };
   const current = () => ui().accent ?? "#f5b83d";

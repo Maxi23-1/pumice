@@ -4,6 +4,7 @@ import { call } from "../../../api/client";
 import type { BackupPolicy, HostBackup } from "../../../api/types";
 import { ago, bytes, dateTime, num, t } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
+import { toTrash } from "../../../lib/trash";
 import { Badge, Button, confirm, Empty, ErrorNote, Icon, type IconName, MenuButton, type MenuEntry, openMenu, prompt, Select, Setting, Skeleton, Switch, toast, toastError, tooltip } from "../../../ui/kit";
 import type { TabProps } from "./Server";
 import { body, done, fileTask, isActive, run, softwareName } from "./shared";
@@ -69,7 +70,7 @@ export default function Backups(props: TabProps) {
   };
   const remove = async (b: HostBackup) => {
     if (!(await confirm({ title: t("hosting.dropTitle", { when: dateTime(b.createdAt) }), body: t("hosting.dropBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" }))) return;
-    await call("hosting.deleteBackup", { server: id, backup: b.id });
+    await toTrash("hosting.deleteBackup", { server: id, backup: b.id });
     await list.refetch();
   };
   const menu = (b: HostBackup): MenuEntry[] => [

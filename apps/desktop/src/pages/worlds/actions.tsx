@@ -6,6 +6,7 @@ import { pickFile, pickFolder, saveFile } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { navigate, pathname } from "../../lib/router";
 import { gameOf, instanceById, instances, runTask, waitTask } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { openFolder, play } from "../../shell/actions";
 import { loaderName } from "../../shell/loaders";
 import { InstanceIcon } from "../../ui/art";
@@ -67,12 +68,13 @@ export async function deleteWorld(w: WorldInfo) {
   });
   if (!yes) return;
   const backup = keep() && !w.problem ? ((await waitTask(await call("worlds.backup", { ...ref(w), reason: "automatic" }))).result as WorldBackup) : undefined;
-  await call("worlds.delete", ref(w));
+  const gone = await toTrash("worlds.delete", ref(w));
+  if (!gone) return;
   if (pathname().startsWith(worldPath(w))) navigate("/worlds", { replace: true });
   toast({
     tone: "ok",
     title: t("worlds.deleted", { name: cleanName(w.name) }),
-    body: backup ? undefined : t("worlds.inTrash"),
+    body: backup || gone.permanent ? undefined : t("worlds.inTrash"),
     action: backup && { label: t("common.undo"), run: () => restore(backup) },
   });
 }

@@ -5,6 +5,7 @@ import { pickFile, useFileDrop } from "../../lib/files";
 import { bytes, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
+import { toTrash } from "../../lib/trash";
 import { Button, confirm, Empty, ErrorNote, Icon, Skeleton, Switch, toastError } from "../../ui/kit";
 import { pretty } from "./shared";
 import type { TabProps } from "./World";
@@ -22,8 +23,10 @@ export default function Packs(props: TabProps) {
   const over = useFileDrop((paths) => void (async () => { for (const p of paths) await add(p); })().catch(toastError));
   const toggle = async (p: Datapack, enabled: boolean) => list.set(await call("worlds.toggleDatapack", { ...at(), id: p.id, enabled }));
   const remove = async (p: Datapack) => {
-    if (await confirm({ title: t("worlds.packRemoveTitle", { name: nameOf(p) }), body: t("worlds.packRemoveBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" }))
-      list.set(await call("worlds.removeDatapack", { ...at(), id: p.id }));
+    if (await confirm({ title: t("worlds.packRemoveTitle", { name: nameOf(p) }), body: t("worlds.packRemoveBody"), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" })) {
+      const gone = await toTrash<Datapack[]>("worlds.removeDatapack", { ...at(), id: p.id });
+      if (gone) list.set(gone.result);
+    }
   };
   // The game stores the order as a plain list in level.dat, so moving a pack rewrites that list.
   const move = async (p: Datapack, by: -1 | 1) => {

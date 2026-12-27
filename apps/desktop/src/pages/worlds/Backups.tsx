@@ -1,9 +1,9 @@
 import { createMemo, For, Show } from "solid-js";
-import { call } from "../../api/client";
 import type { WorldBackup, WorldInfo } from "../../api/types";
 import { bytes, date, t, time, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { activeTasks, appSettings, runTask, setSettings } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { Badge, Button, confirm, Empty, ErrorNote, Icon, type IconName, type MenuEntry, MenuButton, openMenu, Progress, prompt, Select, Skeleton, toast } from "../../ui/kit";
 import { backupWorld } from "./actions";
 import { cleanName } from "./shared";
@@ -39,7 +39,7 @@ export default function Backups(props: { world: WorldInfo }) {
   };
   const remove = async (b: WorldBackup) => {
     if (await confirm({ title: t("worlds.deleteBackupTitle"), body: t("worlds.deleteBackupBody", { size: bytes(b.size) }), confirm: t("shell.moveToTrash"), tone: "danger", icon: "trash-2" }))
-      await call("worlds.deleteBackup", { instance: b.instance, world: b.world, backup: b.id });
+      await toTrash("worlds.deleteBackup", { instance: b.instance, world: b.world, backup: b.id });
   };
   const menu = (b: WorldBackup): MenuEntry[] => [
     { label: t("worlds.restore"), icon: "archive-restore", disabled: w().open, onSelect: () => restore(b) },

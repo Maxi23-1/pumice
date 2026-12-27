@@ -4,6 +4,7 @@ import type { Instance } from "../api/types";
 import { t } from "../lib/i18n";
 import { navigate, segments } from "../lib/router";
 import { gameOf, setSettings, waitTask } from "../lib/state";
+import { toTrash } from "../lib/trash";
 import { confirm, type MenuEntry, prompt, toast, toastError } from "../ui/kit";
 
 export type Target = { type: "world"; folder: string } | { type: "server"; address: string };
@@ -45,7 +46,7 @@ export async function remove(i: Instance) {
     icon: "trash-2",
   });
   if (!yes) return;
-  await call("instances.delete", { id: i.id });
+  if (!(await toTrash("instances.delete", { id: i.id }))) return;
   if (segments()[0] === "instance" && segments()[1] === i.id) navigate("/", { replace: true });
 }
 

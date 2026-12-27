@@ -6,6 +6,7 @@ import { copyText } from "../../../lib/files";
 import { date, language, t } from "../../../lib/i18n";
 import { navigate, pathname } from "../../../lib/router";
 import { taskFor, waitTask } from "../../../lib/state";
+import { toTrash } from "../../../lib/trash";
 import { Block, defaultBlock } from "../../../ui/art";
 import { Button, Checkbox, confirm, type IconName, type MenuEntry, prompt, type Status, toast, toastError } from "../../../ui/kit";
 import { chooseInstance } from "../dialogs";
@@ -212,9 +213,10 @@ export async function deleteServer(s: ServerView) {
     )),
   });
   if (!yes) return;
-  await call("hosting.delete", { server: s.id, withBackups: too() });
+  const gone = await toTrash("hosting.delete", { server: s.id, withBackups: too() });
+  if (!gone) return;
   if (pathname().startsWith(serverPath(s.id))) navigate(HOME, { replace: true });
-  toast({ tone: "ok", title: t("hosting.deleted", { name: s.name }), body: t("hosting.inTrash") });
+  toast({ tone: "ok", title: t("hosting.deleted", { name: s.name }), body: gone.permanent ? undefined : t("hosting.inTrash") });
 }
 
 /** Open the game on this server, from the computer it runs on. */

@@ -1,9 +1,10 @@
 // Changes to the content of an instance, with the questions and the way back that belong to them.
 import { createSignal, For, Show } from "solid-js";
 import { call } from "../../api/client";
-import type { ContentEntry, InstallItem, InstallOutcome } from "../../api/types";
+import type { ContentEntry, InstallItem, InstallOutcome, RemoveResult } from "../../api/types";
 import { t } from "../../lib/i18n";
 import { runTask, waitTask } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { Checkbox, confirm, toast, toastError } from "../../ui/kit";
 import { ask } from "./ask";
 import type { InstData } from "./data";
@@ -174,13 +175,15 @@ export async function remove(d: InstData, entries: ContentEntry[]): Promise<bool
       answers: [{ id: "ok", label: () => t(impact.lost() ? "instance.removeAnyway" : "common.remove"), tone: "danger", icon: "trash-2" }],
     });
     if (!a) return false;
-    const r = await call("content.remove", { instance: d.id, paths, orphans: also() && plan.orphans.length > 0 });
+    const gone = await toTrash<RemoveResult>("content.remove", { instance: d.id, paths, orphans: also() && plan.orphans.length > 0 });
     await reload(d);
+    if (!gone) return false;
+    const r = gone.result;
     const back = r.removed.filter((e) => e.origin);
     toast({
       tone: "ok",
       title: t("instance.removed", { what: what(r.removed.length, r.removed[0]?.name ?? "") }),
-      ...(back.length === r.removed.length ? { action: { label: t("common.undo"), run: () => bringBack(d, back).catch(toastError) } } : { body: t("instance.inTrash") }),
+      ...(back.length === r.removed.length ? { action: { label: t("common.undo"), run: () => bringBack(d, back).catch(toastError) } } : { body: gone.permanent ? undefined : t("instance.inTrash") }),
     });
     return true;
   } catch (e) {

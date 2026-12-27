@@ -6,6 +6,7 @@ import { pickFolder } from "../../lib/files";
 import { t } from "../../lib/i18n";
 import { useEvent } from "../../lib/query";
 import { instanceById } from "../../lib/state";
+import { toTrash } from "../../lib/trash";
 import { openFolder } from "../../shell/actions";
 import { confirm, toast } from "../../ui/kit";
 import { loadImage } from "../wardrobe/pixels";
@@ -105,7 +106,7 @@ export async function removeShots(list: Screenshot[]): Promise<boolean> {
     icon: "trash-2",
   });
   if (!yes) return false;
-  await call("screenshots.delete", { items: refs(list) });
+  if (!(await toTrash("screenshots.delete", { items: refs(list) }))) return false;
   toast({ tone: "ok", title: t("gallery.deleted", { count: list.length }) });
   return true;
 }

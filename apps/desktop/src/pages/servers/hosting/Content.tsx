@@ -5,6 +5,7 @@ import type { ContentEntry, SearchHit, ServerContentChange, ServerContentUpdate 
 import { openExternal, pickFiles, useFileDrop } from "../../../lib/files";
 import { bytes, compact, t } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
+import { toTrash } from "../../../lib/trash";
 import { navigate, query, setQuery } from "../../../lib/router";
 import { RemoteIcon } from "../../../ui/art";
 import { Badge, Button, Callout, confirm, Empty, ErrorNote, Icon, MenuButton, type MenuEntry, openMenu, SearchField, Segmented, Skeleton, Switch, toast, toastError, tooltip } from "../../../ui/kit";
@@ -74,7 +75,8 @@ function Inside(props: TabProps) {
   };
   const remove = async (e: ContentEntry) => {
     if (!(await confirm({ title: t("hosting.removeTitle", { name: e.name }), body: t("hosting.removeBody"), confirm: t("common.remove"), tone: "danger", icon: "trash-2" }))) return;
-    list.set(await call("hosting.content.remove", { server: id, paths: [e.path] }));
+    const gone = await toTrash<ContentEntry[]>("hosting.content.remove", { server: id, paths: [e.path] });
+    if (gone) list.set(gone.result);
   };
   const addFiles = async (paths: string[]) => {
     let good = 0;
