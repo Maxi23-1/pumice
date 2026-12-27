@@ -1,0 +1,10 @@
+{
+  "title": "Esta semana",
+  "progress": "{done} h de {goal} h",
+  "reached": "Llegaste a {goal} horas esta semana",
+  "played": "Jugado",
+  "top": "Lo más jugado",
+  "empty": "Todavía no jugaste nada",
+  "reset": "Olvidar esta semana",
+  "resetConfirm": "¿Borrar el tiempo de juego de esta semana?"
+}

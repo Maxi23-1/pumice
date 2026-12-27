@@ -10,6 +10,7 @@ import { TitleBar } from "../../shell/TitleBar";
 import { ACCENTS } from "../../theme/palette";
 import { Logo } from "../../ui/art";
 import { Badge, Button, Callout, Checkbox, Empty, Icon, type IconName, Progress, Segmented, Select, Skeleton, toastError } from "../../ui/kit";
+import { GalleryButton } from "../settings/gallery";
 import { MiniApp } from "./MiniApp";
 import "./onboarding.css";
 
@@ -164,6 +165,7 @@ function Style() {
               </button>
             )}
           </For>
+          <GalleryButton tone="ghost" />
         </div>
       </div>
       <div class="label">

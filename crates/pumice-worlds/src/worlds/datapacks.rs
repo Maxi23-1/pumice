@@ -180,9 +180,10 @@ fn set_member(packs: &mut Compound, key: &str, id: &str, member: bool) {
 
 /// Copy a pack into the world and enable it. Returns its id.
 pub fn add(ctx: &App, w: &World, source: &Path) -> Result<String> {
-    if !source.is_absolute() {
-        return Err(Error::invalid("The source must be a full path"));
-    }
+    // Downloads land in the `datapacks` folder of the instance, and are named by their place there.
+    let inside =
+        (!source.is_absolute()).then(|| fsx::safe_join(&ctx.paths.game_dir(&w.instance), &source.to_string_lossy())).transpose()?;
+    let source = inside.as_deref().unwrap_or(source);
     if !is_pack(source) {
         return Err(Error::invalid("A data pack is a .zip file or a folder"));
     }

@@ -2,7 +2,7 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { call, onEvent } from "../../api/client";
 import type { ApiEvent, Instance, WorldBackup, WorldInfo } from "../../api/types";
-import { useFileDrop } from "../../lib/files";
+import { openExternal, useFileDrop } from "../../lib/files";
 import { ago, bytes, duration, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate, query, setQuery } from "../../lib/router";
@@ -134,7 +134,7 @@ export function WorldList(props: { instance?: string }) {
                     <Button tone="primary" icon="folder-input" onClick={() => importWorld({ instance: only() })}>
                       {t("worlds.import")}
                     </Button>
-                    <Button icon="compass" onClick={() => navigate(`/discover?kind=world${only() ? `&instance=${encodeURIComponent(only()!)}` : ""}`)}>
+                    <Button icon="external-link" onClick={() => openExternal("https://www.planetminecraft.com/projects/")}>
                       {t("worlds.findMaps")}
                     </Button>
                   </Show>

@@ -332,6 +332,19 @@ export type LoaderKind =
    * OptiFine on its own, from a file supplied by the user.
    */
   | "optifine"
+export type QuickPlay =
+  | {
+      type: "world";
+      folder: string;
+    }
+  | {
+      type: "server";
+      address: string;
+    }
+  | {
+      type: "realm";
+      id: string;
+    }
 export type GameKind =
   /**
    * Minecraft: Java Edition.
@@ -341,14 +354,44 @@ export type GameKind =
    * Horizon, the unofficial community rewrite in Rust. Experimental, no Java mods.
    */
   | "horizon"
-export type InstallState =
-  | "not_installed"
-  | "installing"
-  | "ready"
+export type GamePhase =
+  | "exited"
+  | "crashed"
   /**
-   * The last install failed or was interrupted. Launching repairs it.
+   * Files, Java and tokens are being prepared.
    */
-  | "broken"
+  | "preparing"
+  /**
+   * The JVM is up, the game window is not usable yet.
+   */
+  | "starting"
+  /**
+   * The main menu or a world was reached.
+   */
+  | "running"
+export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal"
+export type HostBackupReason =
+  | "manual"
+  | "scheduled"
+  | "before_update"
+  /**
+   * The server was stopped after somebody played.
+   */
+  | "stopped"
+  /**
+   * What was there before another backup was restored.
+   */
+  | "before_restore"
+export type Software =
+  | "paper"
+  | "purpur"
+  | "folia"
+  | "spigot"
+  | "fabric"
+  | "quilt"
+  | "neoforge"
+  | "forge"
+  | "vanilla"
 export type JavaChoice =
   /**
    * The version the game asks for, downloaded when missing.
@@ -363,6 +406,169 @@ export type JavaChoice =
       mode: "path";
       path: string;
     }
+/**
+ * Which Java options are added to the memory size.
+ */
+export type JvmPreset =
+  /**
+   * The options recommended by the makers of the server software, or Aikar's.
+   */
+  | "auto"
+  /**
+   * Only what is written in `jvmArgs`.
+   */
+  | "none"
+export type ServerPhase =
+  | "stopped"
+  | "starting"
+  | "running"
+  | "stopping"
+  /**
+   * Files are still being installed, or that failed.
+   */
+  | "not_installed"
+  /**
+   * Ended by itself. `failure` says why.
+   */
+  | "crashed"
+/**
+ * Why a server did not start or stopped by itself.
+ */
+export type FailureCode =
+  | "eula"
+  | "port_in_use"
+  | "wrong_java"
+  | "missing_dependency"
+  | "incompatible_content"
+  | "out_of_memory"
+  | "world_too_new"
+  | "world_in_use"
+  | "world_damaged"
+  | "damaged_files"
+  | "unknown"
+  /**
+   * A mod that only works in the game itself.
+   */
+  | "client_only_mod"
+  /**
+   * Java could not reserve the memory it was told to use.
+   */
+  | "memory_unavailable"
+  /**
+   * The server stopped answering and ended itself.
+   */
+  | "hung"
+export type PlayerAction =
+  | "uninvite"
+  | "deop"
+  | "ban"
+  | "unban"
+  /**
+   * Put on the guest list.
+   */
+  | "invite"
+  /**
+   * Make an operator, who can use every command.
+   */
+  | "op"
+  /**
+   * Remove from the server for now.
+   */
+  | "kick"
+export type PropertyCategory =
+  | "gameplay"
+  | "world"
+  | "performance"
+  | "network"
+  | "resource_pack"
+  /**
+   * What the server list shows and who gets in.
+   */
+  | "basics"
+export type PropertyKind =
+  | {
+      type: "toggle";
+    }
+  | {
+      type: "number";
+      min: number;
+      max: number;
+    }
+  | {
+      type: "text";
+      multiline: boolean;
+    }
+  | {
+      type: "choice";
+      options: PropertyOption[];
+    }
+/**
+ * What a server can be extended with.
+ */
+export type Extends =
+  | "nothing"
+  /**
+   * Players need nothing special.
+   */
+  | "plugins"
+  /**
+   * Players usually need the same mods.
+   */
+  | "mods"
+export type Launcher =
+  | "prism"
+  | "multimc"
+  | "polymc"
+  | "atlauncher"
+  | "modrinth_app"
+  | "curseforge"
+  | "xmcl"
+  | "ftb"
+  | "technic"
+  | "pandora"
+  | "feather"
+  | "dawn"
+  /**
+   * Another launcher built from Prism, PolyMC or MultiMC.
+   */
+  | "prism_fork"
+  /**
+   * GDLauncher 1.x.
+   */
+  | "gdlauncher_legacy"
+  /**
+   * GDLauncher 2.x, "Carbon".
+   */
+  | "gdlauncher"
+  /**
+   * Mojang's own launcher, and launchers that keep each version in its own folder there.
+   */
+  | "official"
+  /**
+   * Mods added to Lunar Client. Its own files are never copied.
+   */
+  | "lunar"
+  /**
+   * Horizon launcher: names and play time only, there are no mods.
+   */
+  | "horizon"
+export type ImportMode =
+  /**
+   * Everything but logs and caches.
+   */
+  | "copy"
+  /**
+   * The same without worlds, for when disk space is short.
+   */
+  | "without_worlds"
+export type InstallState =
+  | "not_installed"
+  | "installing"
+  | "ready"
+  /**
+   * The last install failed or was interrupted. Launching repairs it.
+   */
+  | "broken"
 export type MemoryChoice =
   /**
    * Sized from the RAM of the machine, the mod count and past sessions.
@@ -376,6 +582,112 @@ export type MemoryChoice =
       max_mb: number;
     }
 export type IconSlot = "icon" | "banner"
+export type Patch =
+  /**
+   * Switch files such as `mods/sodium.jar` on and off.
+   */
+  | {
+      type: "mods";
+      enable?: string[];
+      disable?: string[];
+    }
+  /**
+   * JVM preset, own options, or both.
+   */
+  | {
+      type: "jvm";
+      preset?: string | null;
+      args?: string[] | null;
+    }
+  | {
+      type: "memory";
+      memory: MemoryChoice;
+    }
+  /**
+   * Keys of `options.txt` as the game writes them.
+   */
+  | {
+      type: "options";
+      values: {
+        [k: string]: string;
+      };
+    }
+  /**
+   * Another version of a mod, or a mod that is not installed.
+   */
+  | {
+      type: "version";
+      provider: string;
+      projectId: string;
+      versionId: string;
+    }
+  /**
+   * Start from an older point of the history instead of the present.
+   */
+  | {
+      type: "snapshot";
+      id: string;
+    }
+export type RunState =
+  | "done"
+  /**
+   * Crashed or closed too early; it does not count.
+   */
+  | "failed"
+export type Metric =
+  /**
+   * Frames per second, typical second.
+   */
+  | "fps"
+  /**
+   * Frames per second in the worst second of a hundred.
+   */
+  | "fps_low"
+  /**
+   * From starting the process to the menu or the world, in milliseconds.
+   */
+  | "startup"
+  /**
+   * Work of the built-in server per tick, in milliseconds.
+   */
+  | "tick"
+  /**
+   * Longest pauses for memory cleaning (99th percentile), in milliseconds.
+   */
+  | "gc_pause"
+  /**
+   * Time stopped for memory cleaning, in percent.
+   */
+  | "gc_time"
+  /**
+   * Memory of the whole process at its highest, in megabytes.
+   */
+  | "memory"
+  /**
+   * Memory really needed after cleaning, in megabytes.
+   */
+  | "live_memory"
+export type Certainty =
+  /**
+   * Fewer than three runs on one side. The numbers are shown, but they prove nothing.
+   */
+  | "not_enough_runs"
+  /**
+   * The difference could be chance.
+   */
+  | "unclear"
+  /**
+   * If there is a difference, it is smaller than anyone would notice.
+   */
+  | "equal"
+  /**
+   * Unlikely to be chance.
+   */
+  | "likely"
+  /**
+   * Very unlikely to be chance.
+   */
+  | "very_likely"
 /**
  * Which region files of a dimension.
  */
@@ -459,6 +771,58 @@ export type TagKind =
   | "end"
 export type NbtChangeKind = "added" | "removed" | "changed"
 export type Compression = "none" | "gzip" | "zlib"
+export type ExportGroupKind =
+  | "mods"
+  | "resourcepacks"
+  | "shaderpacks"
+  | "datapacks"
+  | "configs"
+  | "worlds"
+  | "screenshots"
+  | "other"
+  /**
+   * `options.txt`, the server list and other files next to the folders.
+   */
+  | "game_files"
+export type PrivacyRisk =
+  /**
+   * A login, or a file known to hold one.
+   */
+  | "credential"
+  /**
+   * Something that looks like a password or an API key.
+   */
+  | "secret"
+  /**
+   * The name of your user account on this computer, inside a path.
+   */
+  | "user_name"
+  /**
+   * Addresses of servers.
+   */
+  | "server_address"
+  /**
+   * Players you met, commands you typed, logs.
+   */
+  | "personal"
+export type BlockReason =
+  /**
+   * The author only allows downloads from the website.
+   */
+  | "author_forbids"
+  /**
+   * The catalogue does not have it any more.
+   */
+  | "gone"
+export type Keep =
+  /**
+   * Keep the file as the player has it.
+   */
+  | "mine"
+  /**
+   * Take what the pack says.
+   */
+  | "pack"
 export type CompareMetric = "startup" | "fps" | "fpsLow" | "memory" | "gcPause"
 export type CompareVerdict =
   | "same"
@@ -641,7 +1005,6 @@ export type PluginAccountAccess =
    */
   | "names"
 export type PluginRisk = "low" | "medium" | "high"
-export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal"
 /**
  * One element of a panel. `action` is the name sent back in the event when the element is used.
  */
@@ -974,6 +1337,20 @@ export type OnLaunch =
    * Exit completely. No play time and no crash help for that run.
    */
   | "quit"
+export type LeftOutReason =
+  | "too_large"
+  /**
+   * No catalogue has this file, so nobody else can download it.
+   */
+  | "not_public"
+  /**
+   * Its licence does not say that others may share it.
+   */
+  | "licence"
+  /**
+   * It holds, or may hold, a login.
+   */
+  | "private"
 export type SourceStatus =
   | "ready"
   /**
@@ -998,11 +1375,244 @@ export type TrendMetric =
    */
   | "memory"
 export type Verdict = "notEnoughData" | "stable" | "better" | "worse"
+/**
+ * Something the player chose to share.
+ */
+export type SyncItem =
+  /**
+   * Settings of `options.txt`, one by one, translated between game versions.
+   */
+  | {
+      type: "options";
+      categories?: OptionCategory[];
+      /**
+       * Single settings besides the categories, by their newest name.
+       */
+      keys?: string[];
+      /**
+       * Settings to leave out.
+       */
+      except?: string[];
+    }
+  /**
+   * The multiplayer list, joined entry by entry.
+   */
+  | {
+      type: "servers";
+    }
+  /**
+   * Resource packs by file or folder name. All when empty.
+   */
+  | {
+      type: "resourcePacks";
+      names?: string[];
+    }
+  /**
+   * Shader packs with their settings. All when empty.
+   */
+  | {
+      type: "shaderPacks";
+      names?: string[];
+    }
+  /**
+   * Mods by the key given in the catalogue, such as `modrinth:AANobbMI`. All when empty. Each
+   * instance gets the version made for it.
+   */
+  | {
+      type: "mods";
+      projects?: string[];
+    }
+  /**
+   * Files and folders of `config`, or patterns such as `config/** /*.toml`.
+   */
+  | {
+      type: "config";
+      paths: string[];
+    }
+  | {
+      type: "datapacks";
+    }
+  | {
+      type: "screenshots";
+    }
+  /**
+   * Litematica, WorldEdit and Create schematics.
+   */
+  | {
+      type: "schematics";
+    }
+  /**
+   * Any other file or folder of the game folder.
+   */
+  | {
+      type: "path";
+      path: string;
+    }
+export type OptionCategory =
+  | "keybinds"
+  | "mouse"
+  | "video"
+  | "sound"
+  | "chat"
+  | "accessibility"
+  | "language"
+  /**
+   * Cape, hat, jacket and so on.
+   */
+  | "skin_layers"
+  /**
+   * Multiplayer and everything else.
+   */
+  | "other"
+  /**
+   * Keys added by mods.
+   */
+  | "mods"
+export type SyncMode =
+  /**
+   * Before every launch and after every exit. The newest change wins, setting by setting.
+   */
+  | "live"
+  /**
+   * Only when `sync.apply` is called: copy from the source to the others.
+   */
+  | "once"
 export type ThemeMode = "dark" | "light"
 /**
  * Structural style, implemented by the app.
  */
 export type ThemeStyle = "classic" | "blocks"
+export type HistoryPhase =
+  | "idle"
+  | "done"
+  /**
+   * Looking for the step.
+   */
+  | "steps"
+  /**
+   * Looking for the change inside the step.
+   */
+  | "changes"
+  /**
+   * Looking for the place inside the file.
+   */
+  | "lines"
+export type ChangeOp =
+  | "added"
+  | "removed"
+  | "updated"
+  /**
+   * Switched on.
+   */
+  | "enabled"
+  /**
+   * Switched off.
+   */
+  | "disabled"
+  /**
+   * The same file under another name.
+   */
+  | "renamed"
+export type FileKind =
+  | "mods"
+  | "config"
+  | "resourcepacks"
+  | "shaderpacks"
+  | "datapacks"
+  | "world"
+  | "other"
+  /**
+   * `options.txt` and what OptiFine and Iris keep next to it.
+   */
+  | "options"
+  /**
+   * The multiplayer list.
+   */
+  | "servers"
+  /**
+   * KubeJS, CraftTweaker and similar.
+   */
+  | "scripts"
+export type LineOp = "same" | "added" | "removed"
+export type Author = "user" | "automatic" | "plugin"
+export type OutcomeResult =
+  | "running"
+  | "crashed"
+  /**
+   * Reached the menu or a world and ended normally.
+   */
+  | "worked"
+  /**
+   * Stopped before it was clear whether it works.
+   */
+  | "unclear"
+/**
+ * Rough class of the machine, for suggestions about in-game settings.
+ */
+export type Tier = "very_low" | "low" | "medium" | "high"
+export type Gain =
+  /**
+   * More frames per second or fewer stutters.
+   */
+  | "speed"
+  /**
+   * Looks better, and this computer can take it.
+   */
+  | "quality"
+export type Preset =
+  | "balanced"
+  | "low-latency"
+  | "throughput"
+  | "low-memory"
+  | "potato"
+  /**
+   * Picks one of the others from the hardware and the game version.
+   */
+  | "auto"
+  /**
+   * What Mojang's launcher would use.
+   */
+  | "vanilla-default"
+  /**
+   * Only the options written by the user.
+   */
+  | "custom"
+export type TunnelKind =
+  | "playit"
+  | "bore"
+  | "e4mc"
+  | "essential"
+  | "tailscale"
+  | "radmin"
+  /**
+   * Same network, no tunnel at all.
+   */
+  | "lan"
+  /**
+   * A port opened on the home router.
+   */
+  | "direct"
+export type Availability =
+  | "yes"
+  | "no"
+  /**
+   * Only trying it will tell.
+   */
+  | "unknown"
+export type TunnelPhase =
+  | "connecting"
+  | "online"
+  | "closed"
+  | "failed"
+  /**
+   * Something has to be done in the browser. See `action`.
+   */
+  | "waiting_for_user"
+  /**
+   * The connection was lost and is being made again.
+   */
+  | "reconnecting"
+export type VersionKind = "release" | "snapshot" | "beta" | "alpha" | "april_fools"
 export type BackupReason =
   | "manual"
   | "before_restore"
@@ -1115,34 +1725,6 @@ export type Event =
       type: "custom";
       topic: string;
       payload: unknown;
-    }
-export type GamePhase =
-  | "exited"
-  | "crashed"
-  /**
-   * Files, Java and tokens are being prepared.
-   */
-  | "preparing"
-  /**
-   * The JVM is up, the game window is not usable yet.
-   */
-  | "starting"
-  /**
-   * The main menu or a world was reached.
-   */
-  | "running"
-export type QuickPlay =
-  | {
-      type: "world";
-      folder: string;
-    }
-  | {
-      type: "server";
-      address: string;
-    }
-  | {
-      type: "realm";
-      id: string;
     }
 
 export interface ApiDocument {
@@ -1464,6 +2046,466 @@ export interface Methods {
     result: CrashFile[];
   };
   /**
+   * Change the Minecraft version or the mod loader of an instance.
+   *
+   * Runs as a background task.
+   */
+  "game.changeVersion": {
+    params: ChangeVersionParams;
+    result: TaskInfo;
+  };
+  /**
+   * The command that starts an instance, without session data, for reading and bug reports.
+   */
+  "game.command": {
+    params: CommandParams;
+    result: CommandLine;
+  };
+  /**
+   * Create an instance and install the game. The task result is the instance.
+   *
+   * Runs as a background task.
+   */
+  "game.create": {
+    params: CreateParams;
+    result: TaskInfo;
+  };
+  /**
+   * Download what an instance is missing, or check and repair every file.
+   *
+   * Runs as a background task.
+   */
+  "game.install": {
+    params: InstallParams2;
+    result: TaskInfo;
+  };
+  /**
+   * Close a running game. It gets some seconds to save before it is ended by force.
+   */
+  "game.kill": {
+    params: KillParams;
+    result: Ok_;
+  };
+  /**
+   * Start an instance, optionally into a world or a server. Installs it first when needed.
+   */
+  "game.launch": {
+    params: LaunchRequest;
+    result: GameState;
+  };
+  /**
+   * Prepare a launch completely, account included, and return the command without session data instead of starting it.
+   */
+  "game.launchCommand": {
+    params: LaunchRequest;
+    result: LaunchPreview;
+  };
+  /**
+   * Recent output of a game, from memory. Ask again with `next` to get only new lines.
+   */
+  "game.log": {
+    params: LogParams;
+    result: LogPage;
+  };
+  /**
+   * Add OptiFine to an instance from a file downloaded by the user.
+   *
+   * Runs as a background task.
+   */
+  "game.optifine": {
+    params: OptifineParams;
+    result: TaskInfo;
+  };
+  /**
+   * List running games, also those started by an earlier launcher.
+   */
+  "game.running": {
+    params: NoParams;
+    result: GameState[];
+  };
+  /**
+   * Download Horizon, check its signature and prepare the game files for it.
+   *
+   * Runs as a background task.
+   */
+  "horizon.install": {
+    params: NoParams;
+    result: TaskInfo;
+  };
+  /**
+   * Whether Horizon works on this computer, what is installed and what is new.
+   */
+  "horizon.status": {
+    params: HorizonStatusParams;
+    result: HorizonStatus;
+  };
+  /**
+   * Install the newest Horizon build. The previous one is kept.
+   *
+   * Runs as a background task.
+   */
+  "horizon.update": {
+    params: NoParams;
+    result: TaskInfo;
+  };
+  /**
+   * Accept the Minecraft EULA for a server. Only after the user said so.
+   */
+  "hosting.acceptEula": {
+    params: AcceptEulaParams;
+    result: Ok_;
+  };
+  /**
+   * Back up a server, also while it runs.
+   *
+   * Runs as a background task.
+   */
+  "hosting.backup": {
+    params: BackupParams;
+    result: TaskInfo;
+    yields: HostBackup;
+  };
+  /**
+   * Backups of a server, newest first.
+   */
+  "hosting.backups": {
+    params: ServerParams;
+    result: HostBackup[];
+  };
+  /**
+   * Update, switch or repair the server software, after a backup.
+   *
+   * Runs as a background task.
+   */
+  "hosting.changeVersion": {
+    params: ChangeVersionParams2;
+    result: TaskInfo;
+    yields: Server;
+  };
+  /**
+   * Type a command into the console of a server.
+   */
+  "hosting.command": {
+    params: ServerCommandParams;
+    result: Ok_;
+  };
+  /**
+   * Suggestions for the last word of a command.
+   */
+  "hosting.complete": {
+    params: ServerCompleteParams;
+    result: string[];
+  };
+  /**
+   * Add a plugin or mod from this computer.
+   */
+  "hosting.content.addFile": {
+    params: AddFileParams;
+    result: ContentEntry;
+  };
+  /**
+   * Look for newer versions of plugins or mods.
+   */
+  "hosting.content.checkUpdates": {
+    params: ServerParams;
+    result: ServerContentUpdate[];
+  };
+  /**
+   * Install plugins or mods with everything they need.
+   *
+   * Runs as a background task.
+   */
+  "hosting.content.install": {
+    params: InstallContentParams;
+    result: TaskInfo;
+    yields: ServerContentChange;
+  };
+  /**
+   * Plugins or mods of a server.
+   */
+  "hosting.content.list": {
+    params: ServerParams;
+    result: ContentEntry[];
+  };
+  /**
+   * Move plugins or mods to the trash. Their settings stay.
+   *
+   * Destructive.
+   */
+  "hosting.content.remove": {
+    params: ContentPathsParams;
+    result: ContentEntry[];
+  };
+  /**
+   * Search plugins or mods that run on a server.
+   */
+  "hosting.content.search": {
+    params: ServerSearchParams;
+    result: SearchResult;
+  };
+  /**
+   * Switch plugins or mods on or off.
+   */
+  "hosting.content.toggle": {
+    params: ToggleContentParams;
+    result: ContentEntry[];
+  };
+  /**
+   * Update plugins or mods.
+   *
+   * Runs as a background task.
+   */
+  "hosting.content.update": {
+    params: UpdateContentParams;
+    result: TaskInfo;
+    yields: ServerContentChange;
+  };
+  /**
+   * Create a server, also from an instance or with an existing world. Needs the user's explicit consent to the Minecraft EULA.
+   *
+   * Runs as a background task.
+   */
+  "hosting.create": {
+    params: CreateServerParams;
+    result: TaskInfo;
+    yields: CreatedServer;
+  };
+  /**
+   * Move a server and its world to the trash.
+   *
+   * Destructive.
+   */
+  "hosting.delete": {
+    params: DeleteServerParams;
+    result: Ok_;
+  };
+  /**
+   * Move a backup to the trash.
+   *
+   * Destructive.
+   */
+  "hosting.deleteBackup": {
+    params: BackupRef;
+    result: Ok_;
+  };
+  /**
+   * Copy a stopped server.
+   *
+   * Runs as a background task.
+   */
+  "hosting.duplicate": {
+    params: DuplicateServerParams;
+    result: TaskInfo;
+    yields: Server;
+  };
+  /**
+   * Companies that run servers for others. Only links.
+   */
+  "hosting.externalHosts": {
+    params: NoParams;
+    result: ExternalHost[];
+  };
+  /**
+   * One server with its state.
+   */
+  "hosting.get": {
+    params: ServerParams;
+    result: ServerView;
+  };
+  /**
+   * Memory and Java options the next start will use, and why.
+   */
+  "hosting.javaOptions": {
+    params: ServerParams;
+    result: JvmPlan;
+  };
+  /**
+   * End a server at once. What was not saved is lost.
+   *
+   * Destructive.
+   */
+  "hosting.kill": {
+    params: ServerParams;
+    result: HostStatus;
+  };
+  /**
+   * Name a backup to keep it, or take the name away.
+   */
+  "hosting.labelBackup": {
+    params: LabelBackupParams;
+    result: HostBackup;
+  };
+  /**
+   * All servers with their state, last used first.
+   */
+  "hosting.list": {
+    params: NoParams;
+    result: ServerView[];
+  };
+  /**
+   * Last lines of the log of a server.
+   */
+  "hosting.log": {
+    params: ServerLogParams;
+    result: ServerLog;
+  };
+  /**
+   * Show the files of a server.
+   */
+  "hosting.openFolder": {
+    params: ServerParams;
+    result: Ok_;
+  };
+  /**
+   * Invite, promote, kick or ban a player, and take it back.
+   */
+  "hosting.playerAction": {
+    params: PlayerActionParams;
+    result: PlayersView;
+  };
+  /**
+   * Who is online, invited, an operator or banned.
+   */
+  "hosting.players": {
+    params: ServerParams;
+    result: PlayersView;
+  };
+  /**
+   * Settings of server.properties as a form.
+   */
+  "hosting.properties": {
+    params: ServerParams;
+    result: PropertiesView;
+  };
+  /**
+   * Stop a server and start it again.
+   *
+   * Runs as a background task.
+   */
+  "hosting.restart": {
+    params: ServerParams;
+    result: TaskInfo;
+    yields: HostStatus;
+  };
+  /**
+   * Go back to a backup. What is there now becomes a backup itself.
+   *
+   * Runs as a background task.
+   */
+  "hosting.restoreBackup": {
+    params: BackupRef;
+    result: TaskInfo;
+    yields: HostRestored;
+  };
+  /**
+   * Change settings of server.properties. A running server takes them over on its next start.
+   */
+  "hosting.setProperties": {
+    params: SetPropertiesParams;
+    result: PropertiesView;
+  };
+  /**
+   * Kinds of servers, with one sentence about each.
+   */
+  "hosting.software": {
+    params: NoParams;
+    result: SoftwareInfo[];
+  };
+  /**
+   * Start a server. The task ends when players can join, or says why not.
+   *
+   * Runs as a background task.
+   */
+  "hosting.start": {
+    params: ServerParams;
+    result: TaskInfo;
+    yields: HostStatus;
+  };
+  /**
+   * What a server is doing: players, speed, memory, addresses.
+   */
+  "hosting.status": {
+    params: ServerStatusParams;
+    result: HostStatus;
+  };
+  /**
+   * Save and stop a server.
+   *
+   * Runs as a background task.
+   */
+  "hosting.stop": {
+    params: ServerParams;
+    result: TaskInfo;
+    yields: HostStatus;
+  };
+  /**
+   * Change the name, memory, port, Java or habits of a server.
+   */
+  "hosting.update": {
+    params: UpdateServerParams;
+    result: Server;
+  };
+  /**
+   * Minecraft versions a kind of server exists for, newest first.
+   */
+  "hosting.versions": {
+    params: ServerVersionsParams;
+    result: ServerVersion[];
+  };
+  /**
+   * Only let invited players in, or everyone.
+   */
+  "hosting.whitelist": {
+    params: WhitelistParams;
+    result: PlayersView;
+  };
+  /**
+   * Other launchers on this computer and how many instances they have.
+   */
+  "importers.detect": {
+    params: DetectParams;
+    result: DetectedLauncher[];
+  };
+  /**
+   * Earlier imports, newest first.
+   */
+  "importers.history": {
+    params: NoParams;
+    result: ImportRecord[];
+  };
+  /**
+   * Copy instances of another launcher. The originals are never changed.
+   *
+   * Runs as a background task.
+   */
+  "importers.run": {
+    params: ImportParams;
+    result: TaskInfo;
+  };
+  /**
+   * Instances of another launcher.
+   */
+  "importers.scan": {
+    params: ScanParams;
+    result: SourceInstance[];
+  };
+  /**
+   * Read the default memory, window size and Java arguments of another launcher, and use them here if asked.
+   */
+  "importers.settings": {
+    params: SettingsParams;
+    result: GlobalSettings;
+  };
+  /**
+   * Take back an import: its instances go to the trash.
+   *
+   * Destructive.
+   */
+  "importers.undo": {
+    params: UndoParams;
+    result: UndoResult;
+  };
+  /**
    * Create an instance record without installing files. Use game.create to create and install.
    */
   "instances.createRecord": {
@@ -1538,6 +2580,98 @@ export interface Methods {
     result: Instance;
   };
   /**
+   * Download a Java runtime. The task result is the runtime.
+   *
+   * Runs as a background task.
+   */
+  "java.install": {
+    params: JavaMajorParams;
+    result: TaskInfo;
+  };
+  /**
+   * List Java runtimes: the ones Pumice downloaded and the ones found on this computer.
+   */
+  "java.list": {
+    params: JavaListParams;
+    result: JavaRuntime[];
+  };
+  /**
+   * Read the version and architecture of a Java executable or folder.
+   */
+  "java.probe": {
+    params: JavaPathParams;
+    result: JavaRuntime;
+  };
+  /**
+   * Delete a Java runtime that Pumice downloaded. It comes back when a game needs it.
+   */
+  "java.remove": {
+    params: JavaPathParams;
+    result: Ok_;
+  };
+  /**
+   * Which Java an instance needs, and which one it would use now.
+   */
+  "java.requirement": {
+    params: InstanceParams;
+    result: JavaRequirement;
+  };
+  /**
+   * Adopt a variant in the real instance. The present is recorded first. The result is an Instance.
+   *
+   * Runs as a background task.
+   */
+  "lab.apply": {
+    params: LabApplyParams;
+    result: TaskInfo;
+  };
+  /**
+   * Plan an experiment: variants of an instance to compare on the same world, or only by start-up time.
+   */
+  "lab.create": {
+    params: LabCreateParams;
+    result: ExperimentInfo;
+  };
+  /**
+   * Delete an experiment and its numbers.
+   *
+   * Destructive.
+   */
+  "lab.delete": {
+    params: LabParams;
+    result: Ok_;
+  };
+  /**
+   * Experiments, newest first.
+   */
+  "lab.experiments": {
+    params: LabListParams;
+    result: ExperimentInfo[];
+  };
+  /**
+   * Numbers of an experiment with their uncertainty, and a verdict in plain words.
+   */
+  "lab.result": {
+    params: LabParams;
+    result: LabResult;
+  };
+  /**
+   * Run an experiment. The game starts and stops many times; cancelling is safe. The result is a LabResult.
+   *
+   * Runs as a background task.
+   */
+  "lab.run": {
+    params: LabRunParams;
+    result: TaskInfo;
+  };
+  /**
+   * Experiments worth running for an instance, ready to create.
+   */
+  "lab.suggest": {
+    params: LabSuggestParams;
+    result: Suggestion[];
+  };
+  /**
    * Edit an NBT file. Makes a backup first, and refuses while the world is open in the game.
    */
   "nbt.apply": {
@@ -1585,6 +2719,82 @@ export interface Methods {
   "nbt.undo": {
     params: NbtUndoParams;
     result: NbtBackup;
+  };
+  /**
+   * Look for a newer version of the pack of an instance.
+   */
+  "packs.checkUpdate": {
+    params: InstanceParams2;
+    result: PackUpdate;
+  };
+  /**
+   * Write an instance to a pack file.
+   *
+   * Runs as a background task.
+   */
+  "packs.export": {
+    params: ExportParams;
+    result: TaskInfo;
+  };
+  /**
+   * Files that can be exported, a suggested choice and privacy warnings.
+   */
+  "packs.exportPreview": {
+    params: PreviewParams;
+    result: ExportPreview;
+  };
+  /**
+   * What a modpack file, address, code or project contains, without installing it.
+   */
+  "packs.inspect": {
+    params: PackSource;
+    result: PackInfo;
+  };
+  /**
+   * Create an instance from a modpack, or add the pack to one.
+   *
+   * Runs as a background task.
+   */
+  "packs.install": {
+    params: InstallPackParams;
+    result: TaskInfo;
+  };
+  /**
+   * Read or set your own changes to a pack, which survive its updates.
+   */
+  "packs.overrides": {
+    params: OverridesParams;
+    result: PackOverrides;
+  };
+  /**
+   * Find the files that had to be downloaded by hand in the Downloads folder and add them.
+   */
+  "packs.resolveManual": {
+    params: ResolveManualParams;
+    result: ManualResult;
+  };
+  /**
+   * The pack of an instance: missing files, your overrides and what you changed.
+   */
+  "packs.status": {
+    params: InstanceParams2;
+    result: PackStatus;
+  };
+  /**
+   * Turn a modpack instance into an ordinary one.
+   */
+  "packs.unlink": {
+    params: InstanceParams2;
+    result: Instance;
+  };
+  /**
+   * Move an instance to another version of its pack, keeping your changes. Can only show what would happen.
+   *
+   * Runs as a background task.
+   */
+  "packs.update": {
+    params: UpdatePackParams;
+    result: TaskInfo;
   };
   /**
    * Compare two runs, or the runs of two sets of mods: start-up, frame rate, memory and pauses.
@@ -1960,6 +3170,52 @@ export interface Methods {
     result: Settings;
   };
   /**
+   * Ask whether followed instances changed.
+   */
+  "share.checkFollowed": {
+    params: CheckFollowedParams;
+    result: Followed[];
+  };
+  /**
+   * Turn an instance into a code that needs no server.
+   */
+  "share.create": {
+    params: CreateShareParams;
+    result: ShareCode;
+  };
+  /**
+   * Create an instance that follows a published manifest.
+   *
+   * Runs as a background task.
+   */
+  "share.follow": {
+    params: FollowParams;
+    result: TaskInfo;
+  };
+  /**
+   * What a share code contains.
+   */
+  "share.inspect": {
+    params: CodeParams;
+    result: PackInfo;
+  };
+  /**
+   * Write a manifest that friends can follow.
+   */
+  "share.publish": {
+    params: PublishParams;
+    result: Published;
+  };
+  /**
+   * Bring a followed instance up to date, or show the difference.
+   *
+   * Runs as a background task.
+   */
+  "share.syncFollowed": {
+    params: SyncParams;
+    result: TaskInfo;
+  };
+  /**
    * Add a skin to the wardrobe from a PNG file, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.
    */
   "skins.add": {
@@ -2002,7 +3258,7 @@ export interface Methods {
    * Save a wardrobe skin as a PNG file. Use `skins.layers` first to leave parts out.
    */
   "skins.export": {
-    params: ExportParams;
+    params: ExportParams2;
     result: Ok_;
   };
   /**
@@ -2124,6 +3380,82 @@ export interface Methods {
     result: StatsTrends;
   };
   /**
+   * Sync a group now. The result is a SyncReport.
+   *
+   * Runs as a background task.
+   */
+  "sync.apply": {
+    params: SyncGroupParams;
+    result: TaskInfo;
+  };
+  /**
+   * What an instance can share with others, with names and sizes.
+   */
+  "sync.catalog": {
+    params: SyncCatalogParams;
+    result: SyncCatalog;
+  };
+  /**
+   * Copy chosen things from one instance to others, once. The result is a SyncReport.
+   *
+   * Runs as a background task.
+   */
+  "sync.copy": {
+    params: SyncCopyParams;
+    result: TaskInfo;
+  };
+  /**
+   * Create a sync group. Nothing is copied until `sync.apply` or the next launch of a member.
+   */
+  "sync.create": {
+    params: SyncCreateParams;
+    result: SyncGroup;
+  };
+  /**
+   * Delete a sync group. The instances keep what they have.
+   */
+  "sync.delete": {
+    params: SyncGroupParams;
+    result: Ok_;
+  };
+  /**
+   * Groups of instances that share settings or files.
+   */
+  "sync.groups": {
+    params: NoParams;
+    result: SyncGroupInfo[];
+  };
+  /**
+   * Past syncs with every value they changed, newest first.
+   */
+  "sync.history": {
+    params: SyncHistoryParams;
+    result: SyncHistoryEntry[];
+  };
+  /**
+   * Exactly what a sync would change in each instance, without doing it.
+   */
+  "sync.preview": {
+    params: SyncPreviewParams;
+    result: SyncReport;
+  };
+  /**
+   * Put back what a sync changed, except for things changed again since. The result is a SyncReport.
+   *
+   * Runs as a background task.
+   */
+  "sync.undo": {
+    params: SyncUndoParams;
+    result: TaskInfo;
+  };
+  /**
+   * Change a sync group. Absent fields stay as they are.
+   */
+  "sync.update": {
+    params: SyncUpdateParams;
+    result: SyncGroup;
+  };
+  /**
    * Ask a running task to stop.
    */
   "tasks.cancel": {
@@ -2231,6 +3563,267 @@ export interface Methods {
     result: ThemeReport;
   };
   /**
+   * Find which change in the history broke the instance. Tests run in a copy; the instance is not touched.
+   */
+  "timeline.bisect": {
+    params: TimelineBisectParams;
+    result: TimelineBisectState;
+  };
+  /**
+   * Say whether the problem is there in the current test, and prepare the next one.
+   */
+  "timeline.bisectAnswer": {
+    params: TimelineBisectAnswerParams;
+    result: TimelineBisectState;
+  };
+  /**
+   * Do the search without help: start and close the test copy until the change is found. The result is a TimelineBisectState.
+   *
+   * Runs as a background task.
+   */
+  "timeline.bisectRun": {
+    params: TimelineParams;
+    result: TaskInfo;
+  };
+  /**
+   * Progress or result of the search in the history.
+   */
+  "timeline.bisectState": {
+    params: TimelineParams;
+    result: TimelineBisectState;
+  };
+  /**
+   * End the search and delete its test copy.
+   */
+  "timeline.bisectStop": {
+    params: TimelineParams;
+    result: Ok_;
+  };
+  /**
+   * Start a branch, to try something risky and come back. The result is a BranchChanged.
+   *
+   * Runs as a background task.
+   */
+  "timeline.branch": {
+    params: TimelineBranchParams;
+    result: TaskInfo;
+  };
+  /**
+   * Forget snapshots. The instance itself does not change.
+   *
+   * Destructive.
+   */
+  "timeline.delete": {
+    params: TimelineDeleteParams;
+    result: TimelineDeleted;
+  };
+  /**
+   * Remove a branch and the snapshots that only it has.
+   *
+   * Destructive.
+   */
+  "timeline.deleteBranch": {
+    params: TimelineBranchNameParams;
+    result: BranchChanged;
+  };
+  /**
+   * What is different between two points: mods by version, settings by key, other files.
+   */
+  "timeline.diff": {
+    params: TimelineDiffParams;
+    result: TimelineDiff;
+  };
+  /**
+   * Make a new instance from any point in the history. The result is an Instance.
+   *
+   * Runs as a background task.
+   */
+  "timeline.fork": {
+    params: TimelineForkParams;
+    result: TaskInfo;
+  };
+  /**
+   * The history of an instance: snapshots, branches, what changed in each step and how the runs on it went.
+   */
+  "timeline.list": {
+    params: TimelineParams;
+    result: Timeline;
+  };
+  /**
+   * Thin out old snapshots and free the space of files nothing uses. The result is a Pruned.
+   *
+   * Runs as a background task. Destructive.
+   */
+  "timeline.prune": {
+    params: TimelinePruneParams;
+    result: TaskInfo;
+  };
+  /**
+   * Go back to a snapshot, or bring back only some of its files. The present is recorded first. The result is a Restored.
+   *
+   * Runs as a background task.
+   */
+  "timeline.restore": {
+    params: TimelineRestoreParams;
+    result: TaskInfo;
+  };
+  /**
+   * Record the present state. The result is a SnapshotTaken.
+   *
+   * Runs as a background task.
+   */
+  "timeline.snapshot": {
+    params: TimelineSnapshotParams;
+    result: TaskInfo;
+  };
+  /**
+   * Record the present on this branch and move to the end of another. The result is a BranchChanged.
+   *
+   * Runs as a background task.
+   */
+  "timeline.switchBranch": {
+    params: TimelineBranchNameParams;
+    result: TaskInfo;
+  };
+  /**
+   * Take back the last change. Call it again to go further back. The result is a Restored.
+   *
+   * Runs as a background task.
+   */
+  "timeline.undo": {
+    params: TimelineParams;
+    result: TaskInfo;
+  };
+  /**
+   * Name or pin a snapshot. Named and pinned ones are never cleaned up.
+   */
+  "timeline.update": {
+    params: TimelineUpdateParams;
+    result: TimelineEntry;
+  };
+  /**
+   * Space taken by the history of an instance.
+   */
+  "timeline.usage": {
+    params: TimelineParams;
+    result: TimelineUsage;
+  };
+  /**
+   * Write the chosen in-game settings to options.txt. Every other line stays as it is.
+   */
+  "tuning.applyGameSettings": {
+    params: ApplyParams2;
+    result: GameSettings;
+  };
+  /**
+   * Suggest changes to the in-game settings that suit this computer. Changes nothing.
+   */
+  "tuning.gameSettings": {
+    params: InstanceParams;
+    result: GameSettings;
+  };
+  /**
+   * List the JVM presets, with every option they use and the reason for it.
+   */
+  "tuning.presets": {
+    params: PresetsParams;
+    result: PresetInfo[];
+  };
+  /**
+   * List the settings that only apply in certain worlds or servers.
+   */
+  "tuning.profiles": {
+    params: InstanceParams;
+    result: TargetProfile[];
+  };
+  /**
+   * Memory, collector and JVM options a launch would use now, with the reasons.
+   */
+  "tuning.recommend": {
+    params: RecommendParams;
+    result: Recommendation;
+  };
+  /**
+   * Set or remove the settings for one world or server. They apply when it is opened from Pumice, and are undone after the game closes.
+   */
+  "tuning.setProfile": {
+    params: SetProfileParams;
+    result: TargetProfile[];
+  };
+  /**
+   * Take back the consent to a tunnel service, and remove its keys and programs.
+   */
+  "tunnels.forget": {
+    params: ForgetTunnelParams;
+    result: Ok_;
+  };
+  /**
+   * Worlds that are open to the network right now. Takes three seconds.
+   */
+  "tunnels.lanGames": {
+    params: NoParams;
+    result: LanGame[];
+  };
+  /**
+   * Ways to let friends in, best first for this network, and what each one means.
+   */
+  "tunnels.options": {
+    params: TunnelTarget;
+    result: TunnelOption[];
+  };
+  /**
+   * Open a server or a world to friends. Needs the user's consent the first time.
+   *
+   * Runs as a background task.
+   */
+  "tunnels.start": {
+    params: StartTunnelParams;
+    result: TaskInfo;
+    yields: TunnelStatus;
+  };
+  /**
+   * Open tunnels with their addresses.
+   */
+  "tunnels.status": {
+    params: NoParams;
+    result: TunnelStatus[];
+  };
+  /**
+   * Close a tunnel.
+   */
+  "tunnels.stop": {
+    params: TunnelTarget;
+    result: Ok_;
+  };
+  /**
+   * Try to reach the public address, and explain what is wrong.
+   */
+  "tunnels.test": {
+    params: TunnelTarget;
+    result: TunnelTest;
+  };
+  /**
+   * The newest release and the newest snapshot.
+   */
+  "versions.latest": {
+    params: NoParams;
+    result: LatestVersions;
+  };
+  /**
+   * List every Minecraft version, newest first. Works offline with the last known list.
+   */
+  "versions.list": {
+    params: VersionListParams;
+    result: GameVersion[];
+  };
+  /**
+   * List the mod loaders for a Minecraft version, with their versions and the recommended one.
+   */
+  "versions.loaders": {
+    params: LoadersParams;
+    result: LoaderList[];
+  };
+  /**
    * Copy a data pack into a world and enable it.
    */
   "worlds.addDatapack": {
@@ -2265,7 +3858,7 @@ export interface Methods {
    * Data packs of a world, in load order.
    */
   "worlds.datapacks": {
-    params: WorldRef;
+    params: WorldRef2;
     result: Datapack[];
   };
   /**
@@ -2274,7 +3867,7 @@ export interface Methods {
    * Destructive.
    */
   "worlds.delete": {
-    params: WorldRef;
+    params: WorldRef2;
     result: Ok_;
   };
   /**
@@ -2320,7 +3913,7 @@ export interface Methods {
    * Everything about one world: seed, spawn, players, game rules, data packs.
    */
   "worlds.get": {
-    params: WorldRef;
+    params: WorldRef2;
     result: WorldDetails;
   };
   /**
@@ -2416,7 +4009,7 @@ export interface Methods {
    * Space a world takes on disk.
    */
   "worlds.size": {
-    params: WorldRef;
+    params: WorldRef2;
     result: WorldSize;
   };
   /**
@@ -3823,6 +5416,1159 @@ export interface CrashFile {
    */
   title: string;
 }
+export interface ChangeVersionParams {
+  instance: string;
+  /**
+   * Leave it out to keep the current version.
+   */
+  mcVersion?: string | null;
+  /**
+   * Loader to install or switch to. Without it, the current loader is kept and moved to the
+   * version recommended for the new Minecraft version.
+   */
+  loader?: LoaderChoice | null;
+  removeLoader?: boolean;
+}
+export interface LoaderChoice {
+  kind: LoaderKind;
+  /**
+   * Exact version. Leave it out for the recommended one.
+   */
+  version?: string | null;
+}
+export interface CommandParams {
+  instance: string;
+  target?: QuickPlay | null;
+}
+export interface CommandLine {
+  /**
+   * Java, without the wrapper.
+   */
+  program: string;
+  /**
+   * Without the access token and other session data.
+   */
+  args: string[];
+  cwd: string;
+  /**
+   * Variables added to the environment.
+   */
+  env: [string, string][];
+  /**
+   * Program and arguments in one line, for reading and sharing.
+   */
+  line: string;
+}
+export interface CreateParams {
+  name: string;
+  /**
+   * Exact version, `latest` or `latest-snapshot`.
+   */
+  mcVersion: string;
+  loader?: LoaderChoice | null;
+  group?: string | null;
+  look?: Look | null;
+  /**
+   * Download the game now. Otherwise the first launch does it.
+   */
+  install?: boolean;
+  /**
+   * `horizon` creates an experimental Horizon instance. The Minecraft version is then the one
+   * Horizon supports, whatever `mcVersion` says.
+   */
+  game?: GameKind;
+}
+export interface Look {
+  /**
+   * `file:<name>` for an image inside the instance folder, `block:<name>` for a built-in
+   * drawing, or an https URL that is cached on first use.
+   */
+  icon?: string | null;
+  /**
+   * Accent colour of this instance as `#rrggbb`.
+   */
+  color?: string | null;
+  /**
+   * `file:<name>` inside the instance folder.
+   */
+  banner?: string | null;
+}
+export interface InstallParams2 {
+  instance: string;
+  /**
+   * Read and check every file instead of only looking for missing ones.
+   */
+  repair?: boolean;
+}
+export interface KillParams {
+  session: string;
+  /**
+   * End it at once, without giving it time to save.
+   */
+  force?: boolean;
+}
+export interface LaunchRequest {
+  instance: string;
+  /**
+   * Go straight into a world, a server or a realm.
+   */
+  target?: QuickPlay | null;
+  /**
+   * Account id. The one set for the instance, or the active one, by default.
+   */
+  account?: string | null;
+  /**
+   * Prepare everything, start nothing.
+   */
+  dryRun?: boolean;
+  /**
+   * Start a second copy although this instance is running. Both write to the same files.
+   */
+  allowSecond?: boolean;
+}
+/**
+ * State of one run of the game. A run is identified by `session`.
+ */
+export interface GameState {
+  session: string;
+  instance: string;
+  phase: GamePhase;
+  pid?: number | null;
+  startedAt: number;
+  /**
+   * When the JVM process was spawned.
+   */
+  spawnedAt?: number | null;
+  /**
+   * When the game first became usable.
+   */
+  readyAt?: number | null;
+  endedAt?: number | null;
+  exitCode?: number | null;
+  /**
+   * Account id used for the run.
+   */
+  account?: string | null;
+  /**
+   * Quick-play target, when the run was started into a world or a server.
+   */
+  target?: QuickPlay | null;
+  /**
+   * Relative path of the crash report, once one is found.
+   */
+  crashReport?: string | null;
+  /**
+   * True when the user asked for the process to be stopped.
+   */
+  killed?: boolean;
+}
+export interface LaunchPreview {
+  command: CommandLine;
+  java: JavaRuntime;
+  /**
+   * Name of the account that would play.
+   */
+  account: string;
+  offline: boolean;
+}
+export interface JavaRuntime {
+  /**
+   * The `java` executable.
+   */
+  path: string;
+  /**
+   * Full version, for example `25.0.5.1` or `1.8.0_432`.
+   */
+  version: string;
+  major: number;
+  /**
+   * `x64`, `x86` or `arm64`.
+   */
+  arch: string;
+  vendor: string;
+  /**
+   * Downloaded by Pumice, and safe to remove from here.
+   */
+  managed: boolean;
+}
+export interface LogParams {
+  session: string;
+  /**
+   * `next` of the previous answer. Everything still in memory by default.
+   */
+  after?: number | null;
+}
+export interface LogPage {
+  lines: LogLine[];
+  /**
+   * Pass this as `after` to get only what came later.
+   */
+  next: number;
+  /**
+   * Lines that were asked for but are no longer in memory. The full log is in the instance.
+   */
+  skipped: number;
+}
+export interface LogLine {
+  /**
+   * Milliseconds since the epoch, from the moment the line was read.
+   */
+  t: number;
+  level: LogLevel;
+  /**
+   * Logger or thread name when known.
+   */
+  src?: string | null;
+  msg: string;
+}
+export interface OptifineParams {
+  instance: string;
+  /**
+   * The jar downloaded from optifine.net.
+   */
+  path: string;
+}
+export interface HorizonStatusParams {
+  /**
+   * Also ask GitHub for the newest build.
+   */
+  check?: boolean;
+}
+export interface HorizonStatus {
+  /**
+   * There is a build for this computer.
+   */
+  supported: boolean;
+  reason?: Text | null;
+  installed?: Build | null;
+  /**
+   * The game files were converted for the installed build.
+   */
+  prepared: boolean;
+  /**
+   * Checksum id of the newest build. `null` when it was not asked for or is unknown.
+   */
+  latest?: string | null;
+  updateAvailable: boolean;
+  source: string;
+  notice: Text;
+}
+/**
+ * An installed build. The folder name is the start of the archive's checksum.
+ */
+export interface Build {
+  id: string;
+  /**
+   * Version Horizon gives itself.
+   */
+  version: string;
+  /**
+   * The Minecraft version it plays. Nobody else can choose it.
+   */
+  minecraft: string;
+  javaMajor: number;
+  launchApi: string;
+  installedAt: number;
+  /**
+   * Options the game accepts. Any other one makes it refuse to start.
+   */
+  options?: string[];
+  prepareOptions?: string[];
+}
+export interface AcceptEulaParams {
+  server: string;
+  /**
+   * The user read and accepts <https://www.minecraft.net/eula>.
+   */
+  accept: boolean;
+}
+export interface BackupParams {
+  server: string;
+  /**
+   * A name keeps the backup from being removed automatically.
+   */
+  label?: string | null;
+}
+export interface HostBackup {
+  id: string;
+  server: string;
+  createdAt: number;
+  reason: HostBackupReason;
+  /**
+   * Backups with a name are never removed automatically.
+   */
+  label?: string | null;
+  /**
+   * Bytes on disk.
+   */
+  size: number;
+  software: Software;
+  mcVersion: string;
+  /**
+   * Files that could not be read, for example because a plugin holds them open.
+   */
+  skipped?: string[];
+  /**
+   * A plain folder instead of a zip file.
+   */
+  folder?: boolean;
+}
+export interface ServerParams {
+  /**
+   * Id or exact name.
+   */
+  server: string;
+}
+export interface ChangeVersionParams2 {
+  server?: string;
+  /**
+   * Left out: the version it has.
+   */
+  mcVersion?: string | null;
+  /**
+   * Left out: the kind it has.
+   */
+  software?: Software | null;
+  /**
+   * Left out: the newest finished build.
+   */
+  build?: string | null;
+  /**
+   * Go to an older version although the world may not survive it.
+   */
+  allowOlder?: boolean;
+}
+/**
+ * `server.json`.
+ */
+export interface Server {
+  /**
+   * Folder name. Never changes.
+   */
+  id: string;
+  name: string;
+  software: Software;
+  mcVersion: string;
+  /**
+   * Build of the software or version of the loader.
+   */
+  build?: string | null;
+  /**
+   * The build was marked as a test version by its makers.
+   */
+  experimental?: boolean;
+  /**
+   * Java version the software asks for.
+   */
+  javaMajor?: number;
+  java?: JavaChoice;
+  memoryMb: number;
+  jvmPreset?: JvmPreset;
+  /**
+   * Extra Java options.
+   */
+  jvmArgs?: string[];
+  /**
+   * Options recommended by the makers for this version.
+   */
+  recommendedFlags?: string[];
+  /**
+   * What follows the Java options: `-jar server.jar nogui`. Empty until installed.
+   */
+  launchArgs?: string[];
+  port: number;
+  /**
+   * Start again after a crash, unless it keeps crashing.
+   */
+  autoRestart?: boolean;
+  /**
+   * Let the server go on when the launcher closes.
+   */
+  keepRunning?: boolean;
+  backups?: BackupPolicy;
+  /**
+   * Plugins or mods, with where each file came from.
+   */
+  content?: ContentEntry[];
+  /**
+   * Same forms as the icon of an instance.
+   */
+  icon?: string | null;
+  /**
+   * Markdown.
+   */
+  notes?: string;
+  createdAt: number;
+  lastStarted?: number | null;
+  /**
+   * Instance it was made to match.
+   */
+  fromInstance?: string | null;
+  /**
+   * How long recent starts took, oldest first.
+   */
+  startups?: Startup[];
+}
+/**
+ * When backups are made without asking.
+ */
+export interface BackupPolicy {
+  /**
+   * Every so many hours while the server runs and somebody played. 0 never.
+   */
+  everyHours?: number;
+  /**
+   * Also when the server stops after somebody played.
+   */
+  onStop?: boolean;
+  /**
+   * Automatic backups kept. Named ones are never removed. 0 keeps all.
+   */
+  keep?: number;
+}
+export interface Startup {
+  at: number;
+  /**
+   * Milliseconds from starting Java to accepting players.
+   */
+  ms: number;
+}
+export interface ServerCommandParams {
+  server: string;
+  /**
+   * One command, with or without a slash.
+   */
+  line: string;
+}
+export interface ServerCompleteParams {
+  server: string;
+  /**
+   * What was typed so far.
+   */
+  text: string;
+}
+export interface AddFileParams {
+  server: string;
+  /**
+   * A .jar file on this computer.
+   */
+  path: string;
+}
+export interface ServerContentUpdate {
+  path: string;
+  name: string;
+  current: string;
+  version: Version;
+}
+export interface InstallContentParams {
+  server: string;
+  picks: ServerPick[];
+}
+export interface ServerPick {
+  /**
+   * `modrinth` or `hangar`.
+   */
+  provider: string;
+  projectId: string;
+  /**
+   * Left out: the newest one for this server.
+   */
+  versionId?: string | null;
+}
+/**
+ * Result of the tasks that install or update.
+ */
+export interface ServerContentChange {
+  installed: ContentEntry[];
+  /**
+   * Needed, but not available for this server.
+   */
+  missing: MissingDependency[];
+  /**
+   * The server has to be restarted to notice.
+   */
+  restartNeeded: boolean;
+}
+export interface MissingDependency {
+  name: string;
+  /**
+   * The one that needs it.
+   */
+  needed_by: string;
+  /**
+   * Where to get it by hand.
+   */
+  url?: string | null;
+}
+export interface ContentPathsParams {
+  server: string;
+  /**
+   * Paths from `hosting.content.list`.
+   */
+  paths: string[];
+}
+export interface ServerSearchParams {
+  server: string;
+  query?: string;
+  /**
+   * All of these.
+   */
+  categories?: string[];
+  sort?: SortBy;
+  /**
+   * `next` of the previous answer, to continue it.
+   */
+  cursor?: string | null;
+  /**
+   * 1 to 50. 20 when left out.
+   */
+  limit?: number | null;
+}
+export interface ToggleContentParams {
+  server: string;
+  paths: string[];
+  enabled: boolean;
+}
+export interface UpdateContentParams {
+  server: string;
+  /**
+   * Paths from `hosting.content.list`. Empty for everything that is not pinned.
+   */
+  paths?: string[];
+}
+export interface CreateServerParams {
+  name?: string;
+  /**
+   * Not needed with `fromInstance`.
+   */
+  software?: Software | null;
+  /**
+   * Not needed with `fromInstance` or `world`. Accepts `latest`.
+   */
+  mcVersion?: string | null;
+  /**
+   * Build number, or version of the loader. Left out: the newest finished one.
+   */
+  build?: string | null;
+  memoryMb?: number | null;
+  port?: number | null;
+  /**
+   * Make a server that matches this instance: the same version, loader and server-side mods.
+   */
+  fromInstance?: string | null;
+  /**
+   * Copy this world, to play it with friends. The original is not touched.
+   */
+  world?: WorldRef | null;
+  /**
+   * The user read and accepts <https://www.minecraft.net/eula>. Never set it without asking.
+   */
+  acceptEula?: boolean;
+}
+export interface WorldRef {
+  /**
+   * Id or exact name.
+   */
+  instance: string;
+  /**
+   * Folder name inside `saves`.
+   */
+  world: string;
+}
+/**
+ * Result of the task of `hosting.create`.
+ */
+export interface CreatedServer {
+  server: string;
+  /**
+   * The software has no finished build for this version yet, so a test version was installed.
+   */
+  experimental: boolean;
+  mods: CopiedMod[];
+  /**
+   * Left out because they only work in the game.
+   */
+  skipped: CopiedMod[];
+  /**
+   * Copied, but nobody says whether they work on a server.
+   */
+  unsure: CopiedMod[];
+}
+export interface CopiedMod {
+  name: string;
+  path: string;
+  reason: Text;
+}
+export interface DeleteServerParams {
+  server: string;
+  /**
+   * Also move the backups to the trash.
+   */
+  withBackups?: boolean;
+}
+export interface BackupRef {
+  server: string;
+  backup: string;
+}
+export interface DuplicateServerParams {
+  server: string;
+  name?: string | null;
+}
+export interface ExternalHost {
+  id: string;
+  name: string;
+  url: string;
+  about: Text;
+  /**
+   * What to know before choosing it.
+   */
+  notes: Text[];
+  free: boolean;
+}
+/**
+ * A server with its state, for lists.
+ */
+export interface ServerView {
+  /**
+   * Folder name. Never changes.
+   */
+  id: string;
+  name: string;
+  software: Software;
+  mcVersion: string;
+  /**
+   * Build of the software or version of the loader.
+   */
+  build?: string | null;
+  /**
+   * The build was marked as a test version by its makers.
+   */
+  experimental?: boolean;
+  /**
+   * Java version the software asks for.
+   */
+  javaMajor?: number;
+  java?: JavaChoice;
+  memoryMb: number;
+  jvmPreset?: JvmPreset;
+  /**
+   * Extra Java options.
+   */
+  jvmArgs?: string[];
+  /**
+   * Options recommended by the makers for this version.
+   */
+  recommendedFlags?: string[];
+  /**
+   * What follows the Java options: `-jar server.jar nogui`. Empty until installed.
+   */
+  launchArgs?: string[];
+  port: number;
+  /**
+   * Start again after a crash, unless it keeps crashing.
+   */
+  autoRestart?: boolean;
+  /**
+   * Let the server go on when the launcher closes.
+   */
+  keepRunning?: boolean;
+  backups?: BackupPolicy;
+  /**
+   * Plugins or mods, with where each file came from.
+   */
+  content?: ContentEntry[];
+  /**
+   * Same forms as the icon of an instance.
+   */
+  icon?: string | null;
+  /**
+   * Markdown.
+   */
+  notes?: string;
+  createdAt: number;
+  lastStarted?: number | null;
+  /**
+   * Instance it was made to match.
+   */
+  fromInstance?: string | null;
+  /**
+   * How long recent starts took, oldest first.
+   */
+  startups?: Startup[];
+  status: HostStatus;
+}
+/**
+ * What a server is doing now.
+ */
+export interface HostStatus {
+  server: string;
+  phase: ServerPhase;
+  pid?: number | null;
+  startedAt?: number | null;
+  readyAt?: number | null;
+  /**
+   * Milliseconds the last start took.
+   */
+  startupMs?: number | null;
+  uptimeMs?: number | null;
+  players: OnlinePlayer[];
+  maxPlayers?: number | null;
+  ticks?: TickRate | null;
+  /**
+   * Percent of one processor core.
+   */
+  cpu?: number | null;
+  /**
+   * Bytes of memory in use by the process.
+   */
+  memory?: number | null;
+  /**
+   * Address for players in the same network.
+   */
+  lanAddress?: string | null;
+  /**
+   * Address for everyone, while a tunnel is open.
+   */
+  publicAddress?: string | null;
+  failure?: Failure | null;
+  /**
+   * When it will be started again after a crash.
+   */
+  restartAt?: number | null;
+  /**
+   * Found running from an earlier session of the launcher.
+   */
+  reattached: boolean;
+}
+export interface OnlinePlayer {
+  name: string;
+  uuid?: string | null;
+  since: number;
+}
+/**
+ * How well the server keeps up. 20 ticks per second is full speed.
+ */
+export interface TickRate {
+  tps?: number | null;
+  /**
+   * Milliseconds of work per tick; more than 50 means lag.
+   */
+  mspt?: number | null;
+  at: number;
+}
+export interface Failure {
+  code: FailureCode;
+  reason: Text;
+  /**
+   * What to do about it.
+   */
+  advice?: Text | null;
+  /**
+   * One click that solves it.
+   */
+  fix?: NoticeAction | null;
+  /**
+   * The line of the log that gave it away.
+   */
+  line?: string | null;
+  /**
+   * Relative path of the crash report.
+   */
+  report?: string | null;
+}
+/**
+ * A button on a notification that calls an API method.
+ */
+export interface NoticeAction {
+  label: Text;
+  method: string;
+  params: unknown;
+}
+/**
+ * Memory and options of the next start, with the reasons.
+ */
+export interface JvmPlan {
+  memoryMb: number;
+  args: string[];
+  why: Text;
+  warnings: Text[];
+}
+export interface LabelBackupParams {
+  server: string;
+  backup: string;
+  /**
+   * Null or empty removes the name.
+   */
+  label?: string | null;
+}
+export interface ServerLogParams {
+  server: string;
+  /**
+   * Only lines after this number.
+   */
+  after?: number;
+}
+export interface ServerLog {
+  lines: HostLogLine[];
+  /**
+   * Pass as `after` to get what follows. Live lines arrive as events on `serverLog:<id>`.
+   */
+  next: number;
+}
+export interface HostLogLine {
+  /**
+   * Counts up from 1 for each server while the launcher runs.
+   */
+  n: number;
+  t: number;
+  level: LogLevel;
+  src?: string | null;
+  msg: string;
+}
+export interface PlayerActionParams {
+  server: string;
+  player: string;
+  action: PlayerAction;
+  /**
+   * Shown to players who are kicked or banned.
+   */
+  reason?: string | null;
+}
+export interface PlayersView {
+  online: OnlinePlayer[];
+  /**
+   * Only invited players can join.
+   */
+  whitelistEnabled: boolean;
+  whitelist: ListedPlayer[];
+  ops: ListedPlayer[];
+  banned: ListedPlayer[];
+  /**
+   * Everyone who was here lately.
+   */
+  known: ListedPlayer[];
+  /**
+   * Mojang confirms who the players are.
+   */
+  accountsChecked: boolean;
+  warning?: Text | null;
+}
+export interface ListedPlayer {
+  name: string;
+  uuid?: string;
+  /**
+   * Operators: 1 to 4.
+   */
+  level?: number | null;
+  /**
+   * Bans.
+   */
+  reason?: string | null;
+}
+export interface PropertiesView {
+  /**
+   * Settings that exist in this version, in the order of their categories.
+   */
+  items: PropertyView[];
+  /**
+   * Lines of the file that Pumice knows nothing about. They are kept.
+   */
+  other: OtherProperty[];
+  /**
+   * Changes wait for the next start.
+   */
+  restartNeeded: boolean;
+}
+export interface PropertyView {
+  key: string;
+  name: Text;
+  about: Text;
+  category: PropertyCategory;
+  kind: PropertyKind;
+  /**
+   * Only shown when asked for.
+   */
+  advanced: boolean;
+  /**
+   * First version that has it.
+   */
+  since?: string | null;
+  /**
+   * First version that no longer has it.
+   */
+  until?: string | null;
+  value: string;
+  /**
+   * Different from the default.
+   */
+  changed: boolean;
+  default: unknown;
+}
+export interface PropertyOption {
+  value: string;
+  label: Text;
+}
+export interface OtherProperty {
+  key: string;
+  value: string;
+}
+export interface HostRestored {
+  restored: HostBackup;
+  /**
+   * What was there before. Restore it to undo.
+   */
+  previous: HostBackup;
+}
+export interface SetPropertiesParams {
+  server: string;
+  /**
+   * Key to new value; null puts the default back.
+   */
+  values: {
+    [k: string]: string | null;
+  };
+}
+export interface SoftwareInfo {
+  id: Software;
+  name: string;
+  about: Text;
+  extends: Extends;
+  website: string;
+  /**
+   * The one to suggest to somebody who does not know the differences.
+   */
+  recommended: boolean;
+  /**
+   * Something to know before choosing it.
+   */
+  note?: Text | null;
+}
+export interface ServerStatusParams {
+  server: string;
+  /**
+   * Also ask the server how long its ticks take. The answer is in the next status.
+   */
+  measure?: boolean;
+}
+export interface UpdateServerParams {
+  server?: string;
+  name?: string | null;
+  /**
+   * Empty removes it.
+   */
+  icon?: string | null;
+  notes?: string | null;
+  memoryMb?: number | null;
+  port?: number | null;
+  java?: JavaChoice | null;
+  /**
+   * Java version to use with the automatic choice.
+   */
+  javaMajor?: number | null;
+  jvmPreset?: JvmPreset | null;
+  jvmArgs?: string[] | null;
+  autoRestart?: boolean | null;
+  /**
+   * Go on when the launcher closes. Takes effect on the next start.
+   */
+  keepRunning?: boolean | null;
+  backups?: BackupPolicy | null;
+}
+export interface ServerVersionsParams {
+  software: Software;
+}
+export interface ServerVersion {
+  /**
+   * Minecraft version.
+   */
+  id: string;
+  releasedAt?: number | null;
+  /**
+   * A snapshot or a pre-release of the game.
+   */
+  snapshot: boolean;
+  /**
+   * The newest version with a finished build.
+   */
+  recommended: boolean;
+  java?: number | null;
+}
+export interface WhitelistParams {
+  server: string;
+  enabled: boolean;
+}
+export interface DetectParams {
+  /**
+   * Look only in this folder, chosen by the user. Portable launchers can be anywhere.
+   */
+  path?: string | null;
+}
+export interface DetectedLauncher {
+  launcher: Launcher;
+  name: string;
+  path: string;
+  instances: number;
+  /**
+   * What to do when there is nothing to import from it here.
+   */
+  note?: Text | null;
+}
+export interface ImportRecord {
+  id: string;
+  at: number;
+  launcher: Launcher;
+  path: string;
+  instances: ImportedInstance[];
+  /**
+   * The import changed the launcher's default settings.
+   */
+  settings: boolean;
+  undoneAt?: number | null;
+}
+export interface ImportedInstance {
+  id: string;
+  name: string;
+  /**
+   * Where it came from; tells it from a later instance with the same id.
+   */
+  source?: string;
+  /**
+   * State of the files right after the import.
+   */
+  fingerprint: string;
+  launches?: number;
+}
+export interface ImportParams {
+  launcher: Launcher;
+  path?: string | null;
+  /**
+   * Ids from `importers.scan`. Omit to import every instance not imported before.
+   */
+  instances?: string[] | null;
+  mode?: ImportMode;
+  /**
+   * Memory, Java, window size and Java arguments.
+   */
+  settings?: boolean;
+  playtime?: boolean;
+}
+export interface ScanParams {
+  launcher: Launcher;
+  /**
+   * Folder of the launcher, from `importers.detect`.
+   */
+  path?: string | null;
+  /**
+   * Measure the size of each instance, which takes longer.
+   */
+  sizes?: boolean;
+}
+export interface SourceInstance {
+  /**
+   * Pass this to `importers.run`.
+   */
+  id: string;
+  name: string;
+  path: string;
+  /**
+   * Null when it could not be worked out; such an instance cannot be imported.
+   */
+  mcVersion?: string | null;
+  loader?: Loader | null;
+  /**
+   * Bytes that would be copied, without logs, caches and the like.
+   */
+  size?: number | null;
+  mods: number;
+  worlds: number;
+  lastPlayed?: number | null;
+  playTimeSecs: number;
+  /**
+   * Small picture as a `data:` address.
+   */
+  icon?: string | null;
+  notes: string;
+  group?: string | null;
+  pack?: PackLink | null;
+  /**
+   * Id of the instance here, when it was imported before.
+   */
+  imported?: string | null;
+  /**
+   * Other instances that use the same game folder. Its worlds are copied only once.
+   */
+  sharesWith: string[];
+  warnings: Text[];
+}
+export interface Loader {
+  kind: LoaderKind;
+  /**
+   * Exact loader version. Empty while an install has not resolved it yet.
+   */
+  version?: string;
+}
+/**
+ * The modpack an instance was created from.
+ */
+export interface PackLink {
+  /**
+   * `modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id.
+   */
+  provider: string;
+  projectId?: string | null;
+  versionId?: string | null;
+  name: string;
+  version?: string | null;
+  /**
+   * For followed instances: the manifest URL checked for updates.
+   */
+  followUrl?: string | null;
+}
+export interface SettingsParams {
+  launcher: Launcher;
+  path?: string | null;
+  /**
+   * Save them as this launcher's defaults. Without it they are only shown.
+   */
+  apply?: boolean;
+}
+/**
+ * Defaults another launcher uses for every instance. Null where it has none.
+ */
+export interface GlobalSettings {
+  minMb?: number | null;
+  maxMb?: number | null;
+  width?: number | null;
+  height?: number | null;
+  fullscreen?: boolean | null;
+  jvmArgs: string[];
+  /**
+   * Things that were seen and left behind because they can run programs.
+   */
+  leftOut: string[];
+  applied: boolean;
+}
+export interface UndoParams {
+  /**
+   * Id from `importers.history`.
+   */
+  id: string;
+  /**
+   * Also remove instances that were played or changed since.
+   */
+  force?: boolean;
+}
+export interface UndoResult {
+  /**
+   * Instances moved to the trash.
+   */
+  removed: string[];
+  /**
+   * Instances that were gone already.
+   */
+  missing: string[];
+  settingsRestored: boolean;
+}
 /**
  * Create an empty instance record without installing anything. `game.create` is what users want.
  */
@@ -3831,13 +6577,6 @@ export interface CreateRecord {
   mcVersion: string;
   loader?: Loader | null;
   game?: GameKind;
-}
-export interface Loader {
-  kind: LoaderKind;
-  /**
-   * Exact loader version. Empty while an install has not resolved it yet.
-   */
-  version?: string;
 }
 export interface Instance {
   /**
@@ -3898,38 +6637,6 @@ export interface Overrides {
    * Account id used for this instance instead of the active one.
    */
   account?: string | null;
-}
-export interface Look {
-  /**
-   * `file:<name>` for an image inside the instance folder, `block:<name>` for a built-in
-   * drawing, or an https URL that is cached on first use.
-   */
-  icon?: string | null;
-  /**
-   * Accent colour of this instance as `#rrggbb`.
-   */
-  color?: string | null;
-  /**
-   * `file:<name>` inside the instance folder.
-   */
-  banner?: string | null;
-}
-/**
- * The modpack an instance was created from.
- */
-export interface PackLink {
-  /**
-   * `modrinth`, `curseforge`, `pumice`, `file`, `url` or a plugin's provider id.
-   */
-  provider: string;
-  projectId?: string | null;
-  versionId?: string | null;
-  name: string;
-  version?: string | null;
-  /**
-   * For followed instances: the manifest URL checked for updates.
-   */
-  followUrl?: string | null;
 }
 export interface IdParams {
   /**
@@ -3993,6 +6700,269 @@ export interface UpdateInstance {
    */
   notes?: string | null;
   pinned?: boolean | null;
+}
+export interface JavaMajorParams {
+  /**
+   * Major version, for example 21.
+   */
+  major: number;
+}
+export interface JavaListParams {
+  /**
+   * Look at the disk again instead of answering from the last scan.
+   */
+  refresh?: boolean;
+}
+export interface JavaPathParams {
+  /**
+   * The `java` executable, or the folder that contains `bin`.
+   */
+  path: string;
+}
+/**
+ * Parameters of methods that only need an instance.
+ */
+export interface InstanceParams {
+  /**
+   * Id or exact name.
+   */
+  instance: string;
+}
+export interface JavaRequirement {
+  /**
+   * Major version the game asks for.
+   */
+  major: number;
+  arch: string;
+  /**
+   * Only this major version works, not a newer one.
+   */
+  exact: boolean;
+  /**
+   * The runtime that a launch would use now. `null` when it would be downloaded first.
+   */
+  runtime?: JavaRuntime | null;
+  /**
+   * The Java chosen by hand for this instance cannot run this version and would be ignored.
+   */
+  customRejected: boolean;
+  reason: Text;
+}
+export interface LabApplyParams {
+  id: string;
+  /**
+   * Id of the variant to adopt.
+   */
+  variant: string;
+}
+export interface LabCreateParams {
+  instance?: string;
+  name?: string;
+  /**
+   * Folder of the world to play in. Without one, only the start-up is measured.
+   */
+  world?: string | null;
+  /**
+   * Two to six.
+   */
+  variants?: Variant[];
+  /**
+   * Runs per variant that count, 2 to 20. Five give a solid answer; less than four never give a
+   * certain one.
+   */
+  repetitions?: number;
+  /**
+   * Measured time per run in seconds, 20 to 600.
+   */
+  durationSecs?: number;
+  /**
+   * Time after entering the world that does not count: chunks load and code compiles.
+   */
+  warmupSecs?: number;
+}
+/**
+ * One side of the comparison. The first variant is what the others are compared with.
+ */
+export interface Variant {
+  /**
+   * Filled in by `lab.create` when empty.
+   */
+  id?: string;
+  name: string;
+  /**
+   * Nothing means the instance as it is.
+   */
+  patches?: Patch[];
+}
+export interface ExperimentInfo {
+  id: string;
+  instance: string;
+  name: string;
+  world?: string | null;
+  variants: Variant[];
+  repetitions: number;
+  durationSecs: number;
+  warmupSecs: number;
+  createdAt: number;
+  /**
+   * When all runs were done.
+   */
+  finishedAt?: number | null;
+  runs: LabRun[];
+  /**
+   * Runs that count, done and planned.
+   */
+  runsDone: number;
+  runsTotal: number;
+  /**
+   * Time left, roughly.
+   */
+  estimateSecs: number;
+}
+/**
+ * One start of the game.
+ */
+export interface LabRun {
+  variant: string;
+  round: number;
+  session: string;
+  at: number;
+  state: RunState;
+  problem?: Text | null;
+  metrics: {
+    [k: string]: number;
+  };
+}
+export interface LabParams {
+  /**
+   * Id of the experiment.
+   */
+  id: string;
+}
+export interface LabListParams {
+  /**
+   * All when absent.
+   */
+  instance?: string | null;
+}
+export interface LabResult {
+  experiment: Experiment;
+  variants: VariantResult[];
+  /**
+   * Metrics that were measured, most important first.
+   */
+  metrics: MetricInfo[];
+  /**
+   * The answer in one or two sentences.
+   */
+  summary: Text[];
+  /**
+   * Variant worth keeping. Null when no difference is certain enough.
+   */
+  winner?: string | null;
+  /**
+   * What limits the result.
+   */
+  notes: Text[];
+}
+export interface Experiment {
+  id: string;
+  instance: string;
+  name: string;
+  world?: string | null;
+  variants: Variant[];
+  repetitions: number;
+  durationSecs: number;
+  warmupSecs: number;
+  createdAt: number;
+  /**
+   * When all runs were done.
+   */
+  finishedAt?: number | null;
+  runs: LabRun[];
+}
+export interface VariantResult {
+  id: string;
+  name: string;
+  runs: number;
+  failed: number;
+  /**
+   * Values per metric. Metrics the game did not give are absent.
+   */
+  metrics: {
+    [k: string]: Spread;
+  };
+  /**
+   * Against the first variant. Empty for the first one.
+   */
+  compared: Compared[];
+}
+/**
+ * Values of one metric over the runs of a variant.
+ */
+export interface Spread {
+  median: number;
+  /**
+   * Half of the runs lie between these two.
+   */
+  q1: number;
+  q3: number;
+  min: number;
+  max: number;
+  runs: number;
+}
+/**
+ * One metric of one variant against the first variant.
+ */
+export interface Compared {
+  metric: Metric;
+  /**
+   * Change of the median in percent. Positive means a higher number, not a better one.
+   */
+  changePct: number;
+  /**
+   * The true change lies in this range with 95% confidence, in percent.
+   */
+  lowPct: number;
+  highPct: number;
+  /**
+   * Null when there is no clear difference.
+   */
+  better?: boolean | null;
+  certainty: Certainty;
+  verdict: Text;
+}
+export interface MetricInfo {
+  metric: Metric;
+  title: Text;
+  /**
+   * `fps`, `ms`, `mb` or `percent`.
+   */
+  unit: string;
+  higherIsBetter: boolean;
+}
+export interface LabRunParams {
+  id: string;
+  /**
+   * Forget earlier runs. Without it, a stopped experiment goes on where it was.
+   */
+  restart?: boolean;
+}
+export interface LabSuggestParams {
+  instance: string;
+}
+export interface Suggestion {
+  id: string;
+  title: Text;
+  why: Text;
+  /**
+   * Pass it to `lab.create`, changed or not.
+   */
+  experiment: LabCreateParams;
+  /**
+   * How long the whole experiment takes, roughly.
+   */
+  estimateSecs: number;
 }
 /**
  * What to open. Give `path`, or `world` alone (its level.dat), or `world` with `player` or `chunk`.
@@ -4347,6 +7317,337 @@ export interface NbtUndoParams {
    * Undo even if the file changed after the edit.
    */
   force?: boolean;
+}
+export interface InstanceParams2 {
+  instance: string;
+}
+export interface PackUpdate {
+  current: PackLink;
+  /**
+   * Newest stable version, when it is newer than the installed one.
+   */
+  latest?: Version | null;
+  /**
+   * Every version, newest first, to choose from.
+   */
+  versions: Version[];
+  /**
+   * For followed instances: the owner published something new.
+   */
+  followed?: Followed | null;
+}
+export interface Followed {
+  instance: string;
+  name: string;
+  url: string;
+  /**
+   * The owner published something else since the last sync.
+   */
+  hasUpdate: boolean;
+  currentVersion?: string | null;
+  newVersion?: string | null;
+  error?: Error | null;
+}
+export interface ExportParams {
+  instance: string;
+  /**
+   * Paths, folders or globs (`config/**`). Empty takes the suggested choice of the preview.
+   */
+  include?: string[];
+  /**
+   * Defaults to the name of the instance.
+   */
+  name?: string | null;
+  version?: string | null;
+  summary?: string | null;
+  /**
+   * File to write.
+   */
+  path: string;
+  /**
+   * Mods whoever installs the pack may leave out, by path.
+   */
+  optionalMods?: string[];
+  /**
+   * Put these files inside although their licence does not say so. Only for files you have
+   * permission to share.
+   */
+  embed?: string[];
+  identify?: boolean;
+  format: unknown;
+}
+export interface PreviewParams {
+  instance: string;
+  /**
+   * Look up files of unknown origin first. Needs the network.
+   */
+  identify?: boolean;
+  format: unknown;
+}
+export interface ExportPreview {
+  groups: ExportGroup[];
+  /**
+   * Suggested file name.
+   */
+  fileName: string;
+  /**
+   * Bytes inside the file with the suggested choice, before compression.
+   */
+  embeddedSize: number;
+  /**
+   * Files that would be downloaded by whoever installs it.
+   */
+  referenced: number;
+}
+export interface ExportGroup {
+  kind: ExportGroupKind;
+  size: number;
+  items: ExportItem[];
+}
+export interface ExportItem {
+  /**
+   * Use this in `include`.
+   */
+  path: string;
+  name: string;
+  /**
+   * A folder that is offered as one thing.
+   */
+  folder: boolean;
+  files: number;
+  size: number;
+  /**
+   * Suggested choice.
+   */
+  selected: boolean;
+  enabled: boolean;
+  /**
+   * Catalogue the file is downloaded from instead of being inside the export.
+   */
+  reference?: string | null;
+  /**
+   * False when the file would have to be inside and its licence does not say that is fine.
+   */
+  mayEmbed: boolean;
+  licence?: string | null;
+  risks: PrivacyRisk[];
+}
+/**
+ * Where a pack comes from. Fill in exactly one of `path`, `url`, `code` or `provider` + `project`.
+ */
+export interface PackSource {
+  /**
+   * A file on this computer.
+   */
+  path?: string | null;
+  /**
+   * An https address of a pack file or of a followed manifest. Pages of modpacks on Modrinth and
+   * CurseForge work too.
+   */
+  url?: string | null;
+  /**
+   * A share code, or a `pumice://share/` link.
+   */
+  code?: string | null;
+  provider?: string | null;
+  project?: string | null;
+  /**
+   * Version id. Omit it for the newest stable one.
+   */
+  version?: string | null;
+}
+export interface PackInfo {
+  name: string;
+  version?: string | null;
+  summary: string;
+  /**
+   * Null when the pack does not say; ask the user and pass `mcVersion` to `packs.install`.
+   */
+  mcVersion?: string | null;
+  loader?: Loader | null;
+  link: PackLink;
+  fileCount: number;
+  /**
+   * Bytes to download, as far as known.
+   */
+  downloadSize: number;
+  optional: PackFileInfo[];
+  /**
+   * Files that must be downloaded in the browser.
+   */
+  needsManual: ManualFile[];
+  /**
+   * Hosts outside the usual list. Pass them in `allowHosts` once the user agrees.
+   */
+  unknownHosts: string[];
+  warnings: Text[];
+  /**
+   * Set when a catalogue could not be asked, so the lists above are incomplete.
+   */
+  incomplete?: Error | null;
+  format: unknown;
+}
+export interface PackFileInfo {
+  /**
+   * Use this in `optional`.
+   */
+  path: string;
+  name: string;
+  kind?: ContentKind | null;
+  size?: number | null;
+  projectId?: string | null;
+  provider?: string | null;
+}
+/**
+ * A file the player has to fetch by hand.
+ */
+export interface ManualFile {
+  /**
+   * Where it goes. Empty when even the name is unknown.
+   */
+  path: string;
+  name: string;
+  reason: BlockReason;
+  /**
+   * Page to download it from.
+   */
+  pageUrl?: string | null;
+  size?: number | null;
+  sha1?: string | null;
+  origin?: Origin | null;
+  keys?: string[];
+}
+/**
+ * Where a pack comes from. Fill in exactly one of `path`, `url`, `code` or `provider` + `project`.
+ */
+export interface InstallPackParams {
+  /**
+   * A file on this computer.
+   */
+  path?: string | null;
+  /**
+   * An https address of a pack file or of a followed manifest. Pages of modpacks on Modrinth and
+   * CurseForge work too.
+   */
+  url?: string | null;
+  /**
+   * A share code, or a `pumice://share/` link.
+   */
+  code?: string | null;
+  provider?: string | null;
+  project?: string | null;
+  /**
+   * Version id. Omit it for the newest stable one.
+   */
+  version?: string | null;
+  /**
+   * Defaults to the name of the pack.
+   */
+  name?: string | null;
+  group?: string | null;
+  /**
+   * Optional files to install, by path. Omit to install all of them.
+   */
+  optional?: string[] | null;
+  /**
+   * Put the pack into this instance, keeping what is in it.
+   */
+  intoInstance?: string | null;
+  /**
+   * Hosts from `unknownHosts` that the user agreed to download from.
+   */
+  allowHosts?: string[];
+  /**
+   * For archives that do not say which version of the game they need.
+   */
+  mcVersion?: string | null;
+  loader?: Loader | null;
+}
+export interface OverridesParams {
+  instance: string;
+  /**
+   * New choices. Omit to only read the current ones.
+   */
+  set?: PackOverrides | null;
+}
+/**
+ * Your own changes to a pack. They are applied again after every update of it.
+ */
+export interface PackOverrides {
+  /**
+   * Versions to use instead of the pack's.
+   */
+  replaced?: Pick[];
+  /**
+   * Mods that stay switched off: a path, `mod:<id>`, or `<provider>:<project>`.
+   */
+  disabled?: string[];
+  /**
+   * Added after the arguments the pack brings.
+   */
+  extraJvmArgs?: string[];
+}
+/**
+ * One exact version of a project.
+ */
+export interface Pick {
+  provider: string;
+  projectId: string;
+  versionId: string;
+}
+export interface ResolveManualParams {
+  instance?: string;
+  /**
+   * Folder to look in. Defaults to the Downloads folder.
+   */
+  folder?: string | null;
+}
+export interface ManualResult {
+  /**
+   * Paths that were found and added.
+   */
+  resolved: string[];
+  remaining: ManualFile[];
+  /**
+   * Where we looked.
+   */
+  folder: string;
+}
+export interface PackStatus {
+  link?: PackLink | null;
+  needsManual: ManualFile[];
+  overrides: PackOverrides;
+  /**
+   * Files of the pack that you changed, removed or switched off.
+   */
+  modified: string[];
+  fileCount: number;
+}
+export interface UpdatePackParams {
+  instance?: string;
+  /**
+   * Version id of the same project. Omit it for the newest.
+   */
+  version?: string | null;
+  /**
+   * Update from this file or address instead, for packs that are not in a catalogue.
+   */
+  source?: PackSource | null;
+  /**
+   * Decisions about single files: `mine` or `pack`, by path.
+   */
+  keep?: {
+    [k: string]: Keep;
+  };
+  /**
+   * Optional files to install. Omit to keep the earlier choice.
+   */
+  optional?: string[] | null;
+  allowHosts?: string[];
+  /**
+   * Only tell what would happen.
+   */
+  dryRun?: boolean;
 }
 export interface PerfCompareParams {
   instance: string;
@@ -4880,18 +8181,6 @@ export interface PluginLogs {
    */
   memory?: number | null;
 }
-export interface LogLine {
-  /**
-   * Milliseconds since the epoch, from the moment the line was read.
-   */
-  t: number;
-  level: LogLevel;
-  /**
-   * Logger or thread name when known.
-   */
-  src?: string | null;
-  msg: string;
-}
 export interface PluginPanelParams {
   id: string;
   panel: string;
@@ -5208,16 +8497,16 @@ export interface RespackOutput {
  * Inclusive range of formats.
  */
 export interface PackFormatRange {
-  min: PackFormat;
+  min: PackFormat2;
   /**
    * A minor version of 2147483647 means "any minor version".
    */
-  max: PackFormat;
+  max: PackFormat2;
 }
 /**
  * A resource pack format. Minor versions exist since format 65.
  */
-export interface PackFormat {
+export interface PackFormat2 {
   major: number;
   minor?: number;
 }
@@ -6096,6 +9385,115 @@ export interface PatchParams {
    */
   patch: unknown;
 }
+export interface CheckFollowedParams {
+  /**
+   * Only this one. Omit to check all.
+   */
+  instance?: string | null;
+}
+export interface CreateShareParams {
+  instance: string;
+  include?: ShareInclude;
+  /**
+   * Look up files of unknown origin first. Needs the network.
+   */
+  identify?: boolean;
+}
+/**
+ * What goes along with the mods. Everything here is off unless asked for.
+ */
+export interface ShareInclude {
+  /**
+   * Video, sound and other options of the game, without anything about this computer.
+   */
+  options?: boolean;
+  keybinds?: boolean;
+  /**
+   * Names and addresses of the server list. Invitation codes in addresses are removed.
+   */
+  servers?: boolean;
+  /**
+   * Icon and colour.
+   */
+  look?: boolean;
+  /**
+   * Memory and Java arguments.
+   */
+  settings?: boolean;
+  /**
+   * Settings files of mods, as paths or globs, for example `config/sodium-options.json`.
+   */
+  configs?: string[];
+}
+export interface ShareCode {
+  code: string;
+  link: string;
+  webLink?: string | null;
+  /**
+   * Characters of the code. Up to about 1500 still makes a QR code that phones read easily.
+   */
+  length: number;
+  /**
+   * Mods and packs in the code.
+   */
+  included: number;
+  notIncluded: LeftOut[];
+}
+export interface LeftOut {
+  path: string;
+  name: string;
+  reason: LeftOutReason;
+}
+export interface FollowParams {
+  /**
+   * https address of a published manifest.
+   */
+  url: string;
+  name?: string | null;
+  group?: string | null;
+}
+export interface CodeParams {
+  /**
+   * The code, or a link with one.
+   */
+  code: string;
+}
+export interface PublishParams {
+  instance: string;
+  /**
+   * File to write. Upload it anywhere that gives an https address, and replace it there whenever
+   * you publish again.
+   */
+  path: string;
+  name?: string | null;
+  /**
+   * Shown to the others. Defaults to today's date.
+   */
+  version?: string | null;
+  include?: ShareInclude;
+  identify?: boolean;
+}
+export interface Published {
+  path: string;
+  files: number;
+  size: number;
+  rootHash: string;
+  notIncluded: LeftOut[];
+}
+export interface SyncParams {
+  instance?: string;
+  /**
+   * Only show what would change.
+   */
+  dryRun?: boolean;
+  /**
+   * Decisions about single files: `mine` or `pack`, by path.
+   */
+  keep?: {
+    [k: string]: Keep;
+  };
+  allowHosts?: string[];
+}
 export interface AddParams {
   /**
    * Path of a PNG file on this computer.
@@ -6210,7 +9608,7 @@ export interface SkinParams {
    */
   skin: string;
 }
-export interface ExportParams {
+export interface ExportParams2 {
   /**
    * Wardrobe id (sha1).
    */
@@ -6654,6 +10052,210 @@ export interface Regression {
   p: number;
   content: ContentDiff;
 }
+export interface SyncGroupParams {
+  /**
+   * Id of the group.
+   */
+  group: string;
+}
+export interface SyncCatalogParams {
+  instance: string;
+}
+export interface SyncCatalog {
+  instance: string;
+  items: SyncCatalogItem[];
+}
+/**
+ * Something an instance can share.
+ */
+export interface SyncCatalogItem {
+  /**
+   * Ready for `sync.create`, `sync.copy` and `sync.preview`.
+   */
+  item: SyncItem;
+  title: Text;
+  /**
+   * Settings, servers, files or mods in it.
+   */
+  count: number;
+  bytes: number;
+  /**
+   * Only for groups of settings.
+   */
+  options: SyncOption[];
+}
+/**
+ * One setting of `options.txt`.
+ */
+export interface SyncOption {
+  /**
+   * Newest name of the setting; use it in `keys` and `except`.
+   */
+  key: string;
+  value: string;
+  category: OptionCategory;
+}
+export interface SyncCopyParams {
+  from: string;
+  to: string[];
+  items: SyncItem[];
+}
+export interface SyncCreateParams {
+  name: string;
+  mode?: SyncMode;
+  /**
+   * At least two instances.
+   */
+  members: string[];
+  /**
+   * The member whose values the others start from. The first one by default.
+   */
+  source?: string | null;
+  items: SyncItem[];
+  deletes?: boolean;
+}
+export interface SyncGroup {
+  id: string;
+  name: string;
+  mode: SyncMode;
+  /**
+   * Instance ids.
+   */
+  members: string[];
+  /**
+   * The member whose values the others start from.
+   */
+  source: string;
+  items: SyncItem[];
+  /**
+   * Keep the group but do nothing on its own.
+   */
+  paused?: boolean;
+  /**
+   * Remove a server, a pack or a file everywhere when it is removed in one member. Off by
+   * default: then it only disappears where it was removed.
+   */
+  deletes?: boolean;
+  createdAt: number;
+}
+export interface SyncGroupInfo {
+  id: string;
+  name: string;
+  mode: SyncMode;
+  /**
+   * Instance ids.
+   */
+  members: string[];
+  /**
+   * The member whose values the others start from.
+   */
+  source: string;
+  items: SyncItem[];
+  /**
+   * Keep the group but do nothing on its own.
+   */
+  paused?: boolean;
+  /**
+   * Remove a server, a pack or a file everywhere when it is removed in one member. Off by
+   * default: then it only disappears where it was removed.
+   */
+  deletes?: boolean;
+  createdAt: number;
+  lastSync?: number | null;
+  /**
+   * Newest first, 20 at most.
+   */
+  conflicts: SyncConflict[];
+}
+/**
+ * Something both sides changed. The newer change was kept; the other one can be brought back
+ * with `sync.undo`, or by setting it again.
+ */
+export interface SyncConflict {
+  at: number;
+  key: string;
+  title: string;
+  kept?: string | null;
+  keptFrom: string;
+  lost?: string | null;
+  lostFrom: string;
+  /**
+   * SHA-1 of the losing file in the store, for files.
+   */
+  lostSha1?: string | null;
+}
+export interface SyncHistoryParams {
+  group?: string | null;
+  instance?: string | null;
+}
+export interface SyncHistoryEntry {
+  id: string;
+  at: number;
+  group?: string | null;
+  title: Text;
+  instances: SyncInstanceChanges[];
+  conflicts: SyncConflict[];
+  undone: boolean;
+}
+export interface SyncInstanceChanges {
+  instance: string;
+  name: string;
+  changes: SyncChange[];
+  /**
+   * Why the whole instance is left out.
+   */
+  skipped?: Text | null;
+}
+export interface SyncChange {
+  /**
+   * Stable key, such as `options/fov`, `servers/play.example.org`, `files/config/a.toml` or
+   * `mods/modrinth:AANobbMI`.
+   */
+  key: string;
+  title: string;
+  before?: string | null;
+  after?: string | null;
+  /**
+   * Why this one is left out. Null when it is or will be done.
+   */
+  skipped?: Text | null;
+}
+/**
+ * Either a group, or a one-time copy with `from`, `to` and `items`.
+ */
+export interface SyncPreviewParams {
+  group?: string | null;
+  from?: string | null;
+  to?: string[];
+  items?: SyncItem[];
+}
+/**
+ * What a sync did, or would do.
+ */
+export interface SyncReport {
+  instances: SyncInstanceChanges[];
+  conflicts: SyncConflict[];
+  /**
+   * Entry for `sync.undo`. Null when nothing changed.
+   */
+  history?: string | null;
+}
+export interface SyncUndoParams {
+  /**
+   * Id from `sync.history`.
+   */
+  id: string;
+}
+export interface SyncUpdateParams {
+  group: string;
+  name?: string | null;
+  mode?: SyncMode | null;
+  members?: string[] | null;
+  source?: string | null;
+  items?: SyncItem[] | null;
+  paused?: boolean | null;
+  deletes?: boolean | null;
+}
 export interface TaskIdParams {
   id: string;
 }
@@ -6913,6 +10515,733 @@ export interface ThemeDocument {
    */
   theme: unknown;
 }
+export interface TimelineBisectParams {
+  instance: string;
+  /**
+   * A snapshot that worked. By default the last one with a run that ended well.
+   */
+  good?: string | null;
+  /**
+   * A snapshot that does not work. By default the present.
+   */
+  bad?: string | null;
+  /**
+   * Seconds after reaching the menu that a run must survive to count as good. 30 by default.
+   */
+  surviveSecs?: number | null;
+  /**
+   * Copy this world into the test instance, for problems that only appear while playing.
+   */
+  world?: string | null;
+}
+export interface TimelineBisectState {
+  instance: string;
+  phase: HistoryPhase;
+  /**
+   * What to do now.
+   */
+  instruction: Text;
+  /**
+   * Test instance to launch.
+   */
+  scratch?: string | null;
+  /**
+   * The snapshot being tested, in the first phase.
+   */
+  testing?: string | null;
+  /**
+   * What is applied in this test, in the later phases.
+   */
+  applied: Suspect2[];
+  stepsDone: number;
+  stepsExpected: number;
+  result?: HistoryCulprit | null;
+}
+/**
+ * One change under suspicion.
+ */
+export interface Suspect2 {
+  label: Text;
+  /**
+   * Files it stands for. Empty for launch settings.
+   */
+  paths: string[];
+  /**
+   * Settings inside the file, once known.
+   */
+  keys?: KeyChange[];
+}
+export interface KeyChange {
+  /**
+   * Dotted path of the setting, such as `render.shadows.distance`.
+   */
+  key: string;
+  /**
+   * Null when the setting was not there.
+   */
+  before?: string | null;
+  after?: string | null;
+}
+export interface HistoryCulprit {
+  /**
+   * The last snapshot that works and the first that does not.
+   */
+  good: string;
+  bad: string;
+  at: number;
+  /**
+   * Changes that cause the problem together. Empty when no single one could be named.
+   */
+  changes: Suspect2[];
+  explanation: Text;
+  /**
+   * Undo only the guilty change, or go back to the last good snapshot.
+   */
+  fixes: NoticeAction[];
+}
+export interface TimelineBisectAnswerParams {
+  instance: string;
+  /**
+   * True when the problem is there in the current test.
+   */
+  bad: boolean;
+}
+export interface TimelineParams {
+  instance: string;
+}
+export interface TimelineBranchParams {
+  instance: string;
+  name: string;
+  /**
+   * Where it starts. The present by default.
+   */
+  from?: string | null;
+  /**
+   * Move to the new branch at once. Yes by default.
+   */
+  switch?: boolean | null;
+}
+export interface TimelineDeleteParams {
+  instance: string;
+  snapshots: string[];
+}
+export interface TimelineDeleted {
+  /**
+   * Their space is freed by the next `timeline.prune`.
+   */
+  deleted: number;
+}
+export interface TimelineBranchNameParams {
+  instance: string;
+  name: string;
+}
+/**
+ * Result of the branch methods.
+ */
+export interface BranchChanged {
+  branch: string;
+  /**
+   * Every branch and its last snapshot.
+   */
+  branches: {
+    [k: string]: string | null;
+  };
+}
+export interface TimelineDiffParams {
+  instance: string;
+  /**
+   * Snapshot id, or `current`.
+   */
+  from: string;
+  /**
+   * Snapshot id, or `current`, which is the default.
+   */
+  to?: string | null;
+  /**
+   * Settings or lines shown per file. 200 by default, 2000 at most.
+   */
+  limit?: number | null;
+}
+export interface TimelineDiff {
+  from: string;
+  to: string;
+  changes: Changes;
+  /**
+   * Mods, then resource packs, shader packs and data packs.
+   */
+  items: ItemChange[];
+  /**
+   * Every other file.
+   */
+  files: FileChange[];
+  /**
+   * Game version, loader and launch settings.
+   */
+  setup: KeyChange[];
+  /**
+   * Some files are listed without what changed inside, because there are too many.
+   */
+  truncated: boolean;
+}
+/**
+ * Counts and a few words for the list of snapshots.
+ */
+export interface Changes {
+  modsAdded?: number;
+  modsRemoved?: number;
+  modsUpdated?: number;
+  /**
+   * Switched on or off.
+   */
+  modsToggled?: number;
+  /**
+   * Resource, shader and data packs.
+   */
+  packs?: number;
+  configs?: number;
+  /**
+   * Changed keys of `options.txt`.
+   */
+  options?: number;
+  otherFiles?: number;
+  /**
+   * Game version, loader, Java, memory and similar.
+   */
+  setup?: number;
+  /**
+   * The most telling changes, a handful at most.
+   */
+  headline?: Text[];
+}
+/**
+ * A mod, resource pack, shader pack or data pack that changed.
+ */
+export interface ItemChange {
+  op: ChangeOp;
+  kind: FileKind;
+  name: string;
+  versionBefore?: string | null;
+  versionAfter?: string | null;
+  /**
+   * File on each side, as it is called on disk.
+   */
+  pathBefore?: string | null;
+  pathAfter?: string | null;
+}
+export interface FileChange {
+  /**
+   * `added`, `removed` or `updated`.
+   */
+  op: ChangeOp;
+  kind: FileKind;
+  path: string;
+  sizeBefore?: number | null;
+  sizeAfter?: number | null;
+  /**
+   * What changed inside, for text files. Only in `timeline.diff`.
+   */
+  text?: TextChange | null;
+}
+/**
+ * How a text file changed. Settings when the format is understood, lines otherwise.
+ */
+export interface TextChange {
+  keys: KeyChange[];
+  lines: LineChange[];
+  /**
+   * There is more than what is listed.
+   */
+  truncated: boolean;
+}
+export interface LineChange {
+  op: LineOp;
+  /**
+   * Line number in the new file, or in the old one for removed lines. Starts at 1.
+   */
+  line: number;
+  text: string;
+}
+export interface TimelineForkParams {
+  instance: string;
+  /**
+   * Snapshot id, or `current`.
+   */
+  snapshot: string;
+  /**
+   * Name of the new instance.
+   */
+  name: string;
+}
+export interface Timeline {
+  instance: string;
+  branch: string;
+  /**
+   * The snapshot the present grew from.
+   */
+  head?: string | null;
+  /**
+   * What changed since `head`. Null when nothing did.
+   */
+  pending?: Changes | null;
+  branches: TimelineBranch[];
+  /**
+   * Newest first. Follow `parent` to draw the graph.
+   */
+  entries: TimelineEntry[];
+}
+export interface TimelineBranch {
+  name: string;
+  tip?: string | null;
+  createdAt: number;
+  current: boolean;
+  /**
+   * Snapshots from its tip back to the start.
+   */
+  length: number;
+}
+/**
+ * A point in the history.
+ */
+export interface TimelineEntry {
+  id: string;
+  parent?: string | null;
+  /**
+   * Branch on which it was taken.
+   */
+  branch: string;
+  at: number;
+  /**
+   * Why it was taken. For automatic ones, what was about to happen.
+   */
+  reason: Text;
+  author: Author;
+  label?: string | null;
+  pinned: boolean;
+  /**
+   * Older snapshot whose state this one brought back.
+   */
+  restoredFrom?: string | null;
+  mcVersion: string;
+  loader?: string | null;
+  files: number;
+  bytes: number;
+  /**
+   * Worlds recorded in it.
+   */
+  worlds: string[];
+  /**
+   * Compared with the parent.
+   */
+  changes: Changes;
+  outcomes: Outcome[];
+  /**
+   * Sum of the outcomes. `crashed` wins only when no run worked.
+   */
+  verdict?: OutcomeResult | null;
+}
+/**
+ * How one run of the game on a snapshot went.
+ */
+export interface Outcome {
+  session: string;
+  at: number;
+  result: OutcomeResult;
+  startupMs?: number | null;
+  playSecs: number;
+  fpsAvg?: number | null;
+}
+export interface TimelinePruneParams {
+  /**
+   * All instances when absent.
+   */
+  instance?: string | null;
+  /**
+   * Replaces the saved policy for this call.
+   */
+  policy?: Retention | null;
+  /**
+   * Remember `policy` for the automatic clean-up as well.
+   */
+  savePolicy?: boolean;
+  /**
+   * Only say what would go.
+   */
+  dryRun?: boolean;
+}
+/**
+ * Which snapshots to keep. Pinned and named ones, the end of every branch and the last one that
+ * worked always stay.
+ */
+export interface Retention {
+  /**
+   * The newest ones, whatever their age.
+   */
+  keepLast?: number;
+  /**
+   * One per day for this many days.
+   */
+  daily?: number;
+  /**
+   * One per week for this many weeks after that.
+   */
+  weekly?: number;
+}
+export interface TimelineRestoreParams {
+  instance: string;
+  snapshot: string;
+  /**
+   * Bring back only this: kinds (`mods`, `config`, `options`, `servers`, `resourcepacks`,
+   * `shaderpacks`, `datapacks`, `scripts`, `setup`), files, folders, or patterns such as
+   * `config/** /*.toml`. Worlds come back only when named here (`world` or `saves/<name>`).
+   */
+  only?: string[];
+}
+export interface TimelineSnapshotParams {
+  instance: string;
+  /**
+   * Name shown in the history. Named snapshots are never cleaned up.
+   */
+  label?: string | null;
+  pinned?: boolean;
+  /**
+   * Folders of worlds to record too. Large worlds take space every time they change.
+   */
+  worlds?: string[];
+}
+export interface TimelineUpdateParams {
+  instance: string;
+  snapshot: string;
+  /**
+   * Empty removes the name.
+   */
+  label?: string | null;
+  pinned?: boolean | null;
+}
+export interface TimelineUsage {
+  snapshots: number;
+  /**
+   * What the snapshots would take as full copies.
+   */
+  fullBytes: number;
+  /**
+   * What the history of this instance really adds: files that nothing else uses today.
+   */
+  extraBytes: number;
+  /**
+   * Size of the lists themselves.
+   */
+  listBytes: number;
+  /**
+   * Snapshots the current policy would forget.
+   */
+  prunable: number;
+  policy: Retention;
+}
+export interface ApplyParams2 {
+  instance: string;
+  /**
+   * Keys and values to write, normally `key` and `suggested` of the chosen suggestions.
+   */
+  values: {
+    [k: string]: string;
+  };
+}
+export interface GameSettings {
+  tier: Tier;
+  hardware: Hardware;
+  /**
+   * Empty when the settings already fit.
+   */
+  suggestions: Suggestion2[];
+}
+export interface Hardware {
+  totalMb: number;
+  /**
+   * Free right now, including what the system can give back at once.
+   */
+  availableMb: number;
+  threads: number;
+  gpus: Gpu[];
+}
+export interface Gpu {
+  name: string;
+  /**
+   * Memory of its own. `null` when unknown or shared with the system.
+   */
+  vramMb?: number | null;
+}
+export interface Suggestion2 {
+  /**
+   * Key in `options.txt`.
+   */
+  key: string;
+  title: Text;
+  /**
+   * As written in the file. `null` when the game has not saved it yet.
+   */
+  current?: string | null;
+  suggested: string;
+  gain: Gain;
+  why: Text;
+}
+export interface PresetsParams {
+  /**
+   * Show the options for the Java and memory of this instance. Without it, for Java 25.
+   */
+  instance?: string | null;
+}
+export interface PresetInfo {
+  id: Preset;
+  title: Text;
+  description: Text;
+  /**
+   * Empty for `auto` and `custom`.
+   */
+  flags: Flag[];
+}
+export interface Flag {
+  arg: string;
+  why: Text;
+}
+export interface TargetProfile {
+  target: QuickPlay;
+  profile: Profile;
+}
+export interface Profile {
+  /**
+   * Keys of `options.txt` with the values to use, written as the game writes them.
+   */
+  options?: {
+    [k: string]: string;
+  };
+  memory?: MemoryChoice | null;
+  jvmPreset?: string | null;
+}
+export interface RecommendParams {
+  instance: string;
+  /**
+   * Apply the profile of this world or server.
+   */
+  target?: QuickPlay | null;
+}
+export interface Recommendation {
+  /**
+   * `null` when the user's own options or Mojang's defaults decide.
+   */
+  heap?: Heap | null;
+  /**
+   * The preset in use, with `auto` already resolved.
+   */
+  preset: Preset;
+  /**
+   * `G1`, `ZGC`, `Serial`, `Parallel` or another collector.
+   */
+  collector: string;
+  java: number;
+  flags: Flag[];
+  reasons: Text[];
+  warnings: Text[];
+  hardware: Hardware;
+}
+export interface Heap {
+  minMb: number;
+  maxMb: number;
+}
+export interface SetProfileParams {
+  instance: string;
+  /**
+   * The world or server the profile is for.
+   */
+  target: QuickPlay;
+  /**
+   * `null` removes the profile.
+   */
+  profile?: Profile | null;
+}
+export interface ForgetTunnelParams {
+  kind: TunnelKind;
+}
+export interface LanGame {
+  /**
+   * Player and world, as the game says it.
+   */
+  name: string;
+  host: string;
+  port: number;
+  /**
+   * Runs on this computer, so it can be shared from here.
+   */
+  mine: boolean;
+}
+export interface TunnelTarget {
+  /**
+   * Id or exact name of a server.
+   */
+  server?: string | null;
+  /**
+   * Port of a world that was opened to the network from inside the game.
+   */
+  port?: number | null;
+}
+export interface TunnelOption {
+  kind: TunnelKind;
+  name: string;
+  about: Text;
+  pros: Text[];
+  cons: Text[];
+  available: Availability;
+  /**
+   * Why it is not available, or what was found out.
+   */
+  reason?: Text | null;
+  /**
+   * Who else is involved and what they see. Null when nobody is.
+   */
+  thirdParty?: Text | null;
+  needsAccount: boolean;
+  /**
+   * `tunnels.start` works with it. Otherwise it is a link to something to install.
+   */
+  canStart: boolean;
+  /**
+   * What to agree to before the first start. Null when nothing has to be agreed to.
+   */
+  consent?: Text | null;
+  /**
+   * The user agreed before.
+   */
+  consented: boolean;
+  url?: string | null;
+  address?: string | null;
+  recommended: boolean;
+}
+export interface StartTunnelParams {
+  /**
+   * Id or exact name of a running server.
+   */
+  server?: string | null;
+  /**
+   * Port of a world that was opened to the network from inside the game.
+   */
+  port?: number | null;
+  kind: TunnelKind;
+  /**
+   * The user read `consent` of the option and agrees. Remembered for the next time.
+   */
+  consent?: boolean;
+  /**
+   * Go on although accounts are not checked and nobody has to be invited.
+   */
+  acceptRisk?: boolean;
+  /**
+   * bore only: address of the relay. `bore.pub` when left out. Remembered.
+   */
+  relay?: string | null;
+  /**
+   * bore only: password of the relay. Kept in the keychain. Empty removes it.
+   */
+  relayPassword?: string | null;
+}
+/**
+ * Also the payload of the event topic `tunnel`.
+ */
+export interface TunnelStatus {
+  kind: TunnelKind;
+  /**
+   * Server it leads to. Null for a world opened from inside the game.
+   */
+  server?: string | null;
+  /**
+   * Port on this computer.
+   */
+  port: number;
+  phase: TunnelPhase;
+  /**
+   * What friends type.
+   */
+  address?: string | null;
+  action?: TunnelAction | null;
+  note?: Text | null;
+  /**
+   * Milliseconds there and back, from the last test.
+   */
+  latencyMs?: number | null;
+  /**
+   * Bytes from players to the server, when known.
+   */
+  received?: number | null;
+  sent?: number | null;
+  connections?: number | null;
+  since: number;
+  error?: Error | null;
+}
+export interface TunnelAction {
+  label: Text;
+  /**
+   * To be opened in the browser of the system.
+   */
+  url: string;
+}
+export interface TunnelTest {
+  address: string;
+  reachable: boolean;
+  latencyMs?: number | null;
+  playersOnline?: number | null;
+  version?: string | null;
+  explanation: Text;
+}
+export interface LatestVersions {
+  release: string;
+  /**
+   * The same as `release` when no snapshot is newer.
+   */
+  snapshot: string;
+}
+export interface VersionListParams {
+  /**
+   * Only these kinds. Empty for all.
+   */
+  kinds?: VersionKind[];
+}
+export interface GameVersion {
+  id: string;
+  kind: VersionKind;
+  releasedAt: number;
+  /**
+   * Java version it needs, worked out from its release date.
+   */
+  java: number;
+  /**
+   * The game's jar is already on this computer.
+   */
+  installed: boolean;
+}
+export interface LoadersParams {
+  mcVersion: string;
+}
+export interface LoaderList {
+  kind: LoaderKind;
+  /**
+   * Newest first. Empty when the loader does not support this Minecraft version.
+   */
+  versions: LoaderVersion[];
+  /**
+   * The version to pick unless the user has a reason not to.
+   */
+  recommended?: string | null;
+  note?: Text | null;
+  /**
+   * Set when the list could not be read, for example offline.
+   */
+  error?: Error | null;
+}
+export interface LoaderVersion {
+  version: string;
+  /**
+   * Not a beta, or marked as recommended by its authors.
+   */
+  stable: boolean;
+}
 export interface DatapackAddParams {
   instance: string;
   world: string;
@@ -7072,7 +11401,7 @@ export interface ChunkInfo {
 /**
  * A world folder of an instance.
  */
-export interface WorldRef {
+export interface WorldRef2 {
   instance: string;
   /**
    * Folder name inside `saves`.
@@ -7483,50 +11812,6 @@ export interface WorldTransferParams {
    * Allow a target with an older game version.
    */
   force?: boolean;
-}
-/**
- * State of one run of the game. A run is identified by `session`.
- */
-export interface GameState {
-  session: string;
-  instance: string;
-  phase: GamePhase;
-  pid?: number | null;
-  startedAt: number;
-  /**
-   * When the JVM process was spawned.
-   */
-  spawnedAt?: number | null;
-  /**
-   * When the game first became usable.
-   */
-  readyAt?: number | null;
-  endedAt?: number | null;
-  exitCode?: number | null;
-  /**
-   * Account id used for the run.
-   */
-  account?: string | null;
-  /**
-   * Quick-play target, when the run was started into a world or a server.
-   */
-  target?: QuickPlay | null;
-  /**
-   * Relative path of the crash report, once one is found.
-   */
-  crashReport?: string | null;
-  /**
-   * True when the user asked for the process to be stopped.
-   */
-  killed?: boolean;
-}
-/**
- * A button on a notification that calls an API method.
- */
-export interface NoticeAction {
-  label: Text;
-  method: string;
-  params: unknown;
 }
 
 export type ApiEvent = Event;

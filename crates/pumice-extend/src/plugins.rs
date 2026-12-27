@@ -523,8 +523,11 @@ struct InspectParams {
 struct InstallParams {
     /// Hash returned by `plugins.inspect`.
     sha256: String,
-    /// Ids of all permissions shown to the user. Must be exactly what the plugin asks for.
+    /// Ids of the permissions the user agreed to. With `refuse`, exactly what the plugin asks for.
     approve: BTreeSet<String>,
+    /// Ids the user was shown and said no to. The plugin never runs with them.
+    #[serde(default)]
+    refuse: BTreeSet<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -540,8 +543,11 @@ struct DevLinkParams {
 #[schemars(rename = "PluginApproveParams")]
 struct ApproveParams {
     id: String,
-    /// Ids of every missing permission. May also bring back revoked ones.
+    /// Ids of missing permissions the user agreed to. May also bring back revoked ones.
     approve: BTreeSet<String>,
+    /// Missing ones the user said no to. Together with `approve` they must cover all missing ones.
+    #[serde(default)]
+    refuse: BTreeSet<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -739,9 +745,11 @@ fn inspection(ctx: &Ctx, sha256: String, m: Manifest, warnings: Vec<Issue>, sign
 }
 
 /// The user must have seen exactly what the plugin asks for, no more and no less.
-fn check_approval(m: &Manifest, approve: &BTreeSet<String>) -> Result<()> {
+/// The user must have seen everything the plugin asks for, and answered each with yes or no.
+fn check_approval(m: &Manifest, yes: &BTreeSet<String>, no: &BTreeSet<String>) -> Result<()> {
     let asked = m.permissions.ids();
-    if *approve == asked {
+    let approve = &(yes | no);
+    if *approve == asked && yes.is_disjoint(no) {
         return Ok(());
     }
     Err(Error::denied("The approved permissions are not the ones the plugin asks for").details(
@@ -749,7 +757,7 @@ fn check_approval(m: &Manifest, approve: &BTreeSet<String>) -> Result<()> {
     ))
 }
 
-fn install(ctx: &Ctx, c: Candidate, approved: BTreeSet<String>, enabled: bool) -> Result<String> {
+fn install(ctx: &Ctx, c: Candidate, approved: BTreeSet<String>, refuse: BTreeSet<String>, enabled: bool) -> Result<String> {
     let id = c.manifest.id.clone();
     let old = store::record(ctx, &id).ok();
     if let Some(old) = &old {
@@ -760,10 +768,8 @@ fn install(ctx: &Ctx, c: Candidate, approved: BTreeSet<String>, enabled: bool) -
     let hash = store::put_files(ctx, &c)?;
     p.strikes.lock().remove(&id);
     let asked = c.manifest.permissions.ids();
-    let refused = old
-        .as_ref()
-        .map(|o| o.refused.iter().filter(|x| asked.contains(*x) && !approved.contains(*x)).cloned().collect())
-        .unwrap_or_default();
+    let before = old.iter().flat_map(|o| o.refused.iter().cloned());
+    let refused = refuse.into_iter().chain(before).filter(|x| asked.contains(x) && !approved.contains(x)).collect();
     store::change(ctx, |s| {
         s.insert(
             id.clone(),
@@ -895,8 +901,8 @@ pub fn register(r: &mut Registry) {
             let c = ctx.clone();
             let info = fsx::blocking(move || {
                 let cand = store::unstage(&c, &p.sha256)?;
-                check_approval(&cand.manifest, &p.approve)?;
-                let id = install(&c, cand, p.approve, true)?;
+                check_approval(&cand.manifest, &p.approve, &p.refuse)?;
+                let id = install(&c, cand, p.approve, p.refuse, true)?;
                 info_of(&c, &id)
             })
             .await?;
@@ -913,7 +919,7 @@ pub fn register(r: &mut Registry) {
             let info = fsx::blocking(move || {
                 let path = std::path::absolute(&p.path)?;
                 let (m, _) = store::read_manifest(&path)?;
-                check_approval(&m, &p.approve)?;
+                check_approval(&m, &p.approve, &BTreeSet::new())?;
                 if store::record(&c, &m.id).is_ok_and(|r| r.dev.is_none()) {
                     return Err(Error::conflict(format!("\"{}\" is already installed from a package", m.name)).hint("Uninstall it first."));
                 }
@@ -1030,7 +1036,8 @@ pub fn register(r: &mut Registry) {
                 let (m, _) = store::installed(&c, &p.id, &rec)?;
                 let missing: BTreeSet<String> = rec.missing(&m).into_iter().collect();
                 let known = |x: &String| missing.contains(x) || rec.refused.contains(x);
-                if !missing.is_subset(&p.approve) || !p.approve.iter().all(known) {
+                let answered: BTreeSet<String> = &p.approve | &p.refuse;
+                if !missing.is_subset(&answered) || !answered.iter().all(known) || !p.approve.is_disjoint(&p.refuse) {
                     return Err(Error::denied("The approved permissions are not the ones the plugin asks for")
                         .details(json!({ "missing": missing })));
                 }
@@ -1039,6 +1046,7 @@ pub fn register(r: &mut Registry) {
                     if let Some(r) = s.get_mut(&p.id) {
                         r.refused.retain(|x| !p.approve.contains(x));
                         r.approved.extend(p.approve);
+                        r.refused.extend(p.refuse);
                     }
                     Ok(())
                 })?;
@@ -1137,7 +1145,7 @@ pub fn register(r: &mut Registry) {
                 }
                 let asked = cand.manifest.permissions.ids();
                 let approved = rec.approved.intersection(&asked).cloned().collect();
-                let id = install(&c, cand, approved, rec.enabled)?;
+                let id = install(&c, cand, approved, BTreeSet::new(), rec.enabled)?;
                 info_of(&c, &id)
             })
             .await?;

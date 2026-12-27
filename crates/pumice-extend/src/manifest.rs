@@ -6,7 +6,7 @@ use pumice_base::prelude::*;
 use serde_json::Map;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
 pub const FORMAT: u64 = 1;
 pub const API_VERSION: &str = "1";

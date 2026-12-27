@@ -7,6 +7,7 @@ import { effectiveMode, seedOf } from "../../theme/apply";
 import { ACCENTS, buildPalette } from "../../theme/palette";
 import type { Theme } from "../../theme/themes";
 import { Button, confirm, Icon, MenuButton, Segmented, Setting, Slider, Switch, toast } from "../../ui/kit";
+import { GalleryButton } from "./gallery";
 import { Group } from "./parts";
 
 const Editor = lazy(() => import("./ThemeEditor"));
@@ -91,6 +92,7 @@ export default function Appearance() {
         bare
         end={
           <div class="row gap-s">
+            <GalleryButton />
             <Button size="s" icon="file-input" onClick={importTheme}>
               {t("common.import")}
             </Button>

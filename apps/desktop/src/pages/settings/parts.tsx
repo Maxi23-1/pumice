@@ -1,5 +1,6 @@
 import { createSignal, For, type JSX, Show } from "solid-js";
 import { t } from "../../lib/i18n";
+import { dragSort } from "../../lib/sort";
 import { Button, Icon, type IconName, Switch } from "../../ui/kit";
 
 export const Group = (props: { title: string; hint?: JSX.Element; end?: JSX.Element; bare?: boolean; children: JSX.Element }) => (
@@ -40,20 +41,9 @@ export function OrderList<T extends string>(props: {
           <div
             class="order-item"
             role="listitem"
-            draggable="true"
             data-off={it.on ? undefined : ""}
             data-drag={drag() === it.id ? "" : undefined}
-            onDragStart={(e) => {
-              setDrag(() => it.id);
-              e.dataTransfer!.effectAllowed = "move";
-              e.dataTransfer!.setData("text/plain", it.id);
-            }}
-            onDragOver={(e) => {
-              if (!drag()) return;
-              e.preventDefault();
-              if (drag() !== it.id) move(drag()!, i());
-            }}
-            onDragEnd={() => setDrag()}
+            onPointerDown={dragSort({ move: (_, to) => move(it.id, to), drag: (on) => setDrag(() => (on ? it.id : undefined)) })}
           >
             <Icon name="grip-vertical" />
             <Icon name={it.icon} />

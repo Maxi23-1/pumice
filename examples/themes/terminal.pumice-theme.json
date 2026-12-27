@@ -1,0 +1,57 @@
+{
+  "pumiceTheme": 1,
+  "id": "terminal",
+  "name": "Terminal",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Green phosphor on black, one font for everything, nothing rounded.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#4be37a",
+    "tint": 0.6,
+    "contrast": 0.7,
+    "hue": 150,
+    "black": true
+  },
+  "tokens": {
+    "all": {
+      "--p-font": "var(--p-font-mono)",
+      "--p-font-display": "var(--p-font-mono)",
+      "--p-font-mono": "\"Cascadia Code\", \"JetBrains Mono\", \"SF Mono\", Consolas, ui-monospace, monospace",
+      "--p-weight": "400",
+      "--p-weight-strong": "700",
+      "--p-density": "0.85",
+      "--p-radius-s": "0px",
+      "--p-radius-m": "0px",
+      "--p-radius-l": "0px",
+      "--p-radius-full": "0px",
+      "--p-elev-1": "none",
+      "--p-elev-2": "none",
+      "--p-edge": "none",
+      "--p-edge-press": "none",
+      "--p-fast": "0ms",
+      "--p-med": "60ms",
+      "--p-slow": "90ms",
+      "--p-ease": "linear"
+    },
+    "dark": {
+      "--p-bg": "#000000",
+      "--p-sheet": "#050a06",
+      "--p-card": "#08110a",
+      "--p-raise": "#0e1c12",
+      "--p-side": "#030604",
+      "--p-line": "#163321",
+      "--p-line-strong": "#2a6b41",
+      "--p-ink": "#c9f7d6",
+      "--p-ink-2": "#8fd3a5",
+      "--p-ink-3": "#6aa87e",
+      "--p-accent-ink": "#00210c"
+    }
+  },
+  "css": ".card {\n  border: 1px solid var(--p-line-strong);\n}\n.empty::before {\n  content: \"> _\";\n  color: var(--p-accent);\n  animation: blink 1.2s steps(2) infinite;\n}\n@keyframes blink {\n  50% {\n    opacity: 0;\n  }\n}\n"
+}

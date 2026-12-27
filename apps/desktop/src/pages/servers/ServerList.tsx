@@ -5,6 +5,7 @@ import type { KnownServer } from "../../api/types";
 import { compact, num, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
+import { dragSort } from "../../lib/sort";
 import { instanceById, instances } from "../../lib/state";
 import { play } from "../../shell/actions";
 import { openCreate } from "../../shell/create";
@@ -15,6 +16,12 @@ import { addServer, chooseInstance, copyAddress, copyServer, editServer, removeS
 import { accepts, isPinging, Latency, MotdView, ping, pingError, publicAddress, ServerIcon, statusOf } from "./shared";
 import "../worlds/worlds.css";
 import "./servers.css";
+
+function reorder(keys: string[], key: string, to: number) {
+  const rest = keys.filter((k) => k !== key);
+  rest.splice(to, 0, key);
+  return rest;
+}
 
 export function ServerList(props: { instance?: string }) {
   const [text, setText] = createSignal("");
@@ -34,7 +41,9 @@ export function ServerList(props: { instance?: string }) {
     return (rows() ?? []).filter((r) => !f || `${r.name} ${publicAddress(r.address)}`.toLowerCase().includes(f));
   });
   // Rows are plain data that a refetch replaces; key them by address so that they stay mounted.
-  const keys = createMemo(() => [...new Set(shown().map((r) => r.address))]);
+  // While one is dragged, the order on screen is only a preview.
+  const [preview, setPreview] = createSignal<string[]>();
+  const keys = createMemo(() => preview() ?? [...new Set(shown().map((r) => r.address))]);
   const [drag, setDrag] = createSignal<string>();
 
   const move = async (address: string, to: number) => {
@@ -112,25 +121,22 @@ export function ServerList(props: { instance?: string }) {
         >
           <div class="list sv-list">
             <For each={keys()}>
-              {(address, i) => {
+              {(address) => {
                 const row = createMemo((old: KnownServer | undefined) => shown().find((r) => r.address === address) ?? old, undefined);
                 return (
                   <Show when={row()}>
                     {(r) => (
                       <div
-                        draggable={!!one() && !text()}
                         data-drag={drag() === address ? "" : undefined}
-                        onDragStart={(e) => {
-                          setDrag(address);
-                          e.dataTransfer!.effectAllowed = "move";
-                          e.dataTransfer!.setData("text/plain", publicAddress(address));
-                        }}
-                        onDragOver={(e) => drag() && e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          if (drag()) move(drag()!, i()).catch(toastError);
-                        }}
-                        onDragEnd={() => setDrag()}
+                        onPointerDown={dragSort({
+                          disabled: () => !one() || !!text(),
+                          move: (_, to) => setPreview(reorder(keys(), address, to)),
+                          drag: (on) => {
+                            setDrag(on ? address : undefined);
+                            const to = preview()?.indexOf(address) ?? -1;
+                            if (!on && to >= 0) move(address, to).catch(toastError).finally(() => setPreview());
+                          },
+                        })}
                       >
                         <Row server={r()} single={!!one()} menu={() => menu(r())} />
                       </div>

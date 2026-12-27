@@ -1,0 +1,12 @@
+{
+  "pumicePlugin": 1,
+  "id": "io.github.maxi23-1.crash-rules-pack",
+  "name": "Extra Crash Rules",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "author": "Pumice contributors",
+  "description": "A pack of crash rules without any code. Copy it to share explanations for the mods you know.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "contributes": { "crashRules": ["rules.json"] }
+}

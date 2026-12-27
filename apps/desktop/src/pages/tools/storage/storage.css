@@ -1,0 +1,111 @@
+@layer page {
+  .ts-bar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+  }
+  .ts-bar[data-big] {
+    height: 22px;
+    margin: 12px 0 20px;
+    border-radius: var(--p-radius-s);
+  }
+  .ts-bar > i {
+    flex: 0 1 0;
+    min-width: 4px;
+  }
+  [data-area] {
+    background: var(--p-accent);
+  }
+  [data-area="store"] {
+    background: var(--p-info);
+  }
+  [data-area="game"] {
+    background: var(--p-ok);
+  }
+  [data-area="java"] {
+    background: var(--p-warn);
+  }
+  [data-area="servers"] {
+    background: color-mix(in oklab, var(--p-info), var(--p-danger));
+  }
+  [data-area="backups"] {
+    background: color-mix(in oklab, var(--p-ok), var(--p-ink) 45%);
+  }
+  [data-area="cache"] {
+    background: var(--p-ink-3);
+  }
+  .ts-total {
+    font-family: var(--p-font-display);
+    font-size: var(--p-text-3xl);
+    font-weight: var(--p-weight-strong);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .ts-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px 26px;
+  }
+  .ts-legend li {
+    display: flex;
+    gap: 10px;
+  }
+  .ts-legend li > i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    border-radius: 4px;
+  }
+  .ts-legend span {
+    margin-inline-start: 6px;
+    color: var(--p-ink-2);
+  }
+  .ts-legend p,
+  .ts-row p,
+  .ts-inst .muted {
+    font-size: var(--p-text-s);
+    color: var(--p-ink-3);
+  }
+  .ts-row {
+    width: 100%;
+    padding-block: 11px;
+    text-align: start;
+  }
+  .ts-inst {
+    flex: 1;
+    min-width: 0;
+  }
+  .ts-inst > * {
+    display: block;
+  }
+  .ts-meter {
+    flex: none;
+    width: 24%;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--p-hover);
+  }
+  .ts-meter > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--p-accent);
+    transform-origin: left;
+    transition: transform var(--p-slow) var(--p-ease);
+  }
+  [dir="rtl"] .ts-meter > i {
+    transform-origin: right;
+  }
+  .ts-size {
+    flex: none;
+    min-width: 76px;
+    text-align: end;
+  }
+  .ts-all {
+    margin-top: 10px;
+  }
+}

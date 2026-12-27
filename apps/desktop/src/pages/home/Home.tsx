@@ -6,6 +6,7 @@ import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
 import { gameOf, instanceById, instances, instancesLoaded, setUi, taskFor, ui } from "../../lib/state";
 import { instanceMenu, play, stop, type Target } from "../../shell/actions";
+import { PluginSlot } from "../../shell/PluginSlots";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
 import { defaultBlock, InstanceIcon } from "../../ui/art";
@@ -23,6 +24,7 @@ export default function Home() {
       <Show when={instancesLoaded() && !instances().length} fallback={<For each={ui().home.sections}>{(s) => <Section id={s} />}</For>}>
         <Welcome />
       </Show>
+      <PluginSlot location="home" />
     </div>
   );
 }

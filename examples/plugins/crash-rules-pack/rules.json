@@ -1,0 +1,43 @@
+{
+  "rules": [
+    {
+      "id": "extra.disk-full",
+      "confidence": 0.95,
+      "any": [
+        { "type": "exception", "class": "java\\.io\\.IOException", "message": "(?i)no space left on device|not enough space on the disk" },
+        { "type": "line", "pattern": "(?i)no space left on device|there is not enough space on the disk" }
+      ],
+      "title": { "key": "", "en": "The disk is full" },
+      "explanation": {
+        "key": "",
+        "en": "Minecraft could not write a file because the disk has no space left. The last changes to your world may be missing."
+      },
+      "fixes": [
+        {
+          "id": "free-space",
+          "label": { "key": "", "en": "Free some space" },
+          "detail": { "key": "", "en": "Delete old backups or instances, or move Pumice's data folder to another disk." },
+          "action": { "type": "manual" }
+        }
+      ]
+    },
+    {
+      "id": "extra.serialized-region",
+      "confidence": 0.6,
+      "all": [{ "type": "line", "pattern": "(?i)(chunk|region) file at .+ is (in the wrong location|corrupt|truncated)" }],
+      "title": { "key": "", "en": "A part of the world is damaged" },
+      "explanation": {
+        "key": "",
+        "en": "The game found a chunk it cannot read. This usually follows a power cut, or a game that was stopped while saving."
+      },
+      "fixes": [
+        {
+          "id": "help",
+          "label": { "key": "", "en": "Read about damaged chunks" },
+          "detail": { "key": "", "en": "The Minecraft Wiki explains how region files work and what can be recovered." },
+          "action": { "type": "link", "url": "https://minecraft.wiki/w/Region_file_format" }
+        }
+      ]
+    }
+  ]
+}

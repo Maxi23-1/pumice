@@ -1,235 +1,219 @@
 {
-  "serial": 2,
-  "expires": 1829898377728,
-  "items": [
+ "serial": 3,
+ "expires": 1861435419566,
+ "items": [
+  {
+   "id": "cherry-grove",
+   "name": "Cherry Grove",
+   "author": "Pumice contributors",
+   "description": "Pink petals on a clear spring morning. Light, round and airy.",
+   "modes": [
+    "light"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#d6447f",
+    "tint": 0.8,
+    "contrast": 0.45,
+    "hue": 350
+   },
+   "hasCss": false,
+   "versions": [
     {
-      "id": "cherry-grove",
-      "name": "Cherry Grove",
-      "author": "Pumice contributors",
-      "description": "Pink petals on a clear spring morning. Light, round and airy.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "light"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#d6447f",
-        "tint": 0.8,
-        "contrast": 0.45,
-        "hue": 350
-      },
-      "hasCss": false,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/cherry-grove.pumice-theme.json",
-          "sha256": "b7791fc30df71d10afd08d495f7a0359640fd584602bf593729193d5919ad898",
-          "size": 1032,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "copper-age",
-      "name": "Copper Age",
-      "author": "Pumice contributors",
-      "description": "Fresh copper that turns to verdigris: warm buttons, green details.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark",
-        "light"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#e0794a",
-        "tint": 0.5,
-        "contrast": 0.5,
-        "hue": 45
-      },
-      "hasCss": false,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/copper-age.pumice-theme.json",
-          "sha256": "926e6ca155568ed4b9a15a5688f84dc76d21aeac453bf1d86f20ae93960b1edf",
-          "size": 1396,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "crimson-forest",
-      "name": "Crimson Forest",
-      "author": "Pumice contributors",
-      "description": "Netherrack reds and warped teal, with square blocky edges.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark"
-      ],
-      "style": "blocks",
-      "seed": {
-        "accent": "#e0484f",
-        "tint": 0.8,
-        "contrast": 0.55,
-        "hue": 12
-      },
-      "hasCss": true,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/crimson-forest.pumice-theme.json",
-          "sha256": "c0d682170b097ac574222dac60eed75f5832b952ea51f8cae02ca7064762ec17",
-          "size": 1239,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "deep-sea",
-      "name": "Deep Sea",
-      "author": "Pumice contributors",
-      "description": "Prismarine light over very dark water. Soft corners and a slow swell of motion.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#35c6d8",
-        "tint": 0.9,
-        "contrast": 0.5,
-        "hue": 225
-      },
-      "hasCss": true,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/deep-sea.pumice-theme.json",
-          "sha256": "026e3d31f965df2b08733715ca6691ac8bdc4b5ab7f1e9d2fb9317e4d9869f66",
-          "size": 1366,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "end-city",
-      "name": "End City",
-      "author": "Pumice contributors",
-      "description": "Purpur and pale end stone. Works by night and by day.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark",
-        "light"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#b98be0",
-        "tint": 0.75,
-        "contrast": 0.5,
-        "hue": 310
-      },
-      "hasCss": false,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/end-city.pumice-theme.json",
-          "sha256": "723f5ffb7ddc7320f704e01c34df2491c548f3e8f7dd8fc9486c77a9260e8c62",
-          "size": 1419,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "high-contrast",
-      "name": "High Contrast",
-      "author": "Pumice contributors",
-      "description": "Pure black or white, thick borders and strong focus for low vision and bright rooms.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark",
-        "light"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#ffd400",
-        "tint": 0,
-        "contrast": 1,
-        "black": true
-      },
-      "hasCss": true,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/high-contrast.pumice-theme.json",
-          "sha256": "8198747b3e8f425368e2dfdc4abfb2d537c71f33acd3304dc1b7b254c21db76a",
-          "size": 2038,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "paper",
-      "name": "Paper",
-      "author": "Pumice contributors",
-      "description": "Warm paper, ink and one line of red pencil. Reads like a good notebook.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "light"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#b4402f",
-        "tint": 0.7,
-        "contrast": 0.6,
-        "hue": 80
-      },
-      "hasCss": true,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/paper.pumice-theme.json",
-          "sha256": "5cc46a740d0784b76a25a5be0b01f12a7fcf1836d177d9abbe138e067eddac4e",
-          "size": 1270,
-          "publishedAt": 1798362310386
-        }
-      ]
-    },
-    {
-      "id": "terminal",
-      "name": "Terminal",
-      "author": "Pumice contributors",
-      "description": "Green phosphor on black, one font for everything, nothing rounded.",
-      "license": "MIT",
-      "homepage": "https://github.com/Maxi23-1/pumice",
-      "modes": [
-        "dark"
-      ],
-      "style": "classic",
-      "seed": {
-        "accent": "#4be37a",
-        "tint": 0.6,
-        "contrast": 0.7,
-        "hue": 150,
-        "black": true
-      },
-      "hasCss": true,
-      "versions": [
-        {
-          "version": "1.0.0",
-          "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/examples/themes/terminal.pumice-theme.json",
-          "sha256": "656b786f887c3462b9f0dc72ff212315f11aad5c230835a187b468d0d832505a",
-          "size": 1698,
-          "publishedAt": 1798362310386
-        }
-      ]
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/cherry-grove-1.0.0.pumice-theme.json",
+     "sha256": "b7791fc30df71d10afd08d495f7a0359640fd584602bf593729193d5919ad898",
+     "size": 1032,
+     "publishedAt": 1798362310386
     }
-  ],
-  "revoked": []
+   ]
+  },
+  {
+   "id": "copper-age",
+   "name": "Copper Age",
+   "author": "Pumice contributors",
+   "description": "Fresh copper that turns to verdigris: warm buttons, green details.",
+   "modes": [
+    "dark",
+    "light"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#e0794a",
+    "tint": 0.5,
+    "contrast": 0.5,
+    "hue": 45
+   },
+   "hasCss": false,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/copper-age-1.0.0.pumice-theme.json",
+     "sha256": "926e6ca155568ed4b9a15a5688f84dc76d21aeac453bf1d86f20ae93960b1edf",
+     "size": 1396,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "crimson-forest",
+   "name": "Crimson Forest",
+   "author": "Pumice contributors",
+   "description": "Netherrack reds and warped teal, with square blocky edges.",
+   "modes": [
+    "dark"
+   ],
+   "style": "blocks",
+   "seed": {
+    "accent": "#e0484f",
+    "tint": 0.8,
+    "contrast": 0.55,
+    "hue": 12
+   },
+   "hasCss": true,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/crimson-forest-1.0.0.pumice-theme.json",
+     "sha256": "c0d682170b097ac574222dac60eed75f5832b952ea51f8cae02ca7064762ec17",
+     "size": 1239,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "deep-sea",
+   "name": "Deep Sea",
+   "author": "Pumice contributors",
+   "description": "Prismarine light over very dark water. Soft corners and a slow swell of motion.",
+   "modes": [
+    "dark"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#35c6d8",
+    "tint": 0.9,
+    "contrast": 0.5,
+    "hue": 225
+   },
+   "hasCss": true,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/deep-sea-1.0.0.pumice-theme.json",
+     "sha256": "026e3d31f965df2b08733715ca6691ac8bdc4b5ab7f1e9d2fb9317e4d9869f66",
+     "size": 1366,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "end-city",
+   "name": "End City",
+   "author": "Pumice contributors",
+   "description": "Purpur and pale end stone. Works by night and by day.",
+   "modes": [
+    "dark",
+    "light"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#b98be0",
+    "tint": 0.75,
+    "contrast": 0.5,
+    "hue": 310
+   },
+   "hasCss": false,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/end-city-1.0.0.pumice-theme.json",
+     "sha256": "723f5ffb7ddc7320f704e01c34df2491c548f3e8f7dd8fc9486c77a9260e8c62",
+     "size": 1419,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "high-contrast",
+   "name": "High Contrast",
+   "author": "Pumice contributors",
+   "description": "Pure black or white, thick borders and strong focus for low vision and bright rooms.",
+   "modes": [
+    "dark",
+    "light"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#ffd400",
+    "tint": 0,
+    "contrast": 1,
+    "black": true
+   },
+   "hasCss": true,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/high-contrast-1.0.0.pumice-theme.json",
+     "sha256": "8198747b3e8f425368e2dfdc4abfb2d537c71f33acd3304dc1b7b254c21db76a",
+     "size": 2038,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "paper",
+   "name": "Paper",
+   "author": "Pumice contributors",
+   "description": "Warm paper, ink and one line of red pencil. Reads like a good notebook.",
+   "modes": [
+    "light"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#b4402f",
+    "tint": 0.7,
+    "contrast": 0.6,
+    "hue": 80
+   },
+   "hasCss": true,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/paper-1.0.0.pumice-theme.json",
+     "sha256": "5cc46a740d0784b76a25a5be0b01f12a7fcf1836d177d9abbe138e067eddac4e",
+     "size": 1270,
+     "publishedAt": 1798362310386
+    }
+   ]
+  },
+  {
+   "id": "terminal",
+   "name": "Terminal",
+   "author": "Pumice contributors",
+   "description": "Green phosphor on black, one font for everything, nothing rounded.",
+   "modes": [
+    "dark"
+   ],
+   "style": "classic",
+   "seed": {
+    "accent": "#4be37a",
+    "tint": 0.6,
+    "contrast": 0.7,
+    "hue": 150,
+    "black": true
+   },
+   "hasCss": true,
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/themes/packages/terminal-1.0.0.pumice-theme.json",
+     "sha256": "656b786f887c3462b9f0dc72ff212315f11aad5c230835a187b468d0d832505a",
+     "size": 1698,
+     "publishedAt": 1798362310386
+    }
+   ]
+  }
+ ],
+ "revoked": []
 }

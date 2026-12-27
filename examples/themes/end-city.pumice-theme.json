@@ -1,0 +1,59 @@
+{
+  "pumiceTheme": 1,
+  "id": "end-city",
+  "name": "End City",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Purpur and pale end stone. Works by night and by day.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark",
+    "light"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#b98be0",
+    "tint": 0.75,
+    "contrast": 0.5,
+    "hue": 310
+  },
+  "tokens": {
+    "all": {
+      "--p-radius-s": "6px",
+      "--p-radius-m": "10px",
+      "--p-radius-l": "22px"
+    },
+    "dark": {
+      "--p-bg": "#120e1a",
+      "--p-sheet": "#191324",
+      "--p-card": "#211a2f",
+      "--p-raise": "#2c233e",
+      "--p-side": "#161020",
+      "--p-line": "#352a49",
+      "--p-line-strong": "#574575",
+      "--p-ink": "#f2ecf9",
+      "--p-ink-2": "#c6b8d8",
+      "--p-ink-3": "#a191b6",
+      "--p-accent-ink": "#22123a",
+      "--p-warn": "#e4dd9c",
+      "--p-shadow": "8 2 18"
+    },
+    "light": {
+      "--p-bg": "#ece8cf",
+      "--p-sheet": "#f6f3df",
+      "--p-card": "#fffdf0",
+      "--p-raise": "#efebd2",
+      "--p-side": "#e5dfc0",
+      "--p-line": "#ddd6b5",
+      "--p-line-strong": "#b8ad84",
+      "--p-accent": "#7d4fa8",
+      "--p-accent-ink": "#ffffff",
+      "--p-accent-text": "#6d4195",
+      "--p-ink": "#2b2135",
+      "--p-ink-2": "#56496a",
+      "--p-ink-3": "#6b6078",
+      "--p-shadow": "70 56 20"
+    }
+  }
+}

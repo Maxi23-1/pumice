@@ -1,0 +1,38 @@
+{
+  "pumicePlugin": 1,
+  "id": "io.github.maxi23-1.playtime-goals",
+  "name": "Playtime Goals",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "author": "Pumice contributors",
+  "description": "Set a weekly limit or goal for your play time and see each day in a chart.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "main": "main.js",
+  "activation": ["onGame"],
+  "permissions": {
+    "api": ["instances:read"],
+    "notifications": true
+  },
+  "contributes": {
+    "commands": [{ "id": "week", "title": "Playtime Goals: show this week" }],
+    "panels": [{ "id": "goals", "title": "Playtime", "location": "home", "icon": "clock" }],
+    "locales": { "en": "locales/en.json", "es": "locales/es.json" },
+    "settings": [
+      {
+        "key": "hours",
+        "type": "number",
+        "title": "Hours per week",
+        "default": 7,
+        "min": 1,
+        "max": 100
+      },
+      {
+        "key": "notify",
+        "type": "switch",
+        "title": "Tell me when I reach it",
+        "default": true
+      }
+    ]
+  }
+}

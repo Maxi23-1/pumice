@@ -1,0 +1,46 @@
+{
+  "pumiceTheme": 1,
+  "id": "deep-sea",
+  "name": "Deep Sea",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Prismarine light over very dark water. Soft corners and a slow swell of motion.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#35c6d8",
+    "tint": 0.9,
+    "contrast": 0.5,
+    "hue": 225
+  },
+  "tokens": {
+    "all": {
+      "--p-radius-s": "10px",
+      "--p-radius-m": "16px",
+      "--p-radius-l": "24px",
+      "--p-med": "220ms",
+      "--p-slow": "360ms",
+      "--p-ease": "cubic-bezier(0.3, 0.7, 0.1, 1)"
+    },
+    "dark": {
+      "--p-bg": "#04111d",
+      "--p-sheet": "#071a2a",
+      "--p-card": "#0b2336",
+      "--p-raise": "#113049",
+      "--p-side": "#051522",
+      "--p-line": "#143650",
+      "--p-line-strong": "#22527a",
+      "--p-ink": "#e3f4fa",
+      "--p-ink-2": "#a8c9d9",
+      "--p-ink-3": "#7ba0b5",
+      "--p-accent-ink": "#03202a",
+      "--p-shadow": "0 8 18",
+      "--p-elev-2": "0 4px 14px rgb(var(--p-shadow) / 0.35), 0 16px 40px -12px rgb(var(--p-shadow) / 0.5)"
+    }
+  },
+  "css": ".card {\n  background-image: linear-gradient(180deg, rgb(53 198 216 / 0.05), transparent 40%);\n}\n.progress > * {\n  background-image: linear-gradient(90deg, var(--p-accent), #7af0d0);\n}\n"
+}

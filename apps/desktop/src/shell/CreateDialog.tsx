@@ -80,25 +80,15 @@ async function importFile(close: () => void) {
   const path = await pickFile({ title: t("create.fromFile"), extensions: ["mrpack", "zip", "pumice"] });
   if (!path) return;
   close();
-  await installPack({ path });
-}
-
-async function installPack(source: Record<string, unknown>) {
-  try {
-    const done = await waitTask((await callRaw("packs.install", source)) as TaskInfo);
-    const i = done.result as Instance;
-    toast({ tone: "ok", title: t("create.ready", { name: i.name }), action: { label: t("common.open"), run: () => navigate(`/instance/${i.id}`) } });
-  } catch (e) {
-    toastError(e);
-  }
+  navigate(`/tools/import?path=${encodeURIComponent(path)}`);
 }
 
 function FromCode(props: { onClose: () => void }) {
   const [code, setCode] = createSignal("");
-  const go = async () => {
+  const go = () => {
     const value = code().trim();
     props.onClose();
-    await installPack(/^https?:/.test(value) ? { url: value } : { code: value });
+    navigate(`/tools/import?${/^https?:/.test(value) ? "url" : "code"}=${encodeURIComponent(value)}`);
   };
   return (
     <div class="card wide" data-pad>
@@ -109,12 +99,12 @@ function FromCode(props: { onClose: () => void }) {
         style={{ "margin-top": "10px" }}
         onSubmit={(e) => {
           e.preventDefault();
-          if (code().trim()) void go();
+          if (code().trim()) go();
         }}
       >
         <TextField fieldClass="grow" icon="link" value={code()} onInput={setCode} placeholder="PUMICE-…  /  https://…" />
         <Button tone="primary" type="submit" disabled={!code().trim()}>
-          {t("common.install")}
+          {t("common.next")}
         </Button>
       </form>
     </div>

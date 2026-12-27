@@ -1,0 +1,34 @@
+{
+  "pumicePlugin": 1,
+  "id": "io.github.maxi23-1.server-watch",
+  "name": "Server Watch",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "author": "Pumice contributors",
+  "description": "Keeps an eye on a few servers and tells you when one comes online.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "main": "main.js",
+  "activation": ["onStartup"],
+  "permissions": {
+    "net": ["https://api.mcsrvstat.us/3/*"],
+    "notifications": true
+  },
+  "contributes": {
+    "panels": [{ "id": "servers", "title": "Server Watch", "location": "sidebar", "icon": "server" }],
+    "commands": [{ "id": "check", "title": "Server Watch: check now" }],
+    "settings": [
+      {
+        "key": "minutes",
+        "type": "select",
+        "title": "Check every",
+        "default": "10",
+        "options": [
+          { "value": "5", "label": "5 minutes" },
+          { "value": "10", "label": "10 minutes" },
+          { "value": "30", "label": "30 minutes" }
+        ]
+      }
+    ]
+  }
+}

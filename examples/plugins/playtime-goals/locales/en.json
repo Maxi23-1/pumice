@@ -1,0 +1,10 @@
+{
+  "title": "This week",
+  "progress": "{done} h of {goal} h",
+  "reached": "You reached {goal} hours this week",
+  "played": "Played",
+  "top": "Most played",
+  "empty": "Nothing played yet",
+  "reset": "Forget this week",
+  "resetConfirm": "Delete the play time recorded this week?"
+}

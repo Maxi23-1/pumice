@@ -73,7 +73,7 @@ pub fn check(w: &World, deep: bool) -> WorldHealth {
         issues.push(match bad {
             Some(chunks) => WorldIssue {
                 serious: true,
-                message: text!("worlds.health.chunks", "{count} chunks in this region are damaged.", count = chunks.len()),
+                message: text!("worlds.health.chunks", "Damaged chunks in this region: {count}.", count = chunks.len()),
                 path: rel,
                 fix: Some(WorldFix::DropDamagedChunks),
             },

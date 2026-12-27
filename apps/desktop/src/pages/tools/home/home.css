@@ -1,0 +1,121 @@
+@layer page {
+  .th {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: calc(var(--p-gap) * 1.25);
+    container-type: inline-size;
+  }
+  .th-merge {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    padding: 14px 34px 14px 22px;
+  }
+  .th-merge .mg-art {
+    width: min(320px, 40%);
+  }
+  .th-text {
+    min-width: 0;
+    max-width: 46ch;
+  }
+  .th h2 {
+    font-family: var(--p-font-display);
+    font-size: var(--p-text-l);
+    font-weight: var(--p-weight-strong);
+    letter-spacing: -0.01em;
+  }
+  .th-merge h2 {
+    font-size: var(--p-text-2xl);
+    letter-spacing: -0.02em;
+  }
+  .th p {
+    margin-top: 4px;
+    color: var(--p-ink-2);
+  }
+  .th-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-weight: var(--p-weight-strong);
+    color: var(--p-accent-text);
+  }
+  .th-go .icon {
+    transition: transform var(--p-med) var(--p-ease);
+  }
+  .card:hover > .th-go .icon,
+  .card:hover .th-text .th-go .icon {
+    transform: translateX(4px);
+  }
+  [dir="rtl"] .th-go .icon,
+  [dir="rtl"] .th-end {
+    scale: -1 1;
+  }
+  .th-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 22px;
+  }
+  .th-box form {
+    margin-top: auto;
+    padding-top: 18px;
+  }
+  .th-found {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .th-sync .th-go {
+    margin-top: auto;
+    padding-top: 14px;
+  }
+  .th-linked {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    width: min(270px, 100%);
+    min-height: 46px;
+    margin-bottom: 16px;
+    color: var(--p-accent-text);
+  }
+  .th-linked::before {
+    content: "";
+    position: absolute;
+    inset: 50% 20px auto;
+    border-top: 3px dotted var(--p-accent-line);
+  }
+  .th-linked > * {
+    position: relative;
+  }
+  .th-more {
+    margin-top: calc(var(--p-gap) * 1.25);
+  }
+  .th-row {
+    width: 100%;
+    padding-block: 13px;
+    text-align: start;
+  }
+  .th-row > .icon {
+    flex: none;
+    color: var(--p-ink-3);
+  }
+  .th-row-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .th-row-text > * {
+    display: block;
+  }
+  .th-row-text .muted {
+    font-size: var(--p-text-s);
+  }
+  .th-bar {
+    flex: none;
+    width: 34%;
+  }
+}

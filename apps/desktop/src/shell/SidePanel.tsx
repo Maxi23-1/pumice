@@ -9,11 +9,13 @@ import { Spark } from "../ui/charts";
 import { Button, Icon, type MenuEntry, openMenu } from "../ui/kit";
 import { play, stop } from "./actions";
 import { openCreate } from "./create";
+import { PluginSlot } from "./PluginSlots";
 
 export function SidePanel() {
   return (
     <aside class="panel" data-part="panel" onContextMenu={(e) => openMenu(e, [{ label: t("shell.editPanel"), icon: "sliders-horizontal", onSelect: () => navigate("/settings/layout") }])}>
       <For each={ui().panel.widgets}>{(w) => <Widget id={w} />}</For>
+      <PluginSlot location="sidebar" />
     </aside>
   );
 }

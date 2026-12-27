@@ -1,0 +1,33 @@
+@layer page {
+  .tl-head {
+    align-items: flex-start;
+  }
+  .tl-head > .btn:first-child {
+    margin-inline-start: -8px;
+  }
+  .tl-cover {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .tl-reorder {
+    position: relative;
+  }
+  .tl-reorder[data-dragging] > * {
+    transition: transform var(--p-med) var(--p-ease);
+  }
+  .tl-reorder > [data-drag] {
+    position: relative;
+    z-index: 1;
+    transition: none;
+  }
+  .tl-reorder > [data-drag] > * {
+    box-shadow: var(--p-elev-3);
+  }
+  .tl-reorder[data-dragging] {
+    cursor: grabbing;
+  }
+  [dir="rtl"] .tl-head > .btn:first-child .icon {
+    scale: -1 1;
+  }
+}
