@@ -6,6 +6,8 @@ fn main() {
         "subscribe",
         "ui_ready",
         "open_url",
+        "quit_choice",
+        "tray_words",
         "update_check",
         "update_install",
     ]));
