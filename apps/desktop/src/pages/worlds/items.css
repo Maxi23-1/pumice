@@ -1,0 +1,147 @@
+@layer page {
+  /* A picture of the inventory of the game, so its colours stay near those of the game in every theme. */
+  .it-panel {
+    --slot: #8b8b8b;
+    --slot-dark: #373737;
+    --slot-light: #ffffff;
+    --slot-panel: #c6c6c6;
+    --slot-ink: #3f3f3f;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--slot-panel);
+    box-shadow:
+      inset 2px 2px 0 var(--slot-light),
+      inset -2px -2px 0 color-mix(in srgb, var(--slot-panel) 55%, black);
+    container-type: normal;
+  }
+  :root[data-mode="dark"] .it-panel {
+    --slot: #57575c;
+    --slot-dark: #242428;
+    --slot-light: #8d8d94;
+    --slot-panel: #78787f;
+    --slot-ink: #1d1d20;
+  }
+  .it-panel > .it-grid {
+    flex: 0 1 auto;
+  }
+  .it-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 9), minmax(0, 42px));
+  }
+  /* Armour in a row, then a gap, then the other hand. */
+  .it-worn {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 42px)) 12px minmax(0, 42px);
+    width: 100%;
+  }
+  .it-worn > :nth-child(5) {
+    grid-column: 6;
+  }
+  .it-gap {
+    grid-column: 1 / -1;
+    height: 8px;
+  }
+  .it-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 42px;
+    aspect-ratio: 1;
+    background: var(--slot);
+    box-shadow:
+      inset 2px 2px 0 var(--slot-dark),
+      inset -2px -2px 0 var(--slot-light);
+  }
+  .it-slot::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: white;
+    opacity: 0;
+  }
+  .it-slot:not(:disabled):hover::before {
+    opacity: 0.32;
+  }
+  .it-slot[aria-pressed="true"] {
+    z-index: 1;
+    outline: 3px solid var(--p-accent);
+    outline-offset: -2px;
+  }
+  .it-slot .it-pic {
+    width: 76%;
+  }
+  .it-pic {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+  }
+  .it-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .it-shade {
+    width: 76%;
+    opacity: 0.55;
+  }
+  .it-none {
+    width: 52%;
+    height: 52%;
+    color: var(--slot-ink, var(--p-ink-3));
+    opacity: 0.55;
+  }
+  .it-count {
+    position: absolute;
+    inset-block-end: 1px;
+    inset-inline-end: 3px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: white;
+    text-shadow: 1.5px 1.5px 0 #3f3f3f;
+  }
+  .it-glint {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    mix-blend-mode: screen;
+    mask-size: 100% 100%;
+    pointer-events: none;
+  }
+  .it-glint i {
+    position: absolute;
+    inset: -100%;
+    background-size: 128px 128px;
+    opacity: 0.62;
+    transform: rotate(-20deg);
+    animation: it-glint 9s linear infinite;
+  }
+  @keyframes it-glint {
+    to {
+      transform: rotate(-20deg) translate(-128px, 128px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .it-glint i {
+      animation: none;
+    }
+  }
+  .it-offer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    font-size: var(--p-text-s);
+    color: var(--p-ink-3);
+  }
+  .it-offer .progress {
+    width: 120px;
+  }
+}

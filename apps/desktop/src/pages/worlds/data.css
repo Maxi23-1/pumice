@@ -133,6 +133,32 @@
     color: var(--p-ink-2);
     background: var(--p-raise);
   }
+  .nb-item {
+    flex: none;
+    width: 20px;
+  }
+  .nb-item:empty {
+    display: none;
+  }
+  .nb-inside {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 12px;
+    border-top: var(--p-border) solid var(--p-line);
+  }
+  .nb-inside .it-panel {
+    flex: none;
+  }
+  .nb-inside .it-slot {
+    max-width: 34px;
+  }
+  .nb-inside .it-grid {
+    grid-template-columns: repeat(var(--columns), 34px);
+  }
+  .nb-inside .it-count {
+    font-size: 0.75rem;
+  }
   .nb-name {
     flex: none;
     max-width: 44%;

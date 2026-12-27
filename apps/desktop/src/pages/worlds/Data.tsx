@@ -8,9 +8,11 @@ import { useEvent } from "../../lib/query";
 import { query, setQuery } from "../../lib/router";
 import { Badge, Button, Callout, confirm, Dialog, Empty, ErrorNote, Icon, type MenuEntry, MenuButton, openMenu, prompt, SearchField, Select, Skeleton, Spinner, Switch, TextField, toast, toastError, VirtualList } from "../../ui/kit";
 import { type Change, countOf, Doc, isMore, type Node, pathOf, type Row, short } from "./doc";
+import { type Item, shines, SLOTS, toItem } from "./items";
 import { about, isSwitch, meaning } from "./meaning";
 import { dimensionName, openDialog } from "./shared";
 import { check, isContainer, itemKindOf, parseSnbt, printSnbt, RANGE, SnbtError, type Tag } from "./snbt";
+import { ItemPicture, nameOf, type Origin, PicturesOffer, range, Slots } from "./Slots";
 import type { TabProps } from "./World";
 import "./data.css";
 
@@ -87,13 +89,14 @@ export default function Data(props: TabProps) {
         />
       </div>
       <Show when={picked()} keyed>
-        {(id) => <Editor target={target(id)} locked={props.world.open} world={props.world.instance} />}
+        {(id) => <Editor target={target(id)} locked={props.world.open} world={props.world.instance} version={props.world.version} />}
       </Show>
     </div>
   );
 }
 
-function Editor(props: { target: NbtTarget; locked: boolean; world: string }) {
+function Editor(props: { target: NbtTarget; locked: boolean; world: string; version?: string | null }) {
+  const of = (): Origin => ({ instance: props.world, version: props.version });
   const id = JSON.stringify(props.target);
   const doc = parked.get(id) ?? new Doc(props.target);
   const [ready, setReady] = createSignal(parked.has(id));
@@ -406,6 +409,7 @@ function Editor(props: { target: NbtTarget; locked: boolean; world: string }) {
                 {(n) => (
                   <TreeRow
                     doc={doc}
+                    of={of()}
                     node={n()}
                     selected={selected() === n()}
                     editing={editing()?.node === n() ? editing()!.part : undefined}
@@ -425,6 +429,7 @@ function Editor(props: { target: NbtTarget; locked: boolean; world: string }) {
             )}
           </VirtualList>
         </div>
+        <Contents doc={doc} node={selected()} of={of()} onShow={(path) => void doc.find(path).then((n) => reveal(n), toastError)} />
         <footer class="nb-foot">
           <nav class="nb-crumbs mono" aria-label={t("worlds.nbtPath")}>
             <For each={crumbs()}>
@@ -454,6 +459,69 @@ function Editor(props: { target: NbtTarget; locked: boolean; world: string }) {
   );
 }
 
+const ID = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+/** The item or block a row is about, to show its picture: a tag with its name, or a group that holds one. */
+function itemIn(n: Node): string | undefined {
+  if (n.kind === "string") return /^(id|Name|item|block|material|icon)$/i.test(n.name ?? "") && ID.test(n.value) ? n.value : undefined;
+  if (n.kind !== "compound" || n.open) return undefined;
+  const id = n.kids.length ? n.kids.find((k) => k.name === "id" && k.kind === "string")?.value : n.preview.match(/(?:^|[{,\s])id:\s*"?([a-z0-9_.-]+:[a-z0-9_./-]+)/)?.[1];
+  return id && ID.test(id) ? id : undefined;
+}
+
+/** The items of the open container by the place of their data, for the rows of the tree. */
+const [around, setAround] = createSignal<ReadonlyMap<string, Item>>(new Map());
+
+const HOLDERS = /^(Items|Inventory|EnderItems|minecraft:container|minecraft:bundle_contents)$/;
+/** The items around the selected row, in slots as the game shows them. Click one to go to its data. */
+function Contents(props: { doc: Doc; node?: Node; of: Origin; onShow: (path: string) => void }) {
+  const holder = createMemo(() => {
+    props.doc.version();
+    for (let n = props.node; n; n = n.parent) if (n.kind === "list" && n.origin !== undefined && HOLDERS.test(n.name ?? "")) return n;
+    return undefined;
+  });
+  const [items, setItems] = createSignal<Item[]>([]);
+  createEffect(
+    on([holder, () => props.doc.version()], ([h]) => {
+      if (!h) return void setItems([]);
+      void call("nbt.read", { ...props.doc.target, at: h.origin, depth: 7, limit: 120 }).then(
+        (d) => {
+          if (holder() !== h) return;
+          const boxed = h.name === "minecraft:container";
+          const rows = (d.root.children ?? []).map((n) => {
+            if (!boxed) return toItem(n);
+            const inner = n.children?.find((c) => c.name === "item");
+            const i = inner && toItem(inner);
+            return i && { ...i, slot: Number(n.children?.find((c) => c.name === "slot")?.preview ?? 0) };
+          });
+          setItems(rows.filter((i): i is Item => !!i).map((i, k) => (h.name === "minecraft:bundle_contents" ? { ...i, slot: k } : i)));
+        },
+        () => setItems([]),
+      );
+    }),
+  );
+  createEffect(() => setAround(new Map(items().map((i) => [i.path, i]))));
+  onCleanup(() => setAround(new Map()));
+  const block = () => holder()?.parent?.kids.find((k) => k.name === "id")?.value.split(":")[1] ?? "";
+  const size = () => Math.max(holder()?.name === "Inventory" ? 36 : (SLOTS[block()] ?? 27), ...items().map((i) => (typeof i.slot === "number" && i.slot < 200 ? i.slot + 1 : 0)));
+  const slots = () => (holder()?.name === "Inventory" ? [...range(9, 36), ...range(0, 9)] : range(0, Math.min(size(), 108)));
+  return (
+    <Show when={items().length}>
+      <div class="nb-inside">
+        <div class="it-panel">
+          <div class="it-grid" style={{ "--columns": size() % 9 ? Math.min(9, size()) : 9 }}>
+            <Slots of={props.of} items={items()} slots={slots()} onPick={(i) => props.onShow(i.path)} />
+          </div>
+        </div>
+        <div class="col grow">
+          <b>{t("worlds.itemsHere", { count: items().length })}</b>
+          <span class="muted wl-small">{items().slice(0, 6).map(nameOf).join(", ")}</span>
+          <PicturesOffer of={props.of} />
+        </div>
+      </div>
+    </Show>
+  );
+}
+
 const depthOf = (n: Node): number => (n.parent ? depthOf(n.parent) + 1 : 0);
 
 const TONE: Partial<Record<TagKind, string>> = { compound: "group", list: "list", string: "text", byte_array: "list", int_array: "list", long_array: "list" };
@@ -466,6 +534,7 @@ const KindBadge = (props: { kind: TagKind }) => (
 
 function TreeRow(props: {
   doc: Doc;
+  of: Origin;
   node: Node;
   selected: boolean;
   editing?: "value" | "name";
@@ -503,6 +572,21 @@ function TreeRow(props: {
         </button>
       </Show>
       <KindBadge kind={n.kind} />
+      <Show when={v(() => (n.kind === "compound" && n.origin !== undefined ? around().get(n.origin) : undefined))} fallback={
+        <Show when={v(() => itemIn(n))}>
+          {(id) => (
+            <span class="nb-item">
+              <ItemPicture of={props.of} id={id()} size={32} fallback={<></>} />
+            </span>
+          )}
+        </Show>
+      }>
+        {(i) => (
+          <span class="nb-item" title={nameOf(i())}>
+            <ItemPicture of={props.of} id={i().id} look={i().look} shine={shines(i())} size={32} fallback={<></>} />
+          </span>
+        )}
+      </Show>
       <Show when={props.editing === "name"} fallback={<span class="nb-name truncate" data-index={n.name === undefined && n.parent ? "" : undefined}>{label()}</span>}>
         <Inline value={n.name ?? ""} problem={(x) => (n.parent!.kids.some((k) => k !== n && k.name === x) ? t("worlds.nbtNameTaken") : undefined)} done={(x, move) => (x !== undefined && setName(x), props.finish(move))} />
       </Show>

@@ -1,98 +1,13 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
-import { assetUrl, call } from "../../api/client";
-import type { GameMode, NbtDocument, NbtEdit, NbtNode, NbtTarget, WorldPlayer } from "../../api/types";
+import { call } from "../../api/client";
+import type { GameMode, NbtDocument, NbtEdit, NbtTarget, WorldPlayer } from "../../api/types";
 import { ago, t } from "../../lib/i18n";
 import { navigate } from "../../lib/router";
-import { instances } from "../../lib/state";
-import { Button, Empty, ErrorNote, Icon, type MenuEntry, openMenu, Select, Setting, Skeleton, Slider, TextField, toast, tooltip } from "../../ui/kit";
+import { Button, Empty, ErrorNote, Icon, type MenuEntry, Select, Setting, Skeleton, Slider, TextField, toast } from "../../ui/kit";
+import { type Item, shines, toItem } from "./items";
 import { dimensionName, MODES, pretty, worldPath } from "./shared";
+import { enchant, ItemPicture, nameOf, type Origin, PicturesOffer, range, Slots } from "./Slots";
 import type { TabProps } from "./World";
-
-// ---- reading items out of the tree ------------------------------------------------------------
-
-const child = (n: NbtNode | undefined, name: string) => n?.children?.find((c) => c.name === name);
-const number = (n: NbtNode | undefined) => (n ? Number(n.preview.replace(/[bsldf]$/i, "")) : undefined);
-
-interface Item {
-  path: string;
-  slot: number | string;
-  id: string;
-  count: number;
-  /** Name of the count tag, which changed in 1.20.5. Missing when the item leaves it out because it is 1. */
-  countTag?: NbtNode;
-  modern: boolean;
-  title?: string;
-  enchantments: { id: string; level: number }[];
-}
-
-/** Item names are text components: JSON until 1.21.4, NBT since then. */
-function plainText(n: NbtNode | undefined): string | undefined {
-  if (!n) return undefined;
-  if (n.kind === "compound") return child(n, "text")?.preview || undefined;
-  if (n.kind !== "string") return undefined;
-  const flat = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(v) ? v.map(flat).join("") : v && typeof v === "object" ? `${(v as { text?: string }).text ?? ""}${flat((v as { extra?: unknown }).extra ?? "")}` : "");
-  try {
-    return flat(JSON.parse(n.preview)) || undefined;
-  } catch {
-    return n.preview.replace(/§./g, "") || undefined;
-  }
-}
-
-function toItem(n: NbtNode, slot?: string): Item | undefined {
-  const id = child(n, "id")?.preview;
-  if (!id || id === "minecraft:air") return undefined;
-  const [tag, comps] = [child(n, "tag"), child(n, "components")];
-  const list = child(tag, "Enchantments") ?? child(tag, "StoredEnchantments");
-  const map = child(comps, "minecraft:enchantments") ?? child(comps, "minecraft:stored_enchantments");
-  const levels = child(map, "levels") ?? map;
-  const countTag = child(n, "count") ?? child(n, "Count");
-  return {
-    path: n.path,
-    slot: slot ?? number(child(n, "Slot")) ?? 0,
-    id: id.replace(/s$/, (c) => (/^\d+s$/.test(id) ? "" : c)),
-    count: number(countTag) ?? 1,
-    countTag,
-    modern: !child(n, "Count"),
-    title: plainText(child(comps, "minecraft:custom_name") ?? child(child(tag, "display"), "Name")),
-    enchantments: [
-      ...(list?.children ?? []).map((e) => ({ id: child(e, "id")?.preview ?? "", level: number(child(e, "lvl")) ?? 1 })),
-      ...(levels?.children ?? []).filter((e) => e.kind === "int").map((e) => ({ id: e.name!, level: number(e) ?? 1 })),
-    ].filter((e) => e.id),
-  };
-}
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-const nameOf = (i: Item) => i.title ?? (/^\d+$/.test(i.id) ? t("worlds.oldItem", { id: i.id }) : pretty(i.id));
-
-// Pictures come from the player's own copy of the game, so there are none until a version is installed.
-const [pictures, setPictures] = createSignal<boolean>();
-let probing = false;
-function wantPictures() {
-  if (probing || !instances().some((i) => i.state === "ready")) return;
-  probing = true;
-  const img = new Image();
-  img.onload = () => setPictures(true);
-  img.onerror = () => setPictures(false);
-  img.src = assetUrl("/game-texture/item/diamond.png");
-}
-
-const FACES = ["item/#.png", "block/#.png", "block/#_side.png", "block/#_front.png", "block/#_top.png"];
-function ItemPicture(props: { id: string }) {
-  const [tried, setTried] = createSignal(0);
-  createEffect(on(() => props.id, () => setTried(0), { defer: true }));
-  const name = () => (props.id.startsWith("minecraft:") ? props.id.slice(10) : undefined);
-  const hue = () => [...props.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const letters = () =>
-    pretty(props.id)
-      .split(" ")
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join("");
-  return (
-    <Show when={pictures() && name() && tried() < FACES.length} fallback={<span class="pl-tile" style={{ "--h": hue() }}>{letters()}</span>}>
-      <img class="pixelated" src={assetUrl(`/game-texture/${FACES[tried()]!.replace("#", name()!)}`)} width={32} height={32} alt="" loading="lazy" decoding="async" onError={() => setTried(tried() + 1)} />
-    </Show>
-  );
-}
 
 // ---- page -------------------------------------------------------------------------------------
 
@@ -128,7 +43,6 @@ export default function Players(props: TabProps) {
 }
 
 function Player(props: TabProps & { player: WorldPlayer; name: string }) {
-  wantPictures();
   const p = () => props.player;
   // Until 26.1 the owner lives in level.dat, and that copy wins over the file.
   const home = { instance: props.world.instance, world: props.world.folder };
@@ -151,7 +65,7 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
         }
       }
       const has = (n: string) => found!.root.children?.some((c) => c.name === n && c.count);
-      const read = async (n: string) => (has(n) ? ((await call("nbt.read", { ...from.target, at: `${from.prefix}${from.prefix ? "." : ""}${n}`, depth: 5, limit: 120 })).root.children ?? []) : []);
+      const read = async (n: string) => (has(n) ? ((await call("nbt.read", { ...from.target, at: `${from.prefix}${from.prefix ? "." : ""}${n}`, depth: 8, limit: 120 })).root.children ?? []) : []);
       const [inventory, ender, worn] = await Promise.all([read("Inventory"), read("EnderItems"), read("equipment")]);
       setWhere(from);
       setBags({
@@ -219,38 +133,8 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
     { label: t("worlds.lookInside"), icon: "braces", onSelect: data },
     { label: t("common.remove"), icon: "trash-2", tone: "danger", disabled: props.world.open, onSelect: () => removeItem(i) },
   ];
-  const Slots = (s: { items: Item[]; slots: (number | string)[]; icons?: (string | undefined)[] }) => (
-    <For each={s.slots}>
-      {(slot, n) => {
-        const i = () => s.items.find((x) => x.slot === slot);
-        return (
-          <button
-            type="button"
-            class="pl-slot"
-            aria-pressed={!!i() && picked() === i()!.path}
-            aria-label={i() ? `${nameOf(i()!)} × ${i()!.count}` : t("worlds.emptySlot")}
-            disabled={!i()}
-            data-magic={i()?.enchantments.length ? "" : undefined}
-            onClick={() => setPicked(picked() === i()!.path ? undefined : i()!.path)}
-            onContextMenu={(e) => i() && openMenu(e, itemMenu(i()!))}
-            ref={(el) => tooltip(el, () => i() && `${nameOf(i()!)}${i()!.enchantments.length ? `\n${i()!.enchantments.map(enchant).join(", ")}` : ""}`)}
-          >
-            <Show when={i()} fallback={<Show when={s.icons?.[n()]}>{(x) => <Icon name={x() as "shield"} size={17} />}</Show>}>
-              {(x) => (
-                <>
-                  <ItemPicture id={x().id} />
-                  <Show when={x().count > 1}>
-                    <span class="pl-count num">{x().count}</span>
-                  </Show>
-                </>
-              )}
-            </Show>
-          </button>
-        );
-      }}
-    </For>
-  );
-  const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
+  const of = (): Origin => ({ instance: props.world.instance, version: props.world.version });
+  const Bag = (b: { items: Item[]; slots: (number | string)[] }) => <Slots of={of()} items={b.items} slots={b.slots} picked={picked()} onPick={(i) => setPicked(picked() === i.path ? undefined : i.path)} menu={itemMenu} />;
   const armour = () => (bags()?.inventory.some((i) => typeof i.slot === "string") || field("equipment") ? ["head", "chest", "legs", "feet", "offhand"] : [103, 102, 101, 100, -106]);
   const hasOther = () => bags()!.inventory.filter((i) => typeof i.slot === "number" && !((i.slot >= 0 && i.slot < 36) || (i.slot >= 100 && i.slot < 104) || i.slot === -106));
   const pos = () => p().position?.map((v) => String(Math.round(v * 10) / 10)) ?? ["0", "0", "0"];
@@ -264,14 +148,15 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
       <div class="pl-main">
         <section class="card col" data-pad>
           <h2 class="wd-h2">{t("worlds.inventory")}</h2>
-          <div class="pl-bag">
-            <div class="pl-armour">
-              <Slots items={bags()!.inventory} slots={armour()} icons={[undefined, "shirt", undefined, undefined, "shield"]} />
+          <PicturesOffer of={of()} />
+          <div class="it-panel">
+            <div class="it-worn">
+              <Bag items={bags()!.inventory} slots={armour()} />
             </div>
-            <div class="pl-grid">
-              <Slots items={bags()!.inventory} slots={range(9, 36)} />
-              <i class="pl-gap" />
-              <Slots items={bags()!.inventory} slots={range(0, 9)} />
+            <div class="it-grid">
+              <Bag items={bags()!.inventory} slots={range(9, 36)} />
+              <i class="it-gap" />
+              <Bag items={bags()!.inventory} slots={range(0, 9)} />
             </div>
           </div>
           <Show when={hasOther().length}>
@@ -279,9 +164,10 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
           </Show>
           <Show when={item()} fallback={<p class="hint">{bags()!.inventory.length || bags()!.ender.length ? t("worlds.pickItem") : t("worlds.nothingCarried")}</p>}>
             {(i) => (
+              <>
               <div class="pl-item">
-                <span class="pl-slot" data-static>
-                  <ItemPicture id={i().id} />
+                <span class="pl-item-pic">
+                  <ItemPicture of={of()} id={i().id} look={i().look} shine={shines(i())} size={128} />
                 </span>
                 <div class="grow">
                   <b class="truncate" style={{ display: "block" }}>
@@ -292,12 +178,22 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
                 <TextField size="s" inputmode="numeric" aria-label={t("worlds.count")} fieldStyle={{ width: "62px" }} value={String(i().count)} disabled={props.world.open} onCommit={(v) => void setCount(i(), v)} />
                 <Button size="s" tone="ghost" icon="trash-2" tip={t("common.remove")} disabled={props.world.open} onClick={() => removeItem(i())} />
               </div>
+              <Show when={i().holds.length}>
+                <div class="it-panel" aria-label={t("worlds.inside")}>
+                  <div class="it-grid">
+                    <Slots of={of()} items={i().holds} slots={range(0, Math.max(27, ...i().holds.map((x) => Number(x.slot) + 1)))} />
+                  </div>
+                </div>
+              </Show>
+              </>
             )}
           </Show>
           <h2 class="wd-h2">{t("worlds.enderChest")}</h2>
           <Show when={bags()!.ender.length} fallback={<p class="hint">{t("worlds.enderEmpty")}</p>}>
-            <div class="pl-grid">
-              <Slots items={bags()!.ender} slots={range(0, 27)} />
+            <div class="it-panel">
+              <div class="it-grid">
+                <Bag items={bags()!.ender} slots={range(0, 27)} />
+              </div>
             </div>
           </Show>
         </section>
@@ -372,5 +268,3 @@ function Player(props: TabProps & { player: WorldPlayer; name: string }) {
     </Show>
   );
 }
-
-const enchant = (e: { id: string; level: number }) => `${/^\d+s?$/.test(e.id) ? `#${e.id}` : pretty(e.id)} ${ROMAN[e.level] ?? e.level}`.trim();
