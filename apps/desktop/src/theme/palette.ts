@@ -52,13 +52,13 @@ export const COLOR_TOKENS = [
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 export type Palette = Record<ColorToken, string>;
 
-export const DEFAULT_SEED: Seed = { accent: "#f5b83d", tint: 0.35, contrast: 0.5 };
+export const DEFAULT_SEED: Seed = { accent: "#f5b83d", tint: 0.18, contrast: 0.5 };
 
 export function buildPalette(seed: Seed, mode: Mode): Palette {
   const a = hexToLch(seed.accent);
   const h = seed.hue ?? a.h;
   // A grey accent must not tint anything.
-  const chroma = (max: number) => (seed.hue === undefined && a.c < 0.02 ? 0 : max * seed.tint);
+  const chroma = (max: number) => (seed.hue === undefined && a.c < 0.02 ? 0 : max * 2 * seed.tint);
   const k = 0.7 + seed.contrast * 0.6;
   const grey = (l: number, c = 0.02) => lchToHex({ l, c: chroma(c), h });
 

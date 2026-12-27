@@ -1,0 +1,201 @@
+@layer page {
+  .set {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 34px;
+    max-width: 1120px;
+  }
+  .set-nav {
+    position: sticky;
+    top: 26px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .set-nav h1 {
+    margin: 0 0 14px 10px;
+    font-family: var(--p-font-display);
+    font-size: var(--p-text-2xl);
+    font-weight: 680;
+    letter-spacing: -0.022em;
+  }
+  .set-nav .menu-item {
+    min-height: 38px;
+    color: var(--p-ink-2);
+  }
+  .set-nav .menu-item[aria-current="page"] {
+    background: var(--p-accent-soft);
+    color: var(--p-accent-text);
+  }
+  .set-nav .menu-item[aria-current="page"] .icon {
+    color: inherit;
+  }
+  .set-body {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    min-width: 0;
+    padding-top: 4px;
+  }
+  .set-group > header {
+    margin-bottom: 10px;
+  }
+  .set-group > header h2 {
+    font-size: var(--p-text-l);
+    font-weight: var(--p-weight-strong);
+  }
+  .set-group > header p {
+    color: var(--p-ink-3);
+    margin-top: 2px;
+  }
+
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 12px;
+  }
+  .theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 9px 9px 12px;
+    border-radius: var(--p-radius-l);
+    background: var(--p-card);
+    box-shadow: inset 0 0 0 1px var(--p-line);
+  }
+  .theme[data-on] {
+    box-shadow: inset 0 0 0 2.5px var(--p-accent-text);
+  }
+  .theme > .pick {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .theme > .row {
+    padding: 0 4px;
+  }
+  .theme .btn {
+    position: relative;
+  }
+  .theme-art {
+    display: grid;
+    grid-template: "d h" 34px "d c" 1fr / 20px 1fr;
+    gap: 6px;
+    height: 104px;
+    padding: 8px;
+    border-radius: 11px;
+    overflow: hidden;
+  }
+  .theme-art i {
+    border-radius: 6px;
+  }
+  .theme-art[data-look="blocks"],
+  .theme-art[data-look="blocks"] i {
+    border-radius: 0;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .swatches > * {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    color: #fff;
+    box-shadow: var(--p-edge);
+  }
+  .swatches > [aria-checked="true"],
+  .swatches > [data-on] {
+    outline: 2.5px solid var(--p-ink);
+    outline-offset: 2.5px;
+  }
+  .swatches input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .editor {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .editor-tokens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 6px 18px;
+  }
+  .editor-token {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+  .editor-token input[type="color"] {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px var(--p-line-strong);
+  }
+  .editor-token input::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .editor-token input::-webkit-color-swatch {
+    border: 0;
+  }
+
+  .order {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 44px;
+    padding: 4px 8px 4px 12px;
+    border-radius: var(--p-radius-m);
+    background: var(--p-raise);
+    transition: opacity var(--p-fast);
+  }
+  .order-item[data-off] {
+    opacity: 0.55;
+  }
+  .order-item[data-drag] {
+    outline: 2px solid var(--p-accent-text);
+  }
+  .order-item > .icon:first-child {
+    color: var(--p-ink-3);
+    cursor: grab;
+  }
+  .order-item > .icon {
+    font-size: 1.05rem;
+  }
+  @media (max-width: 1000px) {
+    .set {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .set-nav {
+      position: static;
+      flex-flow: row wrap;
+    }
+    .set-nav h1 {
+      width: 100%;
+    }
+    .set-nav .menu-item {
+      width: auto;
+    }
+  }
+}

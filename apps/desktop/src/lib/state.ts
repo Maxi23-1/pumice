@@ -99,12 +99,29 @@ export function refreshLook() {
   root.style.setProperty("--p-scale", String(u.scale));
 }
 
+/** Read the user's themes, and the CSS of the active one, which the list leaves out. */
 export async function loadThemes() {
   try {
-    const list = (await callRaw("themes.list")) as { themes?: Theme[] } | Theme[];
-    setUserThemes((Array.isArray(list) ? list : (list.themes ?? [])).filter((x) => !BUILTIN.some((b) => b.id === x.id)));
+    const { themes: list } = (await callRaw("themes.list")) as { themes: (Omit<Theme, "pumiceTheme"> & { hasCss?: boolean })[] };
+    const active = ui().theme;
+    const full = await Promise.all(
+      list.map(async (x): Promise<Theme> => {
+        const css = x.id === active && x.hasCss ? ((await callRaw("themes.get", { id: x.id })) as { css: string }).css : undefined;
+        return { ...x, pumiceTheme: 1, css };
+      }),
+    );
+    setUserThemes(full);
   } catch {
     setUserThemes([]);
+  }
+}
+
+/** Switch theme, taking the layout it suggests only when asked to. */
+export async function chooseTheme(id: string) {
+  await setUi({ theme: id });
+  if (!BUILTIN.some((b) => b.id === id)) {
+    await loadThemes();
+    refreshLook();
   }
 }
 

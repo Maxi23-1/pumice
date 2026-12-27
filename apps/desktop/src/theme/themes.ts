@@ -17,6 +17,10 @@ export interface Theme {
   tokens?: { all?: Record<string, string>; dark?: Record<string, string>; light?: Record<string, string> };
   layout?: Record<string, unknown>;
   css?: string;
+  fonts?: { family: string; file: string; weight?: string; italic?: boolean }[];
+  /** Id of the plugin that brings this theme. Such themes are read-only. */
+  plugin?: string | null;
+  preview?: string | null;
   /** Comes with the launcher and cannot be edited, only copied. */
   builtin?: boolean;
 }
@@ -49,7 +53,7 @@ export const BUILTIN: Theme[] = [
     description: "True black for OLED screens, with crisp edges.",
     modes: ["dark"],
     style: "classic",
-    seed: { black: true, tint: 0.15, contrast: 0.62 },
+    seed: { black: true, tint: 0.08, contrast: 0.62 },
     tokens: { all: { "--p-radius-m": "10px", "--p-radius-l": "14px" } },
     builtin: true,
   },
@@ -60,7 +64,7 @@ export const BUILTIN: Theme[] = [
     description: "Cool blue-green depths, whatever your accent is.",
     modes: ["dark", "light"],
     style: "classic",
-    seed: { hue: 210, tint: 1.35, contrast: 0.55 },
+    seed: { hue: 210, tint: 0.68, contrast: 0.55 },
     builtin: true,
   },
   {
@@ -70,7 +74,7 @@ export const BUILTIN: Theme[] = [
     description: "Warm, dark reds lit by embers.",
     modes: ["dark"],
     style: "classic",
-    seed: { hue: 22, tint: 1.7, contrast: 0.5 },
+    seed: { hue: 22, tint: 0.85, contrast: 0.5 },
     builtin: true,
   },
   {

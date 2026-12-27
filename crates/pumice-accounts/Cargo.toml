@@ -8,13 +8,29 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
+base64.workspace = true
 futures-util.workspace = true
+hex.workspace = true
+image.workspace = true
+md-5.workspace = true
 parking_lot.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
+uuid.workspace = true
+# Authenticated encryption of the token file. No default features: the nonce comes from `getrandom`.
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+# Already in the tree through uuid and rustls; used for keys, nonces, PKCE and state.
+getrandom = "0.4"
+# Credential Manager, macOS Keychain and Secret Service behind one API. Holds a single 32-byte key.
+keyring = "4.2"
 
 [dev-dependencies]
 tempfile.workspace = true
+# Captures every log line of the no-leak test.
+tracing-subscriber.workspace = true
