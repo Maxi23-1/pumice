@@ -24,6 +24,9 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | Horizon | Signature, download and preparation work, and its menu opened when started by hand. Not started with the Play button |
 | Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
 | Modrinth and Hangar | Search, filters, installation with dependencies, updates and modpacks against the real services |
+| CurseForge without a key | Search, mods with their dependencies, updates by fingerprint, changelogs and a modpack (Fabulously Optimized) through the public mirror. With the mirror made to hang, the other sources answered as fast as always. A file put into a test folder by hand was noticed and installed; a real download through the browser was not tried |
+| SpigotMC through Spiget | Search, Vault from Spiget, ViaVersion and SkinsRestorer from their GitHub releases, updates |
+| Server directory | Three lists at once, with their repeats joined (`play.` addresses, several addresses of one server) and players counted by our own ping |
 | Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. A merge of two packs (5,109 files, 0.9 s) was looked at in the game: colours from one, textures from the other |
 | World editor, map and backups | Copies of a 26.2 and a 1.21.1 world: 24,659 chunks read, and about 310 data files written back byte for byte |
 | Command line | Creating, starting, listing and closing a game; crash analysis; timeline |
