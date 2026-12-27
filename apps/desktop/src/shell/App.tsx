@@ -8,6 +8,7 @@ import { CommandPalette } from "./CommandPalette";
 import { CreateHost } from "./create";
 import { Dock } from "./Dock";
 import { DropHost } from "./DropHost";
+import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
 import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
@@ -71,6 +72,7 @@ export function App() {
 }
 
 function Shell() {
+  useNotices();
   const page = createMemo(() => PAGES[segments()[0] ?? ""] ?? Home);
   const scrolls = new Map<string, number>();
   let scroller!: HTMLDivElement;

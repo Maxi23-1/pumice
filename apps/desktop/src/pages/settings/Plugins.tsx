@@ -10,7 +10,8 @@ import { Group } from "./parts";
 import { asking, fromFile, fromFolder, fromLink, propose, review, stopAsking } from "./plugins/install";
 import { PanelHost, panelsAt, usePlugins } from "./plugins/PanelHost";
 import { PermissionDialog, PermissionList, PluginIcon } from "./plugins/PermissionDialog";
-import { runCommand, usePluginRuntime } from "./plugins/runtime";
+import { runCommand } from "./plugins/command";
+import { usePluginRuntime } from "./plugins/runtime";
 
 const STATE: Record<PluginInfo["status"], Status | undefined> = { running: "ok", idle: "ok", disabled: undefined, needs_approval: "warn", withdrawn: "danger", broken: "danger" };
 

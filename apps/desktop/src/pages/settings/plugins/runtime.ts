@@ -2,12 +2,12 @@
 // `usePluginRuntime()` belongs in the shell, so that it works on every page. A second call while
 // the first one lives does nothing.
 import { onCleanup } from "solid-js";
-import { call } from "../../../api/client";
 import { copyText } from "../../../lib/files";
 import { t } from "../../../lib/i18n";
 import { useEvent } from "../../../lib/query";
 import { useCommands } from "../../../shell/CommandPalette";
-import { toast, toastError } from "../../../ui/kit";
+import { toast } from "../../../ui/kit";
+import { runCommand } from "./command";
 import { pluginIcon, usePlugins } from "./PanelHost";
 
 let owner: symbol | undefined;
@@ -41,24 +41,4 @@ export function usePluginRuntime() {
       () => toast({ tone: "info", title: t("plugins.wantsCopy", { name }), action: { label: t("common.copy"), run: () => copyText(p.text) } }),
     );
   });
-}
-
-/** Run a command and show its answer when it is something a person can read. */
-export async function runCommand(id: string, command: string, title: string) {
-  try {
-    const { result } = await call("plugins.runCommand", { id, command });
-    const body =
-      typeof result === "string" || typeof result === "number"
-        ? String(result)
-        : result && typeof result === "object" && !Array.isArray(result)
-          ? Object.entries(result)
-              .filter(([, v]) => typeof v === "string" || typeof v === "number")
-              .slice(0, 4)
-              .map(([k, v]) => `${k}: ${v}`)
-              .join(", ")
-          : undefined;
-    toast({ tone: "ok", title, body: body || undefined });
-  } catch (e) {
-    toastError(e);
-  }
 }
