@@ -495,7 +495,7 @@ async fn ready(ctx: &Ctx, mut job: Job, online: bool) -> Result<Ready> {
         }
         let (unit, val) = (job.steps[i].0.clone(), job.steps[i].1.clone().unwrap_or_default());
         let answer = if !online && !job.here.contains_key(&unit) {
-            Err(text!("sync.skip.later", "It has to be downloaded. Use \"Sync now\"."))
+            Err(text!("sync.skip.later", "It has to be downloaded. Use \"Update now\"."))
         } else {
             match resolve(ctx, &job.side, &unit, &val, &job.here).await {
                 Ok(a) => a,

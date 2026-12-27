@@ -260,10 +260,27 @@ impl InstanceStore {
         map
     }
 
-    /// Forget the cache, for when files were changed outside the launcher.
+    /// Look at the folder again. The command line and the window are two processes, and people edit
+    /// files by hand. Says which instances are different, and nothing when none is.
     pub fn reload(&self) {
-        *self.cache.write() = None;
-        self.events.emit(Event::InstancesChanged { ids: vec![] });
+        let ids: Vec<String> = {
+            let mut cache = self.cache.write();
+            let old = cache.take().unwrap_or_default();
+            let mut fresh = self.scan();
+            for (id, i) in &mut fresh {
+                // `scan` takes an unfinished installation for a broken one. This one is still going.
+                if old.get(id).is_some_and(|o| o.state == InstallState::Installing) && i.state == InstallState::Broken {
+                    Arc::make_mut(i).state = InstallState::Installing;
+                }
+            }
+            let changed = fresh.iter().filter(|(id, i)| old.get(*id) != Some(*i)).map(|(id, _)| id.clone());
+            let ids = changed.chain(old.keys().filter(|id| !fresh.contains_key(*id)).cloned()).collect();
+            *cache = Some(fresh);
+            ids
+        };
+        if !ids.is_empty() {
+            self.events.emit(Event::InstancesChanged { ids });
+        }
     }
 
     pub fn list(&self) -> Vec<Arc<Instance>> {
@@ -337,7 +354,12 @@ impl InstanceStore {
             let mut guard = self.cache.write();
             let map = guard.as_mut().ctx("Instances are not loaded")?;
             let current = map.get(id).ok_or_else(|| Error::not_found(format!("There is no instance called \"{id}\"")))?;
-            let mut next = (**current).clone();
+            // Another process may have written since, so start from the file.
+            let mut next =
+                fsx::read_json::<Instance>(&self.paths.instance(id).join("instance.json")).unwrap_or_else(|_| (**current).clone());
+            if next.state == InstallState::Installing {
+                next.state = current.state;
+            }
             f(&mut next)?;
             next.id = id.to_string();
             if next == **current {
@@ -378,6 +400,19 @@ mod tests {
         assert_eq!((a.id.as_str(), b.id.as_str()), ("my-pack", "my-pack-2"));
         store.update("my-pack", |i| i.notes = "hi".into()).unwrap();
         assert!(store.find("MY PACK").is_err(), "ambiguous names are refused");
+
+        // A second process, such as the command line next to the window.
+        let bus = EventBus::default();
+        let other = InstanceStore::new(paths.clone(), bus.clone());
+        other.list();
+        store.update("my-pack-2", |i| i.group = Some("G".into())).unwrap();
+        other.update("my-pack-2", |i| i.notes = "both survive".into()).unwrap();
+        let mut events = bus.subscribe();
+        other.reload();
+        assert!(events.try_recv().is_err(), "nothing is new");
+        store.reload();
+        let both = store.get("my-pack-2").unwrap();
+        assert_eq!((both.group.as_deref(), both.notes.as_str()), (Some("G"), "both survive"));
 
         let fresh = InstanceStore::new(paths, EventBus::default());
         assert_eq!(fresh.get("my-pack").unwrap().notes, "hi");

@@ -575,7 +575,7 @@ impl Host {
                     return Err(self.refuse("Plugins cannot remove a whole folder root"));
                 }
                 if root == FsRoot::Instance {
-                    fsx::trash_or_remove(&path)?
+                    fsx::trash(&path)?
                 } else {
                     fsx::remove_all(&path)?
                 }

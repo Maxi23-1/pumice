@@ -164,9 +164,23 @@ impl SettingsStore {
         self.current.read().clone()
     }
 
+    /// Read the file again, for when another process changed it. Says whether anything is new.
+    pub fn reload(&self) -> bool {
+        let mut guard = self.current.write();
+        let next = self.newest(&guard);
+        let new = next != **guard;
+        *guard = Arc::new(next);
+        new
+    }
+
+    /// The window and the command line may be open at the same time, so changes start from the file.
+    fn newest(&self, known: &Settings) -> Settings {
+        fsx::read_json_opt(&self.path).ok().flatten().unwrap_or_else(|| known.clone())
+    }
+
     pub fn update(&self, f: impl FnOnce(&mut Settings)) -> Result<Arc<Settings>> {
         let mut guard = self.current.write();
-        let mut next = (**guard).clone();
+        let mut next = self.newest(&guard);
         f(&mut next);
         fsx::write_json(&self.path, &next)?;
         *guard = Arc::new(next);
@@ -176,7 +190,7 @@ impl SettingsStore {
     /// RFC 7396 merge patch: send only what changes, `null` resets a value to its default.
     pub fn patch(&self, patch: &Value) -> Result<Arc<Settings>> {
         let mut guard = self.current.write();
-        let mut doc = serde_json::to_value(&**guard)?;
+        let mut doc = serde_json::to_value(self.newest(&guard))?;
         merge_patch(&mut doc, patch);
         let next: Settings = serde_json::from_value(doc)?;
         fsx::write_json(&self.path, &next)?;

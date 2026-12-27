@@ -62,6 +62,22 @@ pub async fn launch(ctx: &Ctx, req: LaunchRequest) -> Result<GameState> {
     launch_as(ctx, req, None).await
 }
 
+/// Work that replaces files a game reads while it starts.
+const CHANGING: &[&str] = &[
+    "content.install",
+    "content.update",
+    "content.switchVersion",
+    "packs.install",
+    "packs.update",
+    "timeline.restore",
+    "timeline.undo",
+    "timeline.switchBranch",
+    "worlds.restore",
+    "worlds.deleteChunks",
+    "worlds.prune",
+    "lab.apply",
+];
+
 /// The same with a ready account, for tests and tools.
 pub async fn launch_as(ctx: &Ctx, req: LaunchRequest, account: Option<LaunchAccount>) -> Result<GameState> {
     let inst = ctx.instances.find(&req.instance)?;
@@ -69,6 +85,11 @@ pub async fn launch_as(ctx: &Ctx, req: LaunchRequest, account: Option<LaunchAcco
     let sessions = ctx.ext::<Sessions>();
     if !req.allow_second && !req.dry_run && elsewhere(ctx, &inst.id).await {
         return Err(running_error());
+    }
+    if !req.dry_run && CHANGING.iter().any(|kind| ctx.tasks.busy(kind, &inst.id)) {
+        return Err(Error::conflict("The files of this instance are still being changed")
+            .key("error.game.changing")
+            .hint("Wait until that finishes, then play."));
     }
     let state = new_state(&inst.id, req.target.clone(), None);
     if req.dry_run {

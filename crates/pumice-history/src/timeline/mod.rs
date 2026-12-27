@@ -624,7 +624,7 @@ pub fn register(r: &mut Registry) {
             if p.save_policy {
                 ctx.settings.set_module(MODULE, &Prefs { retention: policy.clone() })?;
             }
-            let spec = TaskSpec::new("timeline.prune", text!("task.timeline.prune", "Cleaning up the history"));
+            let spec = TaskSpec::new("timeline.prune", text!("task.timeline.prune", "Cleaning up the timeline"));
             Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
                 fsx::blocking(move || gc::prune(&ctx, &ids, &policy, p.dry_run, gc::GRACE, &t)).await
             }))

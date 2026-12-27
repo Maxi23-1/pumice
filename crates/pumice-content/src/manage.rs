@@ -155,7 +155,7 @@ pub async fn toggle(ctx: &Ctx, p: ToggleParams) -> Result<ToggleResult> {
     must_have(&lock, &paths)?;
     stopped(ctx, &inst.id, &paths)?;
     let shown: Vec<&str> = lock.entries.iter().filter(|e| paths.contains(&e.path)).map(|e| e.name.as_str()).collect();
-    hooks::before_change(ctx, &inst.id, text!("timeline.content.toggle", "Before switching {name}", name = names(&shown))).await;
+    hooks::before_change(ctx, &inst.id, text!("timeline.content.toggle", "Before switching {name} on or off", name = names(&shown))).await;
     let entries = set_enabled(ctx, &inst.id, &paths, p.enabled).await?;
     let lock = scan::scan(ctx, &inst.id).await?;
     let off: Vec<String> = entries.iter().filter(|e| !e.enabled).map(|e| e.path.clone()).collect();

@@ -239,6 +239,13 @@ export async function boot() {
   });
 
   await loadInstances();
+  // The command line may have changed things meanwhile. The core answers with events, if at all.
+  let looked = 0;
+  addEventListener("focus", () => {
+    if (Date.now() - looked < 2000) return;
+    looked = Date.now();
+    void call("instances.reload").catch(() => {});
+  });
   // Not needed for the first paint.
   queueMicrotask(async () => {
     if (!BUILTIN.some((b) => b.id === ui().theme)) await loadThemes().then(refreshLook);

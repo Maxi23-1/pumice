@@ -365,10 +365,15 @@ pub fn register(r: &mut Registry) {
     r.add(
         "instances.reload",
         Scope::InstancesRead,
-        "Read the instances folder again after outside changes.",
-        |ctx, _: NoParams| async move {
-            ctx.instances.reload();
-            Ok(Ok_::Yes)
+        "Read the instances and the settings again after outside changes, such as those of the command line.",
+        |ctx, _: NoParams| {
+            fsx::blocking(move || {
+                if ctx.settings.reload() {
+                    ctx.events.emit(Event::SettingsChanged);
+                }
+                ctx.instances.reload();
+                Ok(Ok_::Yes)
+            })
         },
     );
 }
