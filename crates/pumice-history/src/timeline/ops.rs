@@ -107,6 +107,7 @@ pub fn take(ctx: &Ctx, id: &str, t: Take) -> Result<(Snapshot, bool)> {
     let _g = gate.0.read();
     let repo = Repo::new(ctx, id);
     recover(&repo)?;
+    super::gc::note(ctx, id)?;
     let cap = capture(&repo, &t.worlds)?;
     record(&repo, &cap, t)
 }
@@ -293,8 +294,10 @@ fn execute(repo: &Repo, writes: &Tree, removes: &[String], lock: Option<ContentL
             break;
         }
     }
+    // Where `A` and `a` are one file, writing the one has replaced the other.
+    let written: std::collections::HashSet<String> = writes.keys().map(|p| fsx::path_key(p)).collect();
     let failed = failed.or_else(|| {
-        removes.iter().find_map(|p| {
+        removes.iter().filter(|p| !written.contains(&fsx::path_key(p))).find_map(|p| {
             task.advance(1);
             files::take_away(&game, p).err()
         })

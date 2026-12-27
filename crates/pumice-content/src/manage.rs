@@ -32,6 +32,12 @@ fn must_have(lock: &ContentLock, paths: &[String]) -> Result<()> {
     }
 }
 
+/// The game keeps its mods open: replacing them under it breaks it, or half of the change fails.
+/// Packs and shaders may change, because the game can load them again.
+fn stopped(ctx: &Ctx, id: &str, paths: &[String]) -> Result<()> {
+    if paths.iter().any(|p| p.starts_with("mods/")) { hooks::not_running(ctx, id) } else { Ok(()) }
+}
+
 /// Names for the timeline: "Sodium, Iris and 3 more".
 fn names(list: &[&str]) -> String {
     match list.len() {
@@ -53,6 +59,9 @@ pub struct RemoveParams {
     /// Only tell what would happen.
     #[serde(default)]
     pub dry_run: bool,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -67,8 +76,12 @@ pub struct RemoveResult {
 
 pub async fn remove(ctx: &Ctx, p: RemoveParams) -> Result<RemoveResult> {
     let inst = ctx.instances.find(&p.instance)?;
-    let paths = normal(&p.paths);
+    let mut paths = normal(&p.paths);
     let lock = scan::scan(ctx, &inst.id).await?;
+    if p.permanent {
+        // The second try: the trash took some of them the first time.
+        paths.retain(|p| lock.get(p).is_some());
+    }
     must_have(&lock, &paths)?;
     let files = graph::sources(ctx, &lock.entries)?;
     // Libraries nobody needed before are not this removal's business.
@@ -88,6 +101,7 @@ pub async fn remove(ctx: &Ctx, p: RemoveParams) -> Result<RemoveResult> {
     if p.dry_run || goes.is_empty() {
         return Ok(out);
     }
+    stopped(ctx, &inst.id, &goes)?;
     let shown: Vec<&str> = out.removed.iter().map(|e| e.name.as_str()).collect();
     hooks::before_change(ctx, &inst.id, text!("timeline.content.remove", "Before removing {name}", name = names(&shown))).await;
     let _guard = ctx.ext::<State>().guard(&inst.id).await;
@@ -95,13 +109,16 @@ pub async fn remove(ctx: &Ctx, p: RemoveParams) -> Result<RemoveResult> {
     let id = inst.id.clone();
     fsx::blocking(move || {
         let game = c.paths.game_dir(&id);
-        for p in &goes {
+        let mut refused = None;
+        for path in &goes {
             // The lock file is user-editable, so its paths are not trusted either.
-            fsx::safe_join(&game, p)?;
-            let disk = file_on_disk(&game, p);
-            discard(&disk).map_err(|e| busy(e, p))?;
+            fsx::safe_join(&game, path)?;
+            match discard(&file_on_disk(&game, path), p.permanent) {
+                Err(e) if e.code == ErrorCode::TrashUnavailable => refused = Some(e),
+                other => other.map_err(|e| busy(e, path))?,
+            }
         }
-        Ok(())
+        refused.map_or(Ok(()), Err)
     })
     .await?;
     scan_held(ctx, &inst.id).await?;
@@ -136,6 +153,7 @@ pub async fn toggle(ctx: &Ctx, p: ToggleParams) -> Result<ToggleResult> {
     let paths = normal(&p.paths);
     let lock = scan::scan(ctx, &inst.id).await?;
     must_have(&lock, &paths)?;
+    stopped(ctx, &inst.id, &paths)?;
     let shown: Vec<&str> = lock.entries.iter().filter(|e| paths.contains(&e.path)).map(|e| e.name.as_str()).collect();
     hooks::before_change(ctx, &inst.id, text!("timeline.content.toggle", "Before switching {name}", name = names(&shown))).await;
     let entries = set_enabled(ctx, &inst.id, &paths, p.enabled).await?;
@@ -452,6 +470,7 @@ pub async fn update_now(ctx: &Ctx, inst: &Instance, paths: Vec<String>, task: &T
     if updates.iter().all(|u| !u.enabled) {
         plan.enable.clear();
     }
+    stopped(ctx, &inst.id, &updates.iter().map(|u| u.path.clone()).collect::<Vec<_>>())?;
     let count = plan.steps.iter().filter(|s| s.reason == StepReason::Requested).count();
     hooks::before_change(ctx, &inst.id, text!("timeline.content.update", "Before updating {count} files", count = count)).await;
     let installed = install::apply(ctx, &inst.id, items, task).await?;
@@ -481,6 +500,7 @@ pub fn switch_version(ctx: &Ctx, p: SwitchVersionParams) -> Result<TaskInfo> {
         let path = normal(&[p.path]).remove(0);
         let lock = scan::scan(&ctx, &inst.id).await?;
         let entry = lock.get(&path).ok_or_else(|| Error::not_found(format!("{path} is not installed")))?.clone();
+        stopped(&ctx, &inst.id, std::slice::from_ref(&path))?;
         let origin = entry.origin.clone().ok_or_else(|| {
             Error::unsupported(format!("Nobody knows where {} came from", entry.name)).hint("Let the launcher recognise the file first.")
         })?;

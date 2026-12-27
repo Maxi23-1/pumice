@@ -136,6 +136,43 @@ fn share(a: &[String], b: &[String], strong_only: bool) -> bool {
 }
 
 pub fn merge(base: &BTreeMap<String, BaseFile>, new: &BTreeMap<String, BaseFile>, disk: &BTreeMap<String, Local>, rules: &Rules) -> Merged {
+    merge_on(fsx::CASE_FOLDS, base, new, disk, rules)
+}
+
+/// `map` with the spelling of `names` for every path that differs only in case.
+fn respell<T: Clone, N>(map: &BTreeMap<String, T>, names: &BTreeMap<String, N>) -> BTreeMap<String, T> {
+    let spelled: HashMap<String, &String> = names.keys().map(|n| (n.to_lowercase(), n)).collect();
+    let mut out: BTreeMap<String, T> = map.iter().filter(|(p, _)| names.contains_key(*p)).map(|(p, v)| (p.clone(), v.clone())).collect();
+    for (p, v) in map {
+        let name = spelled.get(&p.to_lowercase()).map_or(p, |n| *n);
+        out.entry(name.clone()).or_insert_with(|| v.clone());
+    }
+    out
+}
+
+/// Where `Mods/A.jar` and `mods/a.jar` are one file, a pack that only changes the case must not look
+/// like one new file and one that is gone: removing the "old" one would delete the new one.
+fn merge_on(
+    folds: bool,
+    base: &BTreeMap<String, BaseFile>,
+    new: &BTreeMap<String, BaseFile>,
+    disk: &BTreeMap<String, Local>,
+    rules: &Rules,
+) -> Merged {
+    if !folds {
+        return merge_exact(base, new, disk, rules);
+    }
+    let base = respell(base, new);
+    let disk = respell(&respell(disk, &base), new);
+    merge_exact(&base, new, &disk, rules)
+}
+
+fn merge_exact(
+    base: &BTreeMap<String, BaseFile>,
+    new: &BTreeMap<String, BaseFile>,
+    disk: &BTreeMap<String, Local>,
+    rules: &Rules,
+) -> Merged {
     let mut out = Merged::default();
     let mut pairs: HashMap<&str, &str> = HashMap::new();
     let mut taken: BTreeSet<&str> = BTreeSet::new();
@@ -374,6 +411,27 @@ mod tests {
             let rules = Rules { keep: [(f.to_string(), Keep::Pack)].into(), ..Default::default() };
             assert_eq!(merge(&one(b), &one(n), &disk, &rules).steps, forced.into_iter().collect::<Vec<_>>(), "{case}, forced");
         }
+    }
+
+    #[test]
+    fn a_change_of_case_is_not_a_new_file() {
+        let r = Rules::default();
+        let base = map(&[("mods/Sodium.jar", jar("s1", "sod")), ("config/A.toml", cfg("c1")), ("config/Gone.toml", cfg("g"))]);
+        let disk = map(&[("mods/Sodium.jar", mine("s1", "sod")), ("config/a.TOML", local("c1")), ("config/gone.toml", local("g"))]);
+        let new = |jar_sha: &str, cfg_sha: &str| map(&[("mods/sodium.jar", jar(jar_sha, "sod")), ("config/a.toml", cfg(cfg_sha))]);
+        let gone = Step::Remove { path: "config/Gone.toml".into() };
+
+        assert_eq!(merge_on(true, &base, &new("s1", "c1"), &disk, &r).steps, std::slice::from_ref(&gone), "the same content needs nothing");
+        let m = merge_on(true, &base, &new("s2", "c2"), &disk, &r);
+        assert_eq!(m.steps, [put("config/a.toml", None), put("mods/sodium.jar", None), gone]);
+        assert!(m.conflicts.is_empty());
+        // The player's edit is still noticed.
+        let edited = map(&[("config/A.toml", local("me"))]);
+        assert_eq!(merge_on(true, &base, &new("s1", "c2"), &edited, &r).conflicts[0].kind, ConflictKind::BothChanged);
+
+        // On Linux they are two files.
+        let m = merge_on(false, &base, &new("s2", "c1"), &disk, &r);
+        assert!(m.steps.contains(&put("mods/sodium.jar", Some("mods/Sodium.jar"))));
     }
 
     #[test]

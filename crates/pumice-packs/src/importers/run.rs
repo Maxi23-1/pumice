@@ -181,7 +181,7 @@ async fn one(
     if done.is_err() {
         // Half an instance helps nobody, and the original is untouched.
         shared.retain(|_, owner| *owner != i.id);
-        let _ = delete_instance(ctx, &i.id);
+        let _ = delete_instance(ctx, &i.id, true);
     }
     done
 }

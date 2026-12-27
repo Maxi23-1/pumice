@@ -12,6 +12,16 @@ struct IdParams {
     id: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[schemars(rename = "InstanceDeleteParams")]
+struct DeleteParams {
+    /// Instance id. The CLI also accepts the exact name.
+    id: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    permanent: bool,
+}
+
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
@@ -121,6 +131,21 @@ struct CreateRecord {
     game: GameKind,
 }
 
+/// Copy an image into the folder of an instance and take the ones before it away. Returns its name.
+fn place_image(dir: &Path, stem: &str, ext: &str, from: &Path) -> Result<String> {
+    // The time in the name makes the URL change, so the UI never shows a cached image.
+    let name = format!("{stem}-{}.{ext}", now_ms());
+    // First the new one: the file may be missing or unreadable, or be the current image itself.
+    fsx::copy_file(from, &dir.join(&name)).with_ctx(|| format!("Copying {}", from.display()))?;
+    for e in std::fs::read_dir(dir)?.flatten() {
+        let old = e.file_name();
+        if old.to_string_lossy().starts_with(&format!("{stem}-")) && old != name.as_str() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    Ok(name)
+}
+
 pub fn register(r: &mut Registry) {
     r.add("app.info", Scope::Basic, "Version, platform, data folder and hardware summary.", |ctx, _: NoParams| async move {
         let hw = fsx::blocking(|| Ok(hardware())).await?;
@@ -227,13 +252,18 @@ pub fn register(r: &mut Registry) {
         "instances.delete",
         Scope::InstancesWrite,
         "Move an instance, worlds included, to the system trash.",
-        |ctx, p: IdParams| async move {
+        |ctx, p: DeleteParams| async move {
             let id = ctx.instances.find(&p.id)?.id.clone();
             if ctx.tasks.busy("", &id) {
                 return Err(Error::conflict("Something is still working on this instance"));
             }
+            // Also games that are starting, and those that another window of the launcher follows.
+            if pumice_game::launch::running(&ctx).await?.iter().any(|g| g.instance == id) {
+                return Err(pumice_game::launch::session::running_error());
+            }
+            pumice_base::hooks::not_running(&ctx, &id)?;
             let c = ctx.clone();
-            fsx::blocking(move || c.instances.delete(&id)).await?;
+            fsx::blocking(move || c.instances.delete(&id, p.permanent)).await?;
             Ok(Ok_::Yes)
         },
     )
@@ -293,19 +323,8 @@ pub fn register(r: &mut Registry) {
                         IconSlot::Icon => "icon",
                         IconSlot::Banner => "banner",
                     };
-                    // The time in the name makes the URL change, so the UI never shows a cached image.
-                    let name = format!("{stem}-{}.{ext}", now_ms());
                     let dir = ctx.paths.instance(&id);
-                    let (n, d) = (name.clone(), dir.clone());
-                    fsx::blocking(move || {
-                        for e in std::fs::read_dir(&d)?.flatten() {
-                            if e.file_name().to_string_lossy().starts_with(&format!("{stem}-")) {
-                                let _ = std::fs::remove_file(e.path());
-                            }
-                        }
-                        Ok(std::fs::copy(&path, d.join(n))?)
-                    })
-                    .await?;
+                    let name = fsx::blocking(move || place_image(&dir, stem, &ext, &path)).await?;
                     Some(format!("file:{name}"))
                 }
             };
@@ -374,4 +393,56 @@ pub(crate) fn hardware() -> (u64, String) {
     let Ok(s) = System::new_with_specifics(kind) else { return (0, String::new()) };
     let cpu = s.cpus().first().map(|c| c.brand().trim().to_string()).unwrap_or_default();
     (s.total_memory() / 1024 / 1024, cpu)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Pumice;
+    use pumice_base::paths::Paths;
+    use pumice_base::prelude::*;
+
+    fn open(dir: &Path) -> Pumice {
+        let p = Pumice::open(Paths::at(dir)).unwrap();
+        p.ctx.instances.create(Instance::new("a".into(), "A".into(), "1.21.1".into(), None)).unwrap();
+        p
+    }
+
+    #[tokio::test]
+    async fn a_bad_image_keeps_the_old_one() {
+        let d = tempfile::tempdir().unwrap();
+        let p = open(d.path());
+        let home = p.ctx.paths.instance("a");
+        let image = d.path().join("one.png");
+        std::fs::write(&image, "one").unwrap();
+        let set = |path: &Path| p.call("instances.setImage", json!({ "id": "a", "path": path }));
+        let icon = |v: Value| home.join(v["look"]["icon"].as_str().unwrap().strip_prefix("file:").unwrap());
+        let first = icon(set(&image).await.unwrap());
+        assert!(set(&d.path().join("missing.png")).await.is_err());
+        assert_eq!(std::fs::read(&first).unwrap(), b"one");
+
+        // The current image as the source of the next one.
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        let second = icon(set(&first).await.unwrap());
+        assert_eq!(std::fs::read(&second).unwrap(), b"one");
+        assert!(second != first && !first.exists());
+    }
+
+    #[tokio::test]
+    async fn deleting_an_instance_is_careful() {
+        let d = tempfile::tempdir().unwrap();
+        let p = open(d.path());
+        let playing = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let on = playing.clone();
+        pumice_base::hooks::on_in_use(&p.ctx, move |_, _| on.load(std::sync::atomic::Ordering::SeqCst));
+        let delete = |permanent: bool| p.call("instances.delete", json!({ "id": "a", "permanent": permanent }));
+        assert_eq!(delete(true).await.unwrap_err().key.as_deref(), Some("error.game.running"));
+        playing.store(false, std::sync::atomic::Ordering::SeqCst);
+
+        fsx::TRASH_REFUSES.lock().push(d.path().to_path_buf());
+        let e = p.call("instances.delete", json!({ "id": "a" })).await.unwrap_err();
+        assert_eq!(e.code, ErrorCode::TrashUnavailable);
+        assert!(p.ctx.instances.get("a").is_ok() && p.ctx.paths.game_dir("a").is_dir());
+        delete(true).await.unwrap();
+        assert!(!p.ctx.paths.instance("a").exists());
+    }
 }

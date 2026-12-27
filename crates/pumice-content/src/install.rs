@@ -109,6 +109,8 @@ pub(crate) async fn apply(ctx: &Ctx, id: &str, items: Vec<Item>, task: &TaskCtx)
     if items.is_empty() {
         return Ok(vec![]);
     }
+    // From the look into the store until content.json names the files.
+    let _hold = ctx.store.hold().await;
     task.stage(text!("task.content.download", "Downloading"));
     let scratch = ctx.paths.tmp().join(format!("content-{}-{}", std::process::id(), now_ms()));
     let result = fetch_and_place(ctx, id, items, &scratch, task).await;
@@ -253,9 +255,9 @@ fn place_one(ctx: &Ctx, id: &str, lock: &mut ContentLock, r: Ready, seen: &mut H
     }
 
     // Another file may own the name.
-    let mine = old.as_ref().map(|o| o.path.clone());
+    let mine = old.as_ref().map(|o| fsx::path_key(&o.path));
     let free = |p: &str| {
-        Some(p) == mine.as_deref() || (lock.get(p).is_none() && !game.join(p).exists() && !game.join(format!("{p}{DISABLED}")).exists())
+        Some(fsx::path_key(p)) == mine || (lock.get(p).is_none() && !game.join(p).exists() && !game.join(format!("{p}{DISABLED}")).exists())
     };
     if !free(&entry.path) {
         let (stem, ext) = r.file_name.rsplit_once('.').unwrap_or((&r.file_name, "jar"));
@@ -277,7 +279,9 @@ fn place_one(ctx: &Ctx, id: &str, lock: &mut ContentLock, r: Ready, seen: &mut H
     }
     if let Some(o) = &old {
         let old_disk = game.join(if o.enabled { o.path.clone() } else { format!("{}{DISABLED}", o.path) });
-        if old_disk != target && old_disk.exists() {
+        // Another spelling of the same name is the file that was just written.
+        let same = fsx::path_key(&old_disk.to_string_lossy()) == fsx::path_key(&target.to_string_lossy());
+        if !same && old_disk.exists() {
             retire(ctx, &old_disk, &o.sha1)?;
         }
         entry.pinned = o.pinned;
@@ -353,18 +357,23 @@ fn in_use(e: std::io::Error, path: &str) -> Error {
     Error::from(e).context(format!("Writing {path}"))
 }
 
-/// Take a replaced file away. It goes to the trash unless the store still has a copy.
+/// Take a replaced file away. It goes to the trash unless the store still has a copy. Another version
+/// of the same thing is in place already, so a trash that refuses it must not leave both.
 fn retire(ctx: &Ctx, disk: &Path, sha1: &str) -> Result<()> {
     if ctx.store.has(sha1) {
         std::fs::remove_file(disk).map_err(|e| in_use(e, &disk.file_name().unwrap_or_default().to_string_lossy()))
     } else {
-        discard(disk)
+        match discard(disk, false) {
+            Err(e) if e.code == ErrorCode::TrashUnavailable => discard(disk, true),
+            other => other,
+        }
     }
 }
 
-pub(crate) fn discard(disk: &Path) -> Result<()> {
+pub(crate) fn discard(disk: &Path, permanent: bool) -> Result<()> {
     // Tests must not fill the trash of the person running them.
-    if cfg!(test) { fsx::remove_all(disk) } else { fsx::trash_or_remove(disk) }
+    let refuses = || fsx::TRASH_REFUSES.lock().iter().any(|p| disk.starts_with(p));
+    fsx::dispose(disk, permanent || cfg!(test) && !refuses())
 }
 
 // ---------------------------------------------------------------- content.installFiles
@@ -484,6 +493,7 @@ async fn add_one(
         let _guard = ctx.ext::<State>().guard(id).await;
         return Ok(scan_held(ctx, id).await?.get(&rel).cloned());
     }
+    let _hold = ctx.store.hold().await;
     let c = ctx.clone();
     let sha1 = fsx::blocking(move || Ok(c.store.put_file(&from)?.0)).await?;
     // A newer file of a mod that is there already takes its place, as people expect from dropping it.

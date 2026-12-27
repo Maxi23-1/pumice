@@ -11,15 +11,21 @@ use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde::{Serialize, de::DeserializeOwned};
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
+use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 
 const ATTEMPTS: u32 = 5;
+/// The most one download may take when nobody said how big it is. A server that never stops
+/// sending must not fill the disk.
+const MAX_UNKNOWN: u64 = 8 << 30;
+/// Catalogues sometimes round sizes; the checksum decides in the end.
+const SLACK: u64 = 1 << 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hash {
@@ -164,11 +170,13 @@ pub struct Net {
     settings: Arc<SettingsStore>,
     db: Arc<Db>,
     limiter: Limiter,
+    /// Files being fetched, so that two tasks never write the same partial file.
+    active: parking_lot::Mutex<HashMap<PathBuf, Weak<Mutex<()>>>>,
 }
 
 impl Net {
     pub fn new(settings: Arc<SettingsStore>, db: Arc<Db>) -> Self {
-        Self { client: OnceLock::new(), settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) } }
+        Self { client: OnceLock::new(), settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) }, active: Default::default() }
     }
 
     /// Built on first use: loading root certificates is not free, and a launcher that only shows
@@ -322,6 +330,23 @@ impl Net {
         if let Some(p) = d.dest.parent() {
             tokio::fs::create_dir_all(p).await.with_ctx(|| format!("Creating {}", p.display()))?;
         }
+        let turn = self.turn(&d.dest);
+        let _turn = match turn.try_lock() {
+            Ok(g) => g,
+            Err(_) => {
+                let g = tokio::select! {
+                    g = turn.lock() => g,
+                    _ = task.cancelled() => return Err(Error::cancelled()),
+                };
+                // Somebody else just fetched this very file.
+                let c = d.clone();
+                if fsx::blocking(move || Ok(c.is_intact())).await? {
+                    task.advance(d.size.unwrap_or(0));
+                    return Ok(());
+                }
+                g
+            }
+        };
         let mut last = Error::network("No download address");
         for attempt in 0..ATTEMPTS {
             task.check()?;
@@ -335,7 +360,9 @@ impl Net {
                 Ok(()) => return Ok(()),
                 Err(e) => {
                     task.retreat(credited);
-                    let hopeless = d.urls.len() == 1 && matches!(e.code, ErrorCode::NotFound | ErrorCode::AuthRequired | ErrorCode::Io);
+                    let hopeless = d.urls.len() == 1
+                        && (matches!(e.code, ErrorCode::NotFound | ErrorCode::AuthRequired | ErrorCode::Io)
+                            || e.key.as_deref() == Some(TOO_BIG));
                     tracing::debug!(%url, attempt, "download failed: {e}");
                     last = e;
                     if hopeless {
@@ -348,6 +375,18 @@ impl Net {
             }
         }
         Err(last.context(format!("Downloading {}", d.dest.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())))
+    }
+
+    /// The lock of one destination.
+    fn turn(&self, dest: &Path) -> Arc<Mutex<()>> {
+        let mut active = self.active.lock();
+        if let Some(m) = active.get(dest).and_then(Weak::upgrade) {
+            return m;
+        }
+        active.retain(|_, w| w.strong_count() > 0);
+        let m = Arc::new(Mutex::new(()));
+        active.insert(dest.to_path_buf(), Arc::downgrade(&m));
+        m
     }
 
     async fn fetch_once(&self, d: &Download, url: &str, task: &TaskCtx, credited: &mut u64) -> Result<()> {
@@ -413,7 +452,11 @@ impl Net {
         }
 
         let mut written = offset;
+        let cap = d.size.map_or(MAX_UNKNOWN, |s| s.saturating_add(SLACK));
         if let Some(r) = response {
+            if r.content_length().is_some_and(|n| offset.saturating_add(n) > cap) {
+                return Err(too_big(url));
+            }
             let mut f = tokio::fs::OpenOptions::new()
                 .create(true)
                 .write(true)
@@ -438,6 +481,11 @@ impl Net {
                         break;
                     }
                 };
+                if written + chunk.len() as u64 > cap {
+                    drop(f);
+                    let _ = tokio::fs::remove_file(&part).await;
+                    return Err(too_big(url));
+                }
                 self.limiter.take(chunk.len(), limit).await;
                 if let Some(h) = &mut hasher {
                     h.update(&chunk);
@@ -474,6 +522,12 @@ impl Net {
         let (from, to) = (part, d.dest.clone());
         fsx::blocking(move || fsx::rename_retry(&from, &to).with_ctx(|| format!("Finishing {}", to.display()))).await
     }
+}
+
+const TOO_BIG: &str = "error.download.tooBig";
+
+fn too_big(url: &str) -> Error {
+    Error::corrupt(format!("{} sends more data than the file should have", host(url))).key(TOO_BIG)
 }
 
 fn part_path(dest: &Path) -> PathBuf {
@@ -646,6 +700,57 @@ mod tests {
         let e = net(dir.path()).fetch_once(&d, &d.urls[0], &TaskCtx::silent(), &mut 0).await.unwrap_err();
         assert_eq!(e.code, ErrorCode::Corrupt);
         assert!(!d.dest.exists() && !part_path(&d.dest).exists());
+    }
+
+    /// Answers every request with `head` and then as many bytes as the client takes.
+    async fn endless(head: &'static str) -> (String, Arc<AtomicU32>) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let hits = Arc::new(AtomicU32::new(0));
+        let h = hits.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = l.accept().await.unwrap();
+                h.fetch_add(1, Ordering::SeqCst);
+                let _ = s.read(&mut [0; 4096]).await;
+                let _ = s.write_all(head.as_bytes()).await;
+                while s.write_all(&[7; 64 * 1024]).await.is_ok() {}
+            }
+        });
+        (format!("http://{addr}/file"), hits)
+    }
+
+    #[tokio::test]
+    async fn stops_when_a_server_sends_too_much() {
+        let dir = tempfile::tempdir().unwrap();
+        let n = net(dir.path());
+        let (url, hits) = endless("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n").await;
+        let d = Download::new(url, dir.path().join("known")).size(1000);
+        let e = n.fetch(&d, &TaskCtx::silent()).await.unwrap_err();
+        assert_eq!(e.key.as_deref(), Some(TOO_BIG));
+        assert_eq!(hits.load(Ordering::SeqCst), 1, "asking again would not help");
+        assert!(!d.dest.exists() && !part_path(&d.dest).exists());
+
+        let (url, _) = endless("HTTP/1.1 200 OK\r\ncontent-length: 9999999999999\r\n\r\n").await;
+        let d = Download::new(url, dir.path().join("unknown"));
+        let e = n.fetch(&d, &TaskCtx::silent()).await.unwrap_err();
+        assert_eq!(e.key.as_deref(), Some(TOO_BIG));
+        assert!(!part_path(&d.dest).exists(), "refused before the first byte");
+    }
+
+    #[tokio::test]
+    async fn two_tasks_share_one_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let body: Vec<u8> = (0..300_000u32).map(|i| (i % 249) as u8).collect();
+        let sha1 = hex::encode(<Sha1 as Digest>::digest(&body));
+        let (url, hits, _) = flaky(body.clone()).await;
+        hits.store(1, Ordering::SeqCst);
+        let d = Download::new(url, dir.path().join("a.jar")).size(body.len() as u64).sha1(sha1);
+        let (n, t) = (net(dir.path()), TaskCtx::silent());
+        let (a, b, c) = tokio::join!(n.fetch(&d, &t), n.fetch(&d, &t), n.fetch(&d, &t));
+        a.and(b).and(c).unwrap();
+        assert_eq!(std::fs::read(&d.dest).unwrap(), body);
+        assert_eq!(hits.load(Ordering::SeqCst), 2, "one request for all three");
     }
 
     #[tokio::test]

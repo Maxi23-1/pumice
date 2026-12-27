@@ -352,10 +352,10 @@ impl InstanceStore {
         Ok(arc)
     }
 
-    /// Move the whole folder to the system trash.
-    pub fn delete(&self, id: &str) -> Result<()> {
+    /// Move the whole folder to the system trash, or delete it for good when `permanent`.
+    pub fn delete(&self, id: &str, permanent: bool) -> Result<()> {
         self.get(id)?;
-        fsx::trash_or_remove(&self.paths.instance(id))?;
+        fsx::dispose(&self.paths.instance(id), permanent)?;
         if let Some(m) = self.cache.write().as_mut() {
             m.remove(id);
         }
@@ -391,3 +391,9 @@ mod tests {
         assert_eq!(i.overrides, Overrides::default());
     }
 }
+
+        fsx::TRASH_REFUSES.lock().push(dir.path().to_path_buf());
+        assert_eq!(fresh.delete("my-pack", false).unwrap_err().code, crate::ErrorCode::TrashUnavailable);
+        assert!(fresh.get("my-pack").is_ok() && dir.path().join("instances/my-pack/instance.json").exists());
+        fresh.delete("my-pack", true).unwrap();
+        assert!(fresh.get("my-pack").is_err() && !dir.path().join("instances/my-pack").exists());

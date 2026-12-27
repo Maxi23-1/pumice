@@ -6,16 +6,47 @@
 
 use crate::error::{Error, Result, ResultExt};
 use crate::fsx;
+use parking_lot::Mutex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tokio::sync::Notify;
 
 #[derive(Clone)]
 pub struct ObjectStore {
     root: PathBuf,
+    gate: Arc<Gate>,
+}
+
+/// Keeps the clean-up away from work that relies on objects no list mentions yet.
+#[derive(Default)]
+struct Gate {
+    /// Works in progress, and whether a clean-up runs.
+    state: Mutex<(usize, bool)>,
+    free: Notify,
+}
+
+/// While this lives, no object is deleted. See [`ObjectStore::hold`].
+pub struct Hold(Arc<Gate>);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        self.0.state.lock().0 -= 1;
+    }
+}
+
+/// A clean-up in progress. See [`ObjectStore::begin_collect`].
+pub struct Collecting<'a>(&'a ObjectStore);
+
+impl Drop for Collecting<'_> {
+    fn drop(&mut self) {
+        self.0.gate.state.lock().1 = false;
+        self.0.gate.free.notify_waiters();
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -29,7 +60,39 @@ pub enum LinkKind {
 
 impl ObjectStore {
     pub fn new(root: PathBuf) -> Self {
-        Self { root }
+        Self { root, gate: Arc::default() }
+    }
+
+    /// Keep every object until the returned value is dropped. Hold it from the first look into the
+    /// store until the list that names the objects is saved. Waits for a clean-up that is running;
+    /// holding it more than once is fine.
+    pub async fn hold(&self) -> Hold {
+        loop {
+            let freed = self.gate.free.notified();
+            tokio::pin!(freed);
+            freed.as_mut().enable();
+            {
+                let mut s = self.gate.state.lock();
+                if !s.1 {
+                    s.0 += 1;
+                    return Hold(self.gate.clone());
+                }
+            }
+            freed.await;
+        }
+    }
+
+    /// Announce a clean-up, before looking for the objects still in use. Refused while something
+    /// is being installed.
+    pub fn begin_collect(&self) -> Result<Collecting<'_>> {
+        let mut s = self.gate.state.lock();
+        if s.0 > 0 || s.1 {
+            return Err(Error::conflict("Files are being installed right now")
+                .key("error.store.busy")
+                .hint("Clean up again when it is done."));
+        }
+        s.1 = true;
+        Ok(Collecting(self))
     }
 
     pub fn path(&self, sha1: &str) -> PathBuf {
@@ -69,14 +132,16 @@ impl ObjectStore {
     /// Place an immutable file (a jar, a pack) in an instance as cheaply as possible.
     pub fn link(&self, sha1: &str, dest: &Path) -> Result<LinkKind> {
         let src = self.prepare(sha1, dest)?;
-        if reflink_copy::reflink(&src, dest).is_ok() {
-            return Ok(LinkKind::Clone);
-        }
-        if std::fs::hard_link(&src, dest).is_ok() {
-            return Ok(LinkKind::HardLink);
-        }
-        std::fs::copy(&src, dest).with_ctx(|| format!("Writing {}", dest.display()))?;
-        Ok(LinkKind::Copy)
+        fsx::replace_with(dest, |dest| {
+            if reflink_copy::reflink(&src, dest).is_ok() {
+                return Ok(LinkKind::Clone);
+            }
+            if std::fs::hard_link(&src, dest).is_ok() {
+                return Ok(LinkKind::HardLink);
+            }
+            std::fs::copy(&src, dest).map(|_| LinkKind::Copy)
+        })
+        .with_ctx(|| format!("Writing {}", dest.display()))
     }
 
     /// Place a file the game may edit in place (configs, options). Never hard-linked, because an
@@ -96,19 +161,24 @@ impl ObjectStore {
         if let Some(p) = dest.parent() {
             std::fs::create_dir_all(p)?;
         }
-        if dest.exists() {
-            std::fs::remove_file(dest).with_ctx(|| format!("Replacing {}", dest.display()))?;
-        }
         Ok(src)
     }
 
+    fn tmp(&self, hash: &str) -> Result<PathBuf> {
+        let dir = self.root.join(&hash[..2]);
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir.join(format!(".{hash}.{}.tmp", uuid_like())))
+    }
+}
+
+impl Collecting<'_> {
     /// Delete every object not in `keep`. Returns `(count, bytes)` freed.
-    pub fn collect(&self, keep: &HashSet<String>) -> Result<(u64, u64)> {
+    pub fn sweep(self, keep: &HashSet<String>) -> Result<(u64, u64)> {
         let (mut n, mut bytes) = (0, 0);
-        if !self.root.exists() {
+        if !self.0.root.exists() {
             return Ok((0, 0));
         }
-        for e in walkdir::WalkDir::new(&self.root).min_depth(2).max_depth(2) {
+        for e in walkdir::WalkDir::new(&self.0.root).min_depth(2).max_depth(2) {
             let e = e?;
             let name = e.file_name().to_string_lossy();
             if e.file_type().is_file() && !keep.contains(name.as_ref()) {
@@ -118,12 +188,6 @@ impl ObjectStore {
             }
         }
         Ok((n, bytes))
-    }
-
-    fn tmp(&self, hash: &str) -> Result<PathBuf> {
-        let dir = self.root.join(&hash[..2]);
-        std::fs::create_dir_all(&dir)?;
-        Ok(dir.join(format!(".{hash}.{}.tmp", uuid_like())))
     }
 }
 
@@ -176,8 +240,41 @@ mod tests {
         std::fs::write(dir.path().join("x/config.txt"), b"edited").unwrap();
         assert_eq!(s.read(&hash).unwrap(), b"jar bytes", "editing a copy must not touch the store");
         assert!(s.link("../../etc", &dir.path().join("y")).is_err());
-        assert_eq!(s.collect(&HashSet::new()).unwrap(), (1, 9));
+        assert_eq!(s.begin_collect().unwrap().sweep(&HashSet::new()).unwrap(), (1, 9));
         assert!(!s.has(&hash));
         assert_eq!(std::fs::read(dir.path().join("x/mods/a.jar")).unwrap(), b"jar bytes");
+    }
+
+    #[test]
+    fn linking_twice_leaves_one_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = ObjectStore::new(dir.path().join("store"));
+        let hash = s.put_bytes(b"jar").unwrap();
+        let to = dir.path().join("mods/a.jar");
+        s.link(&hash, &to).unwrap();
+        s.link(&hash, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"jar");
+        assert_eq!(std::fs::read_dir(to.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn installs_and_the_clean_up_take_turns() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = ObjectStore::new(dir.path().join("store"));
+        let outer = s.hold().await;
+        let inner = s.hold().await;
+        drop(outer);
+        assert_eq!(s.begin_collect().map(drop).unwrap_err().code, crate::ErrorCode::Conflict);
+        drop(inner);
+        let cleaning = s.begin_collect().unwrap();
+        assert!(s.begin_collect().is_err());
+        let short = std::time::Duration::from_millis(30);
+        assert!(tokio::time::timeout(short, s.hold()).await.is_err(), "an install waits for the clean-up");
+        let s2 = s.clone();
+        let waiting = tokio::spawn(async move { drop(s2.hold().await) });
+        tokio::time::sleep(short).await;
+        drop(cleaning);
+        tokio::time::timeout(std::time::Duration::from_secs(5), waiting).await.unwrap().unwrap();
+        assert!(s.begin_collect().is_ok());
     }
 }

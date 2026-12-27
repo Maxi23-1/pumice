@@ -98,7 +98,10 @@ async fn microsoft_accounts_upload_the_file() {
     assert_eq!(key(&lab.call("skins.delete", json!({"skin": sha1})).await.unwrap_err()), "error.skins.inUse");
 
     assert_eq!(lab.run("skins.reset", json!({})).await.unwrap()["current"]["skin"], Value::Null);
-    lab.call("skins.delete", json!({"skin": sha1})).await.unwrap();
+    fsx::TRASH_REFUSES.lock().push(lab.ctx.paths.root().to_path_buf());
+    assert_eq!(lab.call("skins.delete", json!({"skin": sha1})).await.unwrap_err().code, ErrorCode::TrashUnavailable);
+    assert!(crate::wardrobe::get(&lab.ctx, &sha1).is_ok(), "a skin that has to stay is still in the wardrobe");
+    lab.call("skins.delete", json!({"skin": sha1, "permanent": true})).await.unwrap();
     // A skin changed on the website is picked up on request.
     lab.world.lock().skin = Some((texture(1), "CLASSIC"));
     assert_eq!(lab.call("skins.current", json!({})).await.unwrap()["skin"], Value::Null);

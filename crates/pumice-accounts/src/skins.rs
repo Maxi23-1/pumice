@@ -357,9 +357,12 @@ struct AddParams {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-struct SkinParams {
+struct SkinDeleteParams {
     /// Wardrobe id (sha1).
     skin: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    permanent: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -817,7 +820,7 @@ pub fn register(r: &mut Registry) {
         "skins.delete",
         Scope::AccountsWrite,
         "Move a wardrobe skin to the system trash. Refused while one of the accounts wears it.",
-        |ctx: Ctx, p: SkinParams| {
+        |ctx: Ctx, p: SkinDeleteParams| {
             fsx::blocking(move || {
                 // Resource packs are rebuilt from the wardrobe, and the current skin always belongs in it.
                 if !wardrobe::get(&ctx, &p.skin)?.worn_by.is_empty() {
@@ -825,7 +828,7 @@ pub fn register(r: &mut Registry) {
                         .key("error.skins.inUse")
                         .hint("Choose another skin for that account first."));
                 }
-                wardrobe::delete(&ctx, &p.skin)?;
+                wardrobe::delete(&ctx, &p.skin, p.permanent)?;
                 Ok(Ok_::Yes)
             })
         },

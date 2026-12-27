@@ -170,7 +170,7 @@ pub fn install(ctx: &Ctx, p: InstallPackParams) -> Result<TaskInfo> {
                 let _ = ctx.instances.update(&inst.id, |i| i.state = InstallState::Broken);
             } else {
                 tracing::info!(instance = inst.id, "removing the unfinished instance: {e}");
-                let _ = delete_instance(&ctx, &inst.id);
+                let _ = delete_instance(&ctx, &inst.id, true);
             }
         }
         result
@@ -241,6 +241,12 @@ pub struct UpdateReport {
 
 /// Bring an instance to the given version of a pack: download, merge, write, install the game.
 pub async fn change(ctx: &Ctx, id: &str, mut opened: Opened, how: Change, task: &TaskCtx) -> Result<UpdateReport> {
+    let touches = !how.fresh && !how.dry_run;
+    if touches {
+        hooks::not_running(ctx, id)?;
+    }
+    // From the look into the store until the lists that name the files are saved.
+    let hold = ctx.store.hold().await;
     resolve(ctx, &mut opened.pack).await?;
     let mut state = PackState::load(ctx, id)?;
     let lock = if how.fresh { ContentLock::default() } else { scan::scan(ctx, id).await? };
@@ -288,7 +294,9 @@ pub async fn change(ctx: &Ctx, id: &str, mut opened: Opened, how: Change, task: 
         return Ok(report);
     }
     task.check()?;
-    if !how.fresh {
+    if touches {
+        // The download may have taken long enough to start the game.
+        hooks::not_running(ctx, id)?;
         hooks::before_change(ctx, id, text!("timeline.packs.update", "Before changing the modpack")).await;
     }
 
@@ -328,6 +336,7 @@ pub async fn change(ctx: &Ctx, id: &str, mut opened: Opened, how: Change, task: 
         set_needs_manual(i, &staged.manual);
     })?;
     describe(ctx, id, &staged).await?;
+    drop(hold);
     if !state.overrides.replaced.is_empty() {
         install_picks(ctx, id, missing_picks(ctx, id, &state)?, &task.phase(0.6, 0.65)).await?;
     }
@@ -380,8 +389,9 @@ fn look(game: &Path, paths: std::collections::BTreeSet<String>, lock: &ContentLo
         keys.extend(e.mod_ids.first().map(|m| format!("mod:{m}")));
         out.insert(e.path.clone(), Local { sha1: e.sha1.clone(), enabled: e.enabled, keys });
     }
+    let mut known: std::collections::HashSet<String> = out.keys().map(|p| fsx::path_key(p)).collect();
     for p in paths {
-        if out.contains_key(&p) {
+        if !known.insert(fsx::path_key(&p)) {
             continue;
         }
         if let Some((disk, enabled)) = on_disk(game, &p) {
@@ -415,8 +425,18 @@ async fn write(ctx: &Ctx, id: &str, merged: &Merged, staged: &Staged) -> Result<
             (s.clone(), sha1)
         })
         .collect();
+    // Whatever the plan says, a file that was just written is never taken away under another spelling.
+    let placed: std::collections::HashSet<String> = merged
+        .steps
+        .iter()
+        .filter_map(|s| match s {
+            Step::Put { path, .. } => Some(fsx::path_key(path)),
+            _ => None,
+        })
+        .collect();
     let c = ctx.clone();
     fsx::blocking(move || {
+        let take_away = |c: &Ctx, game: &Path, p: &str| if placed.contains(&fsx::path_key(p)) { Ok(()) } else { take_away(c, game, p) };
         for (step, sha1) in steps {
             match step {
                 Step::Put { path, enabled, replaces } => {
@@ -472,6 +492,7 @@ fn take_away(ctx: &Ctx, game: &Path, path: &str) -> Result<()> {
     if ctx.store.has(&sha1_file(&disk)?.0) || cfg!(test) {
         return std::fs::remove_file(&disk).map_err(|e| in_use(e, path));
     }
+    // The pack has these bytes, or the player was asked and chose the pack's side.
     fsx::trash_or_remove(&disk)
 }
 
@@ -634,6 +655,7 @@ pub async fn resolve_manual(ctx: &Ctx, p: ResolveManualParams) -> Result<ManualR
         }
     };
     let want = needs_manual(&inst);
+    let _hold = ctx.store.hold().await;
     if !want.is_empty() {
         hooks::before_change(ctx, &inst.id, text!("timeline.packs.manual", "Before adding downloaded files")).await;
     }
@@ -736,6 +758,7 @@ pub async fn overrides(ctx: &Ctx, p: OverridesParams) -> Result<PackOverrides> {
     if set == state.overrides {
         return Ok(set);
     }
+    hooks::not_running(ctx, &inst.id)?;
     hooks::before_change(ctx, &inst.id, text!("timeline.packs.overrides", "Before changing the pack's overrides")).await;
     let old = std::mem::replace(&mut state.overrides, set);
     let lock = scan::scan(ctx, &inst.id).await?;

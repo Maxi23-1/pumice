@@ -720,11 +720,6 @@ struct ThemeGet {
 }
 
 #[derive(Deserialize, JsonSchema)]
-struct ThemeId {
-    id: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
 struct ThemeDocument {
     /// A theme in format v1.
     theme: Value,
@@ -782,6 +777,14 @@ struct ThemeInstall {
     version: Option<String>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct ThemeDelete {
+    id: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    permanent: bool,
+}
+
 pub fn register(r: &mut Registry) {
     let s = Scope::Themes;
     r.add(
@@ -800,13 +803,13 @@ pub fn register(r: &mut Registry) {
         })
         .await
     });
-    r.add("themes.delete", s, "Move a user theme to the system trash.", |ctx, p: ThemeId| async move {
+    r.add("themes.delete", s, "Move a user theme to the system trash.", |ctx, p: ThemeDelete| async move {
         fsx::blocking(move || {
             let at = locate(&ctx, &p.id)?;
             if at.plugin.is_some() {
                 return Err(Error::denied("This theme comes with a plugin").hint("Disable the plugin instead."));
             }
-            fsx::trash_or_remove(&at.dir)?;
+            fsx::dispose(&at.dir, p.permanent)?;
             ctx.events.emit(Event::ThemesChanged);
             Ok(Ok_::Yes)
         })

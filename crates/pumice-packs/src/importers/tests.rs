@@ -155,7 +155,7 @@ async fn prism_from_detect_to_undo() {
 
     let h = history::list(&l.ctx).await.unwrap();
     assert_eq!((h.len(), h[0].id.as_str(), h[0].undone_at), (1, r.id.as_deref().unwrap(), None));
-    let undo = |force| history::undo(&l.ctx, UndoParams { id: h[0].id.clone(), force });
+    let undo = |force| history::undo(&l.ctx, UndoParams { id: h[0].id.clone(), force, permanent: false });
     let e = undo(false).await.unwrap_err();
     assert_eq!((e.code, &e.details.unwrap()["changed"][0]), (ErrorCode::Conflict, &json!("One ☺")));
     assert!(g.is_dir());
@@ -167,12 +167,12 @@ async fn prism_from_detect_to_undo() {
     // Unchanged imports need no confirmation, and a new instance with an old id is not touched.
     let r = l.import(Launcher::Prism).await;
     let id = r.instances[0].instance.clone().unwrap();
-    let u = history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: false }).await.unwrap();
+    let u = history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: false, permanent: false }).await.unwrap();
     assert_eq!(u.removed, std::slice::from_ref(&id));
     let r = l.import(Launcher::Prism).await;
-    crate::util::delete_instance(&l.ctx, &id).unwrap();
+    crate::util::delete_instance(&l.ctx, &id, true).unwrap();
     l.ctx.instances.create(Instance::new(id.clone(), "Another".into(), "1.8.9".into(), None)).unwrap();
-    let u = history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: true }).await.unwrap();
+    let u = history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: true, permanent: false }).await.unwrap();
     assert_eq!((u.removed.len(), u.missing), (0, vec![id.clone()]));
     assert!(l.ctx.instances.get(&id).is_ok());
 }
@@ -191,7 +191,7 @@ async fn global_settings_apply_and_revert() {
     assert!(l.ctx.settings.get().game.pre_launch.is_empty());
     let h = history::list(&l.ctx).await.unwrap();
     assert!(h[0].settings);
-    assert!(history::undo(&l.ctx, UndoParams { id: h[0].id.clone(), force: false }).await.unwrap().settings_restored);
+    assert!(history::undo(&l.ctx, UndoParams { id: h[0].id.clone(), force: false, permanent: false }).await.unwrap().settings_restored);
     assert_eq!(l.ctx.settings.get().game, before);
 }
 
@@ -522,7 +522,7 @@ async fn pandora_shares_worlds_through_links() {
     assert_eq!((r.instances.len(), has), (3, 1));
     assert_eq!(r.instances.iter().filter(|i| i.warnings.iter().any(|w| w.key == "importers.sharedLink")).count(), 2);
     // Undoing removes copies, never what a link of the other launcher led to.
-    history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: false }).await.unwrap();
+    history::undo(&l.ctx, UndoParams { id: r.id.unwrap(), force: false, permanent: false }).await.unwrap();
     assert!(l.pc("data/PandoraLauncher/synced/saves/W/level.dat").is_file());
 }
 

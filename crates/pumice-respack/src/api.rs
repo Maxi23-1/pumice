@@ -59,9 +59,12 @@ pub struct UpdateParams {
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(rename = "RespackProjectId")]
-pub struct ProjectId {
+#[schemars(rename = "RespackProjectDelete")]
+pub struct ProjectDelete {
     pub id: String,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -123,10 +126,15 @@ pub fn register(r: &mut Registry) {
     r.add("respack.update", Scope::System, "Change the packs, rules or settings of a merge project.", |ctx, p: UpdateParams| async move {
         fsx::blocking(move || update(&ctx, p)).await
     });
-    r.add("respack.delete", Scope::ContentWrite, "Move a merge project to the trash. The packs stay.", |ctx, p: ProjectId| async move {
-        fsx::blocking(move || project::delete(&ctx, &p.id)).await?;
-        Ok(Ok_::Yes)
-    })
+    r.add(
+        "respack.delete",
+        Scope::ContentWrite,
+        "Move a merge project to the trash. The packs stay.",
+        |ctx, p: ProjectDelete| async move {
+            fsx::blocking(move || project::delete(&ctx, &p.id, p.permanent)).await?;
+            Ok(Ok_::Yes)
+        },
+    )
     .destructive();
     r.add(
         "respack.plan",

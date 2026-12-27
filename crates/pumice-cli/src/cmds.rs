@@ -91,6 +91,9 @@ pub enum InstanceCmd {
         instance: String,
         #[arg(long)]
         yes: bool,
+        /// Delete it for good, for when the trash does not take it.
+        #[arg(long)]
+        permanent: bool,
     },
     /// Print the game folder.
     Path { instance: String },
@@ -149,12 +152,22 @@ pub async fn instance(p: &Pumice, c: InstanceCmd, mode: Mode) -> Result<()> {
         InstanceCmd::Rename { instance, name } => {
             show(out::call(p, "instances.update", json!({ "id": instance, "name": name }), mode).await?, mode, summary)
         }
-        InstanceCmd::Delete { instance, yes } => {
+        InstanceCmd::Delete { instance, yes, permanent } => {
             let name = p.ctx.instances.find(&instance)?.name.clone();
-            sure(yes, format!("This moves \"{name}\" and its worlds to the trash"))?;
-            show(out::call(p, "instances.delete", json!({ "id": instance }), mode).await?, mode, |_| {
-                eprintln!("Moved \"{name}\" to the trash.")
-            })
+            let (what, done) = if permanent {
+                (format!("This deletes \"{name}\" and its worlds for good"), format!("Deleted \"{name}\"."))
+            } else {
+                (format!("This moves \"{name}\" and its worlds to the trash"), format!("Moved \"{name}\" to the trash."))
+            };
+            sure(yes, what)?;
+            let v = out::call(p, "instances.delete", json!({ "id": instance, "permanent": permanent }), mode).await.map_err(|e| {
+                if e.code == ErrorCode::TrashUnavailable {
+                    e.hint("Nothing was deleted. Add --permanent to delete it for good.")
+                } else {
+                    e
+                }
+            })?;
+            show(v, mode, |_| eprintln!("{done}"))
         }
         InstanceCmd::Path { instance } => {
             let dir = p.ctx.paths.game_dir(&p.ctx.instances.find(&instance)?.id);

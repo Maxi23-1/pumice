@@ -33,7 +33,9 @@ crates/pumice-cli (CLI, MCP) ┘
   returning `TaskInfo`. Report progress, honour `t.check()?` in loops.
 * Blocking file or CPU work goes through `fsx::blocking`.
 * Untrusted paths go through `fsx::safe_join`. Archives go through `zipx`. Every write of user data is
-  atomic (`fsx::write_atomic` / `write_json`). Deletions go to the trash (`fsx::trash_or_remove`).
+  atomic (`fsx::write_atomic` / `write_json`). Deletions go to the trash (`fsx::trash`, or
+  `fsx::dispose` with a `permanent` parameter that only a person may set). `fsx::trash_or_remove` is for files
+  that can be downloaded or made again.
 * HTTP only through `ctx.net`. Cache catalogue answers with `get_json_cached`. Never log tokens,
   never put them in URLs, errors or events.
 * No work at start-up. `init` may subscribe to events; it must not touch disk or network.

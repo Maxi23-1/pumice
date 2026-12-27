@@ -23,6 +23,8 @@ pub enum ErrorCode {
     Corrupt,
     External,
     Cancelled,
+    /// The system trash does not take this file or folder. Nothing was deleted.
+    TrashUnavailable,
 }
 
 impl ErrorCode {
@@ -39,6 +41,7 @@ impl ErrorCode {
             ErrorCode::Io => 9,
             ErrorCode::Corrupt => 10,
             ErrorCode::External => 11,
+            ErrorCode::TrashUnavailable => 12,
             ErrorCode::Cancelled => 130,
         }
     }

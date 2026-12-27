@@ -941,3 +941,29 @@ fn every_method_has_a_schema() {
         assert!(r.get(t).unwrap().task, "{t}");
     }
 }
+
+#[tokio::test]
+async fn an_update_that_only_changes_the_case() {
+    let w = World::new().await;
+    w.jar("a1.jar", "alpha", "1", "MIT");
+    w.jar("a2.jar", "alpha", "2", "MIT");
+    let one = w.mrpack("1.mrpack", "1", vec![w.index_file("mods/Alpha.jar", "a1.jar", "required")], &[("overrides/config/A.toml", b"1")]);
+    let two = w.mrpack("2.mrpack", "2", vec![w.index_file("mods/alpha.jar", "a2.jar", "required")], &[("overrides/config/a.toml", b"2")]);
+    let i = w.install_path(one).await.unwrap();
+    let playing = Arc::new(Mutex::new(true));
+    let p = playing.clone();
+    pumice_base::hooks::on_in_use(&w.ctx, move |_, _| *p.lock());
+    let update = |dry_run| UpdatePackParams { instance: i.id.clone(), source: from_file(two.clone()), dry_run, ..Default::default() };
+    assert_eq!(w.update(update(false)).await.unwrap_err().key.as_deref(), Some("error.game.running"));
+    assert!(w.update(update(true)).await.is_ok(), "looking is fine while playing");
+    *playing.lock() = false;
+
+    w.update(update(false)).await.unwrap();
+    let g = w.game(&i);
+    assert_eq!(read(g.join("config/a.toml")), "2");
+    let want = sha1_file(&w.path("web/a2.jar")).unwrap().0;
+    assert_eq!(sha1_file(&g.join("mods/alpha.jar")).unwrap().0, want);
+    assert_eq!(std::fs::read_dir(g.join("mods")).unwrap().count(), 1);
+    assert_eq!(std::fs::read_dir(g.join("config")).unwrap().count(), 1);
+    assert!(w.ctx.store.begin_collect().is_ok(), "the store is free again");
+}

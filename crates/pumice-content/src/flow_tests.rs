@@ -258,6 +258,7 @@ async fn installs_with_dependencies() {
             paths: vec!["mods/main-1.0.0.jar".into(), "mods/other-1.0.0.jar".into()],
             orphans: false,
             dry_run: true,
+            permanent: false,
         },
     )
     .await
@@ -266,7 +267,13 @@ async fn installs_with_dependencies() {
     std::fs::remove_file(ctx.paths.game_dir("i").join("mods/libb-2.0.0.jar")).unwrap();
     let r = manage::remove(
         &ctx,
-        manage::RemoveParams { instance: "i".into(), paths: vec!["mods/liba-1.0.0.jar".into()], orphans: false, dry_run: true },
+        manage::RemoveParams {
+            instance: "i".into(),
+            paths: vec!["mods/liba-1.0.0.jar".into()],
+            orphans: false,
+            dry_run: true,
+            permanent: false,
+        },
     )
     .await
     .unwrap();
@@ -467,4 +474,42 @@ fn registers_and_exports() {
     crate::register_assets(&mut Default::default());
     let doc = r.export();
     assert_eq!(doc["methods"].as_object().unwrap().len(), 23);
+}
+
+#[tokio::test]
+async fn a_running_game_keeps_its_mods() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+    let (f, _) = Fake::new(&ctx, "fake", dir.path()).await;
+    let v1 = f.publish("a", "1.0.0", 1, &[]);
+    run(&ctx, &[want("fake", "a")], false).await.unwrap();
+    f.publish("a", "2.0.0", 2, &[]);
+    let playing = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let p = playing.clone();
+    hooks::on_in_use(&ctx, move |_, id| id == "i" && p.load(Ordering::SeqCst));
+
+    let path = "mods/a-1.0.0.jar".to_string();
+    let inst = ctx.instances.get("i").unwrap();
+    let remove =
+        |permanent| manage::RemoveParams { instance: "i".into(), paths: vec![path.clone()], orphans: false, dry_run: false, permanent };
+    let toggle = || manage::ToggleParams { instance: "i".into(), paths: vec![path.clone()], enabled: None };
+    let running = |e: Error| assert_eq!(e.key.as_deref(), Some("error.game.running"));
+    running(manage::update_now(&ctx, &inst, vec![], &TaskCtx::silent()).await.unwrap_err());
+    running(manage::remove(&ctx, remove(false)).await.unwrap_err());
+    running(manage::toggle(&ctx, toggle()).await.unwrap_err());
+    let t =
+        manage::switch_version(&ctx, manage::SwitchVersionParams { instance: "i".into(), path: path.clone(), version_id: v1.id }).unwrap();
+    running(ctx.tasks.wait_ok(&t.id).await.unwrap_err());
+    assert_eq!(mods(&ctx), ["a-1.0.0.jar"]);
+
+    playing.store(false, Ordering::SeqCst);
+    fsx::TRASH_REFUSES.lock().push(dir.path().to_path_buf());
+    assert_eq!(manage::remove(&ctx, remove(false)).await.unwrap_err().code, ErrorCode::TrashUnavailable);
+    assert_eq!(mods(&ctx), ["a-1.0.0.jar"]);
+    // An update still leaves one version, not two.
+    manage::update_now(&ctx, &inst, vec![], &TaskCtx::silent()).await.unwrap();
+    assert_eq!(mods(&ctx), ["a-2.0.0.jar"]);
+    let gone = manage::RemoveParams { paths: vec![path.clone(), "mods/a-2.0.0.jar".into()], ..remove(true) };
+    assert_eq!(manage::remove(&ctx, gone).await.unwrap().removed.len(), 1);
+    assert!(mods(&ctx).is_empty());
 }

@@ -560,3 +560,113 @@ fn measure_two_hundred_mods() {
     }
     time("restore 200 mods", &mut || drop(back(&ctx, &first.as_ref().unwrap().id, &[]).unwrap()));
 }
+
+/// A folder that is reached through a link.
+fn link_dir(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    // A junction, because symbolic links need special rights on Windows.
+    #[cfg(windows)]
+    assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap().status.success());
+}
+
+#[test]
+fn an_instance_behind_a_link_keeps_its_history() {
+    let (d, ctx) = sample();
+    let one = shot(&ctx, "first");
+    let before = tree(&ctx, "a");
+    let (home, away) = (ctx.paths.instance("a"), d.path().join("other drive"));
+    std::fs::rename(&home, &away).unwrap();
+    link_dir(&away, &home);
+    change(&ctx);
+    assert_eq!(gc::collect(&ctx, Duration::ZERO).unwrap().objects, 0);
+    back(&ctx, &one.id, &[]).unwrap();
+    assert_eq!(tree(&ctx, "a"), before);
+
+    // Nobody can look behind a link that leads nowhere, so nothing is deleted.
+    let orphan = ctx.store.put_bytes(b"nobody").unwrap();
+    std::fs::rename(&away, d.path().join("unplugged")).unwrap();
+    assert!(gc::collect(&ctx, Duration::ZERO).is_err());
+    assert!(ctx.store.has(&orphan));
+}
+
+#[test]
+fn an_older_instances_folder_still_counts() {
+    use pumice_base::paths::Paths;
+    let d = tempfile::tempdir().unwrap();
+    let start = |folder: &str| {
+        let dir = d.path().join(folder);
+        std::fs::create_dir_all(d.path().join("root")).unwrap();
+        let s = json!({ "dirs": { "instances": dir } });
+        std::fs::write(d.path().join("root/settings.json"), s.to_string()).unwrap();
+        App::new(Paths::at(d.path().join("root"))).unwrap()
+    };
+    let ctx = start("one");
+    assert_eq!(ctx.paths.instances(), d.path().join("one"));
+    instance(&ctx, "a", "1.21.1");
+    put(&ctx, "a", "config/a.txt", "precious");
+    let snap = shot(&ctx, "first");
+    put(&ctx, "a", "config/a.txt", "changed");
+
+    // The settings point somewhere else now.
+    let next = start("two");
+    instance(&next, "b", "1.21.1");
+    let none = Retention { keep_last: 1, daily: 0, weekly: 0 };
+    let clean = |c: &Ctx| gc::prune(c, &["b".to_string()], &none, false, Duration::ZERO, &TaskCtx::silent());
+    let orphan = next.store.put_bytes(b"nobody").unwrap();
+    assert_eq!(clean(&next).unwrap().freed.objects, 1);
+    assert!(!next.store.has(&orphan));
+
+    // That drive is gone for the moment.
+    std::fs::rename(d.path().join("one"), d.path().join("unplugged")).unwrap();
+    let orphan = next.store.put_bytes(b"nobody").unwrap();
+    assert_eq!(clean(&next).unwrap_err().key.as_deref(), Some("error.timeline.folderMissing"));
+    assert!(next.store.has(&orphan));
+    std::fs::rename(d.path().join("unplugged"), d.path().join("one")).unwrap();
+    let ctx = start("one");
+    back(&ctx, &snap.id, &[]).unwrap();
+    assert_eq!(get(&ctx, "a", "config/a.txt").unwrap(), "precious");
+
+    // Moved by hand into the new folder: nothing is missing.
+    std::fs::rename(d.path().join("one/a"), d.path().join("two/a")).unwrap();
+    std::fs::remove_dir(d.path().join("one")).unwrap();
+    let next = start("two");
+    assert_eq!(clean(&next).unwrap().freed.objects, 1);
+
+    // Deleted instances are not missed.
+    let ctx = start("three");
+    instance(&ctx, "c", "1.21.1");
+    take(&ctx, "c", Take::auto(why("c"))).unwrap();
+    ctx.instances.delete("c", true).unwrap();
+    gc::collect(&ctx, Duration::ZERO).unwrap();
+    std::fs::remove_dir(d.path().join("three")).unwrap();
+    clean(&start("two")).unwrap();
+}
+
+#[tokio::test]
+async fn cleaning_waits_for_installs() {
+    let (_d, ctx) = sample();
+    for i in 0..3 {
+        put(&ctx, "a", "options.txt", &format!("fov:{i}"));
+        shot(&ctx, "s");
+    }
+    let installing = ctx.store.hold().await;
+    let none = Retention { keep_last: 1, daily: 0, weekly: 0 };
+    let clean = || gc::prune(&ctx, &["a".to_string()], &none, false, Duration::ZERO, &TaskCtx::silent());
+    assert_eq!(clean().unwrap_err().code, ErrorCode::Conflict);
+    assert_eq!(list(&ctx, "a").unwrap().entries.len(), 3, "refused before anything was forgotten");
+    drop(installing);
+    clean().unwrap();
+}
+
+#[test]
+fn going_back_over_a_change_of_case() {
+    let (_d, ctx) = sample();
+    put(&ctx, "a", "config/Case.txt", "same");
+    let one = shot(&ctx, "first");
+    let dir = ctx.paths.game_dir("a").join("config");
+    std::fs::rename(dir.join("Case.txt"), dir.join("case.txt")).unwrap();
+    shot(&ctx, "renamed");
+    back(&ctx, &one.id, &[]).unwrap();
+    assert_eq!(get(&ctx, "a", "config/Case.txt").as_deref(), Some("same"));
+}

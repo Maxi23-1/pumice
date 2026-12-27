@@ -124,6 +124,9 @@ pub struct UndoParams {
     /// Also remove instances that were played or changed since.
     #[serde(default)]
     pub force: bool,
+    /// Delete for good instead of using the trash. Only after a person agreed to it.
+    #[serde(default)]
+    pub permanent: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
@@ -166,7 +169,7 @@ pub async fn undo(ctx: &Ctx, p: UndoParams) -> Result<UndoResult> {
                 .details(json!({ "changed": changed })));
         }
         for id in here {
-            delete_instance(&ctx, &id)?;
+            delete_instance(&ctx, &id, p.permanent)?;
             out.removed.push(id);
         }
         if let Some(s) = settings {

@@ -8,6 +8,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// Folders whose content the trash refuses. Tests use it, because no real trash refuses on demand.
+#[doc(hidden)]
+pub static TRASH_REFUSES: parking_lot::Mutex<Vec<PathBuf>> = parking_lot::Mutex::new(Vec::new());
+
 /// Write to a sibling temp file, flush, then rename over the target. A crash leaves either the
 /// old file or the new one, never half of each.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -169,14 +173,53 @@ pub fn copy_dir_filtered(from: &Path, to: &Path, keep: &dyn Fn(&Path) -> bool) -
 }
 
 /// Copy one file, using a copy-on-write clone where the file system supports it.
+///
+/// A file already at `to` stays until the copy is complete, so a full disk costs nothing.
 pub fn copy_file(from: &Path, to: &Path) -> std::io::Result<u64> {
-    if to.exists() {
-        std::fs::remove_file(to)?;
-    }
-    match reflink_copy::reflink_or_copy(from, to)? {
+    replace_with(to, |to| match reflink_copy::reflink_or_copy(from, to)? {
         Some(copied) => Ok(copied),
         None => Ok(std::fs::metadata(to)?.len()),
+    })
+}
+
+/// Let `make` write a new file at `dest`. When something is there already, the new file is made
+/// next to it and takes its place only when it is complete.
+pub(crate) fn replace_with<T>(dest: &Path, make: impl FnOnce(&Path) -> std::io::Result<T>) -> std::io::Result<T> {
+    match std::fs::symlink_metadata(dest) {
+        // Something that could not be read must not be mistaken for nothing.
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        Err(_) => {
+            return make(dest).inspect_err(|_| {
+                let _ = std::fs::remove_file(dest);
+            });
+        }
+        Ok(m) if m.is_dir() => return Err(std::io::Error::other(format!("{} is a folder", dest.display()))),
+        Ok(_) => {}
     }
+    let (new, old) = (sibling(dest, "new"), sibling(dest, "old"));
+    let run = || {
+        let made = make(&new)?;
+        if rename_retry(&new, dest).is_err() {
+            // Windows does not rename over a read-only file, but it does move one out of the way.
+            std::fs::rename(dest, &old)?;
+            if let Err(e) = std::fs::rename(&new, dest) {
+                std::fs::rename(&old, dest)?;
+                return Err(e);
+            }
+            let _ = std::fs::remove_file(&old);
+        }
+        Ok(made)
+    };
+    let done = run();
+    // Also after a success: renaming a hard link over another link to the same file does nothing.
+    let _ = std::fs::remove_file(&new);
+    done
+}
+
+/// A free hidden name in the same folder, so that a rename stays on one drive.
+fn sibling(path: &Path, what: &str) -> PathBuf {
+    let name = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
+    path.with_file_name(format!(".{name}.{}-{}.{what}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)))
 }
 
 pub fn dir_size(path: &Path) -> u64 {
@@ -189,6 +232,14 @@ pub fn dir_size(path: &Path) -> u64 {
         .sum()
 }
 
+/// Windows and macOS see `Config/a` and `config/a` as one file.
+pub const CASE_FOLDS: bool = cfg!(any(windows, target_os = "macos"));
+
+/// A path as this system tells files apart. Two names with the same key are the same file.
+pub fn path_key(path: &str) -> String {
+    if CASE_FOLDS { path.to_lowercase() } else { path.to_string() }
+}
+
 /// Forward-slash relative path, the form used in every manifest.
 pub fn rel_str(base: &Path, path: &Path) -> Option<String> {
     let rel = path.strip_prefix(base).ok()?;
@@ -196,15 +247,43 @@ pub fn rel_str(base: &Path, path: &Path) -> Option<String> {
     Some(parts.join("/"))
 }
 
-/// Move to the system trash; fall back to deleting when there is no trash (servers, containers).
+/// Move to the system trash. When the trash does not take it (too big, too deep, a network drive, no
+/// trash at all) nothing is deleted and the error has the code `trash_unavailable`: only a person can
+/// decide to lose a file for good. `PUMICE_NO_TRASH=1` deletes right away, for tests.
+pub fn trash(path: &Path) -> Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+        Ok(_) => {}
+    }
+    let refused = |why: String| {
+        Error::new(crate::ErrorCode::TrashUnavailable, format!("The system trash does not take \"{}\": {why}", path.display()))
+            .key("error.trash.unavailable")
+            .hint("Nothing was deleted. Close programs that use it, or delete it for good.")
+            .details(serde_json::json!({ "path": path, "reason": why }))
+    };
+    if TRASH_REFUSES.lock().iter().any(|p| path.starts_with(p)) {
+        return Err(refused("refused".into()));
+    }
+    if std::env::var_os("PUMICE_NO_TRASH").is_some() {
+        return remove_all(path);
+    }
+    trash::delete(path).map_err(|e| refused(e.to_string()))
+}
+
+/// Delete something the user cannot get back otherwise. `permanent` is their explicit answer to
+/// the error of [`trash`].
+pub fn dispose(path: &Path, permanent: bool) -> Result<()> {
+    if permanent { remove_all(path) } else { trash(path) }
+}
+
+/// Move to the system trash, or delete when that is not possible. Only for files that can be made or
+/// downloaded again; everything else goes through [`dispose`].
 pub fn trash_or_remove(path: &Path) -> Result<()> {
-    if !path.exists() {
-        return Ok(());
+    match trash(path) {
+        Err(e) if e.code == crate::ErrorCode::TrashUnavailable => remove_all(path),
+        other => other,
     }
-    if std::env::var_os("PUMICE_NO_TRASH").is_none() && trash::delete(path).is_ok() {
-        return Ok(());
-    }
-    remove_all(path)
 }
 
 pub fn remove_all(path: &Path) -> Result<()> {
@@ -277,5 +356,50 @@ mod tests {
         write_atomic(&p, b"two").unwrap();
         assert_eq!(std::fs::read(&p).unwrap(), b"two");
         assert_eq!(std::fs::read_dir(p.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_failed_copy_keeps_the_old_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("from"), dir.path().join("to"));
+        std::fs::write(&to, "precious").unwrap();
+        assert!(copy_file(&from, &to).is_err(), "there is no source");
+        assert_eq!(std::fs::read(&to).unwrap(), b"precious");
+        let half = replace_with(&to, |p| {
+            std::fs::write(p, "ha")?;
+            Err::<(), _>(std::io::Error::other("disk full"))
+        });
+        assert!(half.is_err());
+        assert_eq!(std::fs::read(&to).unwrap(), b"precious");
+
+        copy_file(&to, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"precious", "a file can be copied onto itself");
+        std::fs::write(&from, "newer").unwrap();
+        let mut ro = std::fs::metadata(&to).unwrap().permissions();
+        ro.set_readonly(true);
+        std::fs::set_permissions(&to, ro).unwrap();
+        assert_eq!(copy_file(&from, &to).unwrap(), 5);
+        assert_eq!(std::fs::read(&to).unwrap(), b"newer");
+        assert!(copy_file(&from, dir.path()).is_err(), "a folder is never replaced by a file");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2, "no temporary file stays");
+    }
+
+    #[test]
+    fn nothing_is_deleted_when_the_trash_refuses() {
+        let dir = tempfile::tempdir().unwrap();
+        let world = dir.path().join("world");
+        std::fs::create_dir(&world).unwrap();
+        std::fs::write(world.join("level.dat"), "x").unwrap();
+        TRASH_REFUSES.lock().push(dir.path().to_path_buf());
+        let e = dispose(&world, false).unwrap_err();
+        assert_eq!(serde_json::to_value(&e).unwrap()["code"], "trash_unavailable");
+        assert_eq!(e.details.unwrap()["path"], serde_json::json!(world));
+        assert!(world.join("level.dat").exists());
+        dispose(&world, true).unwrap();
+        assert!(!world.exists());
+        trash(&world).unwrap();
+        std::fs::write(&world, "a jar").unwrap();
+        trash_or_remove(&world).unwrap();
+        assert!(!world.exists(), "replaceable files do not need the trash");
     }
 }

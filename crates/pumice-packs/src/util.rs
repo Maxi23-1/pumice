@@ -140,15 +140,16 @@ pub fn is_mc(s: &str) -> bool {
     (2..=3).contains(&parts.len()) && numeric && (parts[0] == "1" || parts[0].parse::<u32>().is_ok_and(|y| y >= 26))
 }
 
-/// Delete an instance this crate made. Tests must not fill the trash of the person running them.
-pub fn delete_instance(ctx: &Ctx, id: &str) -> Result<()> {
-    if cfg!(test) {
+/// Delete an instance this crate made. `permanent` is for one that never became complete, or when
+/// the user said so. Tests must not fill the trash of the person running them.
+pub fn delete_instance(ctx: &Ctx, id: &str, permanent: bool) -> Result<()> {
+    if cfg!(test) && !fsx::TRASH_REFUSES.lock().iter().any(|p| ctx.paths.root().starts_with(p)) {
         ctx.instances.get(id)?;
         fsx::remove_all(&ctx.paths.instance(id))?;
         ctx.instances.reload();
         return Ok(());
     }
-    ctx.instances.delete(id)
+    ctx.instances.delete(id, permanent)
 }
 
 /// `*` within a folder, `**` across folders, `?` for one character.

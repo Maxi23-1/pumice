@@ -6,7 +6,8 @@ use crate::files::StoreGate;
 use parking_lot::Mutex;
 use pumice_base::content::ContentLock;
 use pumice_base::prelude::*;
-use std::collections::{BTreeMap, HashSet};
+use pumice_base::store::Collecting;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::time::{Duration, SystemTime};
 
 /// Which snapshots to keep. Pinned and named ones, the end of every branch and the last one that
@@ -67,25 +68,96 @@ pub fn protect(ctx: &Ctx, f: impl Fn(&Ctx) -> Result<HashSet<String>> + Send + S
 /// Folders of the data root that never refer to objects, or are too big to read.
 const SKIP: &[&str] = &["store", "meta", "cache", "java", "tmp", "logs", "backups", "EBWebView"];
 
+/// Instances folders used so far, each with the instances that have a history there. Another folder
+/// in the settings does not move anything, so the histories in the old one still need their objects.
+type Folders = BTreeMap<PathBuf, BTreeSet<String>>;
+
+fn folders_file(ctx: &Ctx) -> PathBuf {
+    ctx.paths.root().join("history-folders.json")
+}
+
+/// What this process has written down already, so that it is not read again for every snapshot.
+#[derive(Default)]
+pub struct Noted(Mutex<HashSet<String>>);
+
+/// Remember where the history of an instance is.
+pub fn note(ctx: &Ctx, id: &str) -> Result<()> {
+    let noted = ctx.ext::<Noted>();
+    let mut noted = noted.0.lock();
+    if noted.contains(id) {
+        return Ok(());
+    }
+    let mut all: Folders = fsx::read_json_opt(&folders_file(ctx))?.unwrap_or_default();
+    if all.entry(ctx.paths.instances().to_path_buf()).or_default().insert(id.to_string()) {
+        fsx::write_json(&folders_file(ctx), &all)?;
+    }
+    noted.insert(id.to_string());
+    Ok(())
+}
+
+/// Every instances folder whose histories count. Fails when one is out of reach, for example on a
+/// drive that is not connected: nobody can tell what its histories need.
+fn folders(ctx: &Ctx) -> Result<Vec<PathBuf>> {
+    let mut known: Folders = fsx::read_json_opt(&folders_file(ctx))?.unwrap_or_default();
+    let mut here: Vec<PathBuf> = vec![ctx.paths.instances().to_path_buf()];
+    let usual = ctx.paths.root().join("instances");
+    here.extend(Some(usual).into_iter().chain(known.keys().cloned()).filter(|d| d.is_dir()));
+    here.sort();
+    here.dedup();
+    // Deleted instances must not hold up the clean-up once their folder is gone too.
+    let before = known.clone();
+    for (dir, ids) in known.iter_mut().filter(|(d, _)| here.contains(d)) {
+        ids.retain(|id| std::fs::symlink_metadata(dir.join(id)).is_ok());
+    }
+    for (dir, ids) in before.iter().filter(|(d, _)| !here.contains(d)) {
+        // Moved by hand: everything it had is somewhere else now.
+        let found: Option<Vec<_>> =
+            ids.iter().map(|id| here.iter().find(|h| h.join(id).join("timeline").is_dir()).map(|h| (h.clone(), id.clone()))).collect();
+        let Some(found) = found else {
+            return Err(Error::conflict(format!(
+                "The instances folder {} is not available, and its histories need their files",
+                dir.display()
+            ))
+            .key("error.timeline.folderMissing")
+            .hint(format!("Connect the drive. If you deleted that folder for good, remove it from {}.", folders_file(ctx).display()))
+            .details(json!({ "path": dir })));
+        };
+        known.remove(dir);
+        for (home, id) in found {
+            known.entry(home).or_default().insert(id);
+        }
+    }
+    if known != before {
+        ctx.ext::<Noted>().0.lock().clear();
+        fsx::write_json(&folders_file(ctx), &known)?;
+    }
+    Ok(here)
+}
+
 /// Every SHA-1 written anywhere in a JSON file of the launcher. Reading the bytes instead of the
 /// structure means that no file format can be forgotten or misread.
 fn mentioned(ctx: &Ctx, out: &mut HashSet<String>) -> Result<()> {
+    let folders = folders(ctx)?;
     for e in std::fs::read_dir(ctx.paths.root())? {
         let e = e?;
         // Names are only special at the top: an instance may well be called "java".
-        if e.path() != ctx.paths.instances() && !SKIP.contains(&e.file_name().to_string_lossy().as_ref()) {
+        if !folders.contains(&e.path()) && !SKIP.contains(&e.file_name().to_string_lossy().as_ref()) {
             read_below(&e.path(), out)?;
         }
     }
-    for inst in std::fs::read_dir(ctx.paths.instances())? {
-        let inst = inst?;
-        if !inst.file_type()?.is_dir() {
-            continue;
-        }
-        for e in std::fs::read_dir(inst.path())? {
-            let e = e?;
-            if e.file_name() != "minecraft" {
-                read_below(&e.path(), out)?;
+    for folder in &folders {
+        for inst in std::fs::read_dir(folder)? {
+            let inst = inst?;
+            // Follows links: people put big instances on another drive that way. A link that leads
+            // nowhere is an error, because its history is out of reach.
+            if !std::fs::metadata(inst.path()).with_ctx(|| format!("Looking into {}", inst.path().display()))?.is_dir() {
+                continue;
+            }
+            for e in std::fs::read_dir(inst.path())? {
+                let e = e?;
+                if e.file_name() != "minecraft" {
+                    read_below(&e.path(), out)?;
+                }
             }
         }
     }
@@ -133,6 +205,10 @@ pub const GRACE: Duration = Duration::from_secs(3600);
 
 /// Delete the objects nothing refers to. Any doubt stops it before anything is deleted.
 pub fn collect(ctx: &Ctx, grace: Duration) -> Result<Collected> {
+    collect_with(ctx, grace, ctx.store.begin_collect()?)
+}
+
+fn collect_with(ctx: &Ctx, grace: Duration, collecting: Collecting) -> Result<Collected> {
     let gate = ctx.ext::<StoreGate>();
     let _g = gate.0.write();
     let mut keep = HashSet::new();
@@ -155,7 +231,7 @@ pub fn collect(ctx: &Ctx, grace: Duration) -> Result<Collected> {
     if found == 0 {
         return Ok(Collected::default());
     }
-    let (objects, bytes) = ctx.store.collect(&keep)?;
+    let (objects, bytes) = collecting.sweep(&keep)?;
     Ok(Collected { objects, bytes })
 }
 
@@ -186,6 +262,13 @@ pub struct Pruned {
 
 pub fn prune(ctx: &Ctx, ids: &[String], policy: &Retention, dry_run: bool, grace: Duration, task: &TaskCtx) -> Result<Pruned> {
     let mut out = Pruned::default();
+    // Before anything is forgotten: snapshots without freed space would help nobody.
+    let collecting = if dry_run {
+        None
+    } else {
+        folders(ctx)?;
+        Some(ctx.store.begin_collect()?)
+    };
     for id in ids {
         task.check()?;
         let lock = lock_of(ctx, id);
@@ -203,16 +286,14 @@ pub fn prune(ctx: &Ctx, ids: &[String], policy: &Retention, dry_run: bool, grace
             ops::delete(ctx, id, &gone)?;
         }
     }
-    if dry_run {
-        return Ok(out);
-    }
+    let Some(collecting) = collecting else { return Ok(out) };
     task.stage(text!("timeline.stage.collecting", "Freeing space"));
     for i in ctx.instances.list() {
         let lock = lock_of(ctx, &i.id);
         let _l = lock.lock();
         sweep_trees(&Repo::new(ctx, &i.id))?;
     }
-    out.freed = collect(ctx, grace)?;
+    out.freed = collect_with(ctx, grace, collecting)?;
     for i in ctx.instances.list() {
         let lock = lock_of(ctx, &i.id);
         let _l = lock.lock();

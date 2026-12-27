@@ -168,14 +168,16 @@ pub fn change(ctx: &Ctx, sha1: &str, f: impl FnOnce(&mut WardrobeSkin)) -> Resul
     })
 }
 
-pub fn delete(ctx: &Ctx, sha1: &str) -> Result<()> {
+/// To the trash, or for good when `permanent`. The file goes first, so that a skin that has to stay
+/// stays in the wardrobe.
+pub fn delete(ctx: &Ctx, sha1: &str, permanent: bool) -> Result<()> {
     let path = file(ctx, sha1)?;
+    get(ctx, sha1)?;
+    fsx::dispose(&path, permanent)?;
     edit(ctx, |index| {
-        let before = index.skins.len();
         index.skins.retain(|s| s.sha1 != sha1);
-        if index.skins.len() == before { Err(unknown()) } else { Ok(()) }
-    })?;
-    fsx::trash_or_remove(&path)
+        Ok(())
+    })
 }
 
 pub fn png(ctx: &Ctx, sha1: &str) -> Result<Vec<u8>> {

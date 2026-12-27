@@ -40,5 +40,5 @@ pub(crate) fn discard(ctx: &Ctx, id: &str) -> Result<()> {
             break;
         }
     }
-    ctx.instances.delete(id)
+    ctx.instances.delete(id, true)
 }

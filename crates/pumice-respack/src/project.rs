@@ -221,12 +221,13 @@ fn announce(ctx: &Ctx, id: &str) {
     ctx.events.emit(Event::Custom { topic: "respack.projects".into(), payload: json!({ "id": id }) });
 }
 
-pub fn delete(ctx: &Ctx, id: &str) -> Result<()> {
+/// To the trash, or for good when `permanent`.
+pub fn delete(ctx: &Ctx, id: &str, permanent: bool) -> Result<()> {
     let f = file(ctx, id)?;
     if !f.exists() {
         return Err(Error::not_found(format!("There is no merge project called \"{id}\"")));
     }
-    fsx::trash_or_remove(&f)?;
+    fsx::dispose(&f, permanent)?;
     announce(ctx, id);
     Ok(())
 }
@@ -367,7 +368,10 @@ mod tests {
         for bad in ["../x", "", "_file", "a/b", "nul"] {
             assert!(load(&ctx, bad).is_err());
         }
-        delete(&ctx, "my-mix").unwrap();
+        fsx::TRASH_REFUSES.lock().push(ctx.paths.root().to_path_buf());
+        assert_eq!(delete(&ctx, "my-mix", false).unwrap_err().code, ErrorCode::TrashUnavailable);
+        assert!(load(&ctx, "my-mix").is_ok());
+        delete(&ctx, "my-mix", true).unwrap();
         assert!(load(&ctx, "my-mix").is_err());
     }
 }
