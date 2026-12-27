@@ -693,11 +693,11 @@ impl Source for Modrinth {
             website: "https://modrinth.com".into(),
             status: SourceStatus::Ready,
             kinds: vec![Mod, Modpack, Resourcepack, Shaderpack, Datapack, Plugin],
-            search_url: "https://modrinth.com/discover/mods?q={query}".into(),
             reason: None,
             enabled: true,
             own_key: None,
             plugin: false,
+            game: None,
         }
     }
 

@@ -244,6 +244,9 @@ struct Chosen {
 }
 
 pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool) -> Result<(InstallPlan, Vec<Item>)> {
+    if wants.iter().any(|w| source::get(ctx, &w.provider).is_ok_and(|s| s.info(ctx).game.is_some())) {
+        return Err(Error::unsupported("Things made for Rust Edition are added with `horizon.add`"));
+    }
     let entries = scan::scan(ctx, &inst.id).await?.entries;
     let target = Target::of(inst);
     let mut out = InstallPlan::default();
@@ -293,7 +296,11 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
                 });
                 continue;
             };
-            install::runs_here(inst, w.kind.filter(|k| card.kinds.contains(k)).unwrap_or(card.kind), &card.title)?;
+            match install::runs_here(inst, w.kind.filter(|k| card.kinds.contains(k)).unwrap_or(card.kind), &card.title) {
+                // A pack for Rust Edition works without the Java mod that it wants elsewhere.
+                Err(_) if w.parent.is_some() => continue,
+                other => other?,
+            }
             if let Some(c) = chosen
                 .iter_mut()
                 .find(|c| (c.card.provider == card.provider && c.card.project_id == card.project_id) || same(&c.card, &card))

@@ -761,11 +761,11 @@ impl Source for CurseForge {
             website: "https://www.curseforge.com/minecraft".into(),
             status: SourceStatus::Ready,
             kinds: vec![Mod, Modpack, Resourcepack, Shaderpack, World, Datapack, Plugin],
-            search_url: "https://www.curseforge.com/minecraft/search?search={query}".into(),
             reason: None,
             enabled: true,
             own_key: Some(has_key(ctx)),
             plugin: false,
+            game: None,
         }
     }
 
@@ -811,10 +811,9 @@ impl Source for CurseForge {
                 let mut ids = Vec::new();
                 for want in &q.categories {
                     let alias = category_name(want);
-                    match known
-                        .iter()
-                        .find(|c| c.id.to_string() == *want || squash(&c.slug) == squash(alias) || squash(&c.name) == squash(alias))
-                    {
+                    let named = |n: &str| known.iter().find(|c| squash(&c.slug) == squash(n) || squash(&c.name) == squash(n));
+                    // The sections have categories of their own: adventure maps are not adventure mods.
+                    match known.iter().find(|c| c.id.to_string() == *want).or_else(|| named(alias)).or_else(|| named(want)) {
                         Some(c) => ids.push(c.id),
                         None => {
                             let note = text!("content.search.noSuchCategory", "CurseForge has no category called {name}.", name = want);
@@ -902,7 +901,12 @@ impl Source for CurseForge {
             let mut out: Vec<Category> = categories(ctx, kind)
                 .await?
                 .into_iter()
-                .map(|c| Category { provider: ID.into(), id: c.id.to_string(), name: c.name, group: "categories".into(), icon: c.icon_url })
+                .map(|c| {
+                    // Maps of all sites share one row of types, so theirs go by name and not by number.
+                    let id = if kind == ContentKind::World { c.name.to_lowercase().replace(' ', "-") } else { c.id.to_string() };
+                    (id, c)
+                })
+                .map(|(id, c)| Category { provider: ID.into(), id, name: c.name, group: "categories".into(), icon: c.icon_url })
                 .collect();
             out.sort_by(|a, b| a.name.cmp(&b.name));
             Ok(out)

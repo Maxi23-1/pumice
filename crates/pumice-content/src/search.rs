@@ -8,6 +8,7 @@ use crate::source::{self, Category, Filter, SearchPage, SearchQuery, SortBy, Sou
 use crate::twins::{Match, compare};
 use futures_util::future::join_all;
 use pumice_base::content::{ContentEntry, ContentKind};
+use pumice_base::instance::GameKind;
 use pumice_base::prelude::*;
 use std::collections::{HashMap, VecDeque};
 
@@ -152,16 +153,23 @@ pub async fn search(ctx: &Ctx, p: SearchParams) -> Result<SearchResult> {
         depends_on: p.depends_on.map(|a| a.trim().to_string()).filter(|a| !a.is_empty()),
         no_dependencies: p.no_dependencies,
         language: p.language,
+        opens_in: None,
+        instance: None,
         offset: 0,
         limit: p.limit.clamp(1, 50),
     };
     let mut installed: Vec<ContentEntry> = Vec::new();
+    let mut game = GameKind::default();
     if let Some(i) = &p.instance {
         let inst = ctx.instances.find(i)?;
+        game = inst.game;
         installed = scan::scan(ctx, &inst.id).await?.entries;
         if p.match_instance {
             let t = Target::of(&inst);
-            if q.game_versions.is_empty() {
+            q.instance = Some(inst.id.clone());
+            if q.kind == ContentKind::World {
+                q.opens_in = q.game_versions.is_empty().then(|| inst.mc_version.clone());
+            } else if q.game_versions.is_empty() {
                 q.game_versions = vec![inst.mc_version.clone()];
             }
             if q.loaders.is_empty() {
@@ -179,7 +187,7 @@ pub async fn search(ctx: &Ctx, p: SearchParams) -> Result<SearchResult> {
     for s in source::all(ctx) {
         let info = s.info(ctx);
         let asked = p.providers.iter().any(|x| x == s.id());
-        let usable = info.kinds.contains(&q.kind) && info.status == SourceStatus::Ready && !off.iter().any(|o| o == s.id());
+        let usable = info.serves(q.kind, game) && info.status == SourceStatus::Ready && !off.iter().any(|o| o == s.id());
         // A source the user named is asked anyway, so that the answer says what is wrong with it.
         if !asked && !(p.providers.is_empty() && usable) {
             continue;
@@ -266,7 +274,10 @@ fn judge(q: &SearchQuery, h: &SearchHit, f: Filter) -> Option<bool> {
     let any =
         |want: &[String], have: &[String]| (!have.is_empty()).then(|| want.iter().any(|w| have.iter().any(|x| x.eq_ignore_ascii_case(w))));
     match f {
-        Filter::GameVersions => any(&q.game_versions, &h.game_versions),
+        Filter::GameVersions => match &q.opens_in {
+            Some(game) => crate::maps::opens(&h.game_versions, game),
+            None => any(&q.game_versions, &h.game_versions),
+        },
         Filter::Loaders => any(&q.loaders, &h.loaders),
         Filter::Categories => Some(q.categories.iter().all(|c| has_category(h, c))),
         Filter::ExcludeCategories => Some(!q.exclude_categories.iter().any(|c| has_category(h, c))),
@@ -401,6 +412,9 @@ impl Target {
     pub fn of(i: &Instance) -> Self {
         let mut mod_loaders: Vec<String> =
             i.loader.as_ref().map(|l| l.kind.compatible_mod_loaders().iter().map(|s| s.to_string()).collect()).unwrap_or_default();
+        if i.game == GameKind::Horizon {
+            mod_loaders = vec!["horizon".into()];
+        }
         // NeoForge 47.1 for 1.20.1 is Forge under another name.
         if i.mc_version == "1.20.1" && mod_loaders == ["neoforge"] {
             mod_loaders.push("forge".into());
@@ -417,6 +431,10 @@ impl Target {
     }
 
     pub fn query(&self, kind: ContentKind) -> VersionQuery {
+        // What Rust Edition runs depends on its build, and its own source looks at that.
+        if kind == ContentKind::World || kind == ContentKind::Mod && self.mod_loaders == ["horizon"] {
+            return VersionQuery { game_versions: vec![], loaders: self.search_loaders(kind) };
+        }
         let loaders = match kind {
             ContentKind::Mod => self.mod_loaders.clone(),
             ContentKind::Datapack => vec!["datapack".into()],
@@ -437,7 +455,7 @@ impl Target {
 pub fn suits_kind(v: &Version, kind: ContentKind) -> bool {
     let mod_loader = |l: &String| {
         !modfile::accepts(l).is_empty()
-            || matches!(l.as_str(), "liteloader" | "legacy-fabric" | "ornithe" | "babric" | "rift" | "modloader")
+            || matches!(l.as_str(), "horizon" | "liteloader" | "legacy-fabric" | "ornithe" | "babric" | "rift" | "modloader")
     };
     let server = |l: &String| {
         matches!(l.as_str(), "paper" | "spigot" | "bukkit" | "purpur" | "folia" | "sponge" | "velocity" | "bungeecord" | "waterfall")
@@ -531,8 +549,13 @@ pub async fn versions(ctx: &Ctx, p: VersionsParams) -> Result<VersionList> {
         };
         let t = Target::of(&inst);
         let fits = t.query(kind);
+        if kind == ContentKind::World {
+            let good: Vec<Version> =
+                out.versions.iter().filter(|v| crate::maps::opens(&v.game_versions, &inst.mc_version) != Some(false)).cloned().collect();
+            out.compatible = good.iter().map(|v| v.id.clone()).collect();
+            out.recommended = crate::maps::choose(&good, &inst.mc_version).map(|v| v.id);
         // A mod without any loader to run it fits nowhere.
-        if kind != ContentKind::Mod || !fits.loaders.is_empty() {
+        } else if kind != ContentKind::Mod || !fits.loaders.is_empty() {
             let good: Vec<Version> = out.versions.iter().filter(|v| fits.accepts(v)).cloned().collect();
             out.compatible = good.iter().map(|v| v.id.clone()).collect();
             out.recommended = t.choose(good).map(|v| v.id);
@@ -703,6 +726,23 @@ pub mod tests {
         assert_eq!(judge(&q, &h, Filter::DependsOn), Some(true));
         assert_eq!(judge(&q, &h, Filter::Environment), Some(true));
         assert_eq!(judge(&q, &h, Filter::ExcludeCategories), Some(false), "categories are matched across sites");
+    }
+
+    #[test]
+    fn maps_open_in_their_version_and_newer_ones() {
+        let q = SearchQuery { kind: ContentKind::World, opens_in: Some("1.20.4".into()), ..Default::default() };
+        assert_eq!(q.active(), [Filter::GameVersions]);
+        let of = |v: &[&str]| SearchHit { game_versions: v.iter().map(|s| s.to_string()).collect(), ..blank("x", "1", "a", "b") };
+        for (have, want) in [
+            (&["1.12.2"][..], Some(true)),
+            (&["26.1", "1.20.4"], Some(true)),
+            (&["1.20.10"], Some(false)),
+            (&["26.1"], Some(false)),
+            (&["24w10a"], None),
+            (&[], None),
+        ] {
+            assert_eq!(judge(&q, &of(have), Filter::GameVersions), want, "{have:?}");
+        }
     }
 
     #[test]

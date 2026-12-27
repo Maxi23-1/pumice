@@ -6,7 +6,7 @@ use crate::scan;
 use crate::search::Target;
 use futures_util::future::join_all;
 use pumice_base::content::{ContentEntry, ContentKind};
-use pumice_base::instance::LoaderKind;
+use pumice_base::instance::{GameKind, LoaderKind};
 use pumice_base::prelude::*;
 
 const IRIS: (&str, &str, &str) = ("YL57xq9U", "iris", "Iris Shaders");
@@ -101,6 +101,10 @@ fn formats_of(loader: &str) -> &'static [&'static str] {
 
 /// Formats that work with what is installed.
 pub fn formats(inst: &Instance, entries: &[ContentEntry]) -> Vec<String> {
+    // Rust Edition reads its own shaders and the packs made for Iris and OptiFine, without a mod.
+    if inst.game == GameKind::Horizon {
+        return ["horizon", "iris", "optifine"].map(String::from).to_vec();
+    }
     let active = find(inst, entries).filter(|l| l.enabled);
     active.map(|l| formats_of(&l.id).iter().map(|s| s.to_string()).collect()).unwrap_or_default()
 }
@@ -112,6 +116,10 @@ pub async fn support(ctx: &Ctx, p: ShaderParams) -> Result<ShaderSupport> {
     let loader = find(&inst, &entries);
     let formats = formats(&inst, &entries);
     let mut out = ShaderSupport { ready: !formats.is_empty(), loader, formats, suggestions: vec![], message: Text::default(), packs };
+    if inst.game == GameKind::Horizon {
+        out.message = text!("shaders.horizon", "Rust Edition loads shader packs by itself.");
+        return Ok(out);
+    }
     if let Some(l) = &out.loader {
         out.message = if l.enabled {
             text!("shaders.ready", "{name} loads the shader packs.", name = l.name.clone())
