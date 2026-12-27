@@ -2,12 +2,10 @@
 
 use crate::model::*;
 use crate::properties::Properties;
-use crate::{backup, eula, flags, live, ports, process, schema, software, store, tunnels};
-use pumice_base::content::{ContentEntry, ContentKind, Side};
+use crate::{backup, eula, flags, live, ports, process, schema, sides, software, store, tunnels};
+use pumice_base::content::ContentEntry;
 use pumice_base::instance::JavaChoice;
 use pumice_base::prelude::*;
-use pumice_content::model::Environment;
-use pumice_content::{modfile, modrinth, scan};
 use pumice_game::tuning::hardware::Hardware;
 use pumice_worlds::worlds::{self, World};
 use std::collections::BTreeMap;
@@ -35,6 +33,8 @@ pub struct CreateServerParams {
     pub port: Option<u16>,
     /// Make a server that matches this instance: the same version, loader and server-side mods.
     pub from_instance: Option<String>,
+    /// Changes to what `hosting.previewMods` proposes: path of a mod to whether it goes along.
+    pub mods: BTreeMap<String, bool>,
     /// Copy this world, to play it with friends. The original is not touched.
     pub world: Option<WorldRef>,
     /// The user read and accepts <https://www.minecraft.net/eula>. Never set it without asking.
@@ -55,7 +55,7 @@ pub struct CreatedServer {
     /// The software has no finished build for this version yet, so a test version was installed.
     pub experimental: bool,
     pub mods: Vec<CopiedMod>,
-    /// Left out because they only work in the game.
+    /// Switched off on the server because they only work in the game.
     pub skipped: Vec<CopiedMod>,
     /// Copied, but nobody says whether they work on a server.
     pub unsure: Vec<CopiedMod>,
@@ -143,6 +143,7 @@ pub async fn create(ctx: &Ctx, p: CreateServerParams) -> Result<TaskInfo> {
         n => n.chars().take(80).collect(),
     };
 
+    let wishes = p.mods;
     let id = store::free_id(ctx, &name);
     let dir = store::dir(ctx, &id);
     std::fs::create_dir_all(&dir)?;
@@ -172,11 +173,13 @@ pub async fn create(ctx: &Ctx, p: CreateServerParams) -> Result<TaskInfo> {
         last_started: None,
         from_instance: inst.as_ref().map(|i| i.id.clone()),
         startups: vec![],
+        taken_out: BTreeMap::new(),
+        proving: false,
     };
     store::save(ctx, &record)?;
     let spec = TaskSpec::new("hosting.files.create", text!("hosting.task.create", "Creating the server {name}", name = name)).subject(&id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, t| async move {
-        let r = fill(&ctx, &record, inst.as_deref(), world.as_ref().map(|(w, _)| w), &t).await;
+        let r = fill(&ctx, &record, inst.as_deref(), &wishes, world.as_ref().map(|(w, _)| w), &t).await;
         if r.as_ref().is_err_and(|e| e.is_cancelled()) {
             // Nothing of the user is in there yet, only copies.
             let c = ctx.clone();
@@ -187,7 +190,7 @@ pub async fn create(ctx: &Ctx, p: CreateServerParams) -> Result<TaskInfo> {
     }))
 }
 
-async fn fill(ctx: &Ctx, s: &Server, inst: Option<&Instance>, world: Option<&World>, task: &TaskCtx) -> Result<CreatedServer> {
+async fn fill(ctx: &Ctx, s: &Server, inst: Option<&Instance>, wishes: &BTreeMap<String, bool>, world: Option<&World>, task: &TaskCtx) -> Result<CreatedServer> {
     let dir = store::dir(ctx, &s.id);
     let mut out = CreatedServer { server: s.id.clone(), ..Default::default() };
     if let Some(w) = world {
@@ -197,15 +200,17 @@ async fn fill(ctx: &Ctx, s: &Server, inst: Option<&Instance>, world: Option<&Wor
     let installed = software::install(ctx, &dir, s.software, &s.mc_version, s.build.as_deref(), &task.phase(0.05, 0.85)).await?;
     out.experimental = installed.experimental;
     task.check()?;
-    let mut content = vec![];
-    if let (Some(i), Extends::Mods) = (inst, s.software.extends()) {
+    let (mut content, mut taken_out) = (vec![], BTreeMap::new());
+    if let Some(i) = inst.filter(|_| s.software.extends().mods()) {
         task.stage(text!("hosting.stage.mods", "Copying the mods that belong on a server"));
-        content = copy_mods(ctx, i, &dir, &mut out).await?;
+        (content, taken_out) = copy_mods(ctx, i, s, wishes, &mut out).await?;
     }
     task.check()?;
     store::update(ctx, &s.id, |r| {
         apply_install(r, s.software, installed);
+        r.proving = content.iter().any(|e| e.enabled);
         r.content = content;
+        r.taken_out = taken_out;
     })?;
     Ok(out)
 }
@@ -233,71 +238,39 @@ async fn copy_world(ctx: &Ctx, w: &World, dir: &Path) -> Result<()> {
     .await
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ServerSide {
-    Yes,
-    No,
-    Unsure,
-}
-
-/// Whether a mod belongs on a server. `own` is what its file says, `catalogue` what Modrinth says.
-pub fn server_side(own: Side, catalogue: Option<Environment>) -> ServerSide {
-    match (own, catalogue) {
-        // The loader itself would refuse to load it.
-        (Side::Client, _) => ServerSide::No,
-        (_, Some(Environment::Client)) => ServerSide::No,
-        (Side::Server, _) | (_, Some(_)) => ServerSide::Yes,
-        // "Both" is also what files say that never thought about it.
-        (Side::Both, None) => ServerSide::Unsure,
-    }
-}
-
-async fn copy_mods(ctx: &Ctx, inst: &Instance, dir: &Path, out: &mut CreatedServer) -> Result<Vec<ContentEntry>> {
-    let lock = scan::scan(ctx, &inst.id).await?;
-    let mods: Vec<ContentEntry> = lock.entries.into_iter().filter(|e| e.kind == ContentKind::Mod && e.enabled).collect();
-    let hashes: Vec<String> = mods.iter().map(|m| m.sha1.clone()).collect();
-    let known = if hashes.is_empty() {
-        Default::default()
-    } else {
-        // Without the catalogue the files still say something.
-        modrinth::by_sha1(ctx, &hashes).await.unwrap_or_else(|e| {
-            tracing::warn!("Modrinth did not say which mods belong on a server: {e}");
-            Default::default()
-        })
-    };
-    let loader = inst.loader.as_ref().map(|l| l.kind.as_str().to_string());
-    let (game, dir) = (ctx.paths.game_dir(&inst.id), dir.to_path_buf());
-    let (kept, mods, skipped, unsure) = fsx::blocking(move || {
-        let (mut kept, mut yes, mut no, mut unsure) = (vec![], vec![], vec![], vec![]);
-        for mut e in mods {
+/// Copy the mods of an instance. Those that stay out are copied too, but switched off: nothing gets
+/// lost, and one click takes them back.
+async fn copy_mods(
+    ctx: &Ctx,
+    inst: &Instance,
+    s: &Server,
+    wishes: &BTreeMap<String, bool>,
+    out: &mut CreatedServer,
+) -> Result<(Vec<ContentEntry>, BTreeMap<String, TakenOut>)> {
+    let (plan, entries) = sides::plan(ctx, inst, s.software).await?;
+    let (game, dir, wishes) = (ctx.paths.game_dir(&inst.id), store::dir(ctx, &s.id), wishes.clone());
+    let (kept, off, lists) = fsx::blocking(move || {
+        let (mut kept, mut off, mut lists) = (vec![], BTreeMap::new(), CreatedServer::default());
+        for m in plan {
+            let Some(mut e) = entries.iter().find(|e| e.path == m.path).cloned() else { continue };
+            let goes = wishes.get(&m.path).copied().unwrap_or(m.goes);
             let from = fsx::safe_join(&game, &e.path)?;
-            let own = modfile::inspect(&from).ok().and_then(|m| m.primary(loader.as_deref()).map(|m| m.side)).unwrap_or(e.side);
-            let env = known.get(&e.sha1.to_ascii_lowercase()).and_then(|v| v.environment);
-            let verdict = server_side(own, env);
-            let note = |reason| CopiedMod { name: e.name.clone(), path: e.path.clone(), reason };
-            match verdict {
-                ServerSide::No if own == Side::Client => {
-                    no.push(note(text!("hosting.mod.clientOnly", "Its file says that it only works in the game.")));
-                    continue;
-                }
-                ServerSide::No => {
-                    no.push(note(text!("hosting.mod.clientCatalogue", "Modrinth lists it as only useful in the game.")));
-                    continue;
-                }
-                ServerSide::Yes => yes.push(note(text!("hosting.mod.server", "Works on servers."))),
-                ServerSide::Unsure => {
-                    unsure.push(note(text!(
-                        "hosting.mod.unsure",
-                        "Nothing says whether it works on a server. If the server does not start, switch it off first."
-                    )));
-                }
-            }
-            let to = fsx::safe_join(&dir, &e.path)?;
+            let to = fsx::safe_join(&dir, &if goes { e.path.clone() } else { format!("{}.disabled", e.path) })?;
             if let Some(p) = to.parent() {
                 std::fs::create_dir_all(p)?;
             }
             fsx::copy_file(&from, &to)?;
-            e.side = own;
+            // A wish of the user needs no explanation.
+            if !goes && !m.goes {
+                off.insert(e.path.clone(), TakenOut { at: now_ms(), reason: m.reason.clone(), by_start: false });
+            }
+            let note = CopiedMod { name: m.name, path: m.path, reason: m.reason };
+            match (goes, m.verdict) {
+                (false, _) => lists.skipped.push(note),
+                (true, sides::ModVerdict::Unsure) => lists.unsure.push(note),
+                (true, _) => lists.mods.push(note),
+            }
+            e.enabled = goes;
             kept.push(e);
         }
         // Mods must be set up alike on both sides, or players cannot join.
@@ -307,11 +280,32 @@ async fn copy_mods(ctx: &Ctx, inst: &Instance, dir: &Path, out: &mut CreatedServ
                 fsx::copy_dir(&from, &dir.join(folder))?;
             }
         }
-        Ok((kept, yes, no, unsure))
+        Ok((kept, off, lists))
     })
     .await?;
-    (out.mods, out.skipped, out.unsure) = (mods, skipped, unsure);
-    Ok(kept)
+    (out.mods, out.skipped, out.unsure) = (lists.mods, lists.skipped, lists.unsure);
+    Ok((kept, off))
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PreviewModsParams {
+    /// Id or exact name.
+    pub instance: String,
+    /// Left out: the kind that matches the instance.
+    pub software: Option<Software>,
+}
+
+/// Which mods of an instance would go to a server made from it.
+pub async fn preview_mods(ctx: &Ctx, p: PreviewModsParams) -> Result<TaskInfo> {
+    let inst = ctx.instances.find(&p.instance)?;
+    let software = match p.software {
+        Some(s) => s,
+        None => Software::of_loader(inst.loader.as_ref().map(|l| l.kind))?,
+    };
+    let spec =
+        TaskSpec::new("hosting.previewMods", text!("hosting.task.preview", "Looking at the mods of {name}", name = inst.name)).subject(&inst.id);
+    Ok(ctx.tasks.spawn(ctx, spec, move |ctx, _| async move { Ok(sides::plan(&ctx, &inst, software).await?.0) }))
 }
 
 // ---------------------------------------------------------------- change

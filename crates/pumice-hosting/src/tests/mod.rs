@@ -45,6 +45,8 @@ pub fn server(ctx: &Ctx, id: &str, software: Software) -> Server {
         last_started: None,
         from_instance: None,
         startups: vec![],
+        taken_out: Default::default(),
+        proving: false,
     };
     store::save(ctx, &s).unwrap();
     eula::accept(&store::dir(ctx, id)).unwrap();
@@ -52,7 +54,7 @@ pub fn server(ctx: &Ctx, id: &str, software: Software) -> Server {
 }
 
 pub fn free_port() -> u16 {
-    std::net::TcpListener::bind("0.0.0.0:0").unwrap().local_addr().unwrap().port()
+    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
 }
 
 /// A jar with these files.
@@ -70,7 +72,7 @@ fn every_schema_can_be_generated() {
     crate::register(&mut r);
     let api = r.export();
     let names: Vec<&String> = api["methods"].as_object().unwrap().keys().collect();
-    assert_eq!(names.iter().filter(|n| n.starts_with("hosting.")).count(), 39);
+    assert_eq!(names.iter().filter(|n| n.starts_with("hosting.")).count(), 41);
     assert_eq!(names.iter().filter(|n| n.starts_with("tunnels.")).count(), 7);
     for m in ["hosting.delete", "hosting.kill", "hosting.content.remove", "hosting.deleteBackup"] {
         assert_eq!(api["methods"][m]["destructive"], true, "{m}");

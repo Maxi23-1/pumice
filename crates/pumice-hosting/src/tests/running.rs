@@ -234,7 +234,7 @@ async fn nothing_starts_without_consent_or_a_port() {
     assert_eq!(std::fs::read_to_string(dir.join("eula.txt")).unwrap(), "eula=false\n");
     eula::accept(&dir).unwrap();
 
-    let taken = std::net::TcpListener::bind(("0.0.0.0", s.port)).unwrap();
+    let taken = std::net::TcpListener::bind(("127.0.0.1", s.port)).unwrap();
     let e = fail(&ctx).await;
     assert_eq!(e.details.unwrap()["failure"]["code"], "port_in_use");
     if cfg!(windows) {

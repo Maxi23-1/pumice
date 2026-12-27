@@ -48,7 +48,7 @@ pub fn max_mb(hw: &Hardware) -> u32 {
 /// half of what programs can use.
 pub fn suggested_mb(hw: &Hardware, software: Software, mods: u32) -> u32 {
     let want = match software.extends() {
-        Extends::Mods => 3072 + (mods * 16).min(5120),
+        Extends::Mods | Extends::Both => 3072 + (mods * 16).min(5120),
         _ => 2048,
     };
     let cap = (max_mb(hw) / 2).max(1024);

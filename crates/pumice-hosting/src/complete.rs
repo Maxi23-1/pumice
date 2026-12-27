@@ -1,6 +1,7 @@
 //! Suggestions while typing a command.
 
-use crate::model::{Extends, Server, Software};
+use pumice_base::instance::LoaderKind;
+use crate::model::{PluginApi, Server};
 
 const COMMON: &[&str] = &[
     "advancement",
@@ -110,15 +111,15 @@ pub fn complete(s: &Server, players: &[String], text: &str) -> Vec<String> {
     let before = before.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut words: Vec<String> = if before.is_empty() {
         let mut v: Vec<&str> = COMMON.to_vec();
-        if s.software.extends() == Extends::Plugins {
+        if s.software.plugin_api() == Some(PluginApi::Bukkit) {
             v.extend(PLUGIN);
-            if s.software != Software::Spigot {
+            if s.software.is_paper() {
                 v.extend(PAPER);
             }
         }
-        match s.software {
-            Software::Forge => v.push("forge"),
-            Software::Neoforge => v.push("neoforge"),
+        match s.software.loader() {
+            Some(LoaderKind::Forge) => v.push("forge"),
+            Some(LoaderKind::Neoforge) => v.push("neoforge"),
             _ => {}
         }
         v.into_iter().map(String::from).collect()

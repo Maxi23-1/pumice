@@ -2,15 +2,16 @@
 
 use crate::backup::{self, HostBackup, HostBackupReason, HostRestored};
 use crate::content::{self, ServerContentChange, ServerPick, ServerSearchParams};
-use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer, UpdateServerParams};
-use crate::hosts::ExternalHost;
+use crate::create::{self, ChangeVersionParams, CreateServerParams, CreatedServer, PreviewModsParams, UpdateServerParams};
 use crate::live::{self, HostLogLine};
 use crate::model::*;
 use crate::players::{self, PlayerAction};
 use crate::properties::{self, Properties, PropertiesView};
+use crate::ports::PortsParams;
+use crate::sides::PlannedMod;
 use crate::software;
 use crate::tunnels::{self, StartTunnelParams, TunnelKind, TunnelStatus, TunnelTarget};
-use crate::{complete, eula, flags, hosts, process, store};
+use crate::{complete, eula, flags, ports, process, store};
 use pumice_base::prelude::*;
 use pumice_game::tuning::hardware::Hardware;
 use std::collections::BTreeMap;
@@ -27,6 +28,13 @@ pub struct ServerParams {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ServerVersionsParams {
     pub software: Software,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerBuildsParams {
+    pub software: Software,
+    pub mc_version: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -206,9 +214,28 @@ pub fn register(r: &mut Registry) {
         "Minecraft versions a kind of server exists for, newest first.",
         |c, p: ServerVersionsParams| async move { software::versions(&c, p.software).await },
     );
-    r.add("hosting.externalHosts", Hosting, "Companies that run servers for others. Only links.", |_, _: NoParams| async {
-        Ok::<Vec<ExternalHost>, Error>(hosts::all())
+    r.add(
+        "hosting.builds",
+        Hosting,
+        "Builds or loader versions of a kind of server for one Minecraft version, newest first. Empty when there is nothing to choose.",
+        |c, p: ServerBuildsParams| async move { software::builds(&c, p.software, &p.mc_version).await },
+    );
+    r.add("hosting.ports", Hosting, "Free network ports to choose from.", |c, p: PortsParams| async move {
+        let own = p.server.as_deref().map(|s| store::find(&c, s)).transpose()?;
+        fsx::blocking(move || {
+            let others: Vec<(u16, String)> =
+                store::list(&c).into_iter().filter(|s| own.as_ref().is_none_or(|o| o.id != s.id)).map(|s| (s.port, s.name)).collect();
+            ports::offer(&others, own.map(|o| o.port), p.check)
+        })
+        .await
     });
+    r.add(
+        "hosting.previewMods",
+        Hosting,
+        "Which mods of an instance belong on a server made from it, and why the others stay out.",
+        |c, p: PreviewModsParams| async move { create::preview_mods(&c, p).await },
+    )
+    .yields::<Vec<PlannedMod>>();
 
     r.add(
         "hosting.create",

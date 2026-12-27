@@ -591,7 +591,8 @@ pub fn decorate(ctx: &App, s: &Server, mut st: HostStatus) -> HostStatus {
 }
 
 async fn ask_ticks(live: &Live, s: &Server) {
-    use crate::model::Software::*;
+    use crate::model::PluginApi;
+    use pumice_base::instance::LoaderKind;
     let now = now_ms();
     {
         let mut st = live.state.lock();
@@ -601,13 +602,13 @@ async fn ask_ticks(live: &Live, s: &Server) {
         st.measuring_until = now + 3000;
     }
     let vanilla: &[&str] = if crate::schema::older(&s.mc_version, "1.20.3") { &[] } else { &["tick query"] };
-    let commands: &[&str] = match s.software {
-        Paper | Purpur | Folia if !crate::schema::older(&s.mc_version, "1.16") => &["tps", "mspt"],
-        Paper | Purpur | Folia | Spigot => &["tps"],
-        Forge => &["forge tps"],
-        Neoforge if s.mc_version == "1.20.1" => &["forge tps"],
-        Neoforge => &["neoforge tps"],
-        Vanilla | Fabric | Quilt => vanilla,
+    let commands: &[&str] = match (s.software.plugin_api(), s.software.loader()) {
+        (_, Some(LoaderKind::Forge)) => &["forge tps"],
+        (_, Some(LoaderKind::Neoforge)) if s.mc_version == "1.20.1" => &["forge tps"],
+        (_, Some(LoaderKind::Neoforge)) => &["neoforge tps"],
+        (Some(PluginApi::Bukkit), None) if s.software.is_paper() && !crate::schema::older(&s.mc_version, "1.16") => &["tps", "mspt"],
+        (Some(PluginApi::Bukkit), _) => &["tps"],
+        _ => vanilla,
     };
     for c in commands {
         // The answers of a remote console do not pass through the log.

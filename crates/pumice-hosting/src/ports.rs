@@ -1,7 +1,7 @@
 //! Which ports are free, and who has the others.
 
 use pumice_base::prelude::*;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 
 pub const DEFAULT: u16 = 25565;
@@ -10,10 +10,63 @@ pub const DEFAULT: u16 = 25565;
 pub fn is_free(port: u16) -> bool {
     // Windows lets a program listen on every address while another has the same port on one of
     // them, so a successful bind is not enough.
-    port > 0
-        && TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).is_ok()
-        && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
-        && !answers(port)
+    port > 0 && can_bind(Ipv4Addr::UNSPECIFIED, port) && can_bind(Ipv4Addr::LOCALHOST, port) && !answers(port)
+}
+
+/// Takes the port without listening on it. Listening would make the firewall of Windows ask the
+/// user about Pumice.
+fn can_bind(ip: Ipv4Addr, port: u16) -> bool {
+    let Ok(s) = tokio::net::TcpSocket::new_v4() else { return false };
+    // Elsewhere a connection that just ended would keep the port busy for a minute. On Windows the
+    // same option means to take the port away from others.
+    #[cfg(not(windows))]
+    let _ = s.set_reuseaddr(true);
+    s.bind((ip, port).into()).is_ok()
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct PortsParams {
+    /// Server the port is for. Its own port counts as free.
+    pub server: Option<String>,
+    /// Also say whether this one can be used.
+    pub check: Option<u16>,
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct CheckedPort {
+    pub port: u16,
+    pub free: bool,
+    /// Program or other server that has it, if known.
+    pub by: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct Ports {
+    /// The one a new server gets when nothing is chosen.
+    pub automatic: u16,
+    /// A few more that nobody uses right now.
+    pub free: Vec<u16>,
+    pub checked: Option<CheckedPort>,
+}
+
+/// Ports to choose from. Runs programs and opens sockets, so it blocks.
+pub fn offer(others: &[(u16, String)], own: Option<u16>, check: Option<u16>) -> Result<Ports> {
+    const OFFERED: usize = 5;
+    let taken: Vec<u16> = others.iter().map(|(p, _)| *p).collect();
+    let free = |p: u16| own == Some(p) || is_free(p);
+    let automatic = pick(&taken, free)?;
+    let mut list = vec![];
+    while list.len() < OFFERED {
+        let used: Vec<u16> = taken.iter().chain([&automatic]).chain(&list).copied().collect();
+        list.push(pick(&used, free)?);
+    }
+    let checked = check.map(|port| {
+        let other = others.iter().find(|(p, _)| *p == port).map(|(_, n)| n.clone());
+        let free = port > 0 && other.is_none() && free(port);
+        CheckedPort { port, free, by: other.or_else(|| owner(port).filter(|_| !free).map(|(_, n)| n)) }
+    });
+    Ok(Ports { automatic, free: list, checked })
 }
 
 /// Something accepts connections. Catches servers that only listen on IPv6.
@@ -90,18 +143,22 @@ pub fn address(host: &str, port: u16) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::TcpListener;
 
     #[test]
     fn picks_around_what_is_used() {
         assert_eq!(pick(&[], |_| true).unwrap(), 25565);
         assert_eq!(pick(&[25565, 25566], |p| p != 25567).unwrap(), 25568);
         assert!(pick(&[], |_| false).is_err());
-        let l = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
+        let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let used = l.local_addr().unwrap().port();
         assert!(!is_free(used));
         if cfg!(windows) {
             assert_eq!(owner(used).unwrap().0, std::process::id());
         }
+        let o = offer(&[(25_565, "Other".into())], None, Some(used)).unwrap();
+        assert!(!o.checked.unwrap().free && o.automatic != 25_565 && o.free.len() == 5 && !o.free.contains(&o.automatic));
+        assert_eq!(offer(&[(used, "Other".into())], None, Some(used)).unwrap().checked.unwrap().by.as_deref(), Some("Other"));
         drop(l);
         assert!(is_free(used));
     }

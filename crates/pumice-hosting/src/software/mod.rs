@@ -1,18 +1,17 @@
-//! Server software: which versions exist, and how each one gets into a folder.
+//! Server software: which versions and builds exist, and how each one gets into a folder.
+
+pub mod upstream;
 
 use crate::model::{Extends, Software};
-use pumice_base::content::ContentKind;
 use pumice_base::instance::Loader;
-use pumice_base::net::{Download, Hash};
+use pumice_base::net::Download;
 use pumice_base::prelude::*;
 use pumice_game::java::JavaRuntime;
 use pumice_game::meta::{self, VersionKind};
 use pumice_game::{java, loaders};
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 const FILL: &str = "https://fill.papermc.io/v3/projects";
-const PURPUR: &str = "https://api.purpurmc.org/v2/purpur";
 const SPIGOT: &str = "https://hub.spigotmc.org";
 const TTL: Duration = Duration::from_secs(3600);
 /// Mojang offers server files from this version on.
@@ -25,6 +24,7 @@ const JAR: &str = "server.jar";
 pub struct SoftwareInfo {
     pub id: Software,
     pub name: String,
+    /// What it is for, in one line.
     pub about: Text,
     pub extends: Extends,
     pub website: String,
@@ -38,35 +38,102 @@ pub fn all() -> Vec<SoftwareInfo> {
     Software::ALL
         .into_iter()
         .map(|id| {
-            let (about, website, note) = match id {
-                Software::Paper => (text!("hosting.software.paper", "Fast, and takes plugins. Friends join with the normal game."), "https://papermc.io", None),
-                Software::Purpur => (text!("hosting.software.purpur", "Paper with hundreds of extra settings for the rules of the game. Takes plugins."), "https://purpurmc.org", None),
-                Software::Folia => (
-                    text!("hosting.software.folia", "Paper split over many processor cores, for very large servers. Takes few plugins."),
-                    "https://papermc.io/software/folia",
-                    Some(text!("hosting.software.foliaNote", "It only helps with dozens of players spread over the map. For friends, Paper is faster.")),
-                ),
-                Software::Spigot => (
-                    text!("hosting.software.spigot", "The older plugin server that Paper is based on."),
-                    "https://www.spigotmc.org",
-                    Some(text!(
-                        "hosting.software.spigotNote",
-                        "Spigot may not be handed out as a finished file, so its official BuildTools make it on your computer. That takes about ten minutes and 2 GB. Paper runs the same plugins without the wait."
-                    )),
-                ),
-                Software::Fabric => (text!("hosting.software.fabric", "Runs Fabric mods. Friends need the same mods, except those that only change the server."), "https://fabricmc.net", None),
-                Software::Quilt => (text!("hosting.software.quilt", "Runs Quilt and most Fabric mods. Friends need the same mods."), "https://quiltmc.org", None),
-                Software::Neoforge => (text!("hosting.software.neoforge", "Runs NeoForge mods, for large mod packs. Friends need the same mods."), "https://neoforged.net", None),
-                Software::Forge => (
-                    text!("hosting.software.forge", "Runs Forge mods, the classic choice for older mod packs. Friends need the same mods."),
-                    "https://files.minecraftforge.net",
-                    Some(text!("loader.forge.support", "Forge is paid for by the ads on its download page. If you use it, consider supporting its authors.")),
-                ),
-                Software::Vanilla => (text!("hosting.software.vanilla", "The original server from Mojang, without plugins or mods."), "https://www.minecraft.net/download/server", None),
-            };
-            SoftwareInfo { id, name: id.name().into(), about, extends: id.extends(), website: website.into(), recommended: id == Software::Paper, note }
+            let (about, website) = about(id);
+            SoftwareInfo {
+                id,
+                name: id.name().into(),
+                about,
+                extends: id.extends(),
+                website: website.into(),
+                recommended: id == Software::Paper,
+                note: note(id),
+            }
         })
         .collect()
+}
+
+fn about(id: Software) -> (Text, &'static str) {
+    match id {
+        Software::Paper => (text!("hosting.software.paper", "Fast, and takes plugins. Friends join with the normal game."), "https://papermc.io"),
+        Software::Purpur => (
+            text!("hosting.software.purpur", "Paper with hundreds of extra settings for the rules of the game. Takes plugins."),
+            "https://purpurmc.org",
+        ),
+        Software::Leaf => (text!("hosting.software.leaf", "Paper tuned further for speed, close to the original rules."), "https://www.leafmc.one"),
+        Software::Pufferfish => {
+            (text!("hosting.software.pufferfish", "A faster Paper for busy servers. New versions come late."), "https://pufferfish.host")
+        }
+        Software::Divinemc => (
+            text!("hosting.software.divinemc", "Purpur with more of the work spread over the processor cores."),
+            "https://bxteam.org/projects/divinemc",
+        ),
+        Software::Leaves => (
+            text!("hosting.software.leaves", "Paper that keeps the redstone and farm tricks which Paper repairs. For technical players."),
+            "https://leavesmc.org",
+        ),
+        Software::Folia => (
+            text!("hosting.software.folia", "Paper split over many processor cores, for very large servers. Takes few plugins."),
+            "https://papermc.io/software/folia",
+        ),
+        Software::Canvas => (text!("hosting.software.canvas", "Folia with more speed and fixes, for very large servers."), "https://canvasmc.io"),
+        Software::Spigot => (text!("hosting.software.spigot", "The older plugin server that Paper is based on."), "https://www.spigotmc.org"),
+        Software::SpongeVanilla => {
+            (text!("hosting.software.spongeVanilla", "The original game with Sponge plugins, a family of their own."), "https://spongepowered.org")
+        }
+        Software::Fabric => {
+            (text!("hosting.software.fabric", "Runs Fabric mods. Friends need the same mods, except those that only change the server."), "https://fabricmc.net")
+        }
+        Software::Quilt => (text!("hosting.software.quilt", "Runs Quilt and most Fabric mods. Friends need the same mods."), "https://quiltmc.org"),
+        Software::Neoforge => {
+            (text!("hosting.software.neoforge", "Runs NeoForge mods, for large mod packs. Friends need the same mods."), "https://neoforged.net")
+        }
+        Software::Forge => (
+            text!("hosting.software.forge", "Runs Forge mods, the classic choice for older mod packs. Friends need the same mods."),
+            "https://files.minecraftforge.net",
+        ),
+        Software::ArclightNeoforge => {
+            (text!("hosting.software.arclightNeoforge", "NeoForge mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
+        }
+        Software::ArclightForge => {
+            (text!("hosting.software.arclightForge", "Forge mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
+        }
+        Software::ArclightFabric => {
+            (text!("hosting.software.arclightFabric", "Fabric mods together with Spigot plugins."), "https://github.com/IzzelAliz/Arclight")
+        }
+        Software::Mohist => {
+            (text!("hosting.software.mohist", "Forge mods together with Spigot plugins, also for old versions such as 1.12.2."), "https://mohistmc.com/software/mohist")
+        }
+        Software::Youer => (text!("hosting.software.youer", "NeoForge mods together with Paper plugins."), "https://mohistmc.com/software/youer"),
+        Software::SpongeNeo => (text!("hosting.software.spongeNeo", "NeoForge mods together with Sponge plugins."), "https://spongepowered.org"),
+        Software::SpongeForge => (text!("hosting.software.spongeForge", "Forge mods together with Sponge plugins."), "https://spongepowered.org"),
+        Software::Vanilla => (
+            text!("hosting.software.vanilla", "The original server from Mojang, without plugins or mods."),
+            "https://www.minecraft.net/download/server",
+        ),
+    }
+}
+
+fn note(id: Software) -> Option<Text> {
+    Some(match id {
+        Software::Folia | Software::Canvas => {
+            text!("hosting.software.foliaNote", "It only helps with dozens of players spread over the map. For friends, Paper is faster.")
+        }
+        Software::Spigot => text!(
+            "hosting.software.spigotNote",
+            "Spigot may not be handed out as a finished file, so its official BuildTools make it on your computer. That takes about ten minutes and 2 GB. Paper runs the same plugins without the wait."
+        ),
+        Software::Forge => {
+            text!("loader.forge.support", "Forge is paid for by the ads on its download page. If you use it, consider supporting its authors.")
+        }
+        Software::SpongeVanilla => {
+            text!("hosting.software.spongeNote", "Plugins for Paper or Spigot do not work here, only those made for Sponge.")
+        }
+        _ if id.extends() == Extends::Both => text!(
+            "hosting.software.hybridNote",
+            "Mods and plugins were not made for each other: some do not work together, and their authors do not help with it. Make backups."
+        ),
+        _ => return None,
+    })
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -83,12 +150,6 @@ pub struct ServerVersion {
 }
 
 #[derive(Deserialize)]
-struct FillProject {
-    /// Family to versions, newest first.
-    versions: serde_json::Map<String, Value>,
-}
-
-#[derive(Deserialize)]
 struct FillVersion {
     version: FillVersionInfo,
 }
@@ -99,28 +160,26 @@ struct FillVersionInfo {
     java: Value,
 }
 
-#[derive(Debug, Deserialize)]
-pub(crate) struct FillBuild {
-    pub id: u64,
-    #[serde(default)]
-    pub channel: String,
-    pub downloads: BTreeMap<String, FillFile>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildChannel {
+    Stable,
+    Beta,
+    /// Only for trying out.
+    Alpha,
 }
 
-#[derive(Debug, Deserialize)]
-pub(crate) struct FillFile {
-    pub size: u64,
-    pub url: String,
-    pub checksums: FillSums,
-}
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct FillSums {
-    pub sha256: String,
-}
-
-fn fill_project(s: Software) -> &'static str {
-    if s == Software::Folia { "folia" } else { "paper" }
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerBuild {
+    /// Build number, or version of the loader. Pass it as `build`.
+    pub id: String,
+    pub released_at: Option<i64>,
+    pub channel: BuildChannel,
+    /// The newest finished one, or the newest at all while there is no finished one.
+    pub recommended: bool,
+    /// Version of Forge or NeoForge inside, for software that brings its own.
+    pub loader: Option<String>,
 }
 
 /// Versions end up in addresses and in the arguments of BuildTools.
@@ -130,10 +189,6 @@ fn checked(mc: &str) -> Result<&str> {
         && !mc.contains("..")
         && mc.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '));
     if ok { Ok(mc) } else { Err(Error::invalid(format!("\"{mc}\" is not a Minecraft version"))) }
-}
-
-async fn stable_builds(ctx: &Ctx, s: Software, mc: &str) -> Result<Vec<FillBuild>> {
-    ctx.net.get_json_cached(&format!("{FILL}/{}/versions/{}/builds?channel=STABLE", fill_project(s), checked(mc)?), TTL).await
 }
 
 fn is_release(id: &str) -> bool {
@@ -148,31 +203,6 @@ pub async fn versions(ctx: &Ctx, s: Software) -> Result<Vec<ServerVersion>> {
     };
     let (ids, recommended): (Vec<String>, Option<String>) = match s {
         Software::Vanilla => (from(FIRST_VANILLA).map(|v| v.id.clone()).collect(), Some(manifest.latest.release.clone())),
-        Software::Paper | Software::Folia => {
-            let p: FillProject = ctx.net.get_json_cached(&format!("{FILL}/{}", fill_project(s)), TTL).await?;
-            let ids: Vec<String> =
-                p.versions.values().filter_map(Value::as_array).flatten().filter_map(Value::as_str).map(str::to_string).collect();
-            let mut found = None;
-            // The newest game version often has only test builds for some weeks.
-            for id in ids.iter().filter(|v| is_release(v)).take(4) {
-                if stable_builds(ctx, s, id).await.is_ok_and(|b| !b.is_empty()) {
-                    found = Some(id.clone());
-                    break;
-                }
-            }
-            (ids, found)
-        }
-        Software::Purpur => {
-            #[derive(Deserialize)]
-            struct Project {
-                versions: Vec<String>,
-                #[serde(default)]
-                metadata: Value,
-            }
-            let p: Project = ctx.net.get_json_cached(PURPUR, TTL).await?;
-            let current = p.metadata["current"].as_str().map(str::to_string);
-            (p.versions.into_iter().rev().collect(), current)
-        }
         Software::Spigot => {
             let ids: Vec<String> = from(FIRST_SPIGOT).filter(|v| v.version_kind() == VersionKind::Release).map(|v| v.id.clone()).collect();
             let first = ids.first().cloned();
@@ -195,6 +225,13 @@ pub async fn versions(ctx: &Ctx, s: Software) -> Result<Vec<ServerVersion>> {
             }
             (ids, found)
         }
+        _ => {
+            let mut ids = upstream::versions(ctx, s).await?;
+            ids.dedup();
+            ids.sort_by_cached_key(|id| manifest.versions.iter().position(|v| v.id == *id).unwrap_or(usize::MAX));
+            let best = best_version(ctx, s, &ids).await;
+            (ids, best)
+        }
     };
     Ok(ids
         .into_iter()
@@ -209,6 +246,48 @@ pub async fn versions(ctx: &Ctx, s: Software) -> Result<Vec<ServerVersion>> {
             }
         })
         .collect())
+}
+
+/// The newest game version often has only test builds for some weeks.
+async fn best_version(ctx: &Ctx, s: Software, ids: &[String]) -> Option<String> {
+    let finished: Vec<&String> = ids.iter().filter(|v| is_release(v)).take(8).collect();
+    let builds = futures_util::future::join_all(finished.iter().map(|id| upstream::artifacts(ctx, s, id))).await;
+    let mut with_stable = finished.iter().zip(builds).filter_map(|(id, b)| {
+        let b = b.ok()?.into_iter().find(|a| a.build.channel == BuildChannel::Stable)?;
+        Some(((*id).clone(), b.build.released_at.unwrap_or(0)))
+    });
+    // MohistMC works on a few versions and leaves newer ones behind.
+    if matches!(s, Software::Mohist | Software::Youer) {
+        return with_stable.max_by_key(|(_, at)| *at).map(|(id, _)| id);
+    }
+    with_stable.next().or_else(|| Some((finished.first()?.to_string(), 0))).map(|(id, _)| id)
+}
+
+/// Builds of a kind of server for one version of the game, newest first.
+pub async fn builds(ctx: &Ctx, s: Software, mc: &str) -> Result<Vec<ServerBuild>> {
+    checked(mc)?;
+    // Mojang and BuildTools make exactly one for each version.
+    if matches!(s, Software::Vanilla | Software::Spigot) {
+        return Ok(vec![]);
+    }
+    if let (Some(kind), Extends::Mods) = (s.loader(), s.extends()) {
+        let (list, recommended) = loaders::list(ctx, kind, mc).await?;
+        return Ok(list
+            .into_iter()
+            .map(|l| ServerBuild {
+                recommended: recommended.as_ref() == Some(&l.version),
+                channel: if l.stable || (kind == pumice_base::instance::LoaderKind::Forge && !l.version.contains("beta")) {
+                    BuildChannel::Stable
+                } else {
+                    BuildChannel::Beta
+                },
+                id: l.version,
+                released_at: None,
+                loader: None,
+            })
+            .collect());
+    }
+    Ok(upstream::artifacts(ctx, s, mc).await?.into_iter().map(|a| a.build).collect())
 }
 
 /// What an installation leaves behind for the record.
@@ -238,8 +317,6 @@ pub async fn install(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option
         Err(_) => mc.to_string(),
     };
     let mut done = match s {
-        Software::Paper | Software::Folia => paper(ctx, dir, s, &mc, build, task).await?,
-        Software::Purpur => purpur(ctx, dir, &mc, build, task).await?,
         Software::Spigot => spigot(ctx, dir, &mc, task).await?,
         Software::Vanilla | Software::Fabric | Software::Quilt | Software::Neoforge | Software::Forge => {
             let mut loader = None;
@@ -257,6 +334,8 @@ pub async fn install(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option
             }
             Installed { build: loader.map(|l| l.version), experimental, launch_args: [flags, launch_args].concat(), ..Default::default() }
         }
+        Software::SpongeForge | Software::SpongeNeo => sponge_on_loader(ctx, dir, s, &mc, build, task).await?,
+        _ => ready_made(ctx, dir, s, &mc, build, task).await?,
     };
     let needed = meta::required_java(ctx, &mc).await.unwrap_or(21);
     done.java_major = done.java_major.max(needed);
@@ -291,71 +370,80 @@ fn no_build(s: Software, mc: &str) -> Error {
     Error::unsupported(format!("{} is not available for Minecraft {mc}", s.name())).hint("Pick another version, or another kind of server.")
 }
 
-async fn paper(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option<&str>, task: &TaskCtx) -> Result<Installed> {
+/// Software that comes as one finished file.
+async fn ready_made(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option<&str>, task: &TaskCtx) -> Result<Installed> {
     task.stage(text!("hosting.stage.build", "Looking for the newest {name}", name = s.name()));
-    let base = format!("{FILL}/{}/versions/{mc}", fill_project(s));
-    let missing = |e: Error| if e.code == ErrorCode::NotFound { no_build(s, mc) } else { e };
-    let info: FillVersion = ctx.net.get_json_cached(&base, TTL).await.map_err(missing)?;
-    let b: FillBuild = match build {
-        Some(b) => ctx.net.get_json_cached(&format!("{base}/builds/{b}"), TTL).await.map_err(missing)?,
-        None => match stable_builds(ctx, s, mc).await.map_err(missing)?.into_iter().next() {
-            Some(b) => b,
-            None => ctx.net.get_json_cached(&format!("{base}/builds/latest"), TTL).await.map_err(missing)?,
-        },
-    };
-    let file = b.downloads.get("server:default").ok_or_else(|| no_build(s, mc))?;
-    fetch_jar(ctx, dir, s, Download::new(&file.url, dir.join(JAR)).size(file.size).hash(Hash::Sha256(file.checksums.sha256.clone())), task)
-        .await?;
-    let java = &info.version.java;
-    Ok(Installed {
-        build: Some(b.id.to_string()),
-        experimental: !b.channel.eq_ignore_ascii_case("STABLE"),
-        java_major: java["version"]["minimum"].as_u64().unwrap_or(0) as u32,
+    let a = upstream::find(ctx, s, mc, build).await?;
+    fetch_jar(ctx, dir, s, &a, JAR, task).await?;
+    let mut done = Installed {
+        build: Some(a.build.id),
+        experimental: a.build.channel != BuildChannel::Stable,
         launch_args: jar_args(),
-        flags: java["flags"]["recommended"]
+        ..Default::default()
+    };
+    if s == Software::SpongeVanilla {
+        done.launch_args = vec!["-jar".into(), JAR.into(), "--nogui".into()];
+    }
+    if matches!(s, Software::Paper | Software::Folia) {
+        let project = if s == Software::Folia { "folia" } else { "paper" };
+        let info: FillVersion = ctx.net.get_json_cached(&format!("{FILL}/{project}/versions/{mc}"), TTL).await?;
+        let java = &info.version.java;
+        done.java_major = java["version"]["minimum"].as_u64().unwrap_or(0) as u32;
+        done.flags = java["flags"]["recommended"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
             .filter(|f| f.starts_with("-X"))
             .map(str::to_string)
-            .collect(),
+            .collect();
+    }
+    Ok(done)
+}
+
+/// Sponge for Forge and NeoForge is a mod, made for one version of the loader.
+async fn sponge_on_loader(ctx: &Ctx, dir: &Path, s: Software, mc: &str, build: Option<&str>, task: &TaskCtx) -> Result<Installed> {
+    task.stage(text!("hosting.stage.build", "Looking for the newest {name}", name = s.name()));
+    let a = upstream::find(ctx, s, mc, build).await?;
+    let (kind, version) = s.loader().zip(a.build.loader.clone()).ok_or_else(|| no_build(s, mc))?;
+    let loader = Loader { kind, version };
+    let launch_args = pumice_game::install::install_server(ctx, dir, mc, Some(&loader), &task.phase(0.0, 0.8)).await?;
+    let prefix = format!("{}-", s.name().to_lowercase());
+    let file = format!("{prefix}{}.jar", a.build.id);
+    fetch_jar(ctx, dir, s, &a, &format!("mods/{file}"), &task.phase(0.8, 1.0)).await?;
+    for old in std::fs::read_dir(dir.join("mods"))?.flatten() {
+        let name = old.file_name().to_string_lossy().into_owned();
+        if name.starts_with(&prefix) && name != file {
+            fsx::trash_or_remove(&old.path())?;
+        }
+    }
+    Ok(Installed {
+        experimental: a.build.channel != BuildChannel::Stable,
+        build: Some(a.build.id),
+        launch_args,
         ..Default::default()
     })
 }
 
-async fn purpur(ctx: &Ctx, dir: &Path, mc: &str, build: Option<&str>, task: &TaskCtx) -> Result<Installed> {
-    #[derive(Deserialize)]
-    struct Build {
-        build: String,
-        #[serde(default)]
-        md5: String,
-        #[serde(default)]
-        metadata: Value,
-    }
-    let s = Software::Purpur;
-    task.stage(text!("hosting.stage.build", "Looking for the newest {name}", name = s.name()));
-    let b: Build = ctx
-        .net
-        .get_json_cached(&format!("{PURPUR}/{mc}/{}", build.unwrap_or("latest")), TTL)
-        .await
-        .map_err(|e| if e.code == ErrorCode::NotFound { no_build(s, mc) } else { e })?;
-    if b.md5.is_empty() {
-        return Err(Error::external("Purpur did not publish a checksum for this build").hint("Try another build, or Paper."));
-    }
-    let d = Download::new(format!("{PURPUR}/{mc}/{}/download", b.build), dir.join(JAR)).hash(Hash::Md5(b.md5));
-    fetch_jar(ctx, dir, s, d, task).await?;
-    let experimental = b.metadata["type"].as_str().is_some_and(|t| t.eq_ignore_ascii_case("experimental"));
-    Ok(Installed { build: Some(b.build), experimental, launch_args: jar_args(), ..Default::default() })
-}
-
-/// The new jar replaces the old one only when it is complete.
-async fn fetch_jar(ctx: &Ctx, dir: &Path, s: Software, mut d: Download, task: &TaskCtx) -> Result<()> {
+/// The new file replaces the old one only when it is complete.
+async fn fetch_jar(ctx: &Ctx, dir: &Path, s: Software, a: &upstream::Artifact, to: &str, task: &TaskCtx) -> Result<()> {
     task.stage(text!("hosting.stage.download", "Downloading {name}", name = s.name()));
-    let dest = std::mem::replace(&mut d.dest, dir.join("server.jar.new"));
+    let dest = dir.join(to);
+    let d = Download::new(&a.url, dir.join("server.jar.new")).size(a.size).hash(a.hash.clone());
+    if d.hash.is_none() {
+        // Without a checksum, what an earlier attempt left cannot be told from a complete file.
+        fsx::remove_all(&d.dest)?;
+    }
     ctx.net.fetch_all(vec![d.clone()], task).await?;
-    fsx::rename_retry(&d.dest, &dest)?;
-    Ok(())
+    let new = d.dest.clone();
+    fsx::blocking(move || {
+        pumice_base::zipx::open(&new).map_err(|_| Error::external("The downloaded server file is damaged").hint("Try again."))?;
+        if let Some(p) = dest.parent() {
+            std::fs::create_dir_all(p)?;
+        }
+        Ok(fsx::rename_retry(&new, &dest)?)
+    })
+    .await
 }
 
 /// Make Spigot on this computer with its own tool. Finished files may not be handed out, and sites
@@ -426,14 +514,6 @@ async fn run_build_tools(ctx: &Ctx, work: &Path, rt: &JavaRuntime, mc: &str, dir
     Ok(())
 }
 
-pub fn content_kind(s: Software) -> Option<ContentKind> {
-    match s.extends() {
-        Extends::Plugins => Some(ContentKind::Plugin),
-        Extends::Mods => Some(ContentKind::Mod),
-        Extends::Nothing => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -456,12 +536,13 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_recorded_build() {
-        let b: FillBuild = serde_json::from_value(
-            json!({"id":133,"time":"2026-12-12T19:24:53Z","channel":"STABLE","commits":[],"downloads":{"server:default":{
-            "name":"paper-1.21.11-133.jar","size":54844192,"checksums":{"sha256":"2b1e11c0"},"url":"https://fill-data.papermc.io/x.jar"}}}),
-        )
-        .unwrap();
-        assert_eq!(b.downloads["server:default"].checksums.sha256, "2b1e11c0");
+    fn every_kind_explains_itself() {
+        let all = all();
+        assert_eq!(all.len(), Software::ALL.len());
+        for s in all.iter() {
+            assert!(s.website.starts_with("https://") && s.about.en.len() < 120, "{}", s.name);
+            // Hybrids never go without the warning.
+            assert!(s.extends != Extends::Both || s.note.as_ref().is_some_and(|n| n.key.ends_with("hybridNote")), "{}", s.name);
+        }
     }
 }
