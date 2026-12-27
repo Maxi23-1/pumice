@@ -187,6 +187,25 @@ pub struct StatsDeleted {
     pub deleted: u32,
 }
 
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct StatsRecentParams {
+    /// 8 by default, 50 at most.
+    pub limit: Option<u32>,
+}
+
+/// A world or server and the instance it was last played with.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentTarget {
+    pub instance: String,
+    /// `world` or `server`.
+    pub kind: String,
+    /// World folder or server address.
+    pub target: String,
+    pub last_at: i64,
+}
+
 macro_rules! method {
     ($r:ident, $name:literal, $scope:ident, $doc:literal, $p:ty, $f:path) => {
         $r.add($name, Scope::$scope, $doc, |ctx, p: $p| async move {
@@ -202,6 +221,7 @@ macro_rules! method {
 pub fn register(r: &mut Registry) {
     method!(r, "stats.overview", GameLogs, "Play time totals, streaks, activity per day and most played instances, worlds and servers.", StatsOverviewParams, overview);
     method!(r, "stats.instance", GameLogs, "Statistics of one instance.", StatsInstanceParams, instance);
+    method!(r, "stats.recent", GameLogs, "Worlds and servers played lately, newest first.", StatsRecentParams, recent);
     method!(r, "stats.sessions", GameLogs, "List recorded runs, newest first.", StatsSessionsParams, sessions);
     method!(r, "stats.trends", GameLogs, "How start-up time, frame rate and memory change over the runs of an instance, and which change of mods made them worse.", StatsTrendsParams, trends);
     method!(r, "stats.export", GameLogs, "Export recorded runs as JSON or CSV.", StatsExportParams, export);
@@ -293,6 +313,18 @@ fn places(ctx: &App, kind: &str, instance: Option<&str>) -> Result<Vec<TopItem>>
                 last_at: r.get(4)?,
             })
         })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    })
+}
+
+pub fn recent(ctx: &App, p: StatsRecentParams) -> Result<Vec<RecentTarget>> {
+    let limit = p.limit.unwrap_or(8).clamp(1, 50);
+    // With a bare MAX, SQLite takes the other columns from the row that holds the maximum.
+    let sql = "SELECT s.instance, v.kind, v.name, MAX(COALESCE(v.ended_at, s.last_beat)) FROM insight_visits v JOIN insight_sessions s USING(session)
+         WHERE v.name <> '' GROUP BY v.kind, v.name, CASE v.kind WHEN 'world' THEN s.instance END ORDER BY 4 DESC LIMIT ?1";
+    ctx.db.with(|c| {
+        let mut q = c.prepare(sql)?;
+        let rows = q.query_map([limit], |r| Ok(RecentTarget { instance: r.get(0)?, kind: r.get(1)?, target: r.get(2)?, last_at: r.get(3)? }))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     })
 }

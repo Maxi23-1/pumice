@@ -1,7 +1,7 @@
 import { createMemo, For, type JSX, Match, Show, Switch } from "solid-js";
 import { assetUrl, callRaw } from "../api/client";
 import { bytes, duration, num, t } from "../lib/i18n";
-import { useRaw } from "../lib/query";
+import { useQuery, useRaw } from "../lib/query";
 import { navigate } from "../lib/router";
 import { instanceById, runningGames, samples, ui, type WidgetId } from "../lib/state";
 import { Head, InstanceIcon } from "../ui/art";
@@ -155,28 +155,24 @@ function RunningWidget() {
   );
 }
 
-interface SavedServer {
-  instance: string;
-  name: string;
-  address: string;
-  online: boolean | null;
-  players?: number | null;
-  max?: number | null;
-}
-
 function ServersWidget() {
-  const list = useRaw<SavedServer[]>("servers.overview", () => ({ limit: 5 }), { on: ["serversChanged"], every: 90_000 });
+  const list = useQuery("servers.overview", () => ({}), { on: ["serversChanged"] });
+  const top = createMemo(() => (list() ?? []).slice(0, 5));
+  const status = useQuery("servers.pingMany", () => (top().length ? { addresses: top().map((s) => s.address) } : undefined), { every: 90_000 });
   return (
     <Slot title={t("shell.yourServers")}>
       <div class="slot" style={{ padding: "5px" }}>
-        <For each={list() ?? []} fallback={<div class="muted" style={{ padding: "8px" }}>{t("shell.noServers")}</div>}>
-          {(s) => (
-            <button type="button" class="menu-item" onClick={() => play(s.instance, { type: "server", address: s.address })}>
-              <span class="dot" data-tone={s.online ? "ok" : s.online === false ? "danger" : undefined} />
-              <span class="truncate">{s.name}</span>
-              <span class="end num">{s.online ? t("shell.playersOnline", { n: s.players ?? 0, max: s.max ?? 0 }) : s.online === false ? t("shell.offline") : ""}</span>
-            </button>
-          )}
+        <For each={top()} fallback={<div class="muted" style={{ padding: "8px" }}>{t("shell.noServers")}</div>}>
+          {(s, i) => {
+            const live = () => status()?.[i()];
+            return (
+              <button type="button" class="menu-item" onClick={() => play(s.instances[0]!, { type: "server", address: s.address })}>
+                <span class="dot" data-tone={live() ? (live()!.online ? "ok" : "danger") : undefined} />
+                <span class="truncate">{s.name}</span>
+                <span class="end num">{live()?.online ? t("shell.playersOnline", { n: live()!.players?.online ?? 0, max: live()!.players?.max ?? 0 }) : live() ? t("shell.offline") : ""}</span>
+              </button>
+            );
+          }}
         </For>
       </div>
     </Slot>
@@ -184,8 +180,17 @@ function ServersWidget() {
 }
 
 function StatsWidget() {
-  const week = useRaw<{ days: { day: string; seconds: number }[] }>("stats.week", () => ({}), { on: ["instancesChanged"] });
-  const days = createMemo(() => week()?.days ?? []);
+  const stats = useQuery("stats.overview", () => ({ days: 7 }), { on: ["instancesChanged"] });
+  // The core leaves out days without play.
+  const days = createMemo(() => {
+    const secs = new Map(stats()?.days.map((d) => [d.date, d.secs]));
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - 6 + i);
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { day, seconds: secs.get(day) ?? 0 };
+    });
+  });
   const max = () => Math.max(3600, ...days().map((d) => d.seconds));
   return (
     <Show when={days().some((d) => d.seconds > 0)}>
@@ -207,13 +212,13 @@ function StatsWidget() {
 }
 
 function ShotWidget() {
-  const shots = useRaw<{ items: { id: string }[] }>("screenshots.list", () => ({ limit: 1 }), { on: ["screenshotsChanged"] });
+  const shots = useQuery("screenshots.list", () => ({ limit: 1 }), { on: ["screenshotsChanged"] });
   return (
     <Show when={shots()?.items?.[0]}>
       {(s) => (
         <Slot title={t("shell.latestShot")}>
           <button type="button" style={{ display: "block", width: "100%" }} onClick={() => navigate("/gallery")}>
-            <img src={assetUrl(`/screenshot/${s().id}?w=560`)} alt="" style={{ width: "100%", "aspect-ratio": "16/9", "object-fit": "cover", "border-radius": "var(--p-radius-m)" }} />
+            <img src={assetUrl(`${s().url}&w=560`)} alt="" style={{ width: "100%", "aspect-ratio": "16/9", "object-fit": "cover", "border-radius": "var(--p-radius-m)" }} />
           </button>
         </Slot>
       )}

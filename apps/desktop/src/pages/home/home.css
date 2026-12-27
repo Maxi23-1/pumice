@@ -97,6 +97,21 @@
   .jump-item b {
     display: block;
   }
+  .jump-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    color: var(--p-accent-text);
+    background: var(--p-accent-soft);
+  }
+  .jump-icon img {
+    position: absolute;
+    inset: 0;
+  }
   .jump-item .go {
     margin-inline-start: auto;
     color: var(--p-accent-text);

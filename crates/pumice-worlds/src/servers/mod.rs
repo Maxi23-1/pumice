@@ -136,6 +136,32 @@ pub struct ResolveParams {
     pub address: String,
 }
 
+/// A server and every instance that has it in its list.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct KnownServer {
+    pub address: String,
+    /// Name in the instance that was played last.
+    pub name: String,
+    pub icon: Option<String>,
+    /// Instance ids, most recently played first.
+    pub instances: Vec<String>,
+}
+
+/// Merge the lists of all instances. An unreadable list is skipped: one bad file must not hide the rest.
+fn overview(ctx: &App) -> Vec<KnownServer> {
+    let mut all: Vec<KnownServer> = vec![];
+    for i in ctx.instances.list() {
+        for e in dat::list(ctx, &i.id).unwrap_or_default().into_iter().filter(|e| !e.hidden) {
+            match all.iter_mut().find(|k| k.address.eq_ignore_ascii_case(&e.address)) {
+                Some(k) if !k.instances.contains(&i.id) => k.instances.push(i.id.clone()),
+                Some(_) => {}
+                None => all.push(KnownServer { address: e.address, name: e.name, icon: e.icon, instances: vec![i.id.clone()] }),
+            }
+        }
+    }
+    all
+}
+
 async fn ping_one(ctx: &App, address: &str, protocol: Option<i32>, inline: bool) -> Result<ServerStatus> {
     let mut s = ping(ctx, address, protocol).await?;
     if !inline {
@@ -161,6 +187,9 @@ async fn change(
 pub fn register(r: &mut Registry) {
     r.add("servers.list", Scope::ServersRead, "Multiplayer list of an instance.", |ctx, p: ServersListParams| {
         fsx::blocking(move || dat::list(&ctx, &p.instance))
+    });
+    r.add("servers.overview", Scope::ServersRead, "Every saved server, merged over all instances.", |ctx, _: NoParams| {
+        fsx::blocking(move || Ok(overview(&ctx)))
     });
     r.add("servers.add", Scope::ServersWrite, "Add a server to an instance. Returns the new list.", |ctx, p: ServerAddParams| {
         change(ctx, p.instance, move |ctx, id| dat::add(ctx, id, &p.server, p.index).map(drop))

@@ -44,6 +44,23 @@ export const BUILTIN: Theme[] = [
     modes: ["dark"],
     style: "blocks",
     seed: { tint: 0, contrast: 0.7 },
+    // The greys sit on dark earth, so they are fixed instead of derived.
+    tokens: {
+      all: {
+        "--p-bg": "#1d1510",
+        "--p-sheet": "#16110d",
+        "--p-card": "#3a3a3e",
+        "--p-raise": "#46464b",
+        "--p-hover": "#4d4d52",
+        "--p-press": "#29292c",
+        "--p-line": "#1c1c1e",
+        "--p-line-strong": "#6c6c73",
+        "--p-ink": "#ffffff",
+        "--p-ink-2": "#dcdce0",
+        "--p-ink-3": "#b2b2b8",
+        "--p-side": "#38383c",
+      },
+    },
     builtin: true,
   },
   {

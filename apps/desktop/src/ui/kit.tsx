@@ -20,6 +20,7 @@ import { Portal } from "solid-js/web";
 import { ApiError } from "../api/client";
 import { hasKey, t } from "../lib/i18n";
 import { type IconName, icons } from "./icon-data";
+import { iconSet } from "./icon-set";
 
 export type { IconName };
 export type Tone = "primary" | "soft" | "ghost" | "danger" | "neutral";
@@ -37,7 +38,7 @@ export function Icon(props: { name: IconName; size?: number | string; class?: st
       aria-hidden="true"
       data-icon={props.name}
       // The markup is generated at build time from the Lucide package.
-      innerHTML={icons[props.name]}
+      innerHTML={iconSet()?.(props.name) ?? icons[props.name]}
     />
   );
 }

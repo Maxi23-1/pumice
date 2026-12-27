@@ -1,9 +1,10 @@
 import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
-import { assetUrl, callRaw } from "../../api/client";
-import type { Instance } from "../../api/types";
+import { assetUrl } from "../../api/client";
+import type { Instance, RecentTarget } from "../../api/types";
 import { ago, duration, t, tx } from "../../lib/i18n";
+import { useQuery } from "../../lib/query";
 import { navigate } from "../../lib/router";
-import { gameOf, instances, instancesLoaded, setUi, taskFor, ui } from "../../lib/state";
+import { gameOf, instanceById, instances, instancesLoaded, setUi, taskFor, ui } from "../../lib/state";
 import { instanceMenu, play, stop, type Target } from "../../shell/actions";
 import { openCreate } from "../../shell/create";
 import { loaderName } from "../../shell/loaders";
@@ -126,57 +127,35 @@ function Hero() {
   );
 }
 
-interface Recent {
-  kind: "world" | "server";
-  instance: string;
-  /** World folder or server address. */
-  target: string;
-  name: string;
-  lastPlayed: number;
-  icon?: string | null;
-}
-
 /** Worlds and servers played lately, one click away. */
 function JumpBackIn() {
-  const [items, setItems] = createSignal<Recent[]>([]);
-  void callRaw("stats.recentTargets", { limit: 6 })
-    .then((r) => setItems(r as Recent[]))
-    .catch(() => setItems([]));
-  const target = (r: Recent): Target => (r.kind === "world" ? { type: "world", folder: r.target } : { type: "server", address: r.target });
+  const items = useQuery("stats.recent", () => ({ limit: 6 }), { on: ["instancesChanged"] });
+  const known = createMemo(() => (items() ?? []).filter((r) => instanceById(r.instance)));
+  const target = (r: RecentTarget): Target => (r.kind === "world" ? { type: "world", folder: r.target } : { type: "server", address: r.target });
+  const icon = (r: RecentTarget) => (r.kind === "world" ? `/world-icon/${encodeURIComponent(r.instance)}/${encodeURIComponent(r.target)}` : `/server-icon/ping/${encodeURIComponent(r.target)}`);
   return (
-    <Show when={items().length}>
+    <Show when={known().length}>
       <section class="section">
         <header>
           <h2>{t("home.jump")}</h2>
         </header>
         <div class="jump">
-          <For each={items()}>
-            {(r) => {
-              const inst = () => instances().find((i) => i.id === r.instance);
-              return (
-                <Show when={inst()}>
-                  <button type="button" class="jump-item" onClick={() => play(r.instance, target(r))}>
-                    <Show
-                      when={r.icon}
-                      fallback={
-                        <span class="tile-icon" style={{ width: "40px", height: "40px", display: "grid", "place-items": "center", color: "var(--p-accent-text)", background: "var(--p-accent-soft)" }}>
-                          <Icon name={r.kind === "world" ? "globe" : "server"} />
-                        </span>
-                      }
-                    >
-                      <img class="tile-icon pixelated" src={assetUrl(r.icon!)} width={40} height={40} alt="" />
-                    </Show>
-                    <span class="grow">
-                      <b class="truncate">{r.name}</b>
-                      <span class="muted truncate" style={{ display: "block", "font-size": "var(--p-text-s)" }}>
-                        {inst()!.name} · {ago(r.lastPlayed)}
-                      </span>
-                    </span>
-                    <Icon name="play" class="go" />
-                  </button>
-                </Show>
-              );
-            }}
+          <For each={known()}>
+            {(r) => (
+              <button type="button" class="jump-item" onClick={() => play(r.instance, target(r))}>
+                <span class="tile-icon jump-icon">
+                  <Icon name={r.kind === "world" ? "globe" : "server"} />
+                  <img class="pixelated" src={assetUrl(icon(r))} width={40} height={40} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />
+                </span>
+                <span class="grow">
+                  <b class="truncate">{r.target}</b>
+                  <span class="muted truncate" style={{ display: "block", "font-size": "var(--p-text-s)" }}>
+                    {instanceById(r.instance)?.name} · {ago(r.lastAt)}
+                  </span>
+                </span>
+                <Icon name="play" class="go" />
+              </button>
+            )}
           </For>
         </div>
       </section>

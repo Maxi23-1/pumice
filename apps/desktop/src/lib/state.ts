@@ -83,7 +83,7 @@ const [userThemes, setUserThemes] = createSignal<Theme[]>([]);
 export const themes = () => [...BUILTIN, ...userThemes()];
 export const themeById = (id: string) => themes().find((x) => x.id === id) ?? BUILTIN[0]!;
 
-export const look = (): Look => ({ theme: themeById(ui().theme), mode: ui().mode, accent: ui().accent });
+export const look = (): Look => ({ theme: themeById(ui().theme), mode: ui().mode, accent: ui().accent, gameTextures: ui().gameTextures });
 
 /** Preview a look without saving it. Call `refreshLook()` to go back. */
 export function previewLook(patch: Partial<Look>) {
@@ -93,10 +93,10 @@ export function previewLook(patch: Partial<Look>) {
 export function refreshLook() {
   const root = document.documentElement;
   const u = ui();
-  applyLook(look());
   root.dataset.density = u.density;
   root.dataset.motion = u.motion;
   root.style.setProperty("--p-scale", String(u.scale));
+  return applyLook(look());
 }
 
 /** Read the user's themes, and the CSS of the active one, which the list leaves out. */
@@ -196,8 +196,8 @@ export const samples = (session: string) => metrics[session] ?? [];
 export async function boot() {
   const s = await call("settings.get");
   setSettingsStore("value", s);
-  refreshLook();
-  onSystemMode(refreshLook);
+  await refreshLook();
+  onSystemMode(() => void refreshLook());
   const lang = resolveLanguage(s.language ?? "");
   if (lang !== "en") await setLanguage(lang);
 
