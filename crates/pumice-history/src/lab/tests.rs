@@ -245,6 +245,34 @@ async fn a_stopped_experiment_goes_on() {
 }
 
 #[test]
+fn the_smallest_of_equals_wins() {
+    let (_d, ctx, _) = setup();
+    let memory = |mb: u32| vec![Patch::Memory { memory: MemoryChoice::Fixed { min_mb: 512, max_mb: mb } }];
+    let mut p = plan(true);
+    p.variants = [2, 4, 6].map(|gb| Variant { id: String::new(), name: format!("{gb} GB"), patches: memory(gb * 1024) }).into();
+    let e = create(&ctx, p).unwrap();
+    let with = |fps: [f64; 3]| {
+        let one = |v: usize, round: u32| LabRun {
+            variant: format!("v{}", v + 1),
+            round,
+            session: format!("{v}-{round}"),
+            at: 0,
+            state: RunState::Done,
+            problem: None,
+            metrics: [(Metric::Fps, fps[v] + [-3.0, 1.0, 0.0, 3.0, -1.0][round as usize])].into(),
+        };
+        let runs = (0..5).flat_map(|r| (0..3).map(move |v| (v, r))).map(|(v, r)| one(v, r)).collect();
+        result(Experiment { finished_at: Some(1), runs, ..e.clone() })
+    };
+    let r = with([106.0, 130.0, 132.0]);
+    assert_eq!(r.winner.as_deref(), Some("v2"), "6 GB is not clearly better than 4 GB");
+    assert_eq!(r.summary.len(), 3);
+    assert!(r.summary[2].en.contains("6 GB") && r.summary[2].en.contains("4 GB"), "{}", r.summary[2].en);
+    let r = with([106.0, 130.0, 160.0]);
+    assert_eq!((r.winner.as_deref(), r.summary.len()), (Some("v3"), 2));
+}
+
+#[test]
 fn plans_are_checked() {
     let (_d, ctx, _) = setup();
     let bad = |f: &dyn Fn(&mut LabCreateParams)| {

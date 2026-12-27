@@ -5,7 +5,7 @@
 
 use super::findings::{Finding, FindingKind, FindingMod};
 use super::{Around, Candidate, Certainty, Compared, CompatParams, CompatReport, known};
-use crate::graph::{EdgeKind, ProblemKind};
+use crate::graph::{EdgeKind, ProblemKind, part_of_fabric_api, title_of};
 use crate::install::{self, Item};
 use crate::model::{Channel, Version, squash};
 use crate::ranges::{Dialect, satisfies};
@@ -98,7 +98,7 @@ pub fn offer(c: &Compared, f: &Finding) -> Vec<CompatFix> {
                 let id = p.mods.get(1).cloned().unwrap_or_default();
                 out.push(CompatFix {
                     kind: CompatFixKind::Install,
-                    label: text!("compat.fix.install", "Install {name}", name = id.clone()),
+                    label: text!("compat.fix.install", "Install {name}", name = title_of(&id)),
                     hint: None,
                     method: "compat.provide".into(),
                     params: json!({ "instance": inst, "modId": id, "path": first.path }),
@@ -466,7 +466,7 @@ pub struct ProvideParams {
 
 pub fn provide_task(ctx: &Ctx, p: ProvideParams) -> Result<TaskInfo> {
     let inst = ctx.instances.find(&p.instance)?;
-    let title = text!("task.compat.provide", "Looking for {name}", name = p.mod_id.clone());
+    let title = text!("task.compat.provide", "Looking for {name}", name = title_of(&p.mod_id));
     Ok(ctx.tasks.spawn(ctx, TaskSpec::new("compat.provide", title).subject(&inst.id), move |ctx, task| async move {
         let (done, change) = provide_now(&ctx, &inst, &p, &task).await?;
         result(&ctx, &inst.id, vec![done], vec![change]).await
@@ -488,8 +488,7 @@ async fn provide_now(ctx: &Ctx, inst: &Arc<Instance>, p: &ProvideParams, task: &
         projects.extend(v.iter().flat_map(|v| &v.dependencies).filter_map(|d| d.project_id.clone()).filter(|d| !here.contains(d.as_str())));
     }
     let id = p.mod_id.as_str();
-    let modules = id.starts_with("fabric-") && id.rsplit('-').next().is_some_and(|v| v.starts_with('v') && v[1..].parse::<u32>().is_ok());
-    let name = if id == "fabric" || modules { "fabric-api" } else { id };
+    let name = if part_of_fabric_api(id) { "fabric-api" } else { id };
     let guesses = [name.to_string(), name.replace('_', "-"), name.trim_end_matches(char::is_numeric).to_string()];
     let mut cards = s.cards(ctx, &projects).await.unwrap_or_default();
     // The most likely one first, by its name.

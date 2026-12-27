@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rails } from "./model";
+import { degrees, optionName, rails } from "./model";
 
 const e = (id: string, parent: string | null, branch = "main") => ({ id, parent, branch });
 const color = (b: string) => (b === "main" ? 0 : 1);
@@ -28,5 +28,14 @@ describe("rails", () => {
     expect(r.rails.map((x) => x.lane)).toEqual([0, 1, 0, 1, 0]);
     expect(r.rails[1]!.down).toBeUndefined();
     expect(r.width).toBe(2);
+  });
+});
+
+describe("options of the game", () => {
+  it("shows the field of view as the game does", () => {
+    expect(optionName("fov")).toBe("FOV");
+    expect(["0.0", "0.25", "1.0", "-1.0"].map((v) => degrees("fov", v))).toEqual(["70°", "80°", "110°", "30°"]);
+    // Old versions of the game wrote degrees, and other options are left alone.
+    expect([degrees("fov", "85"), degrees("gamma", "0.5")]).toEqual([undefined, undefined]);
   });
 });

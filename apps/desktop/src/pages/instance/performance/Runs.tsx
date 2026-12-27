@@ -135,11 +135,13 @@ export function Runs() {
 
 function TrendWord(props: { t?: Trend }) {
   const v = () => props.t?.verdict;
+  // The same number as in the note about the change that did it.
+  const pct = () => Math.abs((v() === "worse" ? props.t!.regression?.changePct : undefined) ?? props.t!.changePct ?? 0);
   return (
     <Show when={v() && v() !== "notEnoughData"}>
       <span class="badge" data-tone={v() === "better" ? "ok" : v() === "worse" ? "warn" : undefined}>
         <Icon name={v() === "stable" ? "minus" : (props.t!.changePct ?? 0) > 0 ? "trending-up" : "trending-down"} />
-        {v() === "stable" ? t("lab.stable") : t(v() === "better" ? "lab.gotBetter" : "lab.gotWorse", { pct: num(Math.abs(props.t!.changePct ?? 0)) })}
+        {v() === "stable" ? t("lab.stable") : t(v() === "better" ? "lab.gotBetter" : "lab.gotWorse", { pct: num(pct()) })}
       </span>
     </Show>
   );

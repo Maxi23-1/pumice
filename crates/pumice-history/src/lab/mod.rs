@@ -308,6 +308,9 @@ pub fn create(ctx: &Ctx, p: LabCreateParams) -> Result<Experiment> {
     Ok(e)
 }
 
+/// Differences in percent that nobody should pay for with more memory, unless they are certain.
+const CLOSE: f64 = 5.0;
+
 pub fn result(e: Experiment) -> LabResult {
     let of = |v: &Variant, m: Metric| -> Vec<f64> {
         e.runs.iter().filter(|r| r.variant == v.id && r.state == RunState::Done).filter_map(|r| r.metrics.get(&m).copied()).collect()
@@ -355,7 +358,18 @@ pub fn result(e: Experiment) -> LabResult {
         Some(if better && !stutter { c.change_pct.abs() } else { -c.change_pct.abs() })
     };
     let rivals: Vec<(&VariantResult, Option<f64>)> = variants[1..].iter().map(|v| (v, gain(v))).collect();
-    let best = rivals.iter().filter_map(|(v, g)| Some((v.id.clone(), (*g)?))).filter(|(_, g)| *g > 0.0).max_by(|a, b| a.1.total_cmp(&b.1));
+    let good: Vec<(&VariantResult, f64)> = rivals.iter().filter_map(|(v, g)| Some((*v, (*g)?))).filter(|(_, g)| *g > 0.0).collect();
+    let best = good.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map(|(best, _)| {
+        // The first of several that are as good as each other: it changes the least, such as 4 GB instead of 6 GB.
+        let tie = good.iter().take_while(|(v, _)| v.id != best.id).find_map(|(v, _)| {
+            let find = |id: &str| e.variants.iter().find(|x| x.id == id);
+            let m = main?;
+            let c = stats::compare(m, &of(find(&v.id)?, m), &of(find(&best.id)?, m), &v.name, &best.name)?;
+            (c.better != Some(true) && c.change_pct.abs() < CLOSE).then(|| (v.id.clone(), c.verdict))
+        });
+        tie.map_or((best.id.clone(), None), |(id, verdict)| (id, Some(verdict)))
+    });
+    summary.extend(best.iter().filter_map(|(_, verdict)| verdict.clone()));
     let winner = best
         .map(|(id, _)| id)
         .or_else(|| (!rivals.is_empty() && rivals.iter().all(|(_, g)| g.is_some_and(|g| g < 0.0))).then(|| base.id.clone()));

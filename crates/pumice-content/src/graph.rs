@@ -459,14 +459,17 @@ pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>, loose: &[
                                     "graph.missing",
                                     "{name} needs {other}, which is not installed.",
                                     name = u.meta.name.clone(),
-                                    other = d.id.clone()
+                                    other = title_of(&d.id)
                                 ),
                             ),
                         };
                         let mut paths = vec![u.entry];
                         paths.extend(disabled);
-                        g.problems
-                            .push(GraphProblem { wanted: d.ranges.clone(), ..problem(kind, Severity::Error, m, &[id, &d.id], &paths) });
+                        let new = GraphProblem { wanted: d.ranges.clone(), ..problem(kind, Severity::Error, m, &[id, &d.id], &paths) };
+                        // Several parts of one library are missing: it is told once.
+                        if !g.problems.iter().any(|p| p.kind == kind && p.paths == new.paths && p.message == new.message) {
+                            g.problems.push(new);
+                        }
                     }
                     Relation::Recommends => {
                         missing.insert(&d.id);
@@ -567,7 +570,7 @@ pub fn build_for(inst: &Instance, files: &[Source], java: Option<u32>, loose: &[
     }
     let bare = |id: &str, version: String, kind| GraphNode {
         id: id.into(),
-        name: id.into(),
+        name: if kind == NodeKind::Missing { title_of(id) } else { id.into() },
         version,
         kind,
         path: None,
@@ -593,6 +596,60 @@ fn verdict(d: &ModDep, inside: Option<bool>) -> Option<bool> {
 
 fn file_name(e: &ContentEntry) -> String {
     e.path.rsplit('/').next().unwrap_or(&e.path).to_string()
+}
+
+/// Whether an id is one of the parts that Fabric API is made of, such as `fabric-renderer-api-v1`.
+pub fn part_of_fabric_api(id: &str) -> bool {
+    let numbered = |v: &str| v.strip_prefix('v').is_some_and(|n| n.parse::<u32>().is_ok());
+    match id {
+        "fabric" | "fabric-api" | "fabric-api-base" => true,
+        // By somebody else, in spite of its name.
+        "fabric-permissions-api-v0" => false,
+        _ => id.starts_with("fabric-") && id.rsplit('-').next().is_some_and(numbered),
+    }
+}
+
+/// The name people know a library by. Its id is all there is when it is not installed.
+pub fn title_of(id: &str) -> String {
+    if part_of_fabric_api(id) {
+        return "Fabric API".into();
+    }
+    if id.starts_with("cardinal-components") {
+        return "Cardinal Components API".into();
+    }
+    let name = match id {
+        "quilted_fabric_api" | "qsl" => "Quilted Fabric API",
+        "fabric-permissions-api-v0" => "Fabric Permissions API",
+        "fabric-language-kotlin" => "Fabric Language Kotlin",
+        "kotlinforforge" => "Kotlin for Forge",
+        "cloth-config" | "cloth-config2" | "cloth_config" => "Cloth Config API",
+        "architectury" => "Architectury API",
+        "yet_another_config_lib_v3" | "yet-another-config-lib" => "YetAnotherConfigLib",
+        "forgeconfigapiport" => "Forge Config API Port",
+        "geckolib" | "geckolib3" => "GeckoLib",
+        "playeranimator" | "player-animator" => "playerAnimator",
+        "modmenu" => "Mod Menu",
+        "owo" => "oωo",
+        "trinkets" => "Trinkets",
+        "curios" => "Curios API",
+        "patchouli" => "Patchouli",
+        "balm" | "balm-fabric" => "Balm",
+        "bookshelf" => "Bookshelf",
+        "collective" => "Collective",
+        "puzzleslib" => "Puzzles Lib",
+        "resourcefullib" => "Resourceful Lib",
+        "resourcefulconfig" => "Resourceful Config",
+        "moonlight" => "Moonlight Lib",
+        "citadel" => "Citadel",
+        "ferritecore" => "FerriteCore",
+        "sodium" => "Sodium",
+        "iris" => "Iris Shaders",
+        "indium" => "Indium",
+        "create" => "Create",
+        "jei" => "Just Enough Items",
+        _ => id,
+    };
+    name.into()
 }
 
 fn problem(kind: ProblemKind, severity: Severity, message: Text, mods: &[&str], files: &[&ContentEntry]) -> GraphProblem {
@@ -720,6 +777,27 @@ mod tests {
         let mut v: Vec<_> = g.problems.iter().map(|p| (p.kind, p.mods.iter().map(String::as_str).collect::<Vec<_>>())).collect();
         v.sort_by_key(|(k, m)| (*k as u8, m.join(",")));
         v
+    }
+
+    #[tokio::test]
+    async fn a_library_is_missing_once_and_by_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+        let mods = ctx.paths.game_dir("i").join("mods");
+        let needs = r#","depends":{"fabric-renderer-api-v1":"*","fabric-api":"*","fabric-permissions-api-v0":"*","tiny-lib":"*"}"#;
+        fabric_jar(&mods.join("a.jar"), "a", "1.0", needs);
+        let g = check(&ctx).await;
+        let mut said: Vec<&str> = g.problems.iter().map(|p| p.message.en.as_str()).collect();
+        said.sort_unstable();
+        assert_eq!(
+            said,
+            [
+                "a name needs Fabric API, which is not installed.",
+                "a name needs Fabric Permissions API, which is not installed.",
+                "a name needs tiny-lib, which is not installed."
+            ]
+        );
+        assert!(g.problems.iter().all(|p| p.kind == ProblemKind::Missing && p.mods[0] == "a"));
     }
 
     #[tokio::test]

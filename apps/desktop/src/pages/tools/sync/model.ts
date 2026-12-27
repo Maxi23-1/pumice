@@ -1,6 +1,7 @@
 // What the player ticked, and how it maps to the items of the core.
 import { bytes, t } from "../../../lib/i18n";
 import type { IconName } from "../../../ui/kit";
+import { degrees } from "../../instance/timeline/model";
 import type { CatalogItem, SyncItem } from "../api";
 
 type Packs = "resourcePacks" | "shaderPacks" | "config";
@@ -108,7 +109,7 @@ export function entries(items: CatalogItem[]): Entry[] {
     const i = it.item;
     if (i.type === "options") {
       const cat = i.categories![0]!;
-      out.push({ id: `options/${cat}`, icon: cat === "mods" ? "puzzle" : ICONS[cat]!, item: it, parts: it.options.map((o) => ({ id: o.key, title: optionName(o.key), note: valueName(o.value) })) });
+      out.push({ id: `options/${cat}`, icon: cat === "mods" ? "puzzle" : ICONS[cat]!, item: it, parts: it.options.map((o) => ({ id: o.key, title: optionName(o.key), note: degrees(o.key, o.value) ?? valueName(o.value) })) });
     } else if (i.type === "resourcePacks" || i.type === "shaderPacks" || i.type === "config") {
       const one = i.type === "config" ? (i.paths[0] === ALL_CONFIG ? undefined : i.paths[0]) : i.names?.[0];
       const up = parent.get(i.type);
@@ -178,7 +179,7 @@ const words = (s: string) => {
     .replace(/[._-]+/g, " ")
     .trim()
     .toLowerCase();
-  return x.charAt(0).toUpperCase() + x.slice(1);
+  return x === "fov" ? "FOV" : x.charAt(0).toUpperCase() + x.slice(1);
 };
 
 /** `key_key.sneak` is "Sneak"; `renderDistance` is "Render distance". */
@@ -201,7 +202,7 @@ export function valueName(v: string): string {
 export const changeName = (c: { key: string; title: string }) => (c.key.startsWith("options/") ? optionName(c.title) : c.title.replace(/^(resourcepacks|shaderpacks|config)\//, ""));
 export const changeValue = (key: string, v: string | null) => {
   if (v == null) return undefined;
-  if (key.startsWith("options/")) return valueName(v);
+  if (key.startsWith("options/")) return degrees(key.slice(8), v) ?? valueName(v);
   const kb = /^(\d+) KB$/.exec(v);
   return kb ? bytes(Number(kb[1]) * 1024) : v;
 };

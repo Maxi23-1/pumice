@@ -130,8 +130,11 @@ export function words(key: string): string {
     .replace(/[_-]+/g, " ")
     .trim()
     .toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return s === "fov" ? "FOV" : s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** The game keeps the field of view as a number around zero, and shows it in degrees. */
+export const degrees = (key: string, v: string) => (key === "fov" && /^-?[\d.]+$/.test(v) && Math.abs(Number(v)) <= 1 ? `${Math.round(70 + 40 * Number(v))}°` : undefined);
 
 /** Lines of `options.txt`. */
 export function optionName(key: string): string {

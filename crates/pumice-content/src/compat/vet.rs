@@ -234,6 +234,8 @@ mod tests {
             subject: a.into(),
             url: None,
             serious: true,
+            manual: None,
+            instead: None,
         };
         let names = ["Sodium".to_string(), "Iris".to_string()];
         assert!(told(&problem("Iris Shaders", "Sodium"), &names));

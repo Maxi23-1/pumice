@@ -137,7 +137,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--p-gap);
-    max-height: calc(100vh - 130px);
+    /* The whole card fits below the title of the page, with its button. */
+    max-height: calc(100vh - 212px);
   }
   .tg-side > h2 {
     font-weight: var(--p-weight-strong);

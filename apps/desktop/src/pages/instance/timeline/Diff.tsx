@@ -5,7 +5,7 @@ import { bytes, num, t } from "../../../lib/i18n";
 import { Button, Checkbox, Icon, type IconName } from "../../../ui/kit";
 import { useInst } from "../data";
 import { EntryIcon, shortVersion } from "../parts";
-import { optionName, optionValue, setupRows } from "./model";
+import { degrees, optionName, optionValue, setupRows } from "./model";
 
 const CONTENT: Partial<Record<FileKind, string>> = { mods: "mod", resourcepacks: "resourcepack", shaderpacks: "shaderpack", datapacks: "datapack" };
 const FILE_ICON: Partial<Record<FileKind, IconName>> = { config: "sliders-horizontal", options: "gamepad-2", servers: "server", scripts: "code", world: "globe" };
@@ -189,7 +189,7 @@ function File(props: { f: FileChange; open: boolean } & Actions) {
       <Show when={open() && !props.onPick && count()}>
         <div class="tl-inside">
           <Show when={text()!.keys.length} fallback={<Lines f={f()} />}>
-            <Keys list={isOptions() ? text()!.keys.map((k) => ({ key: optionName(k.key), before: k.before && optionValue(k.before), after: k.after && optionValue(k.after) })) : text()!.keys} raw={!isOptions()} />
+            <Keys list={isOptions() ? text()!.keys.map((k) => ({ key: optionName(k.key), before: k.before && (degrees(k.key, k.before) ?? optionValue(k.before)), after: k.after && (degrees(k.key, k.after) ?? optionValue(k.after)) })) : text()!.keys} raw={!isOptions()} />
           </Show>
           <Show when={text()!.truncated}>
             <p class="muted">{t("timeline.truncated")}</p>
