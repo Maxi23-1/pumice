@@ -414,5 +414,8 @@
   "usedByHint": "Things that need {name}",
   "addedAuto": "Pumice adds these for you.",
   "versionsFrom": "{count, one: # version, other: # versions}",
-  "everyVersion": "Any version"
+  "everyVersion": "Any version",
+  "fit_rust": "Has mods of its own",
+  "rustMods": "{name} uses the mods of Rust Edition",
+  "rustModsHint": "What you see here is made for the Java Edition and does nothing in it. Rust Edition has its own list, ready to add."
 }

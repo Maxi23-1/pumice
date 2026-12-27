@@ -1,5 +1,6 @@
 // Collects the English texts of the Rust crates for translators:
 // - every `text!("key", "template")` goes to src/locales/en/backend.json;
+// - the sentences of `compat/known.json` go there too, as `compat.known.<id>`;
 // - errors have no key. Their messages and hints go to scripts/error-texts.json, and the English
 //   template itself is the key in src/locales/<lang>/errors.json.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -29,6 +30,9 @@ for (const f of files) {
     out[key] = en;
   }
 }
+
+// The known cases of the compatibility check keep their sentence next to the rule.
+for (const k of JSON.parse(readFileSync(join(root, "pumice-content/src/compat/known.json"), "utf8")).cases) out[`compat.known.${k.id}`] = k.why;
 
 const errors = new Set();
 const string = String.raw`"((?:[^"\\]|\\[\s\S])*)"`;

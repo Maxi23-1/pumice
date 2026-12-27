@@ -1,6 +1,7 @@
 //! One place that knows every crate. Front ends depend on this and on nothing else.
 
 mod builtin;
+mod compat;
 mod leave;
 mod maintenance;
 
@@ -64,6 +65,7 @@ impl Pumice {
     /// Build the core. Cheap: no network, no database, no instance scan.
     pub fn open(paths: Paths) -> Result<Self> {
         let ctx = App::new(paths)?;
+        ctx.set_ext(compat::outside());
         // The game crate is above the ones that have to know this.
         pumice_base::hooks::on_in_use(&ctx, |ctx, id| {
             pumice_game::launch::is_running(ctx, id) || ctx.ext::<pumice_insight::stats::tracker::Live>().is_running(id)

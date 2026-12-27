@@ -4,9 +4,11 @@
 //! * [`twins`] tells when two of them have the same project, [`stores`] compares what they offer.
 //! * [`modfile`] reads what a file says about itself, [`scan`] keeps `content.json` true.
 //! * [`resolve`] plans an install, [`install`] carries it out, [`manage`] changes what is there.
-//! * [`graph`] and [`mixins`] explain why a set of mods does not work together.
+//! * [`graph`] and [`mixins`] explain why a set of mods does not work together, and [`compat`] looks for
+//!   the reasons nobody wrote down, in the code of the mods.
 
 pub mod classfile;
+pub mod compat;
 pub mod curated;
 pub mod curseforge;
 pub mod downloads;
@@ -148,6 +150,7 @@ pub fn register(r: &mut Registry) {
     r.add("content.mixins", ContentRead, "Game code patched by more than one mod, riskiest first.", |c, p| async move {
         mixins::report(&c, p).await
     });
+    compat::register(r);
     r.add("content.shaderSupport", ContentRead, "Whether shader packs work here, and what to install if not.", |c, p| async move {
         shaders::support(&c, p).await
     });
@@ -168,4 +171,6 @@ pub fn register_assets(a: &mut AssetRegistry) {
 }
 
 /// Called once after start-up, on the async runtime. Must return quickly.
-pub fn init(_ctx: &Ctx) {}
+pub fn init(ctx: &Ctx) {
+    compat::watch::start(ctx);
+}

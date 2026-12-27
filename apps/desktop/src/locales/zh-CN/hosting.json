@@ -66,7 +66,6 @@
   "nameDefault": "我的服务器",
   "nameLike": "{name} 服务器",
   "look": "图片",
-  "lookN": "图片 {n}",
   "version": "Minecraft 版本",
   "versionHint": "朋友需要相同的版本。标出的那个目前最好用。",
   "recommended": "推荐",

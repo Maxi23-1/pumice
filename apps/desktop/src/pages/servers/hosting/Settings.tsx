@@ -7,8 +7,8 @@ import { pickFile } from "../../../lib/files";
 import { num, t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { query, setQuery } from "../../../lib/router";
+import { IconPicker } from "../../../ui/icon-picker";
 import { Button, Callout, Empty, ErrorNote, Icon, SearchField, Select, Setting, Skeleton, Slider, Switch, TextField, toastError, tooltip } from "../../../ui/kit";
-import { Blocks } from "./CreateDialog";
 import { MemoryField } from "./memory";
 import { MotdField } from "./motd";
 import type { TabProps } from "./Server";
@@ -85,7 +85,7 @@ export default function Settings(props: TabProps) {
             <TextField value={s().name} maxLength={80} onCommit={(v) => v.trim() && v.trim() !== s().name && update({ name: v.trim() })} aria-label={t("hosting.name")} fieldClass="hst-wide" />
           </Setting>
           <Setting title={t("hosting.look")} stack>
-            <Blocks value={blockOf(s())} onChange={(b) => update({ icon: `block:${b}` })} />
+            <IconPicker value={blockOf(s())} onPick={(b) => update({ icon: `block:${b}` })} />
           </Setting>
           <Setting title={t("hosting.software")} hint={t("hosting.softwareHint")}>
             <b class="truncate">{versionName(s())}</b>

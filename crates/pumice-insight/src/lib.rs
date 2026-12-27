@@ -8,6 +8,7 @@ use pumice_base::prelude::*;
 
 pub mod bisect;
 pub mod crash;
+pub mod learned;
 pub mod logs;
 pub mod mods;
 pub mod perf;

@@ -37,6 +37,8 @@ const COMMON: &[&str] = &[
     "content.update",
     "content.graph",
     "content.mixins",
+    "compat.check",
+    "compat.fix",
     "packs.inspect",
     "packs.install",
     "crash.list",

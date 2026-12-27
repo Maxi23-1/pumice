@@ -8,7 +8,8 @@ import { ago, num, t } from "../../../lib/i18n";
 import { navigate } from "../../../lib/router";
 import { instances, instancesLoaded } from "../../../lib/state";
 import { editionName } from "../../../shell/loaders";
-import { Block, BLOCK_NAMES, InstanceIcon } from "../../../ui/art";
+import { Block, InstanceIcon, randomBlock } from "../../../ui/art";
+import { IconPicker } from "../../../ui/icon-picker";
 import { Button, Callout, Checkbox, Dialog, Empty, ErrorNote, Icon, type IconName, SearchField, Skeleton, TextField } from "../../../ui/kit";
 import { cleanName, WorldIcon } from "../../worlds/shared";
 import type { Purpose } from "./create";
@@ -33,7 +34,7 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
   const [source, setSource] = createSignal<Instance>();
   const [world, setWorld] = createSignal<WorldInfo>();
   const [name, setName] = createSignal("");
-  const [block, setBlock] = createSignal(BLOCK_NAMES[Math.floor(Math.random() * BLOCK_NAMES.length)]!);
+  const [block, setBlock] = createSignal(randomBlock());
   const [chosen, setChosen] = createSignal<Software | "">("");
   const [version, setVersion] = createSignal<string>();
   const [mb, setMb] = createSignal<number>();
@@ -158,7 +159,7 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
                   <span>{t("hosting.name")}</span>
                   <TextField value={name()} onInput={setName} placeholder={placeholder()} maxLength={64} autofocus />
                 </label>
-                <Blocks value={block()} onChange={setBlock} />
+                <IconPicker value={block()} onPick={(b) => void setBlock(b)} />
               </div>
             </div>
             <Show
@@ -221,20 +222,6 @@ export default function CreateDialog(props: { purpose?: Purpose; close: () => vo
         </Match>
       </Switch>
     </Dialog>
-  );
-}
-
-export function Blocks(props: { value: string; onChange: (b: string) => void }) {
-  return (
-    <div class="hst-blocks" role="radiogroup" aria-label={t("hosting.look")}>
-      <For each={BLOCK_NAMES}>
-        {(b, i) => (
-          <button type="button" role="radio" aria-checked={b === props.value} aria-label={t("hosting.lookN", { n: i() + 1 })} onClick={() => props.onChange(b)}>
-            <Block name={b} size={28} />
-          </button>
-        )}
-      </For>
-    </div>
   );
 }
 

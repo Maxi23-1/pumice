@@ -4,7 +4,6 @@
   "playWorld": "Jugar uno de mis mundos con amigos",
   "welcomeTitle": "Un servidor propio",
   "welcomeBody": "Es un mundo que queda abierto para tus amigos mientras esta computadora esté encendida, aunque tú no estés jugando. Es gratis, funciona aquí mismo y tú decides quién entra.",
-
   "phase_installing": "Preparándose",
   "phase_notInstalled": "Sin terminar",
   "phase_running": "Abierto",
@@ -31,7 +30,6 @@
   "copyAddress": "Copiar dirección",
   "copyTip": "{address}",
   "addressHint": "Tus amigos la pegan en Multijugador, Agregar servidor.",
-
   "lanTitle": "¿Ya estás jugando?",
   "lanBody": "Un mundo abierto en tu juego se puede compartir sin crear un servidor. Se cierra cuando sales.",
   "lanFind": "Compartir el mundo en el que estoy",
@@ -45,7 +43,6 @@
   "lanTheirs": "Abiertos en otras computadoras de tu red: {list}. Solo se pueden compartir desde allí.",
   "website": "Abrir sitio web",
   "websiteOf": "Sitio web de {name}",
-
   "createTitle": "¿Qué quieres jugar?",
   "whichWorld": "¿Qué mundo?",
   "whichInstance": "¿Qué instancia?",
@@ -65,7 +62,6 @@
   "nameDefault": "Mi servidor",
   "nameLike": "Servidor de {name}",
   "look": "Imagen",
-  "lookN": "Imagen {n}",
   "version": "Versión de Minecraft",
   "versionHint": "Tus amigos necesitan la misma versión. La marcada es la que mejor funciona ahora.",
   "recommended": "Recomendada",
@@ -102,7 +98,6 @@
   "noWorlds": "Todavía no hay mundos",
   "noWorldsBody": "Juega una vez en modo un jugador y tu mundo aparecerá aquí.",
   "moreWorlds": "{n} más. Búscalos para encontrarlos.",
-
   "goneTitle": "Este servidor ya no está",
   "goneBody": "Se eliminó o se renombró.",
   "start": "Iniciar",
@@ -143,21 +138,18 @@
   "tab_mods": "Mods",
   "tab_backups": "Respaldos",
   "tab_friends": "Amigos",
-
   "fixedTitle": "Con eso debería bastar",
   "fixedBody": "Inicia el servidor otra vez para comprobarlo.",
   "startAgain": "Iniciar de nuevo",
   "restartsSoon": "Pumice lo inicia de nuevo en un momento.",
   "dontRestart": "Dejarlo apagado",
   "crashReport": "Reporte del fallo",
-
   "setupTitle": "Se está armando tu servidor",
   "setupLeave": "Mientras tanto puedes hacer otra cosa. Continúa por su cuenta.",
   "setupSpigot": "Esto toma unos diez minutos. Mientras tanto puedes hacer otra cosa.",
   "setupFailed": "El servidor no está terminado",
   "setupFailedBody": "No se perdió nada. Inténtalo de nuevo o elige otra versión.",
   "setupFailedMods": "Sus mods todavía no se copiaron. Lo más seguro es eliminarlo y crearlo de nuevo.",
-
   "readyTitle": "Tu servidor está listo",
   "next_start": "Inícialo",
   "next_startBody": "La primera vez toma unos minutos, porque se prepara todo.",
@@ -181,7 +173,6 @@
   "came_unsure": "No es seguro",
   "came_skipped": "Quedaron fuera",
   "came_mods": "Vinieron",
-
   "level_error": "Errores",
   "level_warn": "Advertencias",
   "level_info": "Mensajes",
@@ -238,7 +229,6 @@
   "cmd_weather": "sol, lluvia, tormenta",
   "cmd_whitelist": "la lista blanca",
   "cmd_worldborder": "borde del mundo",
-
   "whitelist": "Solo jugadores invitados",
   "whitelistOn": "Los jugadores que no están en la lista blanca no pueden entrar.",
   "whitelistOff": "Puede entrar cualquiera que conozca la dirección.",
@@ -287,7 +277,6 @@
   "banned": "Baneado",
   "noPlayers": "Todavía no vino nadie",
   "noPlayersBody": "Los jugadores aparecen aquí cuando entran. Ya puedes invitarlos por su nombre.",
-
   "searchSettings": "Busca, por ejemplo, monstruos o distancia de visión",
   "expert": "Opciones de experto",
   "restartNeeded": "Algunos cambios esperan un reinicio",
@@ -327,7 +316,6 @@
   "color": "Color {code}",
   "bold": "Negrita",
   "italic": "Cursiva",
-
   "changeTitle": "Cambiar versión o tipo",
   "change": "Cambiar",
   "stopFirst": "Detén el servidor primero.",
@@ -339,7 +327,6 @@
   "olderBody": "El mundo se jugó con {version}. Las versiones anteriores no pueden leer mundos más nuevos: pueden perderse partes, o el servidor no inicia. Antes se hace un respaldo.",
   "olderConfirm": "Volver igual",
   "versionChanged": "{name} ahora usa {version}",
-
   "plainTitle": "El juego sin cambios no acepta plugins ni mods",
   "plainBody": "Paper agrega plugins, y tus amigos siguen entrando con el juego normal. Fabric agrega mods. En ambos casos tu mundo se queda.",
   "toPaper": "Cambiar a Paper",
@@ -378,7 +365,6 @@
   "downloads": "Descargas",
   "noHits": "Prueba con otra palabra. Solo se muestra lo que funciona en esta versión.",
   "showMore": "Mostrar más",
-
   "backupNow": "Hacer un respaldo",
   "backupNowHint": "Mundo, opciones y plugins o mods. Funciona mientras la gente juega.",
   "backUp": "Hacer respaldo",
@@ -413,7 +399,6 @@
   "restored": "El servidor volvió a ese momento",
   "dropTitle": "¿Eliminar el respaldo de {when}?",
   "dropBody": "Ya no podrás volver a ese momento, a menos que lo saques de la papelera de tu computadora.",
-
   "sameHouse": "Amigos en tu casa",
   "looking": "Mirando tu red…",
   "startFirst": "Primero inicia el servidor",
@@ -462,7 +447,6 @@
   "needMods": "Minecraft {version} con {loader} y los mismos mods",
   "invitationCopied": "Invitación copiada",
   "traffic": "{count, one: # conexión, other: # conexiones}, {size}",
-
   "recommendedKind": "El más usado",
   "softwareSearch": "Busca, por ejemplo Leaf o mods",
   "group_pluginsHint": "Tus amigos entran con el juego normal.",

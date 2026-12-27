@@ -11,6 +11,7 @@ import * as ops from "../ops";
 import { numbers, shortVersion } from "../parts";
 import { Changelog, soundsBreaking } from "./Changelog";
 import { SubHead } from "./SubHead";
+import { PlanNotes } from "../compat/PlanNotes";
 
 export default function Updates() {
   const d = useInst();
@@ -115,6 +116,7 @@ export default function Updates() {
               </div>
             </div>
           </Show>
+          <PlanNotes plan={plan()} />
           <For each={groups()}>
             {(g) => (
               <section class="ins-section">

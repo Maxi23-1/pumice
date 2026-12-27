@@ -4,7 +4,6 @@
   "playWorld": "Play one of my worlds with friends",
   "welcomeTitle": "A server of your own",
   "welcomeBody": "It is a world that stays open for your friends while this computer is on, even when you are not playing. It is free, it runs right here, and you decide who comes in.",
-
   "phase_installing": "Getting ready",
   "phase_notInstalled": "Not finished",
   "phase_running": "Open",
@@ -31,7 +30,6 @@
   "copyAddress": "Copy address",
   "copyTip": "{address}",
   "addressHint": "Friends paste it in Multiplayer, Add server.",
-
   "lanTitle": "Already playing?",
   "lanBody": "A world that is open in your game can be shared without making a server. It closes when you leave.",
   "lanFind": "Share the world I am in",
@@ -45,7 +43,6 @@
   "lanTheirs": "Open on other computers in your network: {list}. They can only be shared from there.",
   "website": "Open website",
   "websiteOf": "Website of {name}",
-
   "createTitle": "What do you want to play?",
   "whichWorld": "Which world?",
   "whichInstance": "Which instance?",
@@ -65,7 +62,6 @@
   "nameDefault": "My server",
   "nameLike": "{name} server",
   "look": "Picture",
-  "lookN": "Picture {n}",
   "version": "Minecraft version",
   "versionHint": "Friends need the same version. The marked one works best right now.",
   "recommended": "Recommended",
@@ -102,7 +98,6 @@
   "noWorlds": "No worlds yet",
   "noWorldsBody": "Play in single player once, and your world shows up here.",
   "moreWorlds": "{n} more. Search to find them.",
-
   "goneTitle": "This server is gone",
   "goneBody": "It was deleted or renamed.",
   "start": "Start",
@@ -143,21 +138,18 @@
   "tab_mods": "Mods",
   "tab_backups": "Backups",
   "tab_friends": "Friends",
-
   "fixedTitle": "That should do it",
   "fixedBody": "Start the server again to see.",
   "startAgain": "Start again",
   "restartsSoon": "Pumice starts it again in a moment.",
   "dontRestart": "Leave it off",
   "crashReport": "Crash report",
-
   "setupTitle": "Your server is being put together",
   "setupLeave": "You can do something else meanwhile. It goes on by itself.",
   "setupSpigot": "This takes about ten minutes. You can do something else meanwhile.",
   "setupFailed": "The server is not finished",
   "setupFailedBody": "Nothing is lost. Try it again, or pick another version.",
   "setupFailedMods": "Its mods were not copied yet. Deleting it and creating it again is the surest way.",
-
   "readyTitle": "Your server is ready",
   "next_start": "Start it",
   "next_startBody": "The first time takes a few minutes, because everything is set up.",
@@ -181,7 +173,6 @@
   "came_unsure": "Not sure",
   "came_skipped": "Stayed out",
   "came_mods": "Came along",
-
   "level_error": "Errors",
   "level_warn": "Warnings",
   "level_info": "Messages",
@@ -238,7 +229,6 @@
   "cmd_weather": "sun, rain, thunder",
   "cmd_whitelist": "the guest list",
   "cmd_worldborder": "edge of the world",
-
   "whitelist": "Only invited players",
   "whitelistOn": "Players who are not on the guest list cannot come in.",
   "whitelistOff": "Everyone who knows the address can come in.",
@@ -287,7 +277,6 @@
   "banned": "Banned",
   "noPlayers": "Nobody has been here yet",
   "noPlayersBody": "Players show up here when they join. You can already invite them by name.",
-
   "searchSettings": "Search, for example monsters or view distance",
   "expert": "Expert settings",
   "restartNeeded": "Some changes wait for a restart",
@@ -327,7 +316,6 @@
   "color": "Colour {code}",
   "bold": "Bold",
   "italic": "Italic",
-
   "changeTitle": "Change version or kind",
   "change": "Change",
   "stopFirst": "Stop the server first.",
@@ -339,7 +327,6 @@
   "olderBody": "The world was played with {version}. Older versions cannot read newer worlds: parts can be lost, or the server does not start. A backup is made first.",
   "olderConfirm": "Go back anyway",
   "versionChanged": "{name} is now {version}",
-
   "plainTitle": "The plain game takes no plugins or mods",
   "plainBody": "Paper adds plugins, and friends keep joining with the normal game. Fabric adds mods. Your world stays in both cases.",
   "toPaper": "Switch to Paper",
@@ -378,7 +365,6 @@
   "downloads": "Downloads",
   "noHits": "Try another word. Only what runs on this version is shown.",
   "showMore": "Show more",
-
   "backupNow": "Make a backup",
   "backupNowHint": "World, settings and plugins or mods. Works while people play.",
   "backUp": "Back up now",
@@ -413,7 +399,6 @@
   "restored": "The server is back at that moment",
   "dropTitle": "Delete the backup of {when}?",
   "dropBody": "You cannot go back to this moment any more, unless you get it out of the trash of your computer.",
-
   "sameHouse": "Friends in your house",
   "looking": "Looking at your network…",
   "startFirst": "Start the server first",
@@ -462,7 +447,6 @@
   "needMods": "Minecraft {version} with {loader} and the same mods",
   "invitationCopied": "Invitation copied",
   "traffic": "{count, one: # connection, other: # connections}, {size}",
-
   "recommendedKind": "Most used",
   "softwareSearch": "Search, for example Leaf or mods",
   "group_pluginsHint": "Friends join with the normal game.",

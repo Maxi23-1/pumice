@@ -6,7 +6,7 @@ import { useQuery } from "../../lib/query";
 import { location_, navigate, query, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { useCommands } from "../../shell/CommandPalette";
-import { loaderName } from "../../shell/loaders";
+import { editionName } from "../../shell/loaders";
 import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, MenuButton, SearchField, Segmented, Select, Skeleton, Tabs, toast, useWidth, VirtualList } from "../../ui/kit";
 import { act, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { exportText, favorites, favoritesError, importText, loadFavorites } from "./favorites";
@@ -179,7 +179,7 @@ export default function Discover() {
                 onClick={() => setQuery({ any: match() ? "1" : null })}
               >
                 <Icon name={match() ? "check" : "x"} />
-                {t("discover.onlyFits", { version: `${loaderName(i().loader?.kind)} ${i().mcVersion}` })}
+                {t("discover.onlyFits", { version: `${editionName(i())} ${i().mcVersion}` })}
               </button>
             )}
           </Show>

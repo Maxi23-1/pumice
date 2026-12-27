@@ -1,5 +1,5 @@
 {
-  "version": "0.1.2",
+  "version": "0.2.0",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",
@@ -270,6 +270,90 @@
       },
       "result": {
         "$ref": "#/$defs/BisectStopped"
+      },
+      "yields": null
+    },
+    "compat.check": {
+      "doc": "Say whether the mods of an instance work together, without starting the game: missing or wrong versions, code that asks for something that is not there, and mods that change the same thing.",
+      "scope": "content:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/CompatParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CompatReport"
+      },
+      "yields": null
+    },
+    "compat.fit": {
+      "doc": "Find versions of some mods that make a finding go away, and install them.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/FitParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/CompatFixed"
+      }
+    },
+    "compat.fix": {
+      "doc": "Solve findings one after the other, each with the first of its fixes that helps.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/CompatFixParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/CompatFixed"
+      }
+    },
+    "compat.mute": {
+      "doc": "Say that a finding of compat.check is wrong for exactly these files, or take that back.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/MuteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CompatReport"
+      },
+      "yields": null
+    },
+    "compat.provide": {
+      "doc": "Find and install the mod with a certain id, for a mod that needs it.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": true,
+      "params": {
+        "$ref": "#/$defs/ProvideParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TaskInfo"
+      },
+      "yields": {
+        "$ref": "#/$defs/CompatFixed"
+      }
+    },
+    "compat.setting": {
+      "doc": "Switch a part of a mod on or off in its settings file.",
+      "scope": "content:write",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/SettingParams"
+      },
+      "result": {
+        "type": "null"
       },
       "yields": null
     },
@@ -5650,6 +5734,587 @@
         "missing"
       ]
     },
+    "CompatParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "fresh": {
+          "type": "boolean",
+          "description": "Look again although nothing changed since the last time.",
+          "default": false
+        }
+      },
+      "required": [
+        "instance"
+      ]
+    },
+    "CompatReport": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/CompatVerdict"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "description": "Worst first."
+        },
+        "muted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "description": "Findings somebody said to be wrong for exactly these files."
+        },
+        "mods": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Mods that were checked, without the ones packed inside others."
+        },
+        "read": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Jars that had to be read this time. The others were known."
+        },
+        "startedBefore": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "How often the game reached its menu with exactly these mods on this computer."
+        },
+        "gameChecked": {
+          "type": "boolean",
+          "description": "False while the game is not installed yet: its own code was not compared then."
+        },
+        "checkedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "instance",
+        "verdict",
+        "findings",
+        "muted",
+        "mods",
+        "read",
+        "startedBefore",
+        "gameChecked",
+        "checkedAt",
+        "elapsedMs"
+      ]
+    },
+    "CompatVerdict": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ready",
+            "will_crash"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "careful",
+          "description": "It should start, but something may go wrong later."
+        }
+      ]
+    },
+    "Finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The same for the same files, so that it can be muted."
+        },
+        "kind": {
+          "$ref": "#/$defs/FindingKind"
+        },
+        "certainty": {
+          "$ref": "#/$defs/CompatCertainty"
+        },
+        "message": {
+          "$ref": "#/$defs/Text",
+          "description": "What would happen, in one sentence."
+        },
+        "mods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FindingMod"
+          },
+          "description": "The files it is about. The first is the one where it shows."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "description": "Why the check thinks so."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where a known case is written down."
+        },
+        "fixes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompatFix"
+          },
+          "description": "What can be done about it, best first."
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphProblem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For what the metadata declares: the problem as `content.graph` tells it."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "certainty",
+        "message",
+        "mods",
+        "evidence",
+        "fixes"
+      ]
+    },
+    "FindingKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "declared",
+          "description": "What the mods say about each other themselves. `problem` has the details."
+        },
+        {
+          "type": "string",
+          "const": "known",
+          "description": "A case from the list of known ones."
+        },
+        {
+          "type": "string",
+          "const": "experience",
+          "description": "Seen on this computer before."
+        },
+        {
+          "type": "string",
+          "const": "java",
+          "description": "Needs a newer Java."
+        },
+        {
+          "type": "string",
+          "const": "game",
+          "description": "Made for another version of the game."
+        },
+        {
+          "type": "string",
+          "const": "link",
+          "description": "One uses parts of the other that are not there."
+        },
+        {
+          "type": "string",
+          "const": "clash",
+          "description": "Both change the same part of the game."
+        },
+        {
+          "type": "string",
+          "const": "package",
+          "description": "The loader refuses two files that contain the same parts, or cannot pick a version of a library."
+        },
+        {
+          "type": "string",
+          "const": "copies",
+          "description": "Both bring the same library, in different versions."
+        },
+        {
+          "type": "string",
+          "const": "server_only",
+          "description": "Does nothing on the computer of a player."
+        }
+      ]
+    },
+    "CompatCertainty": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "will_crash",
+          "description": "The game does not start, or closes while it starts."
+        },
+        {
+          "type": "string",
+          "const": "probably",
+          "description": "It closes when a certain part is used."
+        },
+        {
+          "type": "string",
+          "const": "may_misbehave",
+          "description": "Something may not work."
+        },
+        {
+          "type": "string",
+          "const": "information",
+          "description": "Good to know, nothing to do."
+        }
+      ],
+      "description": "How sure a finding is, from the worst to the mildest."
+    },
+    "FindingMod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id the loader knows it by, when it has one."
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha1": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "path",
+        "sha1"
+      ]
+    },
+    "CompatFix": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/CompatFixKind"
+        },
+        "label": {
+          "$ref": "#/$defs/Text",
+          "description": "What the button says."
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why this one, when there was a choice."
+        },
+        "method": {
+          "type": "string",
+          "description": "Method to call with `params`. It may answer with a task."
+        },
+        "params": true
+      },
+      "required": [
+        "kind",
+        "label",
+        "method",
+        "params"
+      ]
+    },
+    "CompatFixKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "install",
+            "enable",
+            "disable",
+            "download"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "fit",
+          "description": "Look for versions that work together."
+        },
+        {
+          "type": "string",
+          "const": "setting",
+          "description": "Switch off a part of a mod in its settings."
+        }
+      ]
+    },
+    "GraphProblem": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ProblemKind"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "message": {
+          "$ref": "#/$defs/Text"
+        },
+        "mods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids involved; the first one is where the problem shows."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files involved."
+        },
+        "wanted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Versions that would solve it."
+        }
+      },
+      "required": [
+        "kind",
+        "severity",
+        "message",
+        "mods",
+        "paths",
+        "wanted"
+      ]
+    },
+    "ProblemKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "missing",
+            "out_of_range",
+            "duplicate",
+            "wrong_loader",
+            "wrong_minecraft",
+            "damaged"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "disabled",
+          "description": "Installed, but switched off."
+        },
+        {
+          "type": "string",
+          "const": "breaks",
+          "description": "One of them declares it does not work with the other."
+        },
+        {
+          "type": "string",
+          "const": "known_incompatible",
+          "description": "A pair we know does not work."
+        }
+      ]
+    },
+    "Severity": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "warning"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "error",
+          "description": "The game will not start, or will crash."
+        }
+      ]
+    },
+    "FitParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string",
+          "description": "`id` of the finding that should go away."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The mods that may change, best first. Leave out for the ones the finding is about.",
+          "default": []
+        }
+      },
+      "required": [
+        "instance",
+        "finding"
+      ]
+    },
+    "CompatFixed": {
+      "type": "object",
+      "properties": {
+        "done": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "description": "What was done, one sentence each."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VersionChange"
+          }
+        },
+        "report": {
+          "$ref": "#/$defs/CompatReport",
+          "description": "How things are now."
+        }
+      },
+      "required": [
+        "done",
+        "changes",
+        "report"
+      ]
+    },
+    "VersionChange": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null when it was not there before."
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "to"
+      ]
+    },
+    "CompatFixParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of findings. Leave out for everything that stops the game from starting.",
+          "default": []
+        }
+      },
+      "required": [
+        "instance"
+      ]
+    },
+    "MuteParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string",
+          "description": "`id` of the finding. It stands for exactly these files, so another version brings it back."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "False brings it back.",
+          "default": true
+        }
+      },
+      "required": [
+        "instance",
+        "finding"
+      ]
+    },
+    "ProvideParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "modId": {
+          "type": "string",
+          "description": "Id by which the loader knows the missing mod, such as `cloth-config`."
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The mod that needs it.",
+          "default": null
+        }
+      },
+      "required": [
+        "instance",
+        "modId"
+      ]
+    },
+    "SettingParams": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "One of the settings files named by a fix, below the game folder."
+        },
+        "setting": {
+          "type": "string",
+          "description": "Such as `mixin.ai.pathing`."
+        },
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "instance",
+        "file",
+        "setting",
+        "on"
+      ]
+    },
     "FavoriteParams": {
       "type": "object",
       "properties": {
@@ -6020,6 +6685,21 @@
             "$ref": "#/$defs/PlanProblem"
           }
         },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "description": "What does not work between the new mods and the installed ones, worst first, see `compat.check`.",
+          "default": []
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeldUpdate"
+          },
+          "default": []
+        },
         "downloadSize": {
           "type": "integer",
           "format": "uint64",
@@ -6089,6 +6769,23 @@
             "null"
           ],
           "description": "Path of the installed file it replaces."
+        },
+        "insteadOf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The newest version, when an older one was picked because of `because`."
+        },
+        "because": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -6243,6 +6940,30 @@
           "description": "Made for another game version; will probably work."
         }
       ]
+    },
+    "HeldUpdate": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "because": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "title",
+        "path",
+        "version",
+        "because"
+      ],
+      "description": "An update that was left out, because the game would not start with it."
     },
     "CardsParams": {
       "type": "object",
@@ -7164,94 +7885,6 @@
           "type": "string",
           "const": "missing",
           "description": "A hard dependency that is not installed."
-        }
-      ]
-    },
-    "GraphProblem": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/ProblemKind"
-        },
-        "severity": {
-          "$ref": "#/$defs/Severity"
-        },
-        "message": {
-          "$ref": "#/$defs/Text"
-        },
-        "mods": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Ids involved; the first one is where the problem shows."
-        },
-        "paths": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Files involved."
-        },
-        "wanted": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Versions that would solve it."
-        }
-      },
-      "required": [
-        "kind",
-        "severity",
-        "message",
-        "mods",
-        "paths",
-        "wanted"
-      ]
-    },
-    "ProblemKind": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "missing",
-            "out_of_range",
-            "duplicate",
-            "wrong_loader",
-            "wrong_minecraft",
-            "damaged"
-          ]
-        },
-        {
-          "type": "string",
-          "const": "disabled",
-          "description": "Installed, but switched off."
-        },
-        {
-          "type": "string",
-          "const": "breaks",
-          "description": "One of them declares it does not work with the other."
-        },
-        {
-          "type": "string",
-          "const": "known_incompatible",
-          "description": "A pair we know does not work."
-        }
-      ]
-    },
-    "Severity": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "warning"
-          ]
-        },
-        {
-          "type": "string",
-          "const": "error",
-          "description": "The game will not start, or will crash."
         }
       ]
     },
@@ -9604,7 +10237,7 @@
         {
           "type": "string",
           "const": "horizon",
-          "description": "Horizon, the unofficial community rewrite in Rust. Experimental, no Java mods."
+          "description": "Horizon, the unofficial community rewrite in Rust. People see it as Rust Edition. No Java mods."
         }
       ]
     },
@@ -25757,7 +26390,13 @@
           "items": {
             "type": "string"
           },
-          "description": "At least two instances."
+          "description": "At least two instances, unless `everyone` is set.",
+          "default": []
+        },
+        "everyone": {
+          "type": "boolean",
+          "description": "Every instance, also the ones made later.",
+          "default": false
         },
         "source": {
           "type": [
@@ -25780,7 +26419,6 @@
       },
       "required": [
         "name",
-        "members",
         "items"
       ]
     },
@@ -25816,6 +26454,11 @@
             "type": "string"
           },
           "description": "Instance ids."
+        },
+        "everyone": {
+          "type": "boolean",
+          "description": "Every instance is a member, also the ones made later. `members` then lists them all.",
+          "default": false
         },
         "source": {
           "type": "string",
@@ -25870,6 +26513,11 @@
             "type": "string"
           },
           "description": "Instance ids."
+        },
+        "everyone": {
+          "type": "boolean",
+          "description": "Every instance is a member, also the ones made later. `members` then lists them all.",
+          "default": false
         },
         "source": {
           "type": "string",
@@ -26211,6 +26859,13 @@
           "items": {
             "type": "string"
           },
+          "default": null
+        },
+        "everyone": {
+          "type": [
+            "boolean",
+            "null"
+          ],
           "default": null
         },
         "source": {

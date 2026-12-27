@@ -23,7 +23,7 @@ pumice launch Speedy
 | 3 | Not found | | 10 | Damaged file |
 | 4 | Conflict, or `--yes` missing | | 11 | Another program or service failed |
 | 5 | Network | | 130 | Cancelled |
-| 6 | Sign in first | | | |
+| 6 | Sign in first | | 20 | `check`: the game will crash |
 
 * Errors look like `{"error":{"code":"not_found","message":"…","hint":"…"}}`.
 * `--home <folder>` or `PUMICE_HOME` uses another data folder, which is handy for tests.
@@ -40,6 +40,9 @@ pumice --json launch Bot --dry-run
 
 # Launch into a world, and get every state change as a line
 pumice --json launch Bot --world "Test World"
+
+# Will it start? Looks at the code of all mods without starting the game. Ends with 20 when it will crash.
+pumice --json check Bot || pumice check Bot --fix
 
 # Why did it crash? Fixes come with the method and parameters that apply them.
 pumice --json crash Bot | jq '.findings[0].fixes'

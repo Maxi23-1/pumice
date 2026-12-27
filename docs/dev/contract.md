@@ -56,7 +56,7 @@ Build with your own target folder so that parallel builds do not block each othe
 | core | `app`, `settings`, `tasks`, `instances` |
 | game | `versions`, `game`, `java`, `tuning`, `horizon` |
 | accounts | `accounts`, `skins` |
-| content | `content`, `sources` |
+| content | `content`, `compat`, `sources` |
 | packs | `packs`, `share`, `importers` |
 | history | `timeline`, `sync`, `lab` |
 | worlds | `worlds`, `nbt`, `servers`, `serverlist`, `screenshots` |

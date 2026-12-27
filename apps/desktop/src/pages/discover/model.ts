@@ -209,8 +209,12 @@ export function modLoaders(i: Instance): string[] {
   if (k === "neoforge" && i.mcVersion === "1.20.1") return ["neoforge", "forge"];
   return [k];
 }
-export type Fit = "yes" | "loader" | "noLoader" | "version";
+/** Rust Edition has mods of its own; those for Java do nothing in it. */
+export const ownMods = (i: Pick<Instance, "game"> | undefined, kind: Kind) => i?.game === "horizon" && (kind === "mod" || kind === "plugin" || kind === "shaderpack");
+
+export type Fit = "yes" | "rust" | "loader" | "noLoader" | "version";
 export function fits(h: Pick<SearchHit, "kind" | "gameVersions" | "loaders">, i: Instance): Fit {
+  if (ownMods(i, h.kind)) return "rust";
   if (h.kind === "mod") {
     const have = modLoaders(i);
     if (!have.length) return "noLoader";

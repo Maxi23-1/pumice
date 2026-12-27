@@ -119,6 +119,112 @@ export type FixAction =
   | {
       type: "manual";
     }
+export type CompatVerdict =
+  | "ready"
+  | "will_crash"
+  /**
+   * It should start, but something may go wrong later.
+   */
+  | "careful"
+export type FindingKind =
+  /**
+   * What the mods say about each other themselves. `problem` has the details.
+   */
+  | "declared"
+  /**
+   * A case from the list of known ones.
+   */
+  | "known"
+  /**
+   * Seen on this computer before.
+   */
+  | "experience"
+  /**
+   * Needs a newer Java.
+   */
+  | "java"
+  /**
+   * Made for another version of the game.
+   */
+  | "game"
+  /**
+   * One uses parts of the other that are not there.
+   */
+  | "link"
+  /**
+   * Both change the same part of the game.
+   */
+  | "clash"
+  /**
+   * The loader refuses two files that contain the same parts, or cannot pick a version of a library.
+   */
+  | "package"
+  /**
+   * Both bring the same library, in different versions.
+   */
+  | "copies"
+  /**
+   * Does nothing on the computer of a player.
+   */
+  | "server_only"
+/**
+ * How sure a finding is, from the worst to the mildest.
+ */
+export type CompatCertainty =
+  /**
+   * The game does not start, or closes while it starts.
+   */
+  | "will_crash"
+  /**
+   * It closes when a certain part is used.
+   */
+  | "probably"
+  /**
+   * Something may not work.
+   */
+  | "may_misbehave"
+  /**
+   * Good to know, nothing to do.
+   */
+  | "information"
+export type CompatFixKind =
+  | "install"
+  | "enable"
+  | "disable"
+  | "download"
+  /**
+   * Look for versions that work together.
+   */
+  | "fit"
+  /**
+   * Switch off a part of a mod in its settings.
+   */
+  | "setting"
+export type ProblemKind =
+  | "missing"
+  | "out_of_range"
+  | "duplicate"
+  | "wrong_loader"
+  | "wrong_minecraft"
+  | "damaged"
+  /**
+   * Installed, but switched off.
+   */
+  | "disabled"
+  /**
+   * One of them declares it does not work with the other.
+   */
+  | "breaks"
+  /**
+   * A pair we know does not work.
+   */
+  | "known_incompatible"
+export type Severity =
+  | "warning"
+  /**
+   * The game will not start, or will crash.
+   */
+  | "error"
 export type ContentKind =
   | "mod"
   | "modpack"
@@ -234,31 +340,6 @@ export type EdgeKind =
    * A hard dependency that is not installed.
    */
   | "missing"
-export type ProblemKind =
-  | "missing"
-  | "out_of_range"
-  | "duplicate"
-  | "wrong_loader"
-  | "wrong_minecraft"
-  | "damaged"
-  /**
-   * Installed, but switched off.
-   */
-  | "disabled"
-  /**
-   * One of them declares it does not work with the other.
-   */
-  | "breaks"
-  /**
-   * A pair we know does not work.
-   */
-  | "known_incompatible"
-export type Severity =
-  | "warning"
-  /**
-   * The game will not start, or will crash.
-   */
-  | "error"
 export type FileOutcome =
   | "installed"
   | "failed"
@@ -355,7 +436,7 @@ export type GameKind =
    */
   | "java"
   /**
-   * Horizon, the unofficial community rewrite in Rust. Experimental, no Java mods.
+   * Horizon, the unofficial community rewrite in Rust. People see it as Rust Edition. No Java mods.
    */
   | "horizon"
 export type GamePhase =
@@ -469,6 +550,13 @@ export type Software =
   | "sponge_neo"
   | "sponge_forge"
   | "vanilla"
+export type BuildChannel =
+  | "stable"
+  | "beta"
+  /**
+   * Only for trying out.
+   */
+  | "alpha"
 /**
  * Which Java options are added to the memory size.
  */
@@ -1992,6 +2080,57 @@ export interface Methods {
   "bisect.stop": {
     params: BisectParams;
     result: BisectStopped;
+  };
+  /**
+   * Say whether the mods of an instance work together, without starting the game: missing or wrong versions, code that asks for something that is not there, and mods that change the same thing.
+   */
+  "compat.check": {
+    params: CompatParams;
+    result: CompatReport;
+  };
+  /**
+   * Find versions of some mods that make a finding go away, and install them.
+   *
+   * Runs as a background task.
+   */
+  "compat.fit": {
+    params: FitParams;
+    result: TaskInfo;
+    yields: CompatFixed;
+  };
+  /**
+   * Solve findings one after the other, each with the first of its fixes that helps.
+   *
+   * Runs as a background task.
+   */
+  "compat.fix": {
+    params: CompatFixParams;
+    result: TaskInfo;
+    yields: CompatFixed;
+  };
+  /**
+   * Say that a finding of compat.check is wrong for exactly these files, or take that back.
+   */
+  "compat.mute": {
+    params: MuteParams;
+    result: CompatReport;
+  };
+  /**
+   * Find and install the mod with a certain id, for a mod that needs it.
+   *
+   * Runs as a background task.
+   */
+  "compat.provide": {
+    params: ProvideParams;
+    result: TaskInfo;
+    yields: CompatFixed;
+  };
+  /**
+   * Switch a part of a mod on or off in its settings file.
+   */
+  "compat.setting": {
+    params: SettingParams;
+    result: null;
   };
   /**
    * Mark a project as a favourite.
@@ -4700,6 +4839,189 @@ export interface BisectStopped {
    */
   missing: string[];
 }
+export interface CompatParams {
+  instance: string;
+  /**
+   * Look again although nothing changed since the last time.
+   */
+  fresh?: boolean;
+}
+export interface CompatReport {
+  instance: string;
+  verdict: CompatVerdict;
+  /**
+   * Worst first.
+   */
+  findings: Finding[];
+  /**
+   * Findings somebody said to be wrong for exactly these files.
+   */
+  muted: Finding[];
+  /**
+   * Mods that were checked, without the ones packed inside others.
+   */
+  mods: number;
+  /**
+   * Jars that had to be read this time. The others were known.
+   */
+  read: number;
+  /**
+   * How often the game reached its menu with exactly these mods on this computer.
+   */
+  startedBefore: number;
+  /**
+   * False while the game is not installed yet: its own code was not compared then.
+   */
+  gameChecked: boolean;
+  checkedAt: number;
+  elapsedMs: number;
+}
+export interface Finding {
+  /**
+   * The same for the same files, so that it can be muted.
+   */
+  id: string;
+  kind: FindingKind;
+  certainty: CompatCertainty;
+  /**
+   * What would happen, in one sentence.
+   */
+  message: Text;
+  /**
+   * The files it is about. The first is the one where it shows.
+   */
+  mods: FindingMod[];
+  /**
+   * Why the check thinks so.
+   */
+  evidence: Text[];
+  /**
+   * Where a known case is written down.
+   */
+  source?: string | null;
+  /**
+   * What can be done about it, best first.
+   */
+  fixes: CompatFix[];
+  /**
+   * For what the metadata declares: the problem as `content.graph` tells it.
+   */
+  problem?: GraphProblem | null;
+}
+export interface FindingMod {
+  /**
+   * Id the loader knows it by, when it has one.
+   */
+  id: string;
+  name: string;
+  version: string;
+  path: string;
+  sha1: string;
+}
+export interface CompatFix {
+  kind: CompatFixKind;
+  /**
+   * What the button says.
+   */
+  label: Text;
+  /**
+   * Why this one, when there was a choice.
+   */
+  hint?: Text | null;
+  /**
+   * Method to call with `params`. It may answer with a task.
+   */
+  method: string;
+  params: unknown;
+}
+export interface GraphProblem {
+  kind: ProblemKind;
+  severity: Severity;
+  message: Text;
+  /**
+   * Ids involved; the first one is where the problem shows.
+   */
+  mods: string[];
+  /**
+   * Files involved.
+   */
+  paths: string[];
+  /**
+   * Versions that would solve it.
+   */
+  wanted: string[];
+}
+export interface FitParams {
+  instance: string;
+  /**
+   * `id` of the finding that should go away.
+   */
+  finding: string;
+  /**
+   * The mods that may change, best first. Leave out for the ones the finding is about.
+   */
+  paths?: string[];
+}
+export interface CompatFixed {
+  /**
+   * What was done, one sentence each.
+   */
+  done: Text[];
+  changes: VersionChange[];
+  /**
+   * How things are now.
+   */
+  report: CompatReport;
+}
+export interface VersionChange {
+  name: string;
+  /**
+   * Null when it was not there before.
+   */
+  from?: string | null;
+  to: string;
+}
+export interface CompatFixParams {
+  instance: string;
+  /**
+   * Ids of findings. Leave out for everything that stops the game from starting.
+   */
+  findings?: string[];
+}
+export interface MuteParams {
+  instance: string;
+  /**
+   * `id` of the finding. It stands for exactly these files, so another version brings it back.
+   */
+  finding: string;
+  /**
+   * False brings it back.
+   */
+  muted?: boolean;
+}
+export interface ProvideParams {
+  instance: string;
+  /**
+   * Id by which the loader knows the missing mod, such as `cloth-config`.
+   */
+  modId: string;
+  /**
+   * The mod that needs it.
+   */
+  path?: string | null;
+}
+export interface SettingParams {
+  instance: string;
+  /**
+   * One of the settings files named by a fix, below the game folder.
+   */
+  file: string;
+  /**
+   * Such as `mixin.ai.pathing`.
+   */
+  setting: string;
+  on: boolean;
+}
 export interface FavoriteParams {
   provider: string;
   projectId: string;
@@ -4825,6 +5147,11 @@ export interface InstallPlan {
   satisfied: string[];
   optional: OptionalStep[];
   problems: PlanProblem[];
+  /**
+   * What does not work between the new mods and the installed ones, worst first, see `compat.check`.
+   */
+  findings?: Finding[];
+  held?: HeldUpdate[];
   downloadSize: number;
 }
 export interface PlanStep {
@@ -4847,6 +5174,11 @@ export interface PlanStep {
    * Path of the installed file it replaces.
    */
   replaces?: string | null;
+  /**
+   * The newest version, when an older one was picked because of `because`.
+   */
+  insteadOf?: string | null;
+  because?: Text | null;
 }
 export interface OptionalStep {
   provider: string;
@@ -4881,6 +5213,15 @@ export interface PlanProblem {
    * For a blocked file: another store that has the project and lets it be downloaded.
    */
   instead?: Pick | null;
+}
+/**
+ * An update that was left out, because the game would not start with it.
+ */
+export interface HeldUpdate {
+  title: string;
+  path: string;
+  version: string;
+  because: Text;
 }
 export interface CardsParams {
   provider: string;
@@ -5147,23 +5488,6 @@ export interface GraphEdge {
    * False when the installed version does not match (or, for breaks, when it does).
    */
   ok?: boolean | null;
-}
-export interface GraphProblem {
-  kind: ProblemKind;
-  severity: Severity;
-  message: Text;
-  /**
-   * Ids involved; the first one is where the problem shows.
-   */
-  mods: string[];
-  /**
-   * Files involved.
-   */
-  paths: string[];
-  /**
-   * Versions that would solve it.
-   */
-  wanted: string[];
 }
 export interface IdentifyParams {
   instance: string;
@@ -11058,9 +11382,13 @@ export interface SyncCreateParams {
   name: string;
   mode?: SyncMode;
   /**
-   * At least two instances.
+   * At least two instances, unless `everyone` is set.
    */
-  members: string[];
+  members?: string[];
+  /**
+   * Every instance, also the ones made later.
+   */
+  everyone?: boolean;
   /**
    * The member whose values the others start from. The first one by default.
    */
@@ -11076,6 +11404,10 @@ export interface SyncGroup {
    * Instance ids.
    */
   members: string[];
+  /**
+   * Every instance is a member, also the ones made later. `members` then lists them all.
+   */
+  everyone?: boolean;
   /**
    * The member whose values the others start from.
    */
@@ -11100,6 +11432,10 @@ export interface SyncGroupInfo {
    * Instance ids.
    */
   members: string[];
+  /**
+   * Every instance is a member, also the ones made later. `members` then lists them all.
+   */
+  everyone?: boolean;
   /**
    * The member whose values the others start from.
    */
@@ -11205,6 +11541,7 @@ export interface SyncUpdateParams {
   name?: string | null;
   mode?: SyncMode | null;
   members?: string[] | null;
+  everyone?: boolean | null;
   source?: string | null;
   items?: SyncItem[] | null;
   paused?: boolean | null;

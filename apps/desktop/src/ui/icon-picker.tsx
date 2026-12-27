@@ -9,7 +9,8 @@ export function IconPicker(props: {
   /** `sword` or `sword@night`. Undefined while a photo is in use. */
   value: string | undefined;
   onPick: (icon: string) => void;
-  onImage: (image: OwnImage) => void;
+  /** Without it only the built-in pictures are offered. */
+  onImage?: (image: OwnImage) => void;
   /** Address of the photo in use. */
   image?: string;
 }) {
@@ -18,14 +19,14 @@ export function IconPicker(props: {
   const use = async (f: Blob | undefined) => {
     if (!f) return;
     try {
-      props.onImage(await ownImage(f, "icon"));
+      props.onImage?.(await ownImage(f, "icon"));
     } catch {
       toastError(new Error(t("common.badPicture")));
     }
   };
   const paste = (e: ClipboardEvent) => {
     const f = pastedImage(e);
-    if (f) void use(f);
+    if (f && props.onImage) void use(f);
   };
   onMount(() => {
     addEventListener("paste", paste);
@@ -34,22 +35,24 @@ export function IconPicker(props: {
   return (
     <div class="icon-picker">
       <div class="icon-grid" role="radiogroup" aria-label={t("common.icon")}>
-        <button
-          type="button"
-          class="icon-own"
-          data-on={props.image ? "" : undefined}
-          data-over={over() ? "" : undefined}
-          aria-label={t("common.ownPhoto")}
-          title={t("common.ownPhotoHint")}
-          onClick={async () => use(await chooseImage())}
-          onDragOver={(e) => (e.preventDefault(), setOver(true))}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => (e.preventDefault(), setOver(false), void use(e.dataTransfer?.files[0]))}
-        >
-          <Show when={props.image} fallback={<Icon name="image-plus" size={20} />}>
-            {(src) => <img src={src()} alt="" />}
-          </Show>
-        </button>
+        <Show when={props.onImage}>
+          <button
+            type="button"
+            class="icon-own"
+            data-on={props.image ? "" : undefined}
+            data-over={over() ? "" : undefined}
+            aria-label={t("common.ownPhoto")}
+            title={t("common.ownPhotoHint")}
+            onClick={async () => use(await chooseImage())}
+            onDragOver={(e) => (e.preventDefault(), setOver(true))}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => (e.preventDefault(), setOver(false), void use(e.dataTransfer?.files[0]))}
+          >
+            <Show when={props.image} fallback={<Icon name="image-plus" size={20} />}>
+              {(src) => <img src={src()} alt="" />}
+            </Show>
+          </button>
+        </Show>
         <For each={BLOCK_NAMES}>
           {(b) => (
             <button type="button" role="radio" aria-checked={!!props.value && now().icon === b} aria-label={b} onClick={() => props.onPick(b)}>

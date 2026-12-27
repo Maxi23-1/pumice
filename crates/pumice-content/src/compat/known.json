@@ -1,0 +1,154 @@
+{
+  "about": "Cases that no metadata mentions. docs/compatibility.md says how to add one. Ids are written without punctuation, versions as in fabric.mod.json, and every case brings examples that are tested.",
+  "cases": [
+    {
+      "id": "optifine-renderer",
+      "a": { "ids": ["optifine", "optifabric"] },
+      "b": { "ids": ["sodium", "embeddium", "rubidium", "magnesium", "canvas", "vulkanmod"] },
+      "certainty": "will_crash",
+      "why": "Both replace the way the world is drawn.",
+      "drop": "a",
+      "source": "https://github.com/CaffeineMC/sodium/blob/dev/fabric/src/main/resources/fabric.mod.json",
+      "hits": [["optifabric 1.14.3", "sodium 0.5.8"], ["optifine HD_U_J1", "embeddium 0.3.31"]],
+      "misses": [["optifabric 1.14.3", "lithium 0.11.2"]]
+    },
+    {
+      "id": "optifine-shaders",
+      "a": { "ids": ["optifine", "optifabric"] },
+      "b": { "ids": ["iris", "oculus"] },
+      "certainty": "will_crash",
+      "why": "Both load shader packs.",
+      "drop": "a",
+      "source": "https://github.com/IrisShaders/Iris/blob/1.20.1/src/main/resources/fabric.mod.json",
+      "hits": [["optifine HD_U_I6", "oculus 1.7.0"]],
+      "misses": [["optifine HD_U_I6", "jei 15.3.0"]]
+    },
+    {
+      "id": "sodium-ports",
+      "a": { "ids": ["sodium"] },
+      "b": { "ids": ["embeddium", "rubidium", "magnesium"] },
+      "certainty": "will_crash",
+      "why": "The second one is a copy of the first for another loader. Keep one of them.",
+      "source": "https://modrinth.com/mod/embeddium",
+      "hits": [["sodium 0.6.13", "embeddium 1.0.11"]],
+      "misses": [["sodium 0.6.13", "iris 1.8.8"]]
+    },
+    {
+      "id": "embeddium-rubidium",
+      "a": { "ids": ["rubidium", "magnesium"] },
+      "b": { "ids": ["embeddium"] },
+      "certainty": "will_crash",
+      "why": "Embeddium is the successor of Rubidium. Keep only Embeddium.",
+      "drop": "a",
+      "source": "https://modrinth.com/mod/embeddium",
+      "hits": [["rubidium 0.7.1", "embeddium 0.3.31"]],
+      "misses": [["rubidium 0.7.1", "oculus 1.6.9"]]
+    },
+    {
+      "id": "iris-oculus",
+      "a": { "ids": ["iris"] },
+      "b": { "ids": ["oculus"] },
+      "certainty": "will_crash",
+      "why": "Oculus is a copy of Iris for another loader. Keep one of them.",
+      "source": "https://modrinth.com/mod/oculus",
+      "hits": [["iris 1.8.8", "oculus 1.8.0"]],
+      "misses": [["iris 1.8.8", "sodium 0.6.13"]]
+    },
+    {
+      "id": "canvas-renderer",
+      "a": { "ids": ["canvas"] },
+      "b": { "ids": ["sodium", "iris", "vulkanmod"] },
+      "certainty": "will_crash",
+      "why": "Both replace the way the world is drawn.",
+      "source": "https://github.com/IrisShaders/Iris/blob/1.20.1/src/main/resources/fabric.mod.json",
+      "hits": [["canvas 20.2.0", "sodium 0.5.8"]],
+      "misses": [["canvas 20.2.0", "lithium 0.11.2"]]
+    },
+    {
+      "id": "vulkanmod-renderer",
+      "a": { "ids": ["vulkanmod"] },
+      "b": { "ids": ["sodium", "iris", "embeddium", "nvidium", "distanthorizons"] },
+      "certainty": "will_crash",
+      "why": "VulkanMod draws the whole game in its own way, and these mods expect the usual one.",
+      "source": "https://github.com/xCollateral/VulkanMod/discussions/226",
+      "hits": [["vulkanmod 0.5.5", "iris 1.8.8"]],
+      "misses": [["vulkanmod 0.5.5", "lithium 0.15.0"]]
+    },
+    {
+      "id": "light-engines",
+      "a": { "ids": ["phosphor", "hydrogen"] },
+      "b": { "ids": ["starlight"] },
+      "certainty": "will_crash",
+      "why": "Both replace the way light is calculated.",
+      "drop": "a",
+      "source": "https://github.com/PaperMC/Starlight/blob/fabric/src/main/resources/fabric.mod.json",
+      "hits": [["phosphor 0.8.1", "starlight 1.1.1"]],
+      "misses": [["phosphor 0.8.1", "sodium 0.4.1"]]
+    },
+    {
+      "id": "scalablelux-starlight",
+      "a": { "ids": ["starlight"] },
+      "b": { "ids": ["scalablelux"] },
+      "certainty": "will_crash",
+      "why": "ScalableLux is the successor of Starlight. Keep only ScalableLux.",
+      "drop": "a",
+      "source": "https://github.com/RelativityMC/ScalableLux",
+      "hits": [["starlight 1.1.3", "scalablelux 0.1.0"]],
+      "misses": [["scalablelux 0.1.0", "c2me 0.3.0"]]
+    },
+    {
+      "id": "lithium-ports",
+      "a": { "ids": ["canary", "radium"] },
+      "b": { "ids": ["lithium"] },
+      "certainty": "will_crash",
+      "why": "The first one is a copy of Lithium for another loader. Keep only Lithium.",
+      "drop": "a",
+      "source": "https://modrinth.com/mod/canary",
+      "hits": [["canary 0.3.3", "lithium 0.14.3"]],
+      "misses": [["canary 0.3.3", "embeddium 0.3.31"]]
+    },
+    {
+      "id": "canary-radium",
+      "a": { "ids": ["radium"] },
+      "b": { "ids": ["canary"] },
+      "certainty": "will_crash",
+      "why": "Both are copies of Lithium. Keep one of them.",
+      "source": "https://modrinth.com/mod/radium",
+      "hits": [["canary 0.3.3", "radium 0.12.4"]],
+      "misses": [["radium 0.12.4", "oculus 1.7.0"]]
+    }
+  ],
+  "moved": [
+    { "from": "me/jellysquid/mods/sodium/", "mod": "sodium" },
+    { "from": "net/caffeinemc/mods/sodium/", "mod": "sodium" },
+    { "from": "me/jellysquid/mods/lithium/", "mod": "lithium" },
+    { "from": "net/coderbot/iris/", "mod": "iris" },
+    { "from": "net/irisshaders/iris/", "mod": "iris" },
+    { "from": "com/jozufozu/flywheel/", "mod": "flywheel" },
+    { "from": "dev/engine_room/flywheel/", "mod": "flywheel" },
+    { "from": "com/simibubi/create/", "mod": "create" },
+    { "from": "dev/onyxstudios/cca/", "mod": "cardinal-components-base" },
+    { "from": "me/shedaniel/architectury/", "mod": "architectury" },
+    { "from": "me/sargunvohra/mcmods/autoconfig1u/", "mod": "cloth-config" }
+  ],
+  "switches": [
+    {
+      "mod": "lithium",
+      "file": "config/lithium.properties",
+      "packages": ["net/caffeinemc/mods/lithium/mixin/", "me/jellysquid/mods/lithium/mixin/", "net/caffeinemc/mods/lithium/neoforge/mixin/", "net/caffeinemc/mods/lithium/fabric/mixin/"]
+    },
+    {
+      "mod": "sodium",
+      "file": "config/sodium-mixins.properties",
+      "packages": ["net/caffeinemc/mods/sodium/mixin/", "me/jellysquid/mods/sodium/mixin/"]
+    },
+    {
+      "mod": "embeddium",
+      "file": "config/embeddium-mixins.properties",
+      "packages": ["org/embeddedt/embeddium/impl/mixin/", "me/jellysquid/mods/sodium/mixin/"]
+    },
+    { "mod": "modernfix", "file": "config/modernfix-mixins.properties", "packages": ["org/embeddedt/modernfix/common/mixin/", "org/embeddedt/modernfix/fabric/mixin/", "org/embeddedt/modernfix/forge/mixin/", "org/embeddedt/modernfix/neoforge/mixin/"] },
+    { "mod": "canary", "file": "config/canary.properties", "packages": ["com/abdelaziz/canary/mixin/"] },
+    { "mod": "radium", "file": "config/radium.properties", "packages": ["me/jellysquid/mods/lithium/mixin/"] }
+  ]
+}

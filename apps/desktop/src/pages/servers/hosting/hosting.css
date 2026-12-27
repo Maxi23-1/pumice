@@ -1119,22 +1119,6 @@
     border-radius: 24%;
     box-shadow: var(--p-elev-2);
   }
-  .hst-blocks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .hst-blocks button {
-    padding: 3px;
-    border-radius: 10px;
-    transition: transform var(--p-fast);
-  }
-  .hst-blocks button:hover {
-    transform: translateY(-2px);
-  }
-  .hst-blocks button[aria-checked="true"] {
-    box-shadow: 0 0 0 2px var(--p-accent-text);
-  }
   .hst-kind {
     display: flex;
     align-items: center;
@@ -1278,7 +1262,7 @@
     .hst-details {
       gap: 12px;
     }
-    .hst-look-art svg {
+    .hst-look-art .tile-icon {
       width: 72px;
       height: 72px;
     }

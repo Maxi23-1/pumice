@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use zip::ZipArchive;
 
 /// Bump to throw away cached results.
-pub const PARSER_VERSION: i64 = 1;
+pub const PARSER_VERSION: i64 = 2;
 
 /// How a mixin changes a method, from most to least invasive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema)]
@@ -201,7 +201,8 @@ fn read_zip<R: Read + Seek>(zip: &mut ZipArchive<R>, mods: &[ModMeta]) -> Vec<Mo
 fn read_config<R: Read + Seek>(zip: &mut ZipArchive<R>, name: &str) -> Vec<(String, Vec<Patch>)> {
     let Some(v) = zipx::read_entry(zip, name).ok().flatten().and_then(|b| lenient::json(&b).ok()) else { return vec![] };
     let package = v["package"].as_str().unwrap_or_default().replace('.', "/");
-    let priority = v["priority"].as_i64().unwrap_or(1000) as i32;
+    // `priority` is something else: the order of the files.
+    let priority = v["mixinPriority"].as_i64().unwrap_or(1000) as i32;
     let refmap = v["refmap"]
         .as_str()
         .and_then(|r| zipx::read_entry(zip, r).ok().flatten())
@@ -479,11 +480,10 @@ fn clash(a: &Patch, b: &Patch) -> Risk {
         (Overwrite, _) => Risk::Medium,
         (Redirect, Redirect) => match (&a.at, &b.at) {
             // Different calls inside the same method can both be replaced.
-            (Some(x), Some(y)) if x != y => Risk::Medium,
+            (Some(x), Some(y)) if x != y => Risk::Low,
             _ => Risk::High,
         },
-        // Someone else changing the very call that was replaced finds it gone.
-        (Redirect, Wrap | Modify) if a.at.is_some() && a.at == b.at => Risk::Medium,
+        // Mixin keeps track of a replaced call, so that others can still wrap it or hook in next to it.
         _ => Risk::Low,
     }
 }
@@ -523,9 +523,19 @@ const NAMES: &[(&str, &str)] = &[
     ("class_315", "Options"),
     ("class_1041", "Window"),
     ("class_702", "ParticleEngine"),
+    ("class_2246", "Blocks"),
+    ("class_1802", "Items"),
+    ("class_1299", "EntityType"),
+    ("class_4970", "BlockBehaviour"),
+    ("class_1060", "TextureManager"),
+    ("class_1059", "TextureAtlas"),
+    ("class_1092", "ModelManager"),
+    ("class_1144", "SoundManager"),
+    ("class_918", "ItemRenderer"),
+    ("class_776", "BlockRenderDispatcher"),
 ];
 
-fn label(target: &str) -> String {
+pub(crate) fn label(target: &str) -> String {
     let simple = target.rsplit('.').next().unwrap_or(target);
     let (outer, inner) = simple.split_once('$').unwrap_or((simple, ""));
     match NAMES.iter().find(|(k, _)| *k == outer) {
@@ -706,7 +716,7 @@ pub mod tests {
         let o = &overlaps[0];
         assert_eq!((o.label.as_str(), o.risk, o.mods.len()), ("Minecraft", Risk::High, 3));
         let m: Vec<_> = o.methods.iter().map(|m| (m.method.as_str(), m.risk, m.patches.len())).collect();
-        assert_eq!(m, [("method_1()V", Risk::High, 3), ("render", Risk::Medium, 2), ("method_2()V", Risk::Low, 2)]);
+        assert_eq!(m, [("method_1()V", Risk::High, 3), ("method_2()V", Risk::Low, 2), ("render", Risk::Low, 2)]);
         assert_eq!((pairs[0].a.as_str(), pairs[0].b.as_str(), pairs[0].risk, pairs[0].methods), ("a", "b", Risk::High, 3));
         assert_eq!(pairs[1].risk, Risk::Medium);
     }

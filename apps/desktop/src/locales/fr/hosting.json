@@ -66,7 +66,6 @@
   "nameDefault": "Mon serveur",
   "nameLike": "Serveur {name}",
   "look": "Image",
-  "lookN": "Image {n}",
   "version": "Version de Minecraft",
   "versionHint": "Tes amis ont besoin de la même version. Celle qui est marquée marche le mieux en ce moment.",
   "recommended": "Recommandée",

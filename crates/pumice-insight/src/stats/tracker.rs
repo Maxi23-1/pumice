@@ -513,6 +513,14 @@ pub fn after_run(ctx: &App, e: &Ended, console: Option<String>) -> Result<()> {
         let a = crate::crash::analyze(ctx, &p)?;
         if let Some(d) = a.diagnoses.first().filter(|d| d.confidence >= 0.4) {
             ctx.db.with(|c| Ok(c.execute("UPDATE insight_sessions SET rule_id = ?2 WHERE session = ?1", (&e.session, &d.rule_id))?))?;
+            // Only clear cases with one or two culprits are worth a warning the next time.
+            let files: Option<Vec<String>> = d.suspects.iter().map(|s| s.file.clone()).collect();
+            if d.confidence >= 0.8
+                && e.crashed
+                && let Some(files) = files.filter(|f| (1..=2).contains(&f.len()))
+            {
+                crate::learned::blame(ctx, &e.instance, &files, false)?;
+            }
         }
     }
     crate::perf::record(ctx, &e.instance, &e.session)
