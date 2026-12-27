@@ -1,6 +1,6 @@
 [package]
 name = "pumice-content"
-description = "Content sources (Modrinth, CurseForge, Hangar), local files, dependencies, updates and mod analysis."
+description = "Content sources (Modrinth, CurseForge, Hangar, SpigotMC), local files, dependencies, updates and mod analysis."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,6 +8,9 @@ repository.workspace = true
 
 [dependencies]
 pumice-base.workspace = true
+base64.workspace = true
+# The Downloads folder. Same version as pumice-base.
+directories = "6"
 futures-util.workspace = true
 hex.workspace = true
 image.workspace = true

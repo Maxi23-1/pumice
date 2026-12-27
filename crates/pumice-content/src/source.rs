@@ -1,7 +1,7 @@
 //! What a catalogue has to offer, and the list of the ones we know.
 
 use crate::model::*;
-use crate::{curseforge, hangar, modrinth};
+use crate::{curseforge, hangar, modrinth, spigot};
 use futures_util::future::BoxFuture;
 use parking_lot::RwLock;
 use pumice_base::content::ContentKind;
@@ -215,8 +215,32 @@ pub struct SourceInfo {
     pub search_url: String,
     /// Why it needs a key or cannot be integrated.
     pub reason: Option<Text>,
+    /// False when the user switched it off: it is then left out unless it is asked for by name.
+    #[serde(default = "yes")]
+    pub enabled: bool,
+    /// Whether the user's own API key is in use. Null for sources that have none.
+    #[serde(default)]
+    pub own_key: Option<bool>,
     /// Added by a launcher plugin.
     pub plugin: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Stored in `settings.modules.content`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ContentSettings {
+    /// Sources the user switched off, by id.
+    pub disabled_sources: Vec<String>,
+    /// The source to take when a project is on several. Empty to be asked every time.
+    pub store: String,
+}
+
+pub fn settings(ctx: &App) -> ContentSettings {
+    ctx.settings.module("content")
 }
 
 type Fut<'a, T> = BoxFuture<'a, Result<T>>;
@@ -246,6 +270,12 @@ pub trait Source: Send + Sync {
     fn exact<'a>(&'a self, ctx: &'a Ctx, ids: &'a [(String, String)]) -> Fut<'a, Vec<Version>>;
     fn changelog<'a>(&'a self, ctx: &'a Ctx, project: &'a str, version: &'a str) -> Fut<'a, String>;
     fn categories<'a>(&'a self, ctx: &'a Ctx, kind: ContentKind) -> Fut<'a, Vec<Category>>;
+
+    /// The source publishes no checksums, and its files are taken all the same: over https from its own
+    /// host, read before they are used, and written down with a checksum of our own.
+    fn unsigned(&self) -> bool {
+        false
+    }
 
     /// Recognise files. Keys are SHA-1 hashes.
     fn identify<'a>(&'a self, _ctx: &'a Ctx, _files: &'a [LocalFile]) -> Fut<'a, HashMap<String, Version>> {
@@ -331,7 +361,14 @@ pub struct Sources {
 
 impl Default for Sources {
     fn default() -> Self {
-        Self { list: RwLock::new(vec![Arc::new(modrinth::Modrinth), Arc::new(curseforge::CurseForge), Arc::new(hangar::Hangar)]) }
+        Self {
+            list: RwLock::new(vec![
+                Arc::new(modrinth::Modrinth),
+                Arc::new(curseforge::CurseForge),
+                Arc::new(hangar::Hangar),
+                Arc::new(spigot::Spigot),
+            ]),
+        }
     }
 }
 
@@ -351,6 +388,19 @@ pub fn remove(ctx: &App, id: &str) {
 
 pub fn all(ctx: &App) -> Vec<Arc<dyn Source>> {
     ctx.ext::<Sources>().list.read().clone()
+}
+
+/// The ones that work and that the user did not switch off.
+pub fn active(ctx: &Ctx) -> Vec<Arc<dyn Source>> {
+    let off = settings(ctx).disabled_sources;
+    all(ctx).into_iter().filter(|s| !off.iter().any(|o| o == s.id()) && s.info(ctx).status == SourceStatus::Ready).collect()
+}
+
+/// Every source with its state, link-outs last.
+pub fn list(ctx: &Ctx) -> Vec<SourceInfo> {
+    let off = settings(ctx).disabled_sources;
+    let known = all(ctx).into_iter().map(|s| s.info(ctx)).map(|i| SourceInfo { enabled: !off.contains(&i.id), ..i });
+    known.chain(link_outs()).collect()
 }
 
 pub fn get(ctx: &App, id: &str) -> Result<Arc<dyn Source>> {
@@ -404,6 +454,8 @@ pub fn link_outs() -> Vec<SourceInfo> {
         kinds: kinds.to_vec(),
         search_url: search.into(),
         reason: Some(reason),
+        enabled: true,
+        own_key: None,
         plugin: false,
     };
     vec![
@@ -414,14 +466,6 @@ pub fn link_outs() -> Vec<SourceInfo> {
             "https://www.planetminecraft.com/projects/?keywords={query}",
             &[World, Resourcepack, Datapack, Mod],
             text!("source.planetminecraft.reason", "It has no public API and blocks automated access."),
-        ),
-        site(
-            "spigotmc",
-            "SpigotMC",
-            "https://www.spigotmc.org/resources/",
-            "https://www.google.com/search?q=site%3Aspigotmc.org%2Fresources+{query}",
-            &[Plugin],
-            text!("source.spigotmc.reason", "Its official API has neither search nor downloads."),
         ),
         site(
             "shaderlabs",

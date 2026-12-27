@@ -14,6 +14,7 @@ use pumice_base::instance::{InstallState, Loader, PackLink};
 use pumice_base::prelude::*;
 use pumice_base::settings::MemoryChoice;
 use pumice_base::store::sha1_file;
+use pumice_content::downloads::{self, ManualFile as Wanted};
 use pumice_content::model::Version;
 use pumice_content::{install as content_install, scan, source as catalogue};
 use std::collections::{BTreeMap, HashMap};
@@ -650,9 +651,7 @@ pub async fn resolve_manual(ctx: &Ctx, p: ResolveManualParams) -> Result<ManualR
     let inst = ctx.instances.find(&p.instance)?;
     let folder = match p.folder {
         Some(f) => f,
-        None => {
-            directories::UserDirs::new().and_then(|d| d.download_dir().map(Path::to_path_buf)).ctx("The Downloads folder was not found")?
-        }
+        None => downloads::folder()?,
     };
     let want = needs_manual(&inst);
     let _hold = ctx.store.hold().await;
@@ -709,6 +708,41 @@ pub async fn resolve_manual(ctx: &Ctx, p: ResolveManualParams) -> Result<ManualR
         set_needs_manual(i, &remaining);
     })?;
     Ok(ManualResult { resolved: found.into_iter().map(|f| f.path).collect(), remaining, folder })
+}
+
+/// Wait for the missing files to be downloaded in the browser and add each one as it arrives.
+pub fn await_manual(ctx: &Ctx, p: ResolveManualParams) -> Result<TaskInfo> {
+    let inst = ctx.instances.find(&p.instance)?;
+    let dir = p.folder.map_or_else(downloads::folder, Ok)?;
+    let title = text!("task.packs.await", "Waiting for downloads for {name}", name = inst.name);
+    Ok(ctx.tasks.spawn(ctx, TaskSpec::new("packs.awaitManual", title).subject(&inst.id), move |ctx, task| async move {
+        let mut all: Vec<String> = vec![];
+        loop {
+            let left = needs_manual(&*ctx.instances.get(&inst.id)?);
+            let want: Vec<Wanted> = left
+                .iter()
+                .filter(|f| !f.path.is_empty() && f.sha1.is_some())
+                .filter_map(|f| Some(Wanted { name: f.name.clone(), size: f.size?, sha1: f.sha1.clone(), fingerprint: None }))
+                .collect();
+            if want.is_empty() {
+                return Ok(ManualResult { resolved: all, remaining: left, folder: dir });
+            }
+            task.stage(text!("task.packs.awaitLeft", "{count} files left to download", count = want.len()));
+            downloads::wait(&dir, &want, &task).await?;
+            // Another task for the change, because this one may be dropped at any moment.
+            let (id, folder) = (inst.id.clone(), dir.clone());
+            let title = text!("task.packs.manual", "Adding downloaded files to {name}", name = inst.name);
+            let add = ctx.tasks.spawn(&ctx, TaskSpec::new("packs.resolveManual", title).subject(&inst.id), move |ctx, _| async move {
+                resolve_manual(&ctx, ResolveManualParams { instance: id, folder: Some(folder) }).await
+            });
+            let r: ManualResult = serde_json::from_value(ctx.tasks.wait_ok(&add.id).await?)?;
+            if r.resolved.is_empty() {
+                // The browser had not finished with it.
+                downloads::pause().await;
+            }
+            all.extend(r.resolved);
+        }
+    }))
 }
 
 // ---------------------------------------------------------------- packs.overrides, packs.unlink, packs.status

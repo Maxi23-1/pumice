@@ -111,6 +111,8 @@ pub struct SearchHit {
     pub performance_max: Option<PerformanceImpact>,
     /// Page on the provider's website.
     pub url: Option<String>,
+    /// Where its code lives, when the answer says so. Tells the same project on two catalogues.
+    pub source_url: Option<String>,
     /// False when the author forbids downloads outside the provider's own site.
     pub downloadable: bool,
     /// Newest version of the project, whatever game version it is for.

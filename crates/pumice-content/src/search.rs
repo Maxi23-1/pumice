@@ -5,6 +5,7 @@ use crate::model::*;
 use crate::modfile;
 use crate::scan;
 use crate::source::{self, Category, Filter, SearchPage, SearchQuery, SortBy, Source, SourceStatus, VersionQuery};
+use crate::twins::{Match, compare};
 use futures_util::future::join_all;
 use pumice_base::content::{ContentEntry, ContentKind};
 use pumice_base::prelude::*;
@@ -174,10 +175,11 @@ pub async fn search(ctx: &Ctx, p: SearchParams) -> Result<SearchResult> {
 
     let starts = parse_cursor(p.cursor.as_deref())?;
     let mut lanes: Vec<(Arc<dyn Source>, u32)> = Vec::new();
+    let off = source::settings(ctx).disabled_sources;
     for s in source::all(ctx) {
         let info = s.info(ctx);
         let asked = p.providers.iter().any(|x| x == s.id());
-        let usable = info.kinds.contains(&q.kind) && info.status == SourceStatus::Ready;
+        let usable = info.kinds.contains(&q.kind) && info.status == SourceStatus::Ready && !off.iter().any(|o| o == s.id());
         // A source the user named is asked anyway, so that the answer says what is wrong with it.
         if !asked && !(p.providers.is_empty() && usable) {
             continue;
@@ -311,14 +313,7 @@ fn sort_key(h: &SearchHit, sort: SortBy) -> i64 {
 
 /// The same project published twice.
 pub(crate) fn same(a: &SearchHit, b: &SearchHit) -> bool {
-    let eq = |x: &str, y: &str| squash(x) == squash(y);
-    let (slug, title) = (eq(&a.slug, &b.slug), eq(&a.title, &b.title));
-    if a.provider == b.provider || a.kind != b.kind || !(slug || title) {
-        return false;
-    }
-    // One site may name the lead developer and the other a team called like the project.
-    let team = slug && title && [a, b].iter().any(|h| eq(&h.author, &h.title));
-    team || eq(&a.author, &b.author) || a.author.is_empty() || b.author.is_empty()
+    compare(a, b) == Match::Same
 }
 
 /// Take turns between the sources, or follow the sort order when its values can be compared.
@@ -349,7 +344,7 @@ fn merge(
         let Some(i) = next else { break };
         turn = i + 1;
         let Some((_, h)) = lanes[i].hits.pop_front() else { break };
-        if let Some(first) = out.iter_mut().find(|o| same(o, &h)) {
+        if let Some(first) = out.iter_mut().find(|o| same(o, &h) && !o.also_on.iter().any(|t| t.provider == h.provider)) {
             first.also_on.push(Twin { provider: h.provider, project_id: h.project_id, slug: h.slug, url: h.url, downloads: h.downloads });
             // It may be installed from the other site.
             let twin = first.clone();
@@ -444,7 +439,11 @@ pub fn suits_kind(v: &Version, kind: ContentKind) -> bool {
         !modfile::accepts(l).is_empty()
             || matches!(l.as_str(), "liteloader" | "legacy-fabric" | "ornithe" | "babric" | "rift" | "modloader")
     };
+    let server = |l: &String| {
+        matches!(l.as_str(), "paper" | "spigot" | "bukkit" | "purpur" | "folia" | "sponge" | "velocity" | "bungeecord" | "waterfall")
+    };
     match kind {
+        ContentKind::Plugin => v.loaders.is_empty() || v.loaders.iter().any(server),
         ContentKind::Mod => v.loaders.is_empty() || v.loaders.iter().any(mod_loader),
         ContentKind::Datapack => v.loaders.is_empty() || v.loaders.iter().any(|l| l == "datapack"),
         _ => true,
@@ -470,6 +469,14 @@ pub async fn project(ctx: &Ctx, p: ProjectParams) -> Result<Project> {
         found.hit.installed = find_installed(&scan::scan(ctx, i).await?.entries, &found.hit);
     }
     Ok(found)
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CardsParams {
+    pub provider: String,
+    /// At most a hundred are useful at once.
+    pub project_ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -550,7 +557,7 @@ pub struct Changelog {
 
 pub async fn changelog(ctx: &Ctx, p: ChangelogParams) -> Result<Changelog> {
     let text = source::get(ctx, &p.provider)?.changelog(ctx, &p.project_id, &p.version_id).await?;
-    let format = if p.provider == curseforge::ID { BodyFormat::Html } else { BodyFormat::Markdown };
+    let format = if p.provider == curseforge::ID || p.provider == crate::spigot::ID { BodyFormat::Html } else { BodyFormat::Markdown };
     Ok(Changelog { text, format })
 }
 
@@ -563,14 +570,9 @@ pub struct CategoriesParams {
 }
 
 pub async fn categories(ctx: &Ctx, p: CategoriesParams) -> Result<Vec<Category>> {
-    let list: Vec<_> = source::all(ctx)
+    let list: Vec<_> = source::active(ctx)
         .into_iter()
-        .filter(|s| {
-            let i = s.info(ctx);
-            i.status == SourceStatus::Ready
-                && i.kinds.contains(&p.kind)
-                && (p.providers.is_empty() || p.providers.iter().any(|x| x == s.id()))
-        })
+        .filter(|s| s.info(ctx).kinds.contains(&p.kind) && (p.providers.is_empty() || p.providers.iter().any(|x| x == s.id())))
         .collect();
     let answers = join_all(list.iter().map(|s| s.categories(ctx, p.kind))).await;
     let mut out = Vec::new();
@@ -617,6 +619,7 @@ pub mod tests {
             performance: None,
             performance_max: None,
             url: None,
+            source_url: None,
             downloadable: true,
             latest_version: None,
             size: None,

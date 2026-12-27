@@ -1,6 +1,7 @@
-//! Content sources (Modrinth, CurseForge, Hangar), local files, dependencies, updates and mod analysis.
+//! Content sources (Modrinth, CurseForge, Hangar, SpigotMC), local files, dependencies, updates and mod analysis.
 //!
-//! * [`source`] is the interface of a catalogue; [`modrinth`], [`curseforge`] and [`hangar`] implement it.
+//! * [`source`] is the interface of a catalogue; [`modrinth`], [`curseforge`], [`hangar`] and [`spigot`] implement it.
+//! * [`twins`] tells when two of them have the same project, [`stores`] compares what they offer.
 //! * [`modfile`] reads what a file says about itself, [`scan`] keeps `content.json` true.
 //! * [`resolve`] plans an install, [`install`] carries it out, [`manage`] changes what is there.
 //! * [`graph`] and [`mixins`] explain why a set of mods does not work together.
@@ -8,6 +9,7 @@
 pub mod classfile;
 pub mod curated;
 pub mod curseforge;
+pub mod downloads;
 pub mod favorites;
 pub mod graph;
 pub mod hangar;
@@ -25,7 +27,10 @@ pub mod scan;
 pub mod search;
 pub mod shaders;
 pub mod source;
+pub mod spigot;
 pub mod state;
+pub mod stores;
+pub mod twins;
 
 #[cfg(test)]
 mod flow_tests;
@@ -49,16 +54,12 @@ pub fn register(r: &mut Registry) {
         "sources.list",
         ContentRead,
         "Catalogues of content, with what each one needs or why it is only linked.",
-        |c, _: NoParams| async move {
-            let mut list: Vec<source::SourceInfo> = source::all(&c).iter().map(|s| s.info(&c)).collect();
-            list.extend(source::link_outs());
-            Ok(list)
-        },
+        |c, _: NoParams| async move { Ok(source::list(&c)) },
     );
     r.add(
         "sources.setCurseforgeKey",
         System,
-        "Save your own CurseForge API key in the system keychain.",
+        "Use your own CurseForge API key instead of the public mirror. It is kept in the system keychain.",
         |c, p: CurseforgeKeyParams| async move {
             // Keychains can block for a password.
             fsx::blocking(move || curseforge::set_key(&c, &p.key)).await?;
@@ -71,6 +72,21 @@ pub fn register(r: &mut Registry) {
     r.add("content.project", ContentRead, "Everything about one project.", |c, p| async move { search::project(&c, p).await });
     r.add("content.versions", ContentRead, "Versions of a project, and the best one for an instance.", |c, p| async move {
         search::versions(&c, p).await
+    });
+    r.add(
+        "content.cards",
+        ContentRead,
+        "Short descriptions of several projects of one catalogue.",
+        |c, p: search::CardsParams| async move { source::get(&c, &p.provider)?.cards(&c, &p.project_ids).await },
+    );
+    r.add(
+        "content.stores",
+        ContentRead,
+        "Where a project can be had, and which file of each store suits an instance.",
+        |c, p| async move { stores::stores(&c, p).await },
+    );
+    r.add("content.prepare", ContentRead, "Look up what installing something will need, so that it starts at once.", |c, p| async move {
+        stores::prepare(&c, p).await
     });
     r.add("content.changelog", ContentRead, "What changed in a version.", |c, p| async move { search::changelog(&c, p).await });
 
@@ -90,6 +106,13 @@ pub fn register(r: &mut Registry) {
         install::install_files(&c, p)
     })
     .yields::<Vec<install::InstalledFile>>();
+    r.add(
+        "content.awaitDownload",
+        System,
+        "Wait for files that a person downloads in the browser, and install with them once they are there.",
+        |c, p| async move { downloads::await_download(&c, p) },
+    )
+    .yields::<resolve::InstallOutcome>();
     r.add("content.remove", ContentWrite, "Move files to the trash and tell which libraries are left over.", |c, p| async move {
         manage::remove(&c, p).await
     })

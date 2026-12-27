@@ -128,7 +128,9 @@ pub async fn open(ctx: &Ctx, src: &PackSource, task: &TaskCtx) -> Result<Opened>
         None => {
             let project = match provider.as_str() {
                 // Version lists need the number, and links carry the name.
-                "curseforge" if project.parse::<u32>().is_err() => s.project(ctx, &project).await?.hit.project_id,
+                "curseforge" if project.parse::<u32>().is_err() => {
+                    pumice_content::curseforge::by_slug(ctx, &project, Some(ContentKind::Modpack)).await?.project_id
+                }
                 _ => project.clone(),
             };
             catalogue::best(s.versions(ctx, &project, &Default::default()).await?)

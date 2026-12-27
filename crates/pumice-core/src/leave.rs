@@ -8,7 +8,7 @@ use std::time::Duration;
 pub const DOWNLOADS_MAY_TAKE: Duration = Duration::from_secs(20);
 
 /// Nothing is lost when these end at once: they wait for a person, or work on copies.
-const LET_GO: &[&str] = &["accounts.login", "tunnels.start", "lab.run", "timeline.bisect"];
+const LET_GO: &[&str] = &["accounts.login", "tunnels.start", "lab.run", "timeline.bisect", "content.awaitDownload", "packs.awaitManual"];
 
 /// Mostly downloads of files that can be downloaded again.
 const DOWNLOADS: &[&str] = &["instance.install", "java.install", "horizon.install"];

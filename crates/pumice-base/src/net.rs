@@ -180,12 +180,12 @@ pub struct Net {
     turn: AtomicUsize,
     warm: parking_lot::Mutex<HashMap<String, Instant>>,
     /// Catalogue answers on their way, so that two askers cause one request.
-    asking: parking_lot::Mutex<HashMap<String, Weak<Mutex<()>>>>,
+    asking: Turns<String>,
     settings: Arc<SettingsStore>,
     db: Arc<Db>,
     limiter: Limiter,
     /// Files being fetched, so that two tasks never write the same partial file.
-    active: parking_lot::Mutex<HashMap<PathBuf, Weak<Mutex<()>>>>,
+    active: Turns<PathBuf>,
 }
 
 impl Net {
@@ -196,7 +196,11 @@ impl Net {
             turn: AtomicUsize::new(0),
             warm: Default::default(),
             asking: Default::default(),
-            settings, db, limiter: Limiter { next: Mutex::new(Instant::now()) }, active: Default::default() }
+            settings,
+            db,
+            limiter: Limiter { next: Mutex::new(Instant::now()) },
+            active: Default::default(),
+        }
     }
 
     fn build() -> Client {
@@ -249,7 +253,8 @@ impl Net {
         self.send_attempts(req, 4).await
     }
 
-    async fn send_attempts(&self, req: RequestBuilder, attempts: u32) -> Result<Response> {
+    /// Like [`Self::send`], with another number of attempts.
+    pub async fn send_attempts(&self, req: RequestBuilder, attempts: u32) -> Result<Response> {
         let mut attempt = 0;
         loop {
             attempt += 1;
@@ -302,7 +307,7 @@ impl Net {
             return Ok(text);
         }
         // Whoever asks second waits for the answer of the first.
-        let turn = turn_of(&self.asking, url.to_string());
+        let turn = self.asking.of(url.to_string());
         let _turn = turn.lock().await;
         let cached = self.db.cache_get(url)?;
         if let Some((text, _, true)) = &cached {
@@ -381,7 +386,7 @@ impl Net {
         if let Some(p) = d.dest.parent() {
             tokio::fs::create_dir_all(p).await.with_ctx(|| format!("Creating {}", p.display()))?;
         }
-        let turn = turn_of(&self.active, d.dest.clone());
+        let turn = self.active.of(d.dest.clone());
         let _turn = match turn.try_lock() {
             Ok(g) => g,
             Err(_) => {
@@ -648,16 +653,26 @@ impl Net {
     }
 }
 
-/// The lock of one destination or address.
-fn turn_of<K: std::hash::Hash + Eq>(all: &parking_lot::Mutex<HashMap<K, Weak<Mutex<()>>>>, key: K) -> Arc<Mutex<()>> {
-    let mut all = all.lock();
-    if let Some(m) = all.get(&key).and_then(Weak::upgrade) {
-        return m;
+/// One lock per key, for things that should happen once although several ask for them.
+pub struct Turns<K>(parking_lot::Mutex<HashMap<K, Weak<Mutex<()>>>>);
+
+impl<K> Default for Turns<K> {
+    fn default() -> Self {
+        Self(Default::default())
     }
-    all.retain(|_, w| w.strong_count() > 0);
-    let m = Arc::new(Mutex::new(()));
-    all.insert(key, Arc::downgrade(&m));
-    m
+}
+
+impl<K: std::hash::Hash + Eq> Turns<K> {
+    pub fn of(&self, key: K) -> Arc<Mutex<()>> {
+        let mut all = self.0.lock();
+        if let Some(m) = all.get(&key).and_then(Weak::upgrade) {
+            return m;
+        }
+        all.retain(|_, w| w.strong_count() > 0);
+        let m = Arc::new(Mutex::new(()));
+        all.insert(key, Arc::downgrade(&m));
+        m
+    }
 }
 
 /// A download in several parts. Whatever ends it, what arrived without a gap from the start is kept

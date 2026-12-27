@@ -123,6 +123,8 @@ impl Source for Fake {
             kinds: vec![ContentKind::Datapack],
             search_url: String::new(),
             reason: None,
+            enabled: true,
+            own_key: None,
             plugin: true,
         }
     }
@@ -473,7 +475,7 @@ fn registers_and_exports() {
     crate::register(&mut r);
     crate::register_assets(&mut Default::default());
     let doc = r.export();
-    assert_eq!(doc["methods"].as_object().unwrap().len(), 23);
+    assert_eq!(doc["methods"].as_object().unwrap().len(), 27);
 }
 
 #[tokio::test]
