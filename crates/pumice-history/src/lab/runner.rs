@@ -102,12 +102,6 @@ const REFUSED: &[&str] = &[
 /// Seconds of silence without any work after which a game that is not ready waits for somebody.
 const IDLE: u32 = 60;
 
-enum News {
-    State(GameState),
-    /// It waits for a click that nobody will make.
-    Stuck,
-}
-
 #[derive(Default)]
 struct Start {
     refused: Option<u32>,
@@ -115,10 +109,11 @@ struct Start {
 }
 
 impl Start {
-    async fn next(&mut self, rx: &mut Receiver<Event>, id: &str) -> Result<News> {
+    /// Nothing means that the game waits for a click that nobody will make.
+    async fn next(&mut self, rx: &mut Receiver<Event>, id: &str) -> Result<Option<GameState>> {
         loop {
             match rx.recv().await {
-                Ok(Event::Game { state }) if state.instance == id => return Ok(News::State(state)),
+                Ok(Event::Game { state }) if state.instance == id => return Ok(Some(state)),
                 Ok(Event::GameLog { instance, lines, .. }) if instance == id => {
                     self.idle = 0;
                     if lines.iter().any(|l| REFUSED.iter().any(|r| l.msg.contains(r))) {
@@ -133,7 +128,7 @@ impl Start {
                     }
                     // Some loaders end on their own after the message.
                     if self.idle >= IDLE || self.refused.is_some_and(|n| n >= 5) {
-                        return Ok(News::Stuck);
+                        return Ok(None);
                     }
                 }
                 Ok(_) | Err(RecvError::Lagged(_)) => {}
@@ -209,7 +204,7 @@ pub async fn play(
     let (mut last, ready) = loop {
         tokio::select! {
             s = start.next(&mut rx, instance) => {
-                let News::State(s) = s? else {
+                let Some(s) = s? else {
                     if let Some(s) = running.session.as_ref().filter(|_| !stuck) {
                         launcher.kill(ctx, s)?;
                         stuck = true;
