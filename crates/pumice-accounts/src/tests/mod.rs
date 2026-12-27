@@ -1,5 +1,6 @@
 //! End-to-end tests against [`fake`], through the same registry that the UI and the CLI use.
 
+mod catalogue;
 mod fake;
 mod live;
 mod signin;

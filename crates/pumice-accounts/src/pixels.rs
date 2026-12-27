@@ -17,27 +17,29 @@ type Rect = (u32, u32, u32, u32);
 
 /// One box of the player model: texture corner of the base, of the overlay, and its size.
 #[derive(Clone, Copy)]
-struct Part {
-    base: (u32, u32),
+pub struct Part {
+    pub base: (u32, u32),
     overlay: (u32, u32),
-    w: u32,
-    h: u32,
-    d: u32,
+    pub w: u32,
+    pub h: u32,
+    pub d: u32,
 }
 
-const HEAD: Part = Part { base: (0, 0), overlay: (32, 0), w: 8, h: 8, d: 8 };
-const BODY: Part = Part { base: (16, 16), overlay: (16, 32), w: 8, h: 12, d: 4 };
+pub const HEAD: Part = Part { base: (0, 0), overlay: (32, 0), w: 8, h: 8, d: 8 };
+pub const BODY: Part = Part { base: (16, 16), overlay: (16, 32), w: 8, h: 12, d: 4 };
 const RIGHT_ARM: Part = Part { base: (40, 16), overlay: (40, 32), w: 4, h: 12, d: 4 };
 const LEFT_ARM: Part = Part { base: (32, 48), overlay: (48, 48), w: 4, h: 12, d: 4 };
 const RIGHT_LEG: Part = Part { base: (0, 16), overlay: (0, 32), w: 4, h: 12, d: 4 };
 const LEFT_LEG: Part = Part { base: (16, 48), overlay: (0, 48), w: 4, h: 12, d: 4 };
+pub const ARMS: [Part; 2] = [RIGHT_ARM, LEFT_ARM];
+pub const LEGS: [Part; 2] = [RIGHT_LEG, LEFT_LEG];
 
 /// Top, bottom, right, front, left, back.
-fn faces((u, v): (u32, u32), w: u32, h: u32, d: u32) -> [Rect; 6] {
+pub fn faces((u, v): (u32, u32), w: u32, h: u32, d: u32) -> [Rect; 6] {
     [(u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h), (u + d + w, v + d, d, h), (u + 2 * d + w, v + d, w, h)]
 }
 
-fn arm(p: Part, variant: SkinVariant) -> Part {
+pub fn arm(p: Part, variant: SkinVariant) -> Part {
     Part { w: if variant == SkinVariant::Slim { 3 } else { 4 }, ..p }
 }
 
@@ -198,7 +200,7 @@ pub fn convert_arms(image: &RgbaImage, from: SkinVariant, to: SkinVariant) -> Rg
     }
     let columns: &[u32] = if to == SkinVariant::Slim { &[0, 1, 3] } else { &[0, 1, 1, 2] };
     let mut out = image.clone();
-    for p in [RIGHT_ARM, LEFT_ARM] {
+    for p in ARMS {
         let (old, new) = (arm(p, from), arm(p, to));
         for corner in [p.base, p.overlay] {
             fill(&mut out, (corner.0, corner.1, 16, 16), CLEAR);
@@ -264,65 +266,36 @@ pub fn body(skin: &RgbaImage, variant: SkinVariant, height: u32) -> RgbaImage {
     resize(&out, (height / 2).max(1), height, FilterType::Nearest)
 }
 
-/// A plain original skin for players without a known one, always the same for the same UUID.
-pub fn generated(uuid: uuid::Uuid) -> RgbaImage {
-    use sha1::{Digest, Sha1};
-    const SKIN: [[u8; 3]; 6] = [[244, 208, 177], [226, 178, 138], [198, 142, 100], [160, 107, 72], [118, 76, 51], [84, 54, 40]];
-    const HAIR: [[u8; 3]; 7] = [[38, 32, 34], [74, 50, 36], [122, 80, 46], [181, 131, 68], [156, 70, 40], [120, 122, 130], [66, 72, 104]];
-    const EYES: [[u8; 3]; 5] = [[52, 84, 140], [58, 110, 78], [88, 60, 40], [44, 48, 58], [104, 74, 130]];
-    const TOP: [[u8; 3]; 8] =
-        [[186, 84, 60], [64, 118, 134], [92, 126, 72], [204, 156, 70], [122, 90, 150], [78, 88, 110], [170, 88, 118], [86, 82, 80]];
-    const LEGS: [[u8; 3]; 5] = [[52, 60, 86], [70, 62, 58], [44, 72, 74], [92, 78, 62], [40, 40, 48]];
-
-    let h = Sha1::digest(uuid.as_bytes());
-    let rgb = |c: [u8; 3]| Rgba([c[0], c[1], c[2], 255]);
-    let darker = |c: [u8; 3]| rgb(c.map(|v| (u16::from(v) * 4 / 5) as u8));
-    let (skin, hair) = (SKIN[h[0] as usize % SKIN.len()], HAIR[h[1] as usize % HAIR.len()]);
-    let (eyes, top, legs) = (EYES[h[2] as usize % EYES.len()], TOP[h[3] as usize % TOP.len()], LEGS[h[4] as usize % LEGS.len()]);
-
-    let mut out = RgbaImage::new(64, 64);
-    let mut paint = |p: Part, c: [u8; 3]| {
-        for (i, f) in faces(p.base, p.w, p.h, p.d).into_iter().enumerate() {
-            // Sides and bottom a little darker, so that the 3D view has edges.
-            fill(&mut out, f, if matches!(i, 1 | 2 | 4) { darker(c) } else { rgb(c) });
-        }
+/// Whether this looks like a dressed person. Open collections also hold pictures that only have a head,
+/// test cards, and naked bodies that nobody marked as such.
+pub fn is_dressed(skin: &RgbaImage) -> bool {
+    let front = |p: Part| faces(p.base, p.w, p.h, p.d)[3];
+    let clothes = [BODY, RIGHT_LEG, LEFT_LEG];
+    let base: Vec<_> = clothes.into_iter().flat_map(|p| pixels(front(p))).collect();
+    if base.iter().filter(|(x, y)| skin.get_pixel(*x, *y)[3] < 128).count() * 10 > base.len() {
+        return false;
+    }
+    let seen = |p: Part| {
+        let (_, _, w, h) = front(p);
+        let mut out = RgbaImage::new(w, h);
+        stamp(&mut out, skin, p, (0, 0));
+        out
     };
-    paint(HEAD, skin);
-    paint(BODY, top);
-    for p in [LEFT_ARM, RIGHT_ARM] {
-        paint(p, top);
+    let mut colours = std::collections::HashSet::new();
+    let shown: Vec<Rgba<u8>> = clothes.into_iter().flat_map(|p| seen(p).pixels().copied().collect::<Vec<_>>()).collect();
+    colours.extend(shown.iter().map(|c| c.0));
+    if colours.len() < 6 {
+        return false;
     }
-    for p in [LEFT_LEG, RIGHT_LEG] {
-        paint(p, legs);
-    }
-
-    // Hands and shoes.
-    for p in [LEFT_ARM, RIGHT_ARM] {
-        fill(&mut out, (p.base.0, p.base.1 + 12, 16, 4), rgb(skin));
-        fill(&mut out, (p.base.0 + 8, p.base.1, 4, 4), rgb(skin));
-    }
-    for p in [LEFT_LEG, RIGHT_LEG] {
-        fill(&mut out, (p.base.0, p.base.1 + 14, 16, 2), darker(legs));
-    }
-    // Hair: top, back, and as far down the sides as the UUID says.
-    let side = 3 + u32::from(h[5] % 4);
-    fill(&mut out, (8, 0, 8, 8), rgb(hair));
-    for x in [0, 16] {
-        fill(&mut out, (x, 8, 8, side), darker(hair));
-    }
-    fill(&mut out, (24, 8, 8, side + 1), rgb(hair));
-    let fringe = 1 + u32::from(h[6] % 2);
-    fill(&mut out, (8, 8, 8, fringe), rgb(hair));
-    for x in [8, 15] {
-        fill(&mut out, (x, 8, 1, side), rgb(hair));
-    }
-    // Face: two tall eyes and a mouth.
-    for x in [10, 13] {
-        fill(&mut out, (x, 12, 1, 2), rgb(eyes));
-    }
-    let mouth = 1 + u32::from(h[7] % 2);
-    fill(&mut out, (12 - mouth, 15, 2 * mouth, 1), darker(skin));
-    out
+    // Cheeks and chin have the colour of the skin, whatever the hair does.
+    let (x, y, ..) = front(HEAD);
+    let mut tones: Vec<[u8; 4]> = pixels((x + 1, y + 5, 6, 3)).map(|(x, y)| skin.get_pixel(x, y).0).collect();
+    tones.sort_unstable_by_key(|c| u32::from(c[0]) + u32::from(c[1]) + u32::from(c[2]));
+    let tone = tones[tones.len() / 2];
+    let near = |c: &&Rgba<u8>| (0..3).map(|i| c[i].abs_diff(tone[i])).max() < Some(38);
+    // Black and white clothes under a mask of the same colour are clothes.
+    let human = tone[0] > tone[2].saturating_add(18) && tone[0] > 60;
+    !human || shown.iter().filter(near).count() * 10 < shown.len() * 6
 }
 
 #[cfg(test)]
@@ -439,10 +412,17 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn generated_skins_are_stable_and_different() {
-        let id = |n: u128| uuid::Uuid::from_u128(n);
-        assert_eq!(generated(id(1)), generated(id(1)));
-        assert_ne!(head(&generated(id(1)), 8), head(&generated(id(2)), 8));
-        assert_eq!(generated(id(1)).get_pixel(10, 10)[3], 255);
+    fn dressed_people_pass_and_bare_ones_do_not() {
+        let id = uuid::Uuid::from_u128;
+        for n in 0..40 {
+            assert!(is_dressed(&crate::person::draw(id(n), SkinVariant::Classic)), "person {n}");
+        }
+        assert!(!is_dressed(&RgbaImage::new(64, 64)), "nothing");
+        assert!(!is_dressed(&RgbaImage::from_pixel(64, 64, RED)), "one colour");
+        let bare = RgbaImage::from_fn(64, 64, |x, y| Rgba([220 + (x % 4) as u8, 170 + (y % 4) as u8, 140, 255]));
+        assert!(!is_dressed(&bare));
+        let mut only_head = crate::person::draw(id(1), SkinVariant::Classic);
+        fill(&mut only_head, (0, 16, 64, 48), CLEAR);
+        assert!(!is_dressed(&only_head));
     }
 }

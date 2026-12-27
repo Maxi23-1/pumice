@@ -17,6 +17,12 @@ pub struct Endpoints {
     pub session: String,
     /// Base of the texture CDN.
     pub textures: String,
+    /// Bases of the public APIs of the skin galleries.
+    pub photo2skin: String,
+    pub mc_skins_free: String,
+    /// Where MC Skins Free keeps its pictures.
+    pub mc_skins_free_files: String,
+    pub mineskin: String,
 }
 
 impl Default for Endpoints {
@@ -29,6 +35,10 @@ impl Default for Endpoints {
             minecraft: "https://api.minecraftservices.com".into(),
             session: "https://sessionserver.mojang.com".into(),
             textures: "https://textures.minecraft.net".into(),
+            photo2skin: "https://app.photo2skin.com/api".into(),
+            mc_skins_free: "https://mcskinsfree.com/api".into(),
+            mc_skins_free_files: "https://static.mcskinsfree.com/s".into(),
+            mineskin: "https://api.mineskin.org/v2".into(),
         }
     }
 }

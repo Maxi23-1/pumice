@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",
@@ -3176,7 +3176,7 @@
       "yields": null
     },
     "skins.add": {
-      "doc": "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.",
+      "doc": "Add a skin to the wardrobe from a PNG file or picture, a textures.minecraft.net address, a player name or an id of `skins.catalogue`. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.",
       "scope": "accounts:write",
       "destructive": false,
       "task": false,
@@ -3214,6 +3214,19 @@
         "items": {
           "$ref": "#/$defs/Cape"
         }
+      },
+      "yields": null
+    },
+    "skins.catalogue": {
+      "doc": "Skins that people share on Photo2Skin, MC Skins Free and MineSkin, and the skins of players by name. Page through it with `cursor`; keep one with `skins.add`.",
+      "scope": "accounts:read",
+      "destructive": false,
+      "task": false,
+      "params": {
+        "$ref": "#/$defs/CatalogueParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CataloguePage"
       },
       "yields": null
     },
@@ -24294,6 +24307,14 @@
           "description": "A PNG picture in Base64.",
           "default": null
         },
+        "catalogue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of a skin found with `skins.catalogue`.",
+          "default": null
+        },
         "name": {
           "type": [
             "string",
@@ -24481,6 +24502,164 @@
           "default": false
         }
       }
+    },
+    "CatalogueParams": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Words to look for. The skin of the player with that name comes first.",
+          "default": ""
+        },
+        "category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SkinCategory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sort": {
+          "$ref": "#/$defs/SkinSort",
+          "default": "popular"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SkinSite"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this site.",
+          "default": null
+        },
+        "cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`next` of the page before.",
+          "default": null
+        }
+      }
+    },
+    "SkinCategory": {
+      "type": "string",
+      "enum": [
+        "girls",
+        "boys",
+        "anime",
+        "fantasy",
+        "knights",
+        "heroes",
+        "gaming",
+        "animals",
+        "cute",
+        "hoodies",
+        "horror",
+        "robots",
+        "mobs",
+        "christmas"
+      ]
+    },
+    "SkinSort": {
+      "type": "string",
+      "enum": [
+        "popular",
+        "new"
+      ]
+    },
+    "SkinSite": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "photo2skin",
+            "mcSkinsFree",
+            "mineskin"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "player",
+          "description": "What the player with that name wears now."
+        }
+      ],
+      "description": "Where a skin comes from."
+    },
+    "CataloguePage": {
+      "type": "object",
+      "properties": {
+        "skins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogueSkin"
+          }
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For the next page. Empty at the end."
+        },
+        "unavailable": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkinSite"
+          },
+          "description": "Sites that did not answer."
+        }
+      },
+      "required": [
+        "skins",
+        "unavailable"
+      ]
+    },
+    "CatalogueSkin": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "For `skins.add`. The picture is `assetUrl(\"/skin/catalogue/<id>.png\")`."
+        },
+        "site": {
+          "$ref": "#/$defs/SkinSite"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Many skins have no name."
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variant": {
+          "$ref": "#/$defs/SkinVariant"
+        },
+        "page": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its page on the site, where the author gets the credit."
+        }
+      },
+      "required": [
+        "id",
+        "site",
+        "variant"
+      ]
     },
     "CurrentSkin": {
       "type": "object",

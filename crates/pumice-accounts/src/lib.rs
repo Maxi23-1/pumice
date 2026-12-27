@@ -4,6 +4,8 @@
 //! wrapped in [`Secret`] everywhere else, and leave this crate only through [`for_launch`].
 
 mod accounts;
+mod builtin;
+mod catalogue;
 mod chain;
 mod http;
 mod lock;
@@ -12,6 +14,7 @@ mod msa;
 mod offline;
 mod options;
 mod pack;
+mod person;
 mod pictures;
 mod pixels;
 mod records;
@@ -27,6 +30,7 @@ mod wardrobe;
 mod wiring;
 
 pub use accounts::{AccountInfo, AccountStatus, AccountsStatus, LoginFlow, LoginStart};
+pub use catalogue::{CataloguePage, CatalogueSkin, SkinCategory, SkinSite};
 pub use msa::ClientIdSource;
 pub use offline::uuid_of as offline_uuid;
 pub use pixels::Layers;
@@ -45,6 +49,7 @@ use pumice_base::prelude::*;
 pub fn register(r: &mut Registry) {
     accounts::register(r);
     skins::register(r);
+    catalogue::register(r);
 }
 
 /// Add this crate's binary asset providers.

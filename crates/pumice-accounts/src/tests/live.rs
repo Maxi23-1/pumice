@@ -23,6 +23,27 @@ async fn live_public_skins() {
 
 #[tokio::test]
 #[ignore = "needs the network"]
+async fn live_catalogue() {
+    let (_dir, ctx, api) = lab();
+    let mut assets = pumice_base::assets::AssetRegistry::default();
+    crate::register_assets(&mut assets);
+    for p in [json!({}), json!({"sort": "new"}), json!({"category": "knights"}), json!({"query": "jeb_"}), json!({"query": "pirate"})] {
+        let page = api.call(&ctx, "skins.catalogue", p.clone()).await.unwrap();
+        assert_eq!(page["unavailable"], json!([]), "{p}");
+        let skins = page["skins"].as_array().unwrap();
+        assert!(skins.len() > 8, "{p}: {}", skins.len());
+        for site in ["photo2skin", "mcSkinsFree"] {
+            if let Some(s) = skins.iter().find(|s| s["site"] == site) {
+                assets.serve(&ctx, &format!("/skin/catalogue/{}.png", s["id"].as_str().unwrap())).await.unwrap();
+            }
+        }
+        // Common words are player names too.
+        assert_eq!(skins[0]["site"] == "player", p["query"] != Value::Null, "{p}");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs the network"]
 async fn live_refusals() {
     let (_dir, ctx, _) = lab();
     // A well-formed id that nobody registered.

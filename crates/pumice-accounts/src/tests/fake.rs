@@ -40,6 +40,7 @@ impl Request {
 }
 
 pub struct World {
+    pub base: String,
     /// Drop every connection.
     pub down: bool,
     /// `path` -> answers used before the normal behaviour, in order.
@@ -163,6 +164,29 @@ impl World {
                 let value = base64::engine::general_purpose::STANDARD.encode(t.to_string());
                 json(200, json!({"id": "x", "name": "Friend", "properties": [{"name": "textures", "value": value}]}))
             }
+            ("GET", p) if p.starts_with("/p2s/library/skins?") => {
+                let skin = |id: &str, name: &str, hd: bool| json!({"id": id, "name": name, "model": "slim", "hd": hd, "author": {"username": "Ana", "display_name": null}, "page_url": format!("https://app.photo2skin.com/skin/{id}")});
+                json(
+                    200,
+                    json!({"pages": 1, "skins": [skin("aaaa1111", "Blue\nWizard", false), skin("bbbb2222", "Too big", true), skin("cccc3333", "Sexy elf", false)]}),
+                )
+            }
+            ("GET", "/p2s/library/skins/aaaa1111/skin.png") => (200, self.textures[&texture(5)].clone()),
+            ("GET", "/p2s/library/skins/dddd4444/skin.png") => (200, b"<html>not a picture</html>".to_vec()),
+            ("GET", p) if p.starts_with("/free/skins?") => json(
+                200,
+                json!({"nextCursor": if p.contains("cursor=") { None } else { Some("second") }, "items": [
+                    {"slug": "elf", "name": "Elf", "model": "classic", "tags": ["fantasy"], "textureUrl": format!("{}/free-files/11112222-elf.png", self.base), "author": {"handle": "Bo"}},
+                    {"slug": "far", "name": "Elsewhere", "model": "classic", "tags": [], "textureUrl": "https://example.com/x.png", "author": null},
+                ]}),
+            ),
+            ("GET", p) if p.starts_with("/mine/skins?") => {
+                let skin = |n: u8, name: Option<&str>| json!({"uuid": "0123456789abcdef0123456789abcdef", "name": name, "texture": texture(n), "timestamp": 1});
+                json(
+                    200,
+                    json!({"success": true, "skins": [skin(7, Some("archmc-3039d04")), skin(9, Some("Only a cape")), skin(8, None)], "pagination": {"next": {"after": "abc"}}}),
+                )
+            }
             ("GET", p) if p.starts_with("/tex/texture/") => match self.textures.get(&p[13..]) {
                 Some(b) => (200, b.clone()),
                 None => (404, vec![]),
@@ -218,6 +242,7 @@ impl Lab {
         let mut other = numbered(64, 64);
         other.put_pixel(0, 0, image::Rgba([9, 9, 9, 255]));
         let world = Arc::new(Mutex::new(World {
+            base: String::new(),
             down: false,
             scripted: HashMap::new(),
             challenge: String::new(),
@@ -235,12 +260,14 @@ impl Lab {
                 (texture(1), pixels::encode(&numbered(64, 64)).unwrap()),
                 (texture(2), pixels::encode(&pixels::tests::slim_skin()).unwrap()),
                 (texture(5), pixels::encode(&other).unwrap()),
+                (texture(7), pixels::encode(&crate::person::draw(uuid::Uuid::from_u128(7), crate::SkinVariant::Slim)).unwrap()),
                 (texture(9), pixels::encode(&image::RgbaImage::new(64, 32)).unwrap()),
             ]),
             log: vec![],
         }));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
+        world.lock().base = base.clone();
         let w = world.clone();
         tokio::spawn(async move {
             while let Ok((mut s, _)) = listener.accept().await {
@@ -272,6 +299,10 @@ impl Lab {
                 minecraft: format!("{base}/mc"),
                 session: format!("{base}/session"),
                 textures: format!("{base}/tex"),
+                photo2skin: format!("{base}/p2s"),
+                mc_skins_free: format!("{base}/free"),
+                mc_skins_free_files: format!("{base}/free-files"),
+                mineskin: format!("{base}/mine"),
             },
             keys,
             build_client_id: Some(CLIENT.into()),
