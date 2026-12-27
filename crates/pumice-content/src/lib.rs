@@ -62,16 +62,21 @@ pub fn register(r: &mut Registry) {
     r.add("content.changelog", ContentRead, "What changed in a version.", |c, p| async move { search::changelog(&c, p).await });
 
     r.add("content.list", ContentRead, "What is installed in an instance.", |c, p| async move { scan::list(&c, p).await });
-    r.add("content.identify", ContentWrite, "Find out where files of unknown origin came from.", |c, p| async move { manage::identify(&c, p) });
-    r.add("content.install", ContentWrite, "Install projects with everything they need, or only plan it.", |c, p| async move { resolve::install(&c, p).await });
-    r.add("content.installFiles", System, "Add files from this computer; the kind is detected from the content.", |c, p| async move { install::install_files(&c, p) });
+    r.add("content.identify", ContentWrite, "Find out where files of unknown origin came from.", |c, p| async move { manage::identify(&c, p) })
+        .yields::<manage::IdentifyResult>();
+    r.add("content.install", ContentWrite, "Install projects with everything they need, or only plan it.", |c, p| async move { resolve::install(&c, p).await })
+        .yields::<resolve::InstallOutcome>();
+    r.add("content.installFiles", System, "Add files from this computer; the kind is detected from the content.", |c, p| async move { install::install_files(&c, p) })
+        .yields::<Vec<install::InstalledFile>>();
     r.add("content.remove", ContentWrite, "Move files to the trash and tell which libraries are left over.", |c, p| async move { manage::remove(&c, p).await })
         .destructive();
     r.add("content.toggle", ContentWrite, "Switch files on or off without deleting them.", |c, p| async move { manage::toggle(&c, p).await });
     r.add("content.pin", ContentWrite, "Keep files out of bulk updates.", |c, p| async move { manage::pin(&c, p).await });
     r.add("content.checkUpdates", ContentRead, "Look for newer versions of what is installed.", |c, p| async move { manage::check_updates(&c, p).await });
-    r.add("content.update", ContentWrite, "Update some files, or everything that is not pinned.", |c, p| async move { manage::update(&c, p) });
-    r.add("content.switchVersion", ContentWrite, "Change an installed project to another of its versions.", |c, p| async move { manage::switch_version(&c, p) });
+    r.add("content.update", ContentWrite, "Update some files, or everything that is not pinned.", |c, p| async move { manage::update(&c, p) })
+        .yields::<resolve::InstallOutcome>();
+    r.add("content.switchVersion", ContentWrite, "Change an installed project to another of its versions.", |c, p| async move { manage::switch_version(&c, p) })
+        .yields::<resolve::InstallOutcome>();
 
     r.add("content.graph", ContentRead, "Dependencies between the installed mods, and what is wrong with them.", |c, p| async move { graph::graph(&c, p).await });
     r.add("content.mixins", ContentRead, "Game code patched by more than one mod, riskiest first.", |c, p| async move { mixins::report(&c, p).await });

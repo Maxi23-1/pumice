@@ -28,7 +28,6 @@ pumice-history = { path = "crates/pumice-history" }
 pumice-core = { path = "crates/pumice-core" }
 
 # shared third-party
-anyhow = "1"
 base64 = "0.23"
 bytes = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }

@@ -1,9 +1,10 @@
 //! `worlds.*` methods.
 
 use super::backup::{self, BackupReason, RestoredBackup, WorldBackup};
-use super::chunks::{self, ChunkInfo, DimensionStats, PruneParams};
+use super::chunks::{self, ChunkInfo, DimensionStats, PruneParams, PruneResult};
 use super::datapacks::{self, Datapack};
 use super::health::{self, WorldFix, WorldHealth};
+use super::impact::{self, ImpactParams, WorldImpactReport};
 use super::level::{self, WorldDetails, WorldInfo, WorldPatch};
 use super::{World, manage};
 use pumice_base::prelude::*;
@@ -275,24 +276,26 @@ pub fn register(r: &mut Registry) {
         })
     })
     .destructive();
-    r.add("worlds.duplicate", Scope::WorldsWrite, "Copy a world inside its instance. Result: WorldInfo.", |ctx, p: WorldDuplicateParams| async move {
+    r.add("worlds.duplicate", Scope::WorldsWrite, "Copy a world inside its instance.", |ctx, p: WorldDuplicateParams| async move {
         let w = world(&ctx, &p.instance, &p.world)?;
         let title = text!("task.worlds.duplicate", "Copying the world {name}", name = w.folder);
         Ok(background(&ctx, "worlds.duplicate", title, w.instance.clone(), move |ctx, t| {
             manage::duplicate(ctx, &w, p.name.as_deref(), t)
         }))
-    });
-    r.add("worlds.export", Scope::System, "Save a world as a zip file. Result: ExportedWorld.", |ctx, p: WorldExportParams| async move {
+    })
+    .yields::<WorldInfo>();
+    r.add("worlds.export", Scope::System, "Save a world as a zip file.", |ctx, p: WorldExportParams| async move {
         let w = world(&ctx, &p.instance, &p.world)?;
         let title = text!("task.worlds.export", "Exporting the world {name}", name = w.folder);
         Ok(background(&ctx, "worlds.export", title, w.instance.clone(), move |ctx, t| {
             Ok(ExportedWorld { path: manage::export(ctx, &w, &p.dest, t)? })
         }))
-    });
+    })
+    .yields::<ExportedWorld>();
     r.add(
         "worlds.import",
         Scope::System,
-        "Add worlds from a zip file or a folder. Result: list of WorldInfo.",
+        "Add worlds from a zip file or a folder.",
         |ctx, p: WorldImportParams| async move {
             let id = ctx.instances.find(&p.instance)?.id.clone();
             let title = text!("task.worlds.import", "Importing a world");
@@ -300,11 +303,12 @@ pub fn register(r: &mut Registry) {
                 manage::import(ctx, &id, &p.source, p.name.as_deref(), t)
             }))
         },
-    );
+    )
+    .yields::<Vec<WorldInfo>>();
     r.add(
         "worlds.transfer",
         Scope::WorldsWrite,
-        "Copy or move a world to another instance. Result: WorldInfo.",
+        "Copy or move a world to another instance.",
         |ctx, p: WorldTransferParams| async move {
             let w = world(&ctx, &p.instance, &p.world)?;
             let to = ctx.instances.find(&p.to)?.id.clone();
@@ -315,14 +319,16 @@ pub fn register(r: &mut Registry) {
                 Ok(info)
             }))
         },
-    );
-    r.add("worlds.backup", Scope::WorldsWrite, "Back up a world. Result: WorldBackup.", |ctx, p: WorldBackupParams| async move {
+    )
+    .yields::<WorldInfo>();
+    r.add("worlds.backup", Scope::WorldsWrite, "Back up a world.", |ctx, p: WorldBackupParams| async move {
         let w = world(&ctx, &p.instance, &p.world)?;
         let title = text!("task.worlds.backup", "Backing up the world {name}", name = w.folder);
         Ok(background(&ctx, "worlds.backup", title, w.instance.clone(), move |ctx, t| {
             backup::create(ctx, &w, p.reason, p.label, t)
         }))
-    });
+    })
+    .yields::<WorldBackup>();
     r.add("worlds.backups", Scope::WorldsRead, "Backups of a world, newest first.", |ctx, p: WorldBackupsParams| {
         fsx::blocking(move || -> Result<Vec<WorldBackup>> {
             backup::list(&ctx, &ctx.instances.find(&p.instance)?.id, p.world.as_deref())
@@ -331,7 +337,7 @@ pub fn register(r: &mut Registry) {
     r.add(
         "worlds.restoreBackup",
         Scope::WorldsWrite,
-        "Replace a world with a backup, after backing up its current state. Result: RestoredBackup.",
+        "Replace a world with a backup, after backing up its current state.",
         |ctx, p: WorldBackupRef| async move {
             let id = ctx.instances.find(&p.instance)?.id.clone();
             let title = text!("task.worlds.restore", "Restoring the world {name}", name = p.world);
@@ -339,7 +345,8 @@ pub fn register(r: &mut Registry) {
                 backup::restore(ctx, &id, &p.world, &p.backup, t)
             }))
         },
-    );
+    )
+    .yields::<RestoredBackup>();
     r.add("worlds.deleteBackup", Scope::WorldsWrite, "Move a backup to the trash.", |ctx, p: WorldBackupRef| {
         fsx::blocking(move || {
             let id = ctx.instances.find(&p.instance)?.id.clone();
@@ -429,11 +436,12 @@ pub fn register(r: &mut Registry) {
             }))
         },
     )
-    .destructive();
+    .destructive()
+    .yields::<FreedSpace>();
     r.add(
         "worlds.pruneChunks",
         Scope::WorldsWrite,
-        "Remove chunks where nobody spent time. A dry run by default. Result: PruneResult.",
+        "Remove chunks where nobody spent time. A dry run by default.",
         |ctx, p: PruneParams| async move {
             let w = world(&ctx, &p.instance, &p.world)?;
             let title = if p.dry_run {
@@ -444,7 +452,19 @@ pub fn register(r: &mut Registry) {
             Ok(background(&ctx, "worlds.prune", title, w.instance.clone(), move |ctx, t| chunks::prune(ctx, &w, &p, t)))
         },
     )
-    .destructive();
+    .destructive()
+    .yields::<PruneResult>();
+    r.add(
+        "worlds.impact",
+        Scope::WorldsRead,
+        "Before removing mods: find what worlds would lose. Lists the chunks, containers and players that hold their blocks, entities, items and biomes.",
+        |ctx, p: ImpactParams| async move {
+            let id = ctx.instances.find(&p.instance)?.id.clone();
+            let title = text!("task.worlds.impact", "Checking your worlds");
+            Ok(background(&ctx, "worlds.impact", title, id.clone(), move |ctx, t| impact::scan(ctx, &id, &p, t)))
+        },
+    )
+    .yields::<WorldImpactReport>();
 }
 
 async fn packs(

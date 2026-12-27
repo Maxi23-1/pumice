@@ -10,6 +10,7 @@ pub mod backup;
 pub mod chunks;
 pub mod datapacks;
 pub mod health;
+pub mod impact;
 pub mod level;
 mod lock;
 pub mod manage;

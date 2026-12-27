@@ -40,14 +40,19 @@ pub fn text(s: impl AsRef<str>) {
 /// Call a method. Background tasks are followed to the end and answer with their result.
 pub async fn call(p: &Pumice, name: &str, params: Value, mode: Mode) -> Result<Value> {
     let result = p.call(name, params).await?;
-    if mode.detach || !p.api.get(name).is_some_and(|m: &Method| m.task) {
-        return Ok(result);
-    }
-    let done = follow(p, serde_json::from_value(result)?, mode).await?;
+    let Some(task) = started(p, name, &result).filter(|_| !mode.detach) else { return Ok(result) };
+    let done = follow(p, task, mode).await?;
     match done.state {
         TaskState::Done => Ok(done.result.filter(|v| !v.is_null()).unwrap_or_else(|| json!({ "ok": true }))),
         _ => Err(done.error.unwrap_or_else(Error::cancelled)),
     }
+}
+
+/// The background task behind an answer, if there is one. Some methods return it inside a larger
+/// answer, such as `content.install`, which may also return only a plan.
+pub fn started(p: &Pumice, name: &str, result: &Value) -> Option<TaskInfo> {
+    let whole = p.api.get(name).is_some_and(|m: &Method| m.task);
+    serde_json::from_value(if whole { result.clone() } else { result.get("task")?.clone() }).ok()
 }
 
 /// Wait for a task while showing progress on stderr: a live line for people, NDJSON with `--json`.

@@ -271,12 +271,9 @@ impl Server {
     }
 
     async fn invoke(&self, name: &str, params: Value, background: bool, progress: Option<Value>) -> Result<Value> {
-        let is_task = self.method(name)?.task;
+        self.method(name)?;
         let result = self.pumice.call(name, params).await?;
-        if !is_task || background {
-            return Ok(result);
-        }
-        let task: TaskInfo = serde_json::from_value(result)?;
+        let Some(task) = crate::out::started(&self.pumice, name, &result).filter(|_| !background) else { return Ok(result) };
         let done = self.follow(task, progress).await?;
         match done.state {
             TaskState::Done => Ok(done.result.unwrap_or_else(|| json!({ "ok": true }))),
