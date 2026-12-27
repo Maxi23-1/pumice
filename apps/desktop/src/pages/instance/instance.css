@@ -235,14 +235,20 @@
   }
   .ins-problem {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    justify-content: flex-end;
+    gap: 8px 12px;
     width: 100%;
     min-height: 50px;
     padding: 9px 12px 9px 16px;
   }
   .ins-problem + .ins-problem {
     border-top: 1px solid var(--p-line);
+  }
+  /* A long button moves below the sentence before it squeezes it. */
+  .ins-problem > .grow {
+    flex: 1 1 17em;
   }
   .ins-problem > .icon {
     color: var(--p-ink-3);

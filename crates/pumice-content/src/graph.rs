@@ -245,7 +245,11 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
             };
             let edge = |to: &str, kind, ok| GraphEdge { from: id.to_string(), to: to.to_string(), kind, ranges: d.ranges.clone(), ok };
             if let Some((key, version)) = builtin.iter().find(|(k, _)| k.eq_ignore_ascii_case(&d.id)) {
-                let inside = version.as_ref().and_then(|v| satisfies(d.dialect, v, &d.ranges));
+                let mut inside = version.as_ref().and_then(|v| satisfies(d.dialect, v, &d.ranges));
+                let spare = || stand_ins(inst).iter().any(|(k, v)| k == key && satisfies(d.dialect, v, &d.ranges) == Some(true));
+                if d.relation == Relation::Depends && inside == Some(false) && spare() {
+                    inside = Some(true);
+                }
                 used_builtin.insert(key);
                 g.edges.push(edge(key, kind, verdict(d, inside)));
                 if d.relation == Relation::Depends && inside == Some(false) {
@@ -452,6 +456,21 @@ fn problem(kind: ProblemKind, severity: Severity, message: Text, mods: &[&str], 
     GraphProblem { kind, severity, message, mods: mods.iter().map(|s| s.to_string()).collect(), paths, wanted: vec![] }
 }
 
+/// Older versions a loader accepts in the place of the installed one. Many mods count on it: JEI for
+/// 1.21.1 asks for 1.21 and nothing newer. From `VersionSupportMatrix` in the source of Forge and of
+/// FancyModLoader, the loader of NeoForge.
+fn stand_ins(inst: &Instance) -> &'static [(&'static str, &'static str)] {
+    let Some(l) = &inst.loader else { return &[] };
+    match (l.kind.as_str(), inst.mc_version.as_str()) {
+        ("neoforge", "1.21.1") => &[("minecraft", "1.21"), ("neoforge", "21.0.166")],
+        ("neoforge", "1.21.8") => &[("minecraft", "1.21.7"), ("neoforge", "21.7.26-beta")],
+        ("forge", "1.16.4" | "1.16.5") => &[("minecraft", "1.16.3"), ("minecraft", "1.16.4"), ("forge", "34.1.42"), ("forge", "35.1.37")],
+        ("forge", "1.19.2") => &[("minecraft", "1.19.1"), ("forge", "42.0.9")],
+        ("forge", "1.20.1") => &[("forge", "47.1.79")],
+        _ => &[],
+    }
+}
+
 /// Ids the game and the loader provide. No version means "there, but unknown".
 fn builtins(inst: &Instance) -> Vec<(&'static str, Option<String>)> {
     // Java is chosen by the launcher to fit the game.
@@ -600,6 +619,24 @@ mod tests {
         assert!(g.nodes.iter().any(|n| n.id == "nice" && n.kind == NodeKind::Missing));
         let e = g.edges.iter().find(|e| e.from == "good" && e.to == "fabric-api").unwrap();
         assert_eq!((e.kind, e.ok), (EdgeKind::Depends, Some(true)), "aliases lead to the real mod");
+    }
+
+    #[tokio::test]
+    async fn loaders_accept_the_version_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = app(dir.path(), Some(LoaderKind::Neoforge));
+        ctx.instances.update("i", |i| i.mc_version = "1.21.1".into()).unwrap();
+        let mods = ctx.paths.game_dir("i").join("mods");
+        let needs = |file: &str, range: &str| {
+            let toml = format!(
+                "modLoader=\"javafml\"\nloaderVersion=\"[1,)\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"{file}\"\nversion=\"1\"\n\
+                 [[dependencies.{file}]]\nmodId=\"minecraft\"\ntype=\"required\"\nversionRange=\"{range}\"\nside=\"BOTH\"\n"
+            );
+            jar(&mods.join(format!("{file}.jar")), &[("META-INF/neoforge.mods.toml", toml.as_bytes())]);
+        };
+        needs("jei", "[1.21, 1.21.1)");
+        needs("old", "[1.20.4]");
+        assert_eq!(kinds(&check(&ctx).await), [(ProblemKind::WrongMinecraft, vec!["old", "minecraft"])]);
     }
 
     #[tokio::test]
