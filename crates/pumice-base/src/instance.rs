@@ -22,7 +22,7 @@ pub enum GameKind {
     /// Minecraft: Java Edition.
     #[default]
     Java,
-    /// Horizon, the unofficial community rewrite in Rust. Experimental, no Java mods.
+    /// Horizon, the unofficial community rewrite in Rust. People see it as Rust Edition. No Java mods.
     Horizon,
 }
 

@@ -81,6 +81,9 @@ impl Pumice {
             move |name| pumice_accounts::secrets::read(&r.upgrade().ok_or_else(gone)?, name),
             move |name, value| pumice_accounts::secrets::write(&w.upgrade().ok_or_else(gone)?, name, value),
         ));
+        self.ctx.set_ext(pumice_game::horizon::BackUpWorlds(Arc::new(|ctx, id, worlds| {
+            Box::pin(back_up_worlds(ctx, id, worlds))
+        })));
         // Plugins call the launcher through the same registry as everybody else.
         pumice_extend::set_dispatcher(&self.ctx, self.api.clone());
         each_crate!(init(&self.ctx));
@@ -122,6 +125,26 @@ impl Pumice {
     pub async fn stop_servers(&self) {
         pumice_hosting::shutdown(&self.ctx).await;
     }
+}
+
+/// Copy worlds of the Java Edition before Rust Edition opens them for the first time.
+async fn back_up_worlds(ctx: Ctx, instance: String, worlds: Vec<String>) -> Result<()> {
+    use pumice_worlds::worlds::{BackupReason, World, backup};
+    let title = text!("task.worlds.backupAll", "Backing up your worlds");
+    let spec = TaskSpec::new("worlds.backup", title).subject(&instance);
+    let task = ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
+        fsx::blocking(move || {
+            for folder in &worlds {
+                t.check()?;
+                let w = World::at(&ctx, &instance, folder)?;
+                // The label keeps it from being removed with the ordinary ones.
+                backup::create(&ctx, &w, BackupReason::Automatic, Some("Java Edition".into()), &t)?;
+            }
+            Ok(())
+        })
+        .await
+    });
+    ctx.tasks.wait_ok(&task.id).await.map(|_| ())
 }
 
 /// Give the crash rules of active plugins to the crash analyser, and take them back when a plugin

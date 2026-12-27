@@ -5,12 +5,16 @@
 //! - since 1.7: "Sound engine started" and the picture atlases are created, in either order,
 //! - Alpha 1.0 to 1.6: only the sound library reports, sometimes followed by texture animations,
 //! - before that there is no sound and hardly any output.
+//!
+//! Rust Edition says it in one line.
 
 /// Watches log messages until the main menu or a world is there.
 #[derive(Debug, Default)]
 pub struct Ready {
     /// From before the game had sound.
     silent: bool,
+    /// Rust Edition.
+    rust: bool,
     /// The sound library is there.
     sound: bool,
     /// 1.7 or newer, so atlases will come.
@@ -35,10 +39,17 @@ impl Ready {
         Self { silent, ..Self::default() }
     }
 
+    pub fn rust() -> Self {
+        Self { rust: true, ..Self::default() }
+    }
+
     /// Look at one message. Returns the moment, once it is certain.
     pub fn line(&mut self, msg: &str, t: i64) -> Option<i64> {
         if self.done {
             return None;
+        }
+        if self.rust {
+            return if msg.starts_with("Horizon: resources loaded in ") { self.finish(t) } else { None };
         }
         // In a world there is no doubt left.
         if msg.contains("logged in with entity id") || msg.contains(" joined the game") {
@@ -182,6 +193,15 @@ mod tests {
         assert_eq!(run(false, &[(1000, "Reloading ResourceManager: vanilla"), (2000, "Sound engine started")]), None, "no atlas, no menu");
         assert_eq!(run(false, &[]), None);
         assert_eq!(run(true, &[]), None);
+    }
+
+    #[test]
+    fn rust_edition() {
+        let mut r = Ready::rust();
+        assert_eq!(r.line("Horizon 0.1.0", 0), None);
+        assert_eq!(r.line("load items: 56.99s", 83_000), None);
+        assert_eq!(r.idle(99_000), None);
+        assert_eq!(r.line("Horizon: resources loaded in 75.7s; 38368 block states, 1719 items", 100_000), Some(100_000));
     }
 
     #[test]

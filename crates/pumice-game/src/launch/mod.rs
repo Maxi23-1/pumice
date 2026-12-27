@@ -24,6 +24,8 @@ use std::process::Stdio;
 use std::time::Instant;
 use supervise::Game;
 
+pub(crate) use supervise::end;
+
 /// Longest command line that Windows accepts, minus a reserve for the wrapper.
 const MAX_LINE: usize = 31_000;
 
@@ -202,7 +204,7 @@ async fn start(ctx: &Ctx, inst: &Arc<Instance>, req: &LaunchRequest, account: Op
         ctx,
         s,
         cmd,
-        Extra { input: None, priority, gc_log, post_exit, silent: plan.released_ms < FIRST_SOUND, lwjgl2: plan.uses_lwjgl2() },
+        Extra { input: None, priority, gc_log, post_exit, silent: plan.released_ms < FIRST_SOUND, lwjgl2: plan.uses_lwjgl2(), rust: false },
     )
     .await;
     if started.is_err() {
@@ -227,11 +229,13 @@ pub(crate) struct Extra {
     pub silent: bool,
     /// See `supervise::ask_to_close`.
     pub lwjgl2: bool,
+    /// Rust Edition, which writes other messages than the Java Edition.
+    pub rust: bool,
 }
 
 /// Start a process, register it and follow it.
 pub(crate) async fn run(ctx: &Ctx, s: &Arc<Session>, mut cmd: std::process::Command, x: Extra) -> Result<()> {
-    let Extra { input, priority, gc_log, post_exit, silent, lwjgl2 } = x;
+    let Extra { input, priority, gc_log, post_exit, silent, lwjgl2, rust } = x;
     let output = session::folder(ctx).join(format!("{}.out", s.id));
     std::fs::create_dir_all(session::folder(ctx))?;
     // One file for both streams keeps their lines in order.
@@ -276,7 +280,7 @@ pub(crate) async fn run(ctx: &Ctx, s: &Arc<Session>, mut cmd: std::process::Comm
         st.spawned_at = Some(now_ms());
     });
     let game = ProcId::of(pid).unwrap_or(ProcId { pid, started: now_ms() as u64 / 1000 });
-    let record = Record { state, game, launcher: ProcId::this(), output, gc_log, post_exit, silent, lwjgl2 };
+    let record = Record { state, game, launcher: ProcId::this(), output, gc_log, post_exit, silent, lwjgl2, rust };
     if let Err(e) = record.save(ctx) {
         // The game runs. It just cannot be found again if the launcher closes.
         tracing::warn!("could not write the session record: {e}");
@@ -626,7 +630,7 @@ pub async fn preview(ctx: &Ctx, req: LaunchRequest) -> Result<LaunchPreview> {
 fn java_instance(ctx: &Ctx, instance: &str) -> Result<Arc<Instance>> {
     let inst = ctx.instances.find(instance)?;
     if inst.game == GameKind::Horizon {
-        return Err(Error::unsupported("Horizon is not started with a Java command"));
+        return Err(Error::unsupported("Rust Edition is not started with a Java command"));
     }
     Ok(inst)
 }

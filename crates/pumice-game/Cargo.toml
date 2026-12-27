@@ -20,6 +20,8 @@ serde_json.workspace = true
 sysinfo.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+# `horizon-mod.toml`, the manifest inside a mod of Rust Edition. Already linked by pumice-content.
+toml.workspace = true
 tracing.workspace = true
 url.workspace = true
 uuid.workspace = true

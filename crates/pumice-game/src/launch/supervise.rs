@@ -257,7 +257,7 @@ impl Tail {
 fn watch(ctx: &std::sync::Weak<App>, s: &Session, r: &Record, over: &AtomicBool) {
     let mut out = Tail::new(r.output.clone());
     let mut gc = r.gc_log.clone().map(Tail::new);
-    let mut ready = (s.state().ready_at.is_none()).then(|| Ready::new(r.silent));
+    let mut ready = (s.state().ready_at.is_none()).then(|| if r.rust { Ready::rust() } else { Ready::new(r.silent) });
     if ready.is_none() {
         // Found running: the console only needs the recent part.
         out.seek_to_last(512 * 1024);
