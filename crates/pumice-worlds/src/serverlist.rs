@@ -284,6 +284,7 @@ const TAG_ALIASES: &[(&str, &str)] = &[
     ("towns", "towny"),
     ("vanilla-like", "vanilla"),
     ("pokemon", "cobblemon"),
+    ("crossplay", "cross-play"),
 ];
 
 impl Modrinth {

@@ -14,7 +14,7 @@
   "where": "Descargar de",
   "insteadOf": "Obtenerlo de {store}",
   "inBrowser": "Descargar en el navegador",
-  "waiting": "Esperando la descarga. Lo añadiré automáticamente en cuanto esté en tu carpeta de descargas.",
+  "waiting": "Esperando la descarga. Lo agregaré automáticamente en cuanto esté en tu carpeta de descargas.",
   "openPage": "Abrir su página",
   "copyName": "Copiar el nombre",
   "handTitle": "{count, one: # archivo necesita tu ayuda, other: # archivos necesitan tu ayuda}",

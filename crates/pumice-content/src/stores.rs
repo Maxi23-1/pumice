@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 /// Looking for the project in another store may not hold up somebody who pressed a button.
-const LOOK_WITHIN: Duration = Duration::from_millis(2500);
+const LOOK_WITHIN: Duration = Duration::from_millis(3500);
 /// A store that does not tell its versions in this time is shown without them.
 const ANSWER_WITHIN: Duration = Duration::from_secs(8);
 /// Two stores get the same release within hours. A bigger gap means that one of them is behind.

@@ -493,7 +493,7 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
           <For each={plan()?.problems}>
             {(p) => (
               <Callout
-                tone={p.serious ? "danger" : "warn"}
+                tone={p.serious && !p.manual ? "danger" : "warn"}
                 title={tx(p.message)}
                 actions={
                   <>
@@ -506,7 +506,7 @@ function PlanDialog(props: { ask: Ask; close: () => void }) {
                       )}
                     </Show>
                     <Show when={p.url}>
-                      <Button size="s" iconEnd="external-link" onClick={() => (p.manual ? void byHand(p) : openExternal(p.url!))}>
+                      <Button size="s" tone={p.manual && !p.instead ? "primary" : undefined} iconEnd="external-link" onClick={() => (p.manual ? void byHand(p) : openExternal(p.url!))}>
                         {t(p.manual ? "stores.inBrowser" : "discover.website")}
                       </Button>
                     </Show>
