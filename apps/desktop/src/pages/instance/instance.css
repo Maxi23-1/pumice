@@ -1404,4 +1404,56 @@
       flex-wrap: wrap;
     }
   }
+
+  /* ---- shared with other instances ---- */
+  .ins-shared {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ins-shared-offer,
+  .ins-shared-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: var(--p-radius-l);
+    background: var(--p-card);
+    box-shadow: inset 0 0 0 1px var(--p-line);
+    text-align: start;
+  }
+  .ins-shared-offer > .icon {
+    flex: none;
+    color: var(--p-accent-text);
+  }
+  .ins-shared-offer p {
+    margin-top: 2px;
+  }
+  .ins-shared-offer .btn {
+    flex: none;
+  }
+  button.ins-shared-group:hover {
+    background: var(--p-raise);
+  }
+  .ins-shared-group .grow {
+    min-width: 0;
+  }
+  .ins-shared-group .grow > * {
+    display: block;
+  }
+  .ins-shared-who {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .ins-tag-field {
+    min-width: 210px;
+    max-width: 100%;
+  }
+  .ins-tag-field input {
+    field-sizing: content;
+  }
 }

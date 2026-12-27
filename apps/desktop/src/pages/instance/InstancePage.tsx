@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onCleanup, onMount, Show, Suspense } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, Suspense } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { call } from "../../api/client";
 import type { Instance } from "../../api/types";
@@ -73,6 +73,7 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
     const vars = variablesOf({ ...look(), accent: color });
     return Object.fromEntries(Object.entries(vars).filter(([k]) => k.startsWith("--p-accent") || k.startsWith("--b-accent")));
   });
+  const counts = useCounts(d);
   useCommands(() => tabsOf(d).map((x) => ({ id: `inst:${x.id}`, title: `${inst().name}: ${t(`instance.tab_${x.id}`)}`, group: t("shell.goTo"), icon: x.icon, run: () => navigate(d.at(x.id)) })));
   return (
     <InstProvider value={d}>
@@ -89,10 +90,12 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
               label: t(`instance.tab_${x.id}`),
               icon: x.icon,
               badge: (
-                <Show when={x.badge?.(d)}>
-                  <span class="ins-count" data-tone={x.tone ?? "accent"}>
-                    {num(x.badge!(d))}
-                  </span>
+                <Show when={counts()[x.id]}>
+                  {(n) => (
+                    <span class="ins-count" data-tone={x.tone ?? "accent"}>
+                      {num(n())}
+                    </span>
+                  )}
                 </Show>
               ),
             }))}
@@ -110,6 +113,27 @@ function Frame(props: { first: Instance; inst: () => Instance | undefined }) {
       <VersionsHost />
     </InstProvider>
   );
+}
+
+/** The numbers on the tabs. Those of the last visit are there at once, also after a restart; the new ones replace them. */
+function useCounts(d: InstData): () => Record<string, number> {
+  const key = `pumice.counts.${d.id}`;
+  let known: Record<string, number> = {};
+  try {
+    known = JSON.parse(localStorage.getItem(key) ?? "{}") as typeof known;
+  } catch {
+    /* storage can be unavailable */
+  }
+  const counts = createMemo(() => Object.fromEntries(tabsOf(d).map((x) => [x.id, x.badge?.(d) ?? known[x.id] ?? 0])));
+  createEffect(() => {
+    known = counts();
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(known).filter(([, n]) => n))));
+    } catch {
+      /* storage can be unavailable */
+    }
+  });
+  return counts;
 }
 
 const TabSkeleton = () => (

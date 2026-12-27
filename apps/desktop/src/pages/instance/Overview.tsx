@@ -14,6 +14,7 @@ import "./compat/compat.css";
 import { discover, type Problem } from "./problems";
 import { Attention as RustAttention } from "./rust/Notes";
 import { isRust } from "./rust/tabs";
+import { Shared } from "./Shared";
 
 export function ProblemRow(props: { p: Problem }) {
   return (
@@ -43,6 +44,11 @@ export default function Overview() {
           <RustAttention />
         </Show>
         <Jump />
+        <Show when={!isRust(d)}>
+          <Section title={t("instance.sharedTitle")}>
+            <Shared />
+          </Section>
+        </Show>
         <Shots />
         <Notes />
       </div>

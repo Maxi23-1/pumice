@@ -51,7 +51,7 @@
   "adds_themes": "{count, one: # theme, other: # themes}",
   "commandTip": "Also in the command search",
   "place_settings": "Shown here",
-  "place_sidebar": "For the side panel",
+  "place_sidebar": "For the start page",
   "place_home": "For the home page",
   "place_instance_tab": "For the page of an instance",
   "instanceTabHint": "Open an instance to use this panel.",

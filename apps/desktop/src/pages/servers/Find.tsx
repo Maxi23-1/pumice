@@ -7,7 +7,7 @@ import { ago, compact, language, num, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { query, setQuery } from "../../lib/router";
 import { instances } from "../../lib/state";
-import { Badge, Button, Dialog, Empty, ErrorNote, Icon, Popover, SearchField, Select, Skeleton, Spinner, Switch, tooltip } from "../../ui/kit";
+import { Badge, Button, Dialog, Empty, ErrorNote, Icon, type MenuEntry, openMenu, Popover, SearchField, Select, Skeleton, Spinner, Switch, tooltip } from "../../ui/kit";
 import { compareVersions, openDialog, pretty } from "../worlds/shared";
 import { addServer, chooseInstance, copyAddress, type JoinInfo } from "./dialogs";
 import { Latency, MotdView, ping, publicAddress, statusOf } from "./shared";
@@ -297,10 +297,20 @@ function RemoteLogo(props: { server: Listed; size: number }) {
 
 function Card(props: { server: Listed; name: (id: string) => string }) {
   const s = props.server;
+  const details = () => openDialog((close) => <Details server={s} name={props.name} close={close} />);
+  const menu = (): MenuEntry[] => [
+    { label: t("servers.join"), icon: "play", onSelect: () => chooseInstance(join(s)) },
+    { label: t("common.details"), icon: "info", onSelect: details },
+    { label: t("servers.copyAddress"), icon: "clipboard", onSelect: () => copyAddress(s.address) },
+    { label: t("servers.saveToList"), icon: "bookmark", disabled: !instances().length, onSelect: () => addServer({ name: s.name, address: s.address }) },
+    { separator: true },
+    { label: t("servers.seeOn", { name: props.name(s.source) }), icon: "external-link", onSelect: () => openExternal(s.sourceUrl) },
+    !!s.website && { label: t("servers.website"), icon: "globe", onSelect: () => openExternal(s.website!) },
+  ];
   const onLists = () => t("servers.onLists", { names: [s.source, ...s.alsoOn].map(props.name).join(", ") });
   return (
-    <article class="card sv-card" data-part="server-card">
-      <button type="button" class="wl-open" aria-label={s.name} onClick={() => openDialog((close) => <Details server={s} name={props.name} close={close} />)} />
+    <article class="card sv-card" data-part="server-card" onContextMenu={(e) => openMenu(e, menu())}>
+      <button type="button" class="wl-open" aria-label={s.name} onClick={details} />
       <div class="row">
         <RemoteLogo server={s} size={48} />
         <div class="grow">

@@ -3,7 +3,7 @@ import { call } from "../../../api/client";
 import type { DiskUsage } from "../../../api/types";
 import { bytes, t } from "../../../lib/i18n";
 import { gameOf, taskFor } from "../../../lib/state";
-import { duplicate, openFolder, remove } from "../../../shell/actions";
+import { duplicate, openFolder, removeForGood, toBin } from "../../../shell/actions";
 import { Button, Setting, toast, toastError } from "../../../ui/kit";
 import { Group } from "../../settings/parts";
 import { run } from "../api";
@@ -58,8 +58,13 @@ export default function Manage() {
       </Group>
       <Group title={t("instance.danger")}>
         <Setting title={t("instance.delete")} hint={t("instance.deleteHint")}>
-          <Button tone="danger" icon="trash-2" disabled={busy() || running()} onClick={() => remove(d.inst())}>
-            {t("common.delete")}
+          <Button icon="trash-2" disabled={busy() || running()} onClick={() => toBin(d.inst())}>
+            {t("shell.moveToTrash")}
+          </Button>
+        </Setting>
+        <Setting title={t("shell.deleteForGood")} hint={t("instance.deleteForGoodHint")}>
+          <Button tone="danger" icon="trash-2" disabled={busy() || running()} onClick={() => removeForGood(d.inst())}>
+            {t("shell.deleteForGood")}
           </Button>
         </Setting>
       </Group>

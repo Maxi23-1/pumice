@@ -6,14 +6,13 @@ import { ApiError, assetUrl, call, callRaw, type Method, onEvent, type Params, t
 import type { GameState, Instance, LogLine, Settings, TaskInfo } from "../api/types";
 import { applyLook, type Look, onSystemMode } from "../theme/apply";
 import { BUILTIN, type Theme } from "../theme/themes";
+import { mark } from "./marks";
 import { language, resolveLanguage, setLanguage } from "./i18n";
 
 // ---- settings ------------------------------------------------------------------------------
 
 export const NAV = ["home", "discover", "worlds", "servers", "wardrobe", "gallery", "insights", "tools"] as const;
 export type NavId = (typeof NAV)[number];
-export const WIDGETS = ["account", "running", "servers", "shortcuts", "stats", "screenshot"] as const;
-export type WidgetId = (typeof WIDGETS)[number];
 export const HOME_SECTIONS = ["hero", "jump", "library"] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number];
 
@@ -26,7 +25,6 @@ export interface UiSettings {
   motion: "full" | "off";
   scale: number;
   dock: { side: "left" | "right" | "bottom" | "top"; names: boolean; order: NavId[]; hidden: NavId[]; pins: boolean };
-  panel: { open: boolean; side: "right" | "left"; widgets: WidgetId[] };
   home: { sections: HomeSection[]; view: "grid" | "list" | "covers"; sort: "played" | "name" | "created" | "time"; group: "none" | "group" | "loader" | "version" };
   /** Use button and background textures read from the user's own copy of the game. */
   gameTextures: boolean;
@@ -41,7 +39,6 @@ export const UI_DEFAULTS: UiSettings = {
   motion: "full",
   scale: 1,
   dock: { side: "left", names: false, order: [...NAV], hidden: [], pins: true },
-  panel: { open: true, side: "right", widgets: ["account", "running", "servers", "stats"] },
   home: { sections: ["hero", "jump", "library"], view: "grid", sort: "played", group: "none" },
   gameTextures: false,
   filterPresets: [],
@@ -56,7 +53,7 @@ const merged = createRoot(() =>
     const dock = { ...UI_DEFAULTS.dock, ...saved.dock };
     // Destinations added in a newer version appear at the end instead of going missing.
     dock.order = [...dock.order.filter((n) => NAV.includes(n)), ...NAV.filter((n) => !dock.order.includes(n))];
-    return { ...UI_DEFAULTS, ...saved, dock, panel: { ...UI_DEFAULTS.panel, ...saved.panel }, home: { ...UI_DEFAULTS.home, ...saved.home } };
+    return { ...UI_DEFAULTS, ...saved, dock, home: { ...UI_DEFAULTS.home, ...saved.home } };
   }),
 );
 export const ui = merged;
@@ -203,11 +200,13 @@ async function readGames() {
 
 export async function boot() {
   const s = await call("settings.get");
+  mark("settings");
   setSettingsStore("value", s);
   await refreshLook();
   onSystemMode(() => void refreshLook());
   const lang = resolveLanguage(s.language ?? "");
   if (lang !== "en") await setLanguage(lang);
+  mark("language");
 
   onEvent((e) => {
     switch (e.type) {
@@ -249,6 +248,7 @@ export async function boot() {
   });
 
   await loadInstances();
+  mark("instances");
   // The command line may have changed things meanwhile. The core answers with events, if at all.
   let looked = 0;
   addEventListener("focus", () => {

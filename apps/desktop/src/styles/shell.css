@@ -1,66 +1,38 @@
 @layer shell {
   .app {
     --dock: 84px;
-    --panel: 304px;
     --bar: 46px;
     --gutter: 10px;
     display: grid;
     height: 100%;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: var(--bar) minmax(0, 1fr) auto;
     grid-template-areas:
-      "bar bar bar"
-      "dock main panel"
-      "dock main panel";
+      "bar bar"
+      "dock main"
+      "dock main";
     background: var(--p-bg);
     isolation: isolate;
   }
   .app[data-dock="right"] {
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "bar bar bar"
-      "panel main dock"
-      "panel main dock";
-  }
-  .app[data-panel="left"] {
-    grid-template-areas:
-      "bar bar bar"
-      "dock panel main"
-      "dock panel main";
-    grid-template-columns: auto auto minmax(0, 1fr);
-  }
-  .app[data-dock="right"][data-panel="right"] {
-    grid-template-areas:
-      "bar bar bar"
-      "main panel dock"
-      "main panel dock";
-    grid-template-columns: minmax(0, 1fr) auto auto;
+      "bar bar"
+      "main dock"
+      "main dock";
   }
   .app[data-dock="bottom"] {
     grid-template-areas:
-      "bar bar bar"
-      "main main panel"
-      "dock dock dock";
-  }
-  .app[data-dock="bottom"][data-panel="left"] {
-    grid-template-areas:
-      "bar bar bar"
-      "panel main main"
-      "dock dock dock";
-    grid-template-columns: auto minmax(0, 1fr) auto;
+      "bar bar"
+      "main main"
+      "dock dock";
   }
   .app[data-dock="top"] {
     grid-template-rows: var(--bar) auto minmax(0, 1fr);
     grid-template-areas:
-      "bar bar bar"
-      "dock dock dock"
-      "main main panel";
-  }
-  .app[data-dock="top"][data-panel="left"] {
-    grid-template-areas:
-      "bar bar bar"
-      "dock dock dock"
-      "panel main main";
-    grid-template-columns: auto minmax(0, 1fr) auto;
+      "bar bar"
+      "dock dock"
+      "main main";
   }
 
   /* ---- title bar ---- */
@@ -111,6 +83,17 @@
   }
   .bar .status:hover {
     background: var(--p-hover);
+  }
+  .bar .account {
+    max-width: 200px;
+    padding: 0 10px 0 5px;
+    color: var(--p-ink);
+  }
+  .bar .account .head {
+    border-radius: 6px;
+  }
+  .bar .account > .icon:last-child {
+    color: var(--p-ink-3);
   }
   .bar .winctl {
     display: flex;
@@ -324,7 +307,7 @@
   .app:is([data-dock="bottom"], [data-dock="top"]) .main {
     margin-inline-start: var(--gutter);
   }
-  .app[data-dock="bottom"] :is(.main, .panel) {
+  .app[data-dock="bottom"] .main {
     margin-bottom: 4px;
   }
   .scroll {
@@ -372,52 +355,6 @@
     font-weight: var(--p-weight-strong);
   }
 
-  /* ---- side panel ---- */
-  .panel {
-    grid-area: panel;
-    width: var(--panel);
-    margin: 0 var(--gutter) var(--gutter) 0;
-    border-radius: var(--p-radius-l);
-    background: var(--p-side);
-    box-shadow: 0 0 0 1px var(--p-line);
-    overflow: hidden auto;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .panel h3 {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 9px;
-    font-size: var(--p-text-s);
-    font-weight: var(--p-weight-strong);
-    color: var(--p-ink-2);
-  }
-  .panel .slot {
-    background: color-mix(in srgb, var(--p-card) 72%, transparent);
-    border-radius: var(--p-radius-m);
-    box-shadow: 0 0 0 1px var(--p-line);
-    padding: 12px;
-  }
-  .account-btn {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: var(--p-radius-m);
-    background: color-mix(in srgb, var(--p-card) 72%, transparent);
-    box-shadow: 0 0 0 1px var(--p-line);
-    transition: background-color var(--p-fast);
-  }
-  .account-btn:hover {
-    background: var(--p-card);
-  }
-  .account-btn b {
-    display: block;
-  }
   .head {
     flex: none;
     image-rendering: pixelated;
@@ -478,9 +415,6 @@
   }
 
   @media (max-width: 1080px) {
-    .panel {
-      display: none;
-    }
     .bar .omni {
       width: 30vw;
     }

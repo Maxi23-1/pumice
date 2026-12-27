@@ -18,6 +18,17 @@ interface Options {
   debounce?: number;
   /** Refetch on this interval, only while the window is visible. */
   every?: number;
+  /** Start with the answer from the last visit, so that nothing jumps when a page opens again. */
+  remember?: boolean;
+}
+
+/** Answers of queries that asked to be remembered, the oldest first. */
+const memory = new Map<string, unknown>();
+const REMEMBERED = 40;
+function keep(key: string, v: unknown) {
+  memory.delete(key);
+  memory.set(key, v);
+  if (memory.size > REMEMBERED) memory.delete(memory.keys().next().value!);
 }
 
 /**
@@ -30,7 +41,9 @@ export function useQuery<M extends Method>(
   params: () => Params<M> | undefined | false | null = () => ({}) as Params<M>,
   opts: Options = {},
 ): Query<Result<M>> {
-  const [value, setValue] = createSignal<Result<M>>();
+  const memo = (p: unknown) => `${method} ${JSON.stringify(p)}`;
+  const at = opts.remember ? untrack(params) : undefined;
+  const [value, setValue] = createSignal<Result<M> | undefined>(at ? (memory.get(memo(at)) as Result<M>) : undefined);
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal<ApiError>();
   let ticket = 0;
@@ -45,6 +58,7 @@ export function useQuery<M extends Method>(
       const v = await (call as (m: M, p: Params<M>) => Promise<Result<M>>)(method, p);
       if (mine !== ticket) return;
       setValue(() => v);
+      if (opts.remember) keep(memo(p), v);
       setError(undefined);
     } catch (e) {
       if (mine !== ticket) return;
@@ -77,6 +91,7 @@ export function useQuery<M extends Method>(
       const key = JSON.stringify(p);
       if (key === last && !first) return;
       last = key;
+      if (opts.remember && untrack(value) === undefined && memory.has(memo(p))) setValue(() => memory.get(memo(p)) as Result<M>);
       if (opts.debounce && !first) timer = setTimeout(() => void run(p), opts.debounce);
       else void run(p);
       first = false;

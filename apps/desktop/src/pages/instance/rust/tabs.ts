@@ -9,7 +9,7 @@ export const isRust = (d: InstData) => d.inst().game === "horizon";
 
 const RUST: InstanceTab[] = [
   ...TABS.filter((x) => x.id === "overview"),
-  { id: "mods", icon: "blocks", component: lazy(() => import("./Mods")), badge: (d) => updatable(d.rust()).length },
+  { id: "mods", icon: "blocks", component: lazy(() => import("./Mods")), badge: (d) => (d.rust() ? updatable(d.rust()).length : undefined) },
   ...TABS.filter((x) => ["worlds", "logs", "settings"].includes(x.id)),
 ];
 

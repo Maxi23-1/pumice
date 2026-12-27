@@ -520,5 +520,16 @@
   "pickOther": "Primero elige otra cosa",
   "versionChanged": "Ahora está en {version}",
   "seeMods": "Ver mods",
-  "versionNow": "Ahora"
+  "versionNow": "Ahora",
+  "deleteForGoodHint": "La borra ahora mismo, con sus mundos, sin pasar por la papelera. No hay vuelta atrás.",
+  "set_shared": "Archivos compartidos",
+  "sharedOffer": "Usa las mismas teclas, ajustes y paquetes en todas",
+  "sharedOfferBody": "Elige qué comparte esta instancia con las demás: controles, ajustes de video, servidores, paquetes o cualquier archivo. Lo cambias una vez y cambia en todas.",
+  "sharedAlone": "Cuando tengas otra instancia, las dos pueden compartir controles, ajustes, servidores, paquetes o cualquier archivo.",
+  "sharedStart": "Elegir qué compartir",
+  "sharedWith": "Comparte con {name}",
+  "sharedWithMany": "{count, one: Comparte con # instancia, other: Comparte con # instancias}",
+  "sharedMore": "Compartir otra cosa",
+  "sharedHint": "Lo que cambies aquí también cambia en las otras instancias del grupo. Tú decides qué se comparte.",
+  "sharedTitle": "Compartido con otras instancias"
 }

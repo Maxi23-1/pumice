@@ -24,6 +24,7 @@ export default function Home() {
         <Welcome />
       </Show>
       <PluginSlot location="home" />
+      <PluginSlot location="sidebar" />
     </div>
   );
 }

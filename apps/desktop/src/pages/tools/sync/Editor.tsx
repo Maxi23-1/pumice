@@ -3,7 +3,7 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { bytes, t, tx } from "../../../lib/i18n";
 import { useRaw } from "../../../lib/query";
-import { navigate } from "../../../lib/router";
+import { navigate, query } from "../../../lib/router";
 import { instances } from "../../../lib/state";
 import { InstanceIcon } from "../../../ui/art";
 import { Button, Callout, Checkbox, Dialog, ErrorNote, Icon, SearchField, Select, Setting, Skeleton, Switch, TextField, VirtualList } from "../../../ui/kit";
@@ -18,9 +18,9 @@ type Often = "live" | "once" | "now";
 export function Editor(props: { group?: SyncGroup; onSaved: () => Promise<void> }) {
   const g = props.group;
   const [everyone, setEveryone] = createSignal(g?.everyone ?? false);
-  const [some, setMembers] = createSignal<string[]>(g?.members ?? []);
+  const [some, setMembers] = createSignal<string[]>(g?.members ?? [query().get("from")].filter((x) => !!x) as string[]);
   const members = () => (everyone() ? instances().map((i) => i.id) : some());
-  const [source, setSource] = createSignal(g?.source ?? "");
+  const [source, setSource] = createSignal(g?.source ?? query().get("from") ?? "");
   const [picks, setPicks] = createSignal<Picks>(g ? fromItems(g.items) : usual());
   const [often, setOften] = createSignal<Often>(g?.mode ?? "live");
   const [deletes, setDeletes] = createSignal(g?.deletes ?? false);

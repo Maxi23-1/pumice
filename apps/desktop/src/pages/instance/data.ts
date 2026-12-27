@@ -57,15 +57,16 @@ export function createInstData(inst: Accessor<Instance>): InstData {
   const mine = (e: { type: string; instance?: string | null }) => e.type === "contentChanged" && e.instance === id;
   // The two editions share worlds and packs, but nothing about mods, Java and memory.
   const isRust = inst().game === "horizon";
-  const rust = useQuery("horizon.mods", () => isRust && { instance: id }, { on: (e) => mine(e as never) });
-  const rustState = useQuery("horizon.state", () => isRust && { instance: id }, { on: (e) => mine(e as never) });
-  const content = useQuery("content.list", () => ({ instance: id }), { on: (e) => mine(e as never) });
+  const rust = useQuery("horizon.mods", () => isRust && { instance: id }, { on: (e) => mine(e as never), remember: true });
+  const rustState = useQuery("horizon.state", () => isRust && { instance: id }, { on: (e) => mine(e as never), remember: true });
+  const content = useQuery("content.list", () => ({ instance: id }), { on: (e) => mine(e as never), remember: true });
   const byPath = createMemo(() => new Map(content()?.map((i) => [i.entry.path, i])));
   const hasMods = createMemo(() => !!content()?.some(isMod));
-  const graph = useQuery("content.graph", () => hasMods() && { instance: id, nested: false }, { on: (e) => mine(e as never) });
+  const graph = useQuery("content.graph", () => hasMods() && { instance: id, nested: false }, { on: (e) => mine(e as never), remember: true });
 
   // Fast and remembered by the core, so it follows every change, also of files put there by hand.
   const compat = useQuery("compat.check", () => hasMods() && { instance: id }, {
+    remember: true,
     on: (e) => mine(e as never) || (e.type === "instancesChanged" && (!e.ids.length || e.ids.includes(id))) || (e.type === "custom" && e.topic === "insight.session"),
   });
   createEffect(on([() => inst().mcVersion, () => inst().loader?.version, () => inst().state], () => void compat.refetch(), { defer: true }));
@@ -76,12 +77,13 @@ export function createInstData(inst: Accessor<Instance>): InstData {
     const list = content()?.filter((i) => i.entry.origin);
     return list && list.map((i) => i.entry.origin!.versionId).sort().join();
   });
-  const updates = useQuery("content.checkUpdates", () => !isRust && !!known() && { instance: id });
+  const updates = useQuery("content.checkUpdates", () => !isRust && !!known() && { instance: id }, { remember: true });
   createEffect(on([known, () => inst().mcVersion, () => inst().loader?.kind], ([now]) => now && void updates.refetch(), { defer: true }));
   const live = createMemo(() => (updates()?.updates ?? []).filter((u) => byPath().get(u.path)?.entry.origin?.versionId !== u.version.id && byPath().has(u.path)));
   const forPath = createMemo(() => new Map(live().map((u) => [u.path, u])));
 
   const advice = useRaw<Recommendation>("tuning.recommend", () => !isRust && { instance: id, _: JSON.stringify([inst().overrides, inst().mcVersion, inst().java]) }, {
+    remember: true,
     on: (e) => mine(e as never),
   });
   const sessions = useQuery("stats.sessions", () => ({ instance: id, limit: 1 }), {

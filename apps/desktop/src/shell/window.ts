@@ -1,6 +1,7 @@
 // Window controls. Outside the app these do nothing.
 import { createSignal } from "solid-js";
 import { inApp } from "../api/client";
+import { marks } from "../lib/marks";
 
 type Win = import("@tauri-apps/api/window").Window;
 let win: Promise<Win> | undefined;
@@ -15,7 +16,7 @@ export const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.us
 export async function ready() {
   if (!inApp) return;
   const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("ui_ready");
+  await invoke("ui_ready", { marks });
   const w = await current();
   setMaximized(await w.isMaximized());
   await w.onResized(async () => setMaximized(await w.isMaximized()));

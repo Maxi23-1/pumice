@@ -100,7 +100,7 @@ export default function Look() {
               onCommit={addTag}
               placeholder={t("instance.addTag")}
               aria-label={t("instance.addTag")}
-              fieldStyle={{ width: "150px" }}
+              fieldClass="ins-tag-field"
             />
             <For each={allTags().slice(0, 6)}>
               {(x) => (

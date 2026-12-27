@@ -1,10 +1,11 @@
 import { For, Show } from "solid-js";
 import { inApp } from "../api/client";
 import { bytes, percent, t, tx } from "../lib/i18n";
+import { useQuery } from "../lib/query";
 import { back, canBack, canForward, forward, navigate } from "../lib/router";
-import { activeTasks, clearTasks, instanceById, runningGames, setUi, tasks, ui } from "../lib/state";
-import { Wordmark } from "../ui/art";
-import { Button, Empty, errorText, Icon, Kbd, Popover, Progress, Spinner } from "../ui/kit";
+import { activeTasks, clearTasks, instanceById, runningGames, tasks } from "../lib/state";
+import { Head, Wordmark } from "../ui/art";
+import { Button, Empty, errorText, Icon, Kbd, type MenuEntry, openMenu, Popover, Progress, Spinner } from "../ui/kit";
 import { openPalette } from "./CommandPalette";
 import { closeWindow, isMac, maximized, minimize, toggleMaximize } from "./window";
 import { createSignal } from "solid-js";
@@ -32,15 +33,8 @@ export function TitleBar() {
           </span>
         </button>
       </Show>
+      <AccountButton />
       <TaskButton />
-      <Button
-        tone="ghost"
-        size="s"
-        icon={ui().panel.side === "right" ? "panel-right" : "panel-left"}
-        tip={t("shell.togglePanel")}
-        pressed={ui().panel.open}
-        onClick={() => void setUi({ panel: { open: !ui().panel.open } })}
-      />
       <Show when={inApp && !isMac} fallback={<span style={{ width: "12px" }} />}>
         <div class="winctl">
           <button type="button" aria-label={t("shell.minimize")} onClick={minimize}>
@@ -55,6 +49,55 @@ export function TitleBar() {
         </div>
       </Show>
     </header>
+  );
+}
+
+/** Who is playing, and a menu to be somebody else. */
+function AccountButton() {
+  const list = useQuery("accounts.list", () => ({}), { on: ["accountsChanged"] });
+  const active = () => list()?.find((a) => a.active) ?? list()?.[0];
+  const manage = () => navigate("/settings/accounts");
+  const items = (): MenuEntry[] => [
+    { title: t("shell.playingAs") },
+    ...(list() ?? []).map((a) => ({
+      label: a.name,
+      checked: a.id === active()?.id,
+      end: a.kind === "offline" ? t("shell.offlineAccount") : undefined,
+      onSelect: () => call("accounts.setActive", { account: a.id }),
+    })),
+    { separator: true },
+    !!active() && { label: t("shell.changeSkin"), icon: "shirt", onSelect: () => navigate("/wardrobe") },
+    { label: t("shell.addAccount"), icon: "user-plus", onSelect: manage },
+    { label: t("shell.manageAccounts"), icon: "users", onSelect: manage },
+  ];
+  // Under the button, not under the mouse, also for the right button.
+  const open = (e: MouseEvent) => {
+    const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    openMenu(e, items(), { x: b.left, y: b.bottom + 6 });
+  };
+  return (
+    <Show when={list()}>
+      <Show
+        when={active()}
+        fallback={
+          <button type="button" class="status account" onClick={manage}>
+            <Icon name="user-plus" size={17} />
+            <span class="truncate">{t("shell.addAccount")}</span>
+          </button>
+        }
+      >
+        {(a) => (
+          <button type="button" class="status account" data-part="account" aria-haspopup="menu" aria-label={`${t("shell.playingAs")} ${a().name}`} onClick={open} onContextMenu={open}>
+            <Head account={a().id} size={22} />
+            <span class="truncate">{a().name}</span>
+            <Show when={["expired", "needsAttention"].includes(a().status)}>
+              <Icon name="triangle-alert" size={15} style={{ color: "var(--p-warn)" }} />
+            </Show>
+            <Icon name="chevron-down" size={14} />
+          </button>
+        )}
+      </Show>
+    </Show>
   );
 }
 

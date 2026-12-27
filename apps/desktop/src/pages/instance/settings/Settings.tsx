@@ -14,12 +14,13 @@ const PAGES: { id: string; icon: IconName; component: ReturnType<typeof lazy> }[
   { id: "version", icon: "box", component: lazy(() => import("./Version")) },
   { id: "memory", icon: "memory-stick", component: lazy(() => import("./Memory")) },
   { id: "start", icon: "monitor", component: lazy(() => import("./Start")) },
+  { id: "shared", icon: "folder-sync", component: lazy(() => import("./Shared")) },
   { id: "expert", icon: "code", component: lazy(() => import("./Expert")) },
   { id: "manage", icon: "wrench", component: lazy(() => import("./Manage")) },
 ];
 
 /** Rust Edition has no Java, so nothing about memory and commands, but graphics of its own. */
-const RUST_PAGES: typeof PAGES = PAGES.filter((p) => p.id !== "expert").map((p) =>
+const RUST_PAGES: typeof PAGES = PAGES.filter((p) => p.id !== "expert" && p.id !== "shared").map((p) =>
   p.id === "memory"
     ? { id: "graphics", icon: "sun", component: lazy(() => import("../rust/Graphics")) }
     : p.id === "version"

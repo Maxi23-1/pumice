@@ -4,6 +4,7 @@
 mod commands;
 mod events;
 mod leave;
+mod marks;
 mod portable;
 mod scheme;
 mod session;
@@ -35,6 +36,7 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     choose_renderer();
     let started = Instant::now();
+    marks::start();
     let paths = Paths::resolve(None);
     #[cfg(windows)]
     if portable::is_loose(&paths) {
@@ -46,6 +48,7 @@ pub fn run() {
     }
     pumice_core::init_logging(Some(&paths));
     let mut context = tauri::generate_context!();
+    marks::add("context");
     let portable = paths.is_portable();
     let mut places = tauri_plugin_window_state::Builder::new();
     if portable {
@@ -63,6 +66,8 @@ pub fn run() {
             std::process::exit(e.code.exit_code());
         }
     };
+
+    marks::add("core");
 
     let app = tauri::Builder::default()
         // Must be the first plugin: a second launch hands over its arguments and exits.
@@ -98,13 +103,16 @@ pub fn run() {
             updates::update_install,
         ])
         .setup(move |app| {
+            marks::add("setup");
             let handle = app.handle().clone();
             let link = std::env::args().find(|a| a.starts_with("pumice://"));
             window::open(&handle, link.as_deref().and_then(window::route_of_link))?;
+            marks::add("window");
             session::watch(&handle);
             // The core starts while the webview loads; the two do not wait for each other.
             tauri::async_runtime::spawn(async move {
                 handle.state::<Pumice>().init();
+                marks::add("listeners");
                 tauri::async_runtime::spawn(window::follow_servers(handle.clone()));
                 window::follow_games(handle).await;
             });

@@ -41,15 +41,42 @@ export async function rename(i: Instance) {
 }
 
 export async function remove(i: Instance) {
+  let forGood = false;
   const yes = await confirm({
     title: t("shell.deleteTitle", { name: i.name }),
     body: t("shell.deleteBody"),
     confirm: t("shell.moveToTrash"),
+    icon: "trash-2",
+    other: { label: t("shell.deleteForGood"), icon: "x", run: () => (forGood = true) },
+  });
+  if (forGood) await removeForGood(i);
+  else if (yes) await toBin(i);
+}
+
+/** Can be taken back from the trash of the system, so there is no question. */
+export async function toBin(i: Instance) {
+  if (!(await toTrash("instances.delete", { id: i.id }))) return;
+  leave(i);
+  toast({ tone: "ok", title: t("shell.trashed", { name: i.name }) });
+}
+
+/** Without the trash, which people with full disks want to skip. */
+export async function removeForGood(i: Instance) {
+  const yes = await confirm({
+    title: t("shell.deleteForGoodTitle", { name: i.name }),
+    body: t("shell.deleteForGoodBody"),
+    confirm: t("shell.deleteForGood"),
     tone: "danger",
     icon: "trash-2",
   });
   if (!yes) return;
-  if (!(await toTrash("instances.delete", { id: i.id }))) return;
+  await callRaw("instances.delete", { id: i.id, permanent: true });
+  leave(i);
+  toast({ tone: "ok", title: t("shell.deletedForGood", { name: i.name }) });
+}
+
+/** The page of something that is gone. */
+function leave(i: Instance) {
   if (segments()[0] === "instance" && segments()[1] === i.id) navigate("/", { replace: true });
 }
 

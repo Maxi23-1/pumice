@@ -337,10 +337,9 @@ export function MenuButton(props: ButtonProps & { items: () => MenuEntry[]; alig
 const [contextMenu, setContextMenu] = createSignal<{ x: number; y: number; items: MenuEntry[] }>();
 
 /** `onContextMenu={(e) => openMenu(e, [...])}`. The entries may come later, from code that is not loaded yet. */
-export function openMenu(e: MouseEvent, items: MenuEntry[] | Promise<MenuEntry[]>) {
+export function openMenu(e: MouseEvent, items: MenuEntry[] | Promise<MenuEntry[]>, at = { x: e.clientX, y: e.clientY }) {
   e.preventDefault();
   e.stopPropagation();
-  const at = { x: e.clientX, y: e.clientY };
   if (Array.isArray(items)) setContextMenu({ ...at, items });
   else items.then((l) => setContextMenu({ ...at, items: l }), toastError);
 }
@@ -867,6 +866,8 @@ interface Confirm {
   confirm: string;
   tone?: Tone;
   icon?: IconName;
+  /** A second way to say yes. */
+  other?: { label: string; icon?: IconName; run: () => void };
   resolve: (v: boolean) => void;
 }
 const [confirmState, setConfirmState] = createSignal<Confirm>();
@@ -980,12 +981,19 @@ export function Overlays() {
             <Dialog
               open
               secure
-              width={440}
+              width={c.other ? 580 : 440}
               title={c.title}
               onClose={() => done(false)}
               footer={
                 <>
                   <Button onClick={() => done(false)}>{t("common.cancel")}</Button>
+                  <Show when={c.other}>
+                    {(o) => (
+                      <Button icon={o().icon} onClick={() => (o().run(), done(false))}>
+                        {o().label}
+                      </Button>
+                    )}
+                  </Show>
                   <Button tone={c.tone ?? "primary"} icon={c.icon} onClick={() => done(true)}>
                     {c.confirm}
                   </Button>

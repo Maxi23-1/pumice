@@ -88,7 +88,7 @@
   "source": "Fuente",
   "anySource": "Todas las fuentes",
   "busy": "Más de 10 jugadores en línea",
-  "cracked": "Incluir servidores que no verifican cuentas",
+  "cracked": "Aceptan cuentas no premium",
   "clearFilters": "Quitar filtros",
   "sourceDown": "{name} no responde, así que aquí faltan sus servidores.",
   "noneTitle": "Ningún servidor cumple con todo eso",
@@ -127,5 +127,6 @@
   "tag_buildbattle": "Batalla de construcción",
   "tag_recording-smp": "SMP para grabar",
   "tag_gens": "Generadores",
-  "hostingTitle": "Aquí vivirán tus propios servidores"
+  "hostingTitle": "Aquí vivirán tus propios servidores",
+  "saveToList": "Guardar en mis servidores"
 }

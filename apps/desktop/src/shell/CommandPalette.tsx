@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, For, type JSX, onCleanup, onMou
 import { Portal } from "solid-js/web";
 import { t } from "../lib/i18n";
 import { back, forward, navigate } from "../lib/router";
-import { gameOf, instances, NAV, setUi, themes, ui } from "../lib/state";
+import { gameOf, instances, NAV, setUi, themes } from "../lib/state";
 import { InstanceIcon } from "../ui/art";
 import { Icon, type IconName, Kbd, toastError } from "../ui/kit";
 import { play, stop } from "./actions";
@@ -59,7 +59,6 @@ function builtin(): Command[] {
   list.push(
     { id: "new", title: t("shell.newInstance"), words: "create add", group: t("shell.actions"), icon: "plus", hint: isMac ? "⌘ N" : "Ctrl N", run: () => openCreate() },
     { id: "import", title: t("shell.importPack"), words: "modpack mrpack zip code", group: t("shell.actions"), icon: "package-plus", run: () => openCreate("import") },
-    { id: "panel", title: t("shell.togglePanel"), group: t("shell.actions"), icon: "panel-right", run: () => setUi({ panel: { open: !ui().panel.open } }) },
     { id: "mode", title: t("shell.toggleMode"), words: "dark light", group: t("shell.actions"), icon: "sun", run: () => setUi({ mode: document.documentElement.dataset.mode === "dark" ? "light" : "dark" }) },
   );
   for (const th of themes()) list.push({ id: `theme:${th.id}`, title: t("shell.cmdTheme", { name: th.name }), group: t("shell.actions"), icon: "palette", run: () => setUi({ theme: th.id }) });

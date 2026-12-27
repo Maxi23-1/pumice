@@ -88,7 +88,7 @@
   "source": "Source",
   "anySource": "All sources",
   "busy": "10+ players online",
-  "cracked": "Include servers that do not check accounts",
+  "cracked": "Allow offline accounts",
   "clearFilters": "Clear filters",
   "sourceDown": "{name} is not answering, so its servers are missing here.",
   "noneTitle": "No server fits all of that",
@@ -127,5 +127,6 @@
   "tag_buildbattle": "Build battle",
   "tag_recording-smp": "Recording SMP",
   "tag_gens": "Generators",
-  "hostingTitle": "Your own servers will live here"
+  "hostingTitle": "Your own servers will live here",
+  "saveToList": "Save to my servers"
 }

@@ -7,7 +7,7 @@ import { t, tx } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { appSettings, waitTask } from "../lib/state";
 import { Head } from "../ui/art";
-import { Badge, Button, Callout, Checkbox, confirm, Dialog, Icon, MenuButton, type Status, TextField, toast, toastError } from "../ui/kit";
+import { Badge, Button, Callout, Checkbox, confirm, Dialog, Icon, MenuButton, type MenuEntry, openMenu, type Status, TextField, toast, toastError } from "../ui/kit";
 import { declareOwnership } from "./actions";
 
 export function AccountsPanel(props: { compact?: boolean }) {
@@ -39,13 +39,19 @@ export function AccountsPanel(props: { compact?: boolean }) {
     if (await confirm({ title: t("accounts.removeTitle", { name: a.name }), body: t("accounts.removeBody"), confirm: t("common.remove"), tone: "danger" })) await call("accounts.remove", { account: a.id });
   };
 
+  const menu = (a: AccountInfo): MenuEntry[] => [
+    !a.active && { label: t("accounts.use"), icon: "check", onSelect: () => call("accounts.setActive", { account: a.id }) },
+    a.kind === "microsoft" && { label: t("common.refresh"), icon: "refresh-cw", onSelect: () => call("accounts.refresh", { account: a.id }) },
+    { label: t("common.remove"), icon: "trash-2", tone: "danger", onSelect: () => removeAccount(a) },
+  ];
+
   return (
     <div class="col gap-l" data-secure>
       <Show when={list()?.length}>
         <div class="list">
           <For each={list()}>
             {(a) => (
-              <div class="list-row">
+              <div class="list-row" onContextMenu={(e) => openMenu(e, menu(a))}>
                 <Head account={a.id} size={40} />
                 <div class="grow">
                   <b>{a.name}</b>
@@ -65,10 +71,7 @@ export function AccountsPanel(props: { compact?: boolean }) {
                   size="s"
                   icon="ellipsis-vertical"
                   tip={t("common.more")}
-                  items={() => [
-                    a.kind === "microsoft" && { label: t("common.refresh"), icon: "refresh-cw" as const, onSelect: () => call("accounts.refresh", { account: a.id }) },
-                    { label: t("common.remove"), icon: "trash-2" as const, tone: "danger" as const, onSelect: () => removeAccount(a) },
-                  ]}
+                  items={() => menu(a)}
                 />
               </div>
             )}

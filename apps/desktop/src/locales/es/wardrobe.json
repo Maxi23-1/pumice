@@ -28,7 +28,7 @@
   "wearTitle": "Usar {name}",
   "wearIn": "{count, one: Usarla en # instancia, other: Usarla en # instancias}",
   "takeOff": "Quitarla",
-  "offlineTitle": "{name} es una cuenta sin conexión",
+  "offlineTitle": "{name} es una cuenta no premium",
   "offlineBody": "Solo tú ves esta skin, en esta computadora, en las instancias que elijas. Pumice les pone un pequeño paquete de recursos. Si quieres una skin que todos vean, inicia sesión con Microsoft.",
   "allInstances": "Todas las instancias",
   "reset": "Volver a la skin predeterminada",

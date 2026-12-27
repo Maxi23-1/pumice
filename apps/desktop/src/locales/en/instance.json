@@ -520,5 +520,16 @@
   "pickOther": "Choose something else first",
   "versionChanged": "Now on {version}",
   "seeMods": "See mods",
-  "versionNow": "Now"
+  "versionNow": "Now",
+  "deleteForGoodHint": "Erases it now, with its worlds, without going through the trash. There is no way back.",
+  "set_shared": "Shared files",
+  "sharedOffer": "Use the same keys, settings and packs everywhere",
+  "sharedOfferBody": "Choose what this instance shares with your others: controls, video settings, servers, packs, or any file. Change it once, and it changes in all of them.",
+  "sharedAlone": "When you have a second instance, both can share controls, settings, servers, packs or any file.",
+  "sharedStart": "Choose what to share",
+  "sharedWith": "Shares with {name}",
+  "sharedWithMany": "{count, one: Shares with # instance, other: Shares with # instances}",
+  "sharedMore": "Share something else",
+  "sharedHint": "What you change here also changes in the other instances of the group. You decide what is shared.",
+  "sharedTitle": "Shared with other instances"
 }

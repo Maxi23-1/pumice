@@ -27,7 +27,8 @@ pub fn subscribe(pumice: State<'_, Pumice>, channel: Channel<Vec<Event>>) {
 /// The first frame is painted: show the window. Returns milliseconds since process start, the
 /// number the benchmark harness records as cold start.
 #[tauri::command]
-pub fn ui_ready(app: AppHandle, shell: State<'_, Shell>) -> u64 {
+pub fn ui_ready(app: AppHandle, shell: State<'_, Shell>, marks: std::collections::BTreeMap<String, f64>) -> u64 {
+    crate::marks::add_page(marks);
     shell.show(&app)
 }
 

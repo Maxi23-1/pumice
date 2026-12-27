@@ -1019,7 +1019,6 @@
     /* ==== hotbar ==== */
     .app {
       --dock: calc(var(--u) * 50);
-      --panel: calc(var(--u) * 152);
       --bar: calc(var(--u) * 24);
       --gutter: calc(var(--u) * 5);
       background: none;
@@ -1154,7 +1153,7 @@
       }
     }
 
-    /* ==== page and side panel ==== */
+    /* ==== page ==== */
     .main {
       background: rgb(0 0 0 / 0.45);
       box-shadow:
@@ -1179,43 +1178,6 @@
         margin-bottom: calc(var(--u) * 6);
       }
     }
-    .panel {
-      padding: calc(var(--u) * 7);
-      gap: calc(var(--u) * 9);
-      background: var(--bk-slate) #38383c;
-      box-shadow:
-        inset 0 0 0 var(--u) #000,
-        inset 0 calc(var(--u) * -3) 0 0 #1f1f22,
-        inset calc(var(--u) * 3) calc(var(--u) * 3) 0 0 #77777e,
-        inset calc(var(--u) * -3) 0 0 0 #1f1f22;
-      h3 {
-        margin-bottom: calc(var(--u) * 4);
-      }
-      .slot {
-        background: rgb(0 0 0 / 0.42);
-        box-shadow: var(--bk-sunken);
-        padding: calc(var(--u) * 6);
-      }
-      .slot > [title] {
-        border-radius: 0 !important;
-        box-shadow: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 0 rgb(0 0 0 / 0.4), inset var(--u) var(--u) 0 0 rgb(255 255 255 / 0.3);
-      }
-      .menu-item {
-        padding-inline: calc(var(--u) * 3);
-        gap: calc(var(--u) * 3);
-      }
-    }
-    .account-btn {
-      gap: calc(var(--u) * 5);
-      padding: calc(var(--u) * 5) calc(var(--u) * 6);
-      background: rgb(0 0 0 / 0.42);
-      box-shadow: var(--bk-sunken);
-      &:hover {
-        background: rgb(0 0 0 / 0.6);
-        box-shadow: inset 0 0 0 var(--u) #fff;
-      }
-    }
-
     .palette {
       margin-top: calc(var(--u) * 44);
       padding: calc(var(--u) * 5);

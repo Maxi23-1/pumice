@@ -10,10 +10,10 @@ import { Dock } from "./Dock";
 import { DropHost } from "./DropHost";
 import { LooksHost } from "./looks";
 import { useUpdateCheck } from "../lib/updates";
+import { useContextMenu } from "./context";
 import { useNotices } from "./notices";
 import { PluginHost } from "./PluginSlots";
 import { QuitDialog } from "./QuitDialog";
-import { SidePanel } from "./SidePanel";
 import { TitleBar } from "./TitleBar";
 import { ready, watchRest } from "./window";
 import Home from "../pages/home/Home";
@@ -51,6 +51,7 @@ export function App() {
   };
   onMount(start);
   onMount(watchRest);
+  useContextMenu();
   return (
     <>
       <Switch>
@@ -91,7 +92,7 @@ function Shell() {
     queueMicrotask(() => (scroller.scrollTop = y));
   });
   return (
-    <div class="app" data-dock={ui().dock.side} data-panel={ui().panel.side} data-part="app">
+    <div class="app" data-dock={ui().dock.side} data-part="app">
       <TitleBar />
       <Dock />
       <main class="main" data-part="main">
@@ -115,9 +116,6 @@ function Shell() {
           </ErrorBoundary>
         </div>
       </main>
-      <Show when={ui().panel.open}>
-        <SidePanel />
-      </Show>
       <DropHost />
       <CommandPalette />
       <CreateHost />

@@ -8,20 +8,20 @@ export interface InstanceTab {
   id: string;
   icon: IconName;
   component: Component;
-  /** A small number next to the label. Zero shows nothing. */
-  badge?: (d: InstData) => number;
+  /** A small number next to the label. Zero shows nothing, undefined is not known yet. */
+  badge?: (d: InstData) => number | undefined;
   /** Colour of the number. */
   tone?: "warn" | "accent";
 }
 
 export const TABS: InstanceTab[] = [
   { id: "overview", icon: "layout-dashboard", component: lazy(() => import("./Overview")) },
-  { id: "content", icon: "blocks", component: lazy(() => import("./content/Content")), badge: (d) => d.updatable().length },
+  { id: "content", icon: "blocks", component: lazy(() => import("./content/Content")), badge: (d) => (d.updates() ? d.updatable().length : undefined) },
   {
     id: "compat",
     icon: "shield-check",
     component: lazy(() => import("./compat/Compat")),
-    badge: (d) => d.compat()?.findings.filter((f) => f.certainty !== "information").length ?? 0,
+    badge: (d) => d.compat()?.findings.filter((f) => f.certainty !== "information").length,
     tone: "warn",
   },
   { id: "worlds", icon: "globe", component: lazy(() => import("./Worlds")) },

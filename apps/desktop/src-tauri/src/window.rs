@@ -82,8 +82,9 @@ impl Shell {
         if !self.shown.swap(true, Ordering::Relaxed) {
             tracing::info!("window ready after {ms} ms");
             // The benchmark harness asks for this line and for an early exit.
-            if std::env::var_os("PUMICE_BENCH_COLD_START").is_some() {
-                println!("{{\"coldStartMs\":{ms}}}");
+            if crate::marks::wanted() {
+                crate::marks::add("ready");
+                println!("{}", serde_json::json!({ "coldStartMs": ms, "marks": crate::marks::take() }));
             }
         }
         ms
@@ -116,6 +117,8 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     if paths.is_portable() {
         builder = builder.data_directory(paths.root().join("webview"));
     }
+    // Pasting from our own menu. Only our own page runs in this window.
+    builder = builder.enable_clipboard_access();
     let win = builder.build()?;
     let handle = app.clone();
     win.on_window_event(move |e| {
