@@ -300,7 +300,7 @@ pub async fn kill(p: &Pumice, session: String, force: bool, mode: Mode) -> Resul
 pub async fn crash(p: &Pumice, instance: String, file: Option<PathBuf>, mode: Mode) -> Result<()> {
     let v = out::call(p, "crash.analyze", json!({ "instance": instance, "file": file }), mode).await?;
     show(v, mode, |v| {
-        let found = rows(&v["findings"]);
+        let found = rows(&v["diagnoses"]);
         if found.is_empty() {
             return out::text("Nothing in the logs explains a crash.");
         }
@@ -308,7 +308,13 @@ pub async fn crash(p: &Pumice, instance: String, file: Option<PathBuf>, mode: Mo
             out::text(field("title")(f));
             out::text(format!("  {}", field("explanation")(f)));
             for x in rows(&f["fixes"]) {
-                out::text(format!("  - {}: pumice call {} '{}'", field("label")(x), field("method")(x), x["params"]));
+                let action = &x["action"];
+                let how = match action["type"].as_str() {
+                    Some("call") => format!(": pumice call {} '{}'", field("method")(action), action["params"]),
+                    Some("link") => format!(": {}", field("url")(action)),
+                    _ => String::new(),
+                };
+                out::text(format!("  - {}{how}", field("label")(x)));
             }
         }
     })
@@ -361,10 +367,12 @@ pub async fn search(p: &Pumice, a: SearchArgs, mode: Mode) -> Result<()> {
         "gameVersions": a.mc_version, "loaders": a.loader, "providers": a.source, "openSource": a.open_source, "limit": a.limit,
     });
     show(out::call(p, "content.search", v, mode).await?, mode, |v| {
-        let id = |v: &Value| format!("{}:{}", field("provider")(v), if v["slug"].is_string() { field("slug")(v) } else { field("id")(v) });
+        let id = |v: &Value| {
+            format!("{}:{}", field("provider")(v), if v["slug"].is_string() { field("slug")(v) } else { field("projectId")(v) })
+        };
         out::table(
             rows(&v["hits"]),
-            &[("PROJECT", &id as F), ("NAME", &field("title")), ("DOWNLOADS", &field("downloads")), ("SUMMARY", &field("summary"))],
+            &[("PROJECT", &id as F), ("NAME", &field("title")), ("DOWNLOADS", &field("downloads")), ("SUMMARY", &field("description"))],
         );
     })
 }
@@ -374,6 +382,22 @@ fn project(s: &str) -> Value {
     let (s, version) = s.rsplit_once('@').map_or((s, None), |(a, b)| (a, Some(b)));
     let (provider, id) = s.split_once(':').unwrap_or(("modrinth", s));
     json!({ "provider": provider, "projectId": id, "versionId": version })
+}
+
+/// What was added: the plan of projects, the outcome of each file, or a list with both.
+fn added(v: &Value) {
+    for s in rows(&v["plan"]["steps"]) {
+        out::text(format!("{} {}", field("title")(s), field("version")(s)).trim_end());
+    }
+    for x in rows(v) {
+        if x["outcome"].is_string() {
+            let e = &x["entry"];
+            let name = if e.is_object() { format!("{} {}", field("name")(e), field("version")(e)) } else { field("path")(x) };
+            out::text(format!("{} {}", name.trim_end(), field("error.message")(x)).trim_end());
+        } else {
+            added(x);
+        }
+    }
 }
 
 pub async fn add(p: &Pumice, instance: String, items: Vec<String>, dry_run: bool, force: bool, mode: Mode) -> Result<()> {
@@ -391,12 +415,7 @@ pub async fn add(p: &Pumice, instance: String, items: Vec<String>, dry_run: bool
         );
     }
     let v = if all.len() == 1 { all.remove(0) } else { Value::Array(all) };
-    show(v, mode, |v| {
-        let steps = if v["plan"].is_object() { &v["plan"]["steps"] } else { &v["installed"] };
-        for s in rows(steps) {
-            out::text(format!("{} {}", field("name")(s), field("version")(s)).trim_end());
-        }
-    })
+    show(v, mode, added)
 }
 
 #[derive(Subcommand)]
@@ -458,11 +477,14 @@ pub async fn content(p: &Pumice, c: ContentCmd, mode: Mode) -> Result<()> {
         ContentCmd::List { instance, kind } => {
             let mut v = out::call(p, "content.list", json!({ "instance": instance }), mode).await?;
             if let (Some(k), Some(list)) = (kind, v.as_array_mut()) {
-                list.retain(|e| e["kind"] == k.api().as_str());
+                list.retain(|e| e["entry"]["kind"] == k.api().as_str());
             }
             show(v, mode, |v| {
-                let on = |v: &Value| if v["enabled"] == false { "off".to_string() } else { "on".into() };
-                out::table(rows(v), &[("PATH", &field("path") as F), ("NAME", &field("name")), ("VERSION", &field("version")), ("", &on)]);
+                let on = |v: &Value| if v["entry"]["enabled"] == false { "off".to_string() } else { "on".into() };
+                out::table(
+                    rows(v),
+                    &[("PATH", &field("entry.path") as F), ("NAME", &field("entry.name")), ("VERSION", &field("entry.version")), ("", &on)],
+                );
             })
         }
         ContentCmd::Remove { instance, paths, yes } => {
@@ -498,7 +520,7 @@ pub async fn content(p: &Pumice, c: ContentCmd, mode: Mode) -> Result<()> {
             show(out::call(p, "content.checkUpdates", json!({ "instance": instance, "paths": paths }), mode).await?, mode, |v| {
                 out::table(
                     rows(&v["updates"]),
-                    &[("NAME", &field("name") as F), ("NOW", &field("current")), ("NEW", &field("version.version"))],
+                    &[("NAME", &field("name") as F), ("NOW", &field("current")), ("NEW", &field("version.number"))],
                 );
             })
         }
@@ -507,7 +529,7 @@ pub async fn content(p: &Pumice, c: ContentCmd, mode: Mode) -> Result<()> {
             if all.is_empty() {
                 out::text("No problems found.");
             }
-            all.iter().for_each(|x| out::text(field("text")(x)));
+            all.iter().for_each(|x| out::text(field("message")(x)));
         }),
         ContentCmd::Impact { instance, paths } => {
             show(out::call(p, "worlds.impact", json!({ "instance": instance, "paths": paths }), mode).await?, mode, impact_text)
@@ -701,7 +723,12 @@ pub async fn world(p: &Pumice, c: WorldCmd, mode: Mode) -> Result<()> {
         WorldCmd::List { instance } => show(out::call(p, "worlds.list", json!({ "instance": instance }), mode).await?, mode, |v| {
             out::table(
                 rows(v),
-                &[("FOLDER", &field("folder") as F), ("NAME", &field("name")), ("MODE", &field("mode")), ("VERSION", &field("version"))],
+                &[
+                    ("FOLDER", &field("folder") as F),
+                    ("NAME", &field("name")),
+                    ("MODE", &field("gameMode")),
+                    ("VERSION", &field("version")),
+                ],
             );
         }),
         WorldCmd::Backup { instance, world } => {
@@ -711,7 +738,7 @@ pub async fn world(p: &Pumice, c: WorldCmd, mode: Mode) -> Result<()> {
         }
         WorldCmd::Backups { instance, world } => {
             show(out::call(p, "worlds.backups", json!({ "instance": instance, "world": world }), mode).await?, mode, |v| {
-                let size = |v: &Value| out::bytes(v["bytes"].as_u64().unwrap_or(0));
+                let size = |v: &Value| out::bytes(v["size"].as_u64().unwrap_or(0));
                 out::table(rows(v), &[("ID", &field("id") as F), ("REASON", &field("reason")), ("SIZE", &size)]);
             })
         }
@@ -755,8 +782,13 @@ pub async fn timeline(p: &Pumice, c: TimelineCmd, mode: Mode) -> Result<()> {
         TimelineCmd::List { instance } => {
             let v = out::call(p, "timeline.list", json!({ "instance": instance }), mode).await?;
             return show(v, mode, |v| {
-                let list = if v.is_array() { v } else { &v["entries"] };
-                out::table(rows(list), &[("ID", &field("id") as F), ("WHY", &field("reason")), ("LABEL", &field("label"))]);
+                let what = |v: &Value| {
+                    rows(&v["changes"]["headline"]).iter().map(|t| t["en"].as_str().unwrap_or_default()).collect::<Vec<_>>().join(", ")
+                };
+                out::table(
+                    rows(&v["entries"]),
+                    &[("ID", &field("id") as F), ("WHY", &field("reason")), ("CHANGES", &what), ("LABEL", &field("label"))],
+                );
             });
         }
         TimelineCmd::Snapshot { instance, label } => ("timeline.snapshot", json!({ "instance": instance, "label": label })),

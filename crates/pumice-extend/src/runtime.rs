@@ -501,6 +501,10 @@ fn settle_text(id: u64, result: Result<String>) -> String {
 }
 
 fn describe(v: &rquickjs::Value<'_>) -> String {
+    if v.is_null() {
+        // With no memory left there is none for an error either, so the engine throws this.
+        return "null, which also means that the memory ran out".into();
+    }
     match v.as_exception() {
         Some(e) => format!("{}\n{}", e.message().unwrap_or_default(), e.stack().unwrap_or_default()),
         None => v.as_string().and_then(|s| s.to_string().ok()).unwrap_or_else(|| "a value that is not an error".into()),

@@ -207,7 +207,9 @@ async fn runaway_scripts_are_stopped() {
         // The limit is 2 s. Test machines are busy, so only a missing limit counts as a failure.
         assert!(t.elapsed() < Duration::from_secs(20), "{name} took {:?}", t.elapsed());
         tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(e.log(&id).await.contains("without a pause"), "{name}: {}", e.log(&id).await);
+        // A fast engine fills its memory with an endless chain of promises before the time is up.
+        let log = e.log(&id).await;
+        assert!(log.contains("without a pause") || name == "jobs" && log.contains("memory ran out"), "{name}: {log}");
         // The next command starts a fresh runtime.
         assert_eq!(e.run(&id, "go", json!("return 7")).await.unwrap(), 7, "{name}");
     }
