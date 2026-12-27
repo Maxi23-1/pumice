@@ -23,6 +23,10 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
 | Horizon | Signature, download and preparation work, and its menu opened when started by hand. Not started with the Play button |
 | Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
+| More kinds of server | Leaf, Purpur, SpongeVanilla, Mohist 1.20.1, Youer 1.21.1 and Arclight NeoForge 1.21.1 were installed, started, asked for their status and stopped. They had no plugins or mods |
+| A server from an instance with mods | Fabric 1.21.1 with 15 mods: the five for the game only stayed out. With one library switched off on purpose, the first start failed, Pumice took out the mod that needed it, and the second start worked |
+| Inviting friends | A stand-in that only answers status requests was reached from the internet through e4mc in about 90 ms. No real player joined |
+| Closing Pumice with a server open (Windows) | The question, going on in the background without the window, coming back, and saving and stopping the server |
 | Modrinth and Hangar | Search, filters, installation with dependencies, updates and modpacks against the real services |
 | Resource pack merging | Six packs from Modrinth with 9,182 files, merged in half a second, and every picture compared pixel by pixel. A merge of two packs (5,109 files, 0.9 s) was looked at in the game: colours from one, textures from the other |
 | World editor, map and backups | Copies of a 26.2 and a 1.21.1 world: 24,659 chunks read, and about 310 data files written back byte for byte |
@@ -35,12 +39,13 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 |---|---|
 | Sign in with Microsoft, official skins and capes, online play with a Microsoft account | Microsoft has to approve the application id of a new launcher first. The code follows the published flow and is tested against a local copy of the servers. See [microsoft-login.md](microsoft-login.md) |
 | CurseForge search, downloads and updates | Needs an API key that belongs to the project. Written against the documentation and tested with recorded answers |
-| Tunnels: playit.gg with an account, bore against its public server, opening the port of a router | They open the computer to the internet, so they were not tried unattended |
+| Tunnels: playit.gg with an account, opening the port of a router, bore against its public server | The first two open the computer to the internet or need an account. bore.pub was down during the tests |
+| Pumice in the background: the menu of its icon, stopping servers when Windows shuts down, desktops without a tray | Written and compiled, but nobody clicked the menu or shut a computer down |
 | macOS beyond the automated tests: installers, the web view, the keychain, the tray | No such computer was at hand |
 | Linux on a real desktop: `.deb` and `.rpm` packages, keychain, tray, graphics drivers | Only the AppImage and the command line tool were tried, see above |
 | Windows on ARM | Built and unit tested by GitHub only |
 | Imports from Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and others | Only the Modrinth App was imported for real. The importers follow their documented formats and are tested with files made after them |
-| Spigot servers (built with BuildTools), Purpur and Folia servers | Not started. Quilt and Forge servers were started only up to the question about the EULA |
+| Spigot (built with BuildTools), Folia, Pufferfish, DivineMC, Leaves, Canvas, SpongeNeo, SpongeForge, Arclight for Forge and Fabric | Not started. Quilt and Forge servers were started only up to the question about the EULA |
 | OptiFine in a real game | Its file has to be downloaded by hand from its page, so only the installer was tested, with a stand-in |
 | Opening an export of Pumice in other launchers | Checked against the format descriptions only |
 
