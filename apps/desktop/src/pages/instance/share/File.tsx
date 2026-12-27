@@ -38,6 +38,7 @@ export function File() {
   const [name, setName] = createSignal(d.inst().name);
   const [version, setVersion] = createSignal("1.0.0");
   const [summary, setSummary] = createSignal("");
+  const [withNotes, setWithNotes] = createSignal(false);
   // Only what differs from the suggestion, so that another format keeps the choices.
   const [picks, setPicks] = createSignal<ReadonlyMap<string, boolean>>(new Map());
   const [allowed, setAllowed] = createSignal<ReadonlySet<string>>(new Set());
@@ -89,6 +90,7 @@ export function File() {
       format: format(),
       include: taken().map((i) => i.path),
       embed: [...allowed()],
+      notes: withNotes(),
       name: name().trim() || null,
       version: version().trim() || null,
       summary: summary().trim() || null,
@@ -228,13 +230,7 @@ export function File() {
           )}
         </For>
         <Show when={(format() === "pumice" || format() === "multimc") && d.inst().notes?.trim()}>
-          <div class="sh-warn" data-tone="warn">
-            <Icon name="notebook-pen" size={18} />
-            <div>
-              <b>{t("share.warn_notes")}</b>
-              <span class="soft">{t("share.warn_notesBody")}</span>
-            </div>
-          </div>
+          <Checkbox label={t("share.withNotes")} checked={withNotes()} onChange={setWithNotes} />
         </Show>
         <Show when={unclear().length}>
           <div class="sh-warn" data-tone="warn">

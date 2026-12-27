@@ -323,6 +323,9 @@ pub struct ExportParams {
     /// permission to share.
     #[serde(default)]
     pub embed: Vec<String>,
+    /// Also hand over the notes of the instance, in the formats that have room for them.
+    #[serde(default)]
+    pub notes: bool,
     #[serde(default = "yes")]
     pub identify: bool,
 }
@@ -413,7 +416,10 @@ pub async fn export_now(ctx: &Ctx, inst: &Instance, p: ExportParams, task: &Task
         find_addresses(ctx, &mut plan).await?;
     }
     let java = crate::game::required_java(ctx, &inst.mc_version).await;
-    let (inst, dir, t) = (inst.clone(), ctx.paths.instance(&inst.id), task.clone());
+    let (mut inst, dir, t) = (inst.clone(), ctx.paths.instance(&inst.id), task.clone());
+    if !p.notes {
+        inst.notes.clear();
+    }
     task.stage(text!("task.packs.write", "Writing the file"));
     fsx::blocking(move || {
         let name = p.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&inst.name).to_string();

@@ -574,6 +574,9 @@ pub enum PackCmd {
         /// Paths or globs. A sensible choice is made when left out.
         #[arg(long)]
         include: Vec<String>,
+        /// Also hand over the notes of the instance.
+        #[arg(long)]
+        notes: bool,
     },
     /// Turn an instance into a code that needs no server.
     Share { instance: String },
@@ -595,9 +598,9 @@ pub async fn pack(p: &Pumice, c: PackCmd, mode: Mode) -> Result<()> {
             out::pretty(&out::call(p, "packs.update", json!({ "instance": instance, "version": version, "dryRun": dry_run }), mode).await?);
             Ok(())
         }
-        PackCmd::Export { instance, path, format, include } => {
+        PackCmd::Export { instance, path, format, include, notes } => {
             let path = std::path::absolute(path)?;
-            let v = json!({ "instance": instance, "path": path, "format": format!("{format:?}").to_lowercase(), "include": include });
+            let v = json!({ "instance": instance, "path": path, "format": format!("{format:?}").to_lowercase(), "include": include, "notes": notes });
             show(out::call(p, "packs.export", v, mode).await?, mode, |_| out::text(path.to_string_lossy()))
         }
         PackCmd::Share { instance } => {

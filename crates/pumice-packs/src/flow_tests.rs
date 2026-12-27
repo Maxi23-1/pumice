@@ -668,6 +668,7 @@ async fn exported(w: &World, i: &Instance, format: ExportFormat, name: &str, inc
         path: w.path(name),
         optional_mods: vec!["mods/open.jar".into()],
         embed: vec![],
+        notes: include.is_empty(),
         identify: false,
     };
     let t = export::export(&w.ctx, p).unwrap();
@@ -779,6 +780,7 @@ async fn exports_are_deterministic_and_come_back() {
     assert!(r.left_out.iter().any(|l| l.path == "config/ias.json" && l.reason == LeftOutReason::Private));
     let back = w.install_path(r.path).await.unwrap();
     assert!(w.game(&back).join("saves/World/region/r.0.0.mca").is_file());
+    assert_eq!(back.notes, "", "notes go along only when asked");
 }
 
 #[tokio::test]
