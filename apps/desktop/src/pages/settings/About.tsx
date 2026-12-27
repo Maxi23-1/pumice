@@ -1,24 +1,17 @@
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { callRaw, inApp } from "../../api/client";
 import { copyText, openExternal } from "../../lib/files";
 import { bytes, t } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
+import { checkForUpdate, installUpdate, update } from "../../lib/updates";
 import { Logo } from "../../ui/art";
 import { Button, Callout, Setting, toast } from "../../ui/kit";
 import { Group } from "./parts";
 
 const REPO = "https://github.com/Maxi23-1/pumice";
 
-interface Update {
-  version: string;
-  notes: string;
-}
-
 export default function About() {
   const info = useQuery("app.info");
-  const [update, setUpdate] = createSignal<Update | null>();
-  const invoke = async <T,>(cmd: string) => (await import("@tauri-apps/api/core")).invoke<T>(cmd);
-  const check = async () => setUpdate(await invoke<Update | null>("update_check"));
   const diagnostics = async () => {
     await copyText((await callRaw("app.diagnostics")) as string);
     toast({ tone: "ok", title: t("common.copied"), body: t("settings.diagnosticsCopied") });
@@ -35,7 +28,7 @@ export default function About() {
           </p>
         </div>
         <Show when={inApp}>
-          <Button tone="soft" icon="refresh-cw" onClick={check}>
+          <Button tone="soft" icon="refresh-cw" onClick={checkForUpdate}>
             {t("settings.checkNow")}
           </Button>
         </Show>
@@ -47,12 +40,25 @@ export default function About() {
               tone="accent"
               title={t("settings.updateReady", { version: u().version })}
               actions={
-                <Button tone="primary" onClick={() => invoke("update_install")}>
-                  {t("settings.updateNow")}
-                </Button>
+                <Show
+                  when={u().canInstall}
+                  fallback={
+                    <Button tone="primary" icon="external-link" onClick={() => openExternal(`${REPO}/releases/latest`)}>
+                      {t("common.open")}
+                    </Button>
+                  }
+                >
+                  <Button tone="primary" onClick={installUpdate}>
+                    {t("settings.updateNow")}
+                  </Button>
+                </Show>
               }
             >
-              {u().notes}
+              <Show when={u().notes.startsWith("https://")} fallback={u().notes}>
+                <Button size="s" tone="ghost" icon="external-link" onClick={() => openExternal(u().notes)}>
+                  {t("discover.whatsNew")}
+                </Button>
+              </Show>
             </Callout>
           )}
         </Show>
