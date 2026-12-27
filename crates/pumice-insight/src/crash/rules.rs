@@ -201,7 +201,7 @@ fn update_mods() -> FixTemplate {
         text!("crash.fix.updateMods", "Update your mods"),
         text!(
             "crash.fix.updateMods.detail",
-            "Open the Mods tab and update everything. Mods made for the same Minecraft version and up to date rarely break each other."
+            "Open the Content tab and update everything. Mods made for the same Minecraft version and up to date rarely break each other."
         ),
     )
 }
@@ -498,7 +498,7 @@ fn dependencies() -> Vec<Rule> {
             ..manual(
                 "right-version",
                 text!("crash.fix.rightVersion", "Get {mod} for your Minecraft version"),
-                text!("crash.fix.rightVersion.detail", "Open the Mods tab and choose another version of the mod. If there is none, the mod does not support your Minecraft yet."),
+                text!("crash.fix.rightVersion.detail", "Open the Content tab and choose another version of the mod. If there is none, the mod does not support your Minecraft yet."),
             )
         })
         .fix(disable_mod())
@@ -612,7 +612,7 @@ fn dependencies() -> Vec<Rule> {
         .fix(manual(
             "remove-duplicate",
             text!("crash.fix.removeDuplicate", "Remove the older copy"),
-            text!("crash.fix.removeDuplicate.detail", "Open the Mods tab, sort by name, and look for a mod that appears twice."),
+            text!("crash.fix.removeDuplicate.detail", "Open the Content tab, sort by name, and look for a mod that appears twice."),
         ))
         .beats(&["exit-1", "module-conflict"]),
         Rule::new(
@@ -974,7 +974,7 @@ fn files() -> Vec<Rule> {
             ..manual(
                 "reinstall-mod",
                 text!("crash.fix.reinstallMod", "Download {mod} again"),
-                text!("crash.fix.reinstallMod.detail", "Remove the mod in the Mods tab and install it again."),
+                text!("crash.fix.reinstallMod.detail", "Remove the mod in the Content tab and install it again."),
             )
         })
         .fix(disable_mod())

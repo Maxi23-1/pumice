@@ -534,7 +534,7 @@
   "yourMods": "Your mods and data packs",
   "fateFits": "{count, one: # comes along, other: # come along}",
   "fateGone": "{count, one: # has no version for it, other: # have no version for it}",
-  "fateUnknown": "{count, one: # nobody knows, other: # nobody knows}",
+  "fateUnknown": "{count, one: # unknown, other: # unknown}",
   "switchOffGone": "Switch off the ones without a version",
   "worldsWarn": "Worlds opened in a newer version cannot go back to an older one. Back them up if you care about them.",
   "changeTo": "Change to {version}",

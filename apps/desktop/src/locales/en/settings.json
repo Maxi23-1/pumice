@@ -175,7 +175,7 @@
   "memoryTooMuch": "This computer has {size}. Leave more for the system or everything will stutter.",
   "preset": "Java tuning",
   "presetHint": "How Java manages the game's memory.",
-  "presetFlags": "{count, one: See the # option and why it is there, other: See the # options and why they are there}",
+  "presetFlags": "{count, one: See the option and why it is there, other: See the # options and why they are there}",
   "gameWindow": "Game window",
   "fullscreen": "Start in full screen",
   "windowSize": "Window size",

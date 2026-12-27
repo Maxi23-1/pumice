@@ -134,8 +134,12 @@ export const compact = (n: number) =>
 export const percent = (n: number, digits = 0) =>
   intl(`p${digits}`, () => new Intl.NumberFormat(language(), { style: "percent", maximumFractionDigits: digits })).format(n);
 
+const UNITS: Record<string, string[]> = {
+  fr: ["o", "Ko", "Mo", "Go", "To"],
+  ru: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+};
 export function bytes(n: number): string {
-  const units = ["B", "KB", "MB", "GB", "TB"];
+  const units = UNITS[language()] ?? ["B", "KB", "MB", "GB", "TB"];
   let i = 0;
   while (n >= 1000 && i < units.length - 1) {
     n /= 1024;
