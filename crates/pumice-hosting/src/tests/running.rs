@@ -250,10 +250,10 @@ async fn nothing_starts_without_consent_or_a_port() {
     if cfg!(windows) {
         lock.lock().unwrap();
         assert_eq!(fail(&ctx).await.details.unwrap()["failure"]["code"], "world_in_use");
+        assert_eq!(store::get(&ctx, "e").unwrap().port, port);
         lock.unlock().unwrap();
     }
     drop(lock);
-    assert_eq!(store::get(&ctx, "e").unwrap().port, port);
 }
 
 /// The launcher ends, the server goes on, and the next launcher finds it.

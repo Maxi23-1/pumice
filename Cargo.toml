@@ -63,6 +63,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The script engine is C and unusably slow without optimisation, which upsets the time limits of plugins.
+[profile.dev.package.rquickjs-sys]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 lto = "fat"
