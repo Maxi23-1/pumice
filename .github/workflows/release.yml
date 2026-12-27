@@ -112,6 +112,9 @@ jobs:
 
   publish:
     needs: build
+    # Runners for macOS are scarce. A release without them is better than none; running the failed jobs
+    # again adds the missing files and updates the lists.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -122,6 +125,7 @@ jobs:
       - name: Checksums and updater manifest
         run: |
           mkdir dl && gh release download "$TAG" -D dl
+          ls dl/*x64-setup.exe dl/*amd64.AppImage dl/*amd64.deb
           node scripts/latest-json.mjs dl "$TAG" > dl/latest.json
           (cd dl && sha256sum $(ls | grep -v -e '\.sig$' -e SHA256SUMS) > SHA256SUMS)
           gh release upload "$TAG" dl/latest.json dl/SHA256SUMS --clobber

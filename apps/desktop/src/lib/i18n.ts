@@ -2,12 +2,13 @@ import { createSignal } from "solid-js";
 import { callRaw } from "../api/client";
 
 // English ships inside the bundle and is the fallback for every other language, which is loaded
-// on demand. One JSON file per namespace: `home.play` lives in locales/<lang>/home.json.
+// on demand. One JSON file per namespace: `home.play` lives in locales/<lang>/home.json. The core sends
+// its texts in English already, so en/backend.json is only for translators and stays out of the bundle.
 
 type Dict = Record<string, string>;
 export type Args = Record<string, string | number>;
 
-const english = import.meta.glob<Record<string, unknown>>("../locales/en/*.json", { eager: true, import: "default" });
+const english = import.meta.glob<Record<string, unknown>>(["../locales/en/*.json", "!../locales/en/backend.json"], { eager: true, import: "default" });
 const others = import.meta.glob<Record<string, unknown>>(["../locales/*/*.json", "!../locales/en/*.json"], {
   import: "default",
 });
