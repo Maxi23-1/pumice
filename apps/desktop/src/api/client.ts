@@ -1,5 +1,6 @@
 // Transport. In the app, calls go through Tauri IPC. In a normal browser (development and
 // automated UI checks) they go to `pumice serve`, which exposes the same registry over HTTP.
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type { ApiEvent, Methods } from "./types";
 
 export type Method = keyof Methods;
@@ -46,10 +47,6 @@ const bridge = (() => {
   return { url: saved("bridge") || "http://127.0.0.1:4777", token: saved("token") };
 })();
 
-type Core = typeof import("@tauri-apps/api/core");
-let core: Promise<Core> | undefined;
-const tauri = () => (core ??= import("@tauri-apps/api/core"));
-
 export async function call<M extends Method>(
   method: M,
   ...args: Record<string, never> extends Params<M> ? [params?: Params<M>] : [params: Params<M>]
@@ -60,7 +57,6 @@ export async function call<M extends Method>(
 /** Untyped variant for methods chosen at run time (fix buttons, plugins, the command palette). */
 export async function callRaw(method: string, params: unknown = {}): Promise<unknown> {
   if (inApp) {
-    const { invoke } = await tauri();
     try {
       return await invoke("rpc", { method, params: params ?? {} });
     } catch (e) {
@@ -109,7 +105,6 @@ const dispatch = (e: ApiEvent) => listeners.forEach((l) => l(e));
 
 async function start() {
   if (inApp) {
-    const { invoke, Channel } = await tauri();
     // The core batches events into one message per frame; see src-tauri/src/events.rs.
     const channel = new Channel<ApiEvent[]>();
     channel.onmessage = (batch) => batch.forEach(dispatch);

@@ -79,6 +79,8 @@ impl Shell {
             let _ = w.show();
             let _ = w.set_focus();
         }
+        #[cfg(windows)]
+        crate::splash::hide();
         if !self.shown.swap(true, Ordering::Relaxed) {
             tracing::info!("window ready after {ms} ms");
             // The benchmark harness asks for this line and for an early exit.
@@ -103,7 +105,9 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
     let shell = app.state::<Shell>();
     let resume = shell.hibernating.swap(false, Ordering::Relaxed);
     let config = app.config().app.windows.iter().find(|w| w.label == LABEL).cloned().unwrap_or_default();
-    let boot = serde_json::json!({ "route": route, "resume": resume });
+    // The page needs the settings before it can draw anything, so it does not have to ask for them.
+    let settings = app.state::<Pumice>().ctx.settings.get();
+    let boot = serde_json::json!({ "route": route, "resume": resume, "settings": *settings });
     let mut builder = WebviewWindowBuilder::from_config(app, &config)?.initialization_script(format!("window.__PUMICE__={boot}"));
     if cfg!(target_os = "macos") {
         #[cfg(target_os = "macos")]
@@ -150,6 +154,8 @@ pub fn open(app: &AppHandle, route: Option<String>) -> tauri::Result<()> {
         {
             tracing::warn!("the interface did not report ready in time");
             let _ = w.show();
+            #[cfg(windows)]
+            crate::splash::hide();
         }
     });
     Ok(())

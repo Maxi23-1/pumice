@@ -981,13 +981,13 @@ export function Overlays() {
             <Dialog
               open
               secure
-              width={c.other ? 580 : 440}
+              width={c.other ? 540 : 440}
               title={c.title}
               onClose={() => done(false)}
               footer={
                 <>
-                  <Button onClick={() => done(false)}>{t("common.cancel")}</Button>
-                  <Show when={c.other}>
+                  {/* With two ways to say yes, the cross in the corner is enough for no. */}
+                  <Show when={c.other} fallback={<Button onClick={() => done(false)}>{t("common.cancel")}</Button>}>
                     {(o) => (
                       <Button icon={o().icon} onClick={() => (o().run(), done(false))}>
                         {o().label}

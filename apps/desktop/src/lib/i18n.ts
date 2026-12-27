@@ -2,16 +2,13 @@ import { createSignal } from "solid-js";
 import { callRaw } from "../api/client";
 
 // English ships inside the bundle and is the fallback for every other language, which is loaded
-// on demand. One JSON file per namespace: `home.play` lives in locales/<lang>/home.json. The core sends
-// its texts in English already, so en/backend.json is only for translators and stays out of the bundle.
+// on demand. One JSON file per namespace: `home.play` lives in locales/<lang>/home.json. The build joins
+// them into one dictionary per language (scripts/languages.mjs).
+import en from "virtual:lang/en";
+import { languages as others } from "virtual:langs";
 
 type Dict = Record<string, string>;
 export type Args = Record<string, string | number>;
-
-const english = import.meta.glob<Record<string, unknown>>(["../locales/en/*.json", "!../locales/en/backend.json"], { eager: true, import: "default" });
-const others = import.meta.glob<Record<string, unknown>>(["../locales/*/*.json", "!../locales/en/*.json"], {
-  import: "default",
-});
 
 export const LANGUAGES: { id: string; name: string; dir?: "rtl" }[] = [
   { id: "en", name: "English" },
@@ -32,20 +29,7 @@ export const LANGUAGES: { id: string; name: string; dir?: "rtl" }[] = [
 ];
 
 export const availableLanguages = () =>
-  LANGUAGES.filter((l) => l.id === "en" || Object.keys(others).some((k) => k.startsWith(`../locales/${l.id}/`)));
-
-const nsOf = (path: string) => path.slice(path.lastIndexOf("/") + 1, -5);
-
-function flatten(value: Record<string, unknown>, prefix: string, out: Dict) {
-  for (const [k, v] of Object.entries(value)) {
-    const key = `${prefix}.${k}`;
-    if (typeof v === "string") out[key] = v;
-    else if (v && typeof v === "object") flatten(v as Record<string, unknown>, key, out);
-  }
-}
-
-const en: Dict = {};
-for (const [path, mod] of Object.entries(english)) flatten(mod, nsOf(path), en);
+  LANGUAGES.filter((l) => l.id === "en" || l.id in others);
 
 const [dict, setDict] = createSignal<Dict>(en);
 const [language, setLanguageSignal] = createSignal("en");
@@ -68,15 +52,10 @@ export function resolveLanguage(wanted: string): string {
 }
 
 export async function setLanguage(id: string) {
-  const next: Dict = {};
-  await Promise.all(
-    Object.entries(others)
-      .filter(([p]) => p.startsWith(`../locales/${id}/`))
-      .map(async ([p, load]) => flatten(await load(), nsOf(p), next)),
-  );
+  const next = id === "en" ? en : (await others[id]!()).default;
   plural = new Intl.PluralRules(id);
   speak = undefined;
-  setDict(id === "en" ? en : next);
+  setDict(next);
   setLanguageSignal(id);
   document.documentElement.lang = id;
   document.documentElement.dir = LANGUAGES.find((l) => l.id === id)?.dir ?? "ltr";

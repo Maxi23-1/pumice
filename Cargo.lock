@@ -3625,6 +3625,7 @@ dependencies = [
 name = "pumice-desktop"
 version = "0.2.1"
 dependencies = [
+ "image",
  "parking_lot 0.13.0",
  "pumice-core",
  "serde",

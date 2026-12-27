@@ -106,6 +106,9 @@ A panel describes what to show, and the launcher draws it with its own component
 theme. `render` returns the tree. When the user does something, `onEvent` gets the `action` of the
 element, and then `render` runs again.
 
+`location` says where it goes: `home` and `sidebar` on the start page (there is no side panel any more, since 0.3),
+`instance-tab` on the page of an instance, `settings` on the page of the plugin.
+
 ```js
 let count = 0;
 pumice.panels.register("counter", {

@@ -8,6 +8,8 @@ mod marks;
 mod portable;
 mod scheme;
 mod session;
+#[cfg(windows)]
+mod splash;
 mod trim;
 mod updates;
 mod window;
@@ -68,6 +70,9 @@ pub fn run() {
     };
 
     marks::add("core");
+    // Read while the web view starts, which takes longer.
+    let ctx = pumice.ctx.clone();
+    std::thread::spawn(move || ctx.instances.list());
 
     let app = tauri::Builder::default()
         // Must be the first plugin: a second launch hands over its arguments and exits.
@@ -104,6 +109,9 @@ pub fn run() {
         ])
         .setup(move |app| {
             marks::add("setup");
+            // Only now: a second start has handed over to the first one and is gone.
+            #[cfg(windows)]
+            splash::show();
             let handle = app.handle().clone();
             let link = std::env::args().find(|a| a.starts_with("pumice://"));
             window::open(&handle, link.as_deref().and_then(window::route_of_link))?;

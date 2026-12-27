@@ -129,8 +129,8 @@ export const instances = () => instanceStore.list;
 export const instancesLoaded = () => instanceStore.loaded;
 export const instanceById = (id: string | undefined | null) => instanceStore.list.find((i) => i.id === id);
 
-export async function loadInstances() {
-  const list = await call("instances.list");
+export async function loadInstances(asked = call("instances.list")) {
+  const list = await asked;
   // `reconcile` keeps untouched cards mounted, so a change to one instance redraws only that one.
   batch(() => {
     setInstanceStore("list", reconcile(list, { key: "id" }));
@@ -199,13 +199,17 @@ async function readGames() {
 }
 
 export async function boot() {
-  const s = await call("settings.get");
+  // Asked at once: what needs an answer does not wait for what does not need it.
+  const list = call("instances.list");
+  list.catch(() => {});
+  const s = (window.__PUMICE__?.settings as Settings | undefined) ?? (await call("settings.get"));
+  // Only good for the first look: a second try asks.
+  delete window.__PUMICE__?.settings;
   mark("settings");
   setSettingsStore("value", s);
-  await refreshLook();
   onSystemMode(() => void refreshLook());
   const lang = resolveLanguage(s.language ?? "");
-  if (lang !== "en") await setLanguage(lang);
+  await Promise.all([refreshLook(), lang !== "en" && setLanguage(lang)]);
   mark("language");
 
   onEvent((e) => {
@@ -247,7 +251,7 @@ export async function boot() {
     }
   });
 
-  await loadInstances();
+  await loadInstances(list);
   mark("instances");
   // The command line may have changed things meanwhile. The core answers with events, if at all.
   let looked = 0;

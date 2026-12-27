@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
 import solid from "vite-plugin-solid";
+import { languages } from "./scripts/languages.mjs";
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [solid(), languages()],
   base: "./",
   clearScreen: false,
   test: { environment: "node", include: ["src/**/*.test.ts"] },

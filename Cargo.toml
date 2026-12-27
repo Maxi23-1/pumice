@@ -79,11 +79,57 @@ opt-level = 3
 [profile.dev.package.sha1]
 opt-level = 3
 
+# Most of the code runs rarely and waits for disks and the network. Small, it is read from the disk and
+# checked by the virus scanner sooner, which is what people wait for at a start.
 [profile.release]
-opt-level = 3
+opt-level = "s"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
+
+# What works through megabytes stays fast.
+[profile.release.package.zlib-rs]
+opt-level = 3
+[profile.release.package.flate2]
+opt-level = 3
+[profile.release.package.zip]
+opt-level = 3
+[profile.release.package.sha1]
+opt-level = 3
+[profile.release.package.sha2]
+opt-level = 3
+[profile.release.package.md-5]
+opt-level = 3
+[profile.release.package.image]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.zune-jpeg]
+opt-level = 3
+[profile.release.package.image-webp]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.memchr]
+opt-level = 3
+[profile.release.package.regex-automata]
+opt-level = 3
+[profile.release.package.aho-corasick]
+opt-level = 3
+[profile.release.package.serde_json]
+opt-level = 3
+[profile.release.package.libsqlite3-sys]
+opt-level = 3
+[profile.release.package.rquickjs-sys]
+opt-level = 3
+[profile.release.package.aws-lc-sys]
+opt-level = 3
+[profile.release.package.pumice-content]
+opt-level = 3
+[profile.release.package.pumice-respack]
+opt-level = 3
+[profile.release.package.pumice-worlds]
+opt-level = 3
 
 # Quick optimised build for local checks and CI smoke tests.
 [profile.fast]

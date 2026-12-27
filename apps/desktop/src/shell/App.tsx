@@ -46,8 +46,12 @@ export function App() {
       setFailure(e);
       setState("failed");
     }
-    // Two frames: one for Solid to commit, one for the webview to paint. Then show the window.
-    requestAnimationFrame(() => requestAnimationFrame(() => void ready()));
+    // Two frames: one for Solid to commit, one for the webview to paint. Then show the window. A window
+    // that is still hidden can be left without frames for a while, so the clock may decide too.
+    let shown = false;
+    const show = () => shown || ((shown = true), void ready());
+    requestAnimationFrame(() => requestAnimationFrame(show));
+    setTimeout(show, 40);
   };
   onMount(start);
   onMount(watchRest);

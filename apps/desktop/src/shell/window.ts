@@ -1,5 +1,6 @@
 // Window controls. Outside the app these do nothing.
 import { createSignal } from "solid-js";
+import { invoke } from "@tauri-apps/api/core";
 import { inApp } from "../api/client";
 import { marks } from "../lib/marks";
 
@@ -15,7 +16,6 @@ export const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.us
 /** Tell the native side that the first frame is on screen, so it can show the window. */
 export async function ready() {
   if (!inApp) return;
-  const { invoke } = await import("@tauri-apps/api/core");
   await invoke("ui_ready", { marks });
   const w = await current();
   setMaximized(await w.isMaximized());
@@ -36,7 +36,6 @@ export function watchRest() {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       timer = undefined;
-      const { invoke } = await import("@tauri-apps/api/core");
       await invoke("ui_rest").catch(() => {});
     }, REST);
   };

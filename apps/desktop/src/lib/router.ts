@@ -11,7 +11,7 @@ interface Entry {
 declare global {
   interface Window {
     /** Set by the native side: a page to open, and whether the window is waking from hibernation. */
-    __PUMICE__?: { route?: string | null; resume?: boolean };
+    __PUMICE__?: { route?: string | null; resume?: boolean; settings?: unknown };
     __PUMICE_GO__?: (path: string) => void;
   }
 }
