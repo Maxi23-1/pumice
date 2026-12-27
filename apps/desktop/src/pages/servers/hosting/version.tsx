@@ -165,7 +165,7 @@ export function PortSelect(props: { value: number | undefined; onChange: (port: 
     const own = props.server ? props.value : undefined;
     const rest = [p.automatic, ...p.free].filter((x) => x !== own);
     return [
-      ...(own ? [{ value: String(own), label: String(own), hint: t("hosting.portNow") }] : [{ value: "", label: t("hosting.portAutomatic", { port: p.automatic }) }]),
+      ...(own ? [{ value: String(own), label: String(own), hint: t("hosting.portNow") }] : [{ value: "", label: t("hosting.portAutomatic", { port: String(p.automatic) }) }]),
       ...(own ? rest : rest.slice(1)).map((x) => ({ value: String(x), label: String(x), hint: x === 25565 ? t("hosting.portUsual") : t("hosting.portFree") })),
       { value: OTHER, label: t("hosting.other") },
     ];

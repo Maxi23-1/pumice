@@ -73,7 +73,7 @@
   "showTest": "Test versions",
   "earlyVersion": "{software} has no finished build for this version yet. {version} is safer.",
   "likeTitle": "{software} {version}, like your instance",
-  "likeBody": "{count, =0: Its mods, one: Its mod, other: Its # mods} and their settings are copied from {name}. Mods that only work in the game stay out.",
+  "likeBody": "The mods that belong on a server and their settings are copied from {name}.",
   "likeWorld": "The world was played with mods, so {count, =0: the mods, one: the mod, other: the # mods} of {name} come along. Your original stays as it is.",
   "memWhy_plain": "Good for a few friends, and it leaves enough to play on this computer.",
   "memWhy_mods": "Mods need more. It still leaves enough to play on this computer.",
@@ -415,7 +415,6 @@
   "dropBody": "You cannot go back to this moment any more, unless you get it out of the trash of your computer.",
 
   "sameHouse": "Friends in your house",
-  "overInternet": "Friends over the internet",
   "looking": "Looking at your network…",
   "startFirst": "Start the server first",
   "waitStart": "The server is still waking up",

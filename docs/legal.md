@@ -31,10 +31,11 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | Mojang | Game files, versions, Java, accounts, skins | Minecraft EULA |
 | Modrinth | Content and server directory | Public API |
 | CurseForge | Content | Needs an API key; authors can opt out of third-party downloads, and that is respected |
-| Hangar, PaperMC, Purpur | Server software and plugins | Public APIs |
+| Hangar, PaperMC, Purpur, Leaf, Pufferfish, DivineMC, Leaves, Canvas, Sponge, Arclight, MohistMC | Server software and plugins | Public interfaces of each project; downloaded on your click, never bundled |
 | Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
 | Eclipse Adoptium, Azul | Java builds | |
-| playit.gg | Optional tunnel | You install their program and accept their terms |
+| e4mc, bore.pub | Relays that let friends reach your server or world | Only after you agree. Free services of open-source projects. They carry the traffic and see the addresses of the players |
+| playit.gg | Optional tunnel with an address that stays | Never bundled: their program comes from their own release after your click, you sign in to your own account, and [their terms](https://playit.gg/terms) apply |
 
 Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
 never from addresses of your own network. There is no telemetry: Pumice sends nothing about you to anybody.

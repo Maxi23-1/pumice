@@ -73,7 +73,7 @@
   "showTest": "Versiones de prueba",
   "earlyVersion": "{software} todavía no tiene una compilación terminada para esta versión. {version} es más segura.",
   "likeTitle": "{software} {version}, como tu instancia",
-  "likeBody": "Se copian de {name} {count, =0: sus mods, one: su mod, other: sus # mods} y sus opciones. Los mods que solo funcionan en el juego quedan fuera.",
+  "likeBody": "Se copian de {name} los mods que van en un servidor y sus opciones.",
   "likeWorld": "El mundo se jugó con mods, así que {count, =0: vienen los mods, one: viene el mod, other: vienen los # mods} de {name}. Tu original queda como está.",
   "memWhy_plain": "Bien para algunos amigos, y queda suficiente para jugar en esta computadora.",
   "memWhy_mods": "Los mods necesitan más. Aun así queda suficiente para jugar en esta computadora.",
@@ -415,7 +415,6 @@
   "dropBody": "Ya no podrás volver a ese momento, a menos que lo saques de la papelera de tu computadora.",
 
   "sameHouse": "Amigos en tu casa",
-  "overInternet": "Amigos por internet",
   "looking": "Mirando tu red…",
   "startFirst": "Primero inicia el servidor",
   "waitStart": "El servidor todavía está despertando",

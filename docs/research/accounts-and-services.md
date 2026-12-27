@@ -17,7 +17,7 @@ No login was performed. Anything that needs a valid Minecraft token was only che
 2. **Register the Azure app and submit the form before writing login UI.** Until approval, the last login step fails with 403. (1.2)
 3. **Upload skins with multipart, not the JSON `url` form.** The JSON form was blocked at Mojang's edge in our probes. (2.1)
 4. **Aternos: link-out only.** Its ToS bans automation, and it now has its own partner launcher, Dawn. (5)
-5. **playit.gg: optional, user's own account, downloaded only on consent.** Version 2.x has a documented mode for running the daemon as a child of another program. Ask playit for written consent first. (4.1)
+5. **playit.gg: optional, user's own account, downloaded only on consent.** Version 2.x has a documented mode for running the daemon as a child of another program. The default way needs no account: relays of e4mc, then bore.pub. (4.1, 4.4)
 6. **Plugins: Rust enforces permissions, and plugin code must never run in the launcher's own webview realm.** On Windows, Tauri's IPC scripts are injected into every iframe, and any registered custom URI scheme counts as a *local* origin. (6)
 7. **Themes: design tokens by default.** Raw CSS is opt-in and sanitized. (7)
 
@@ -360,16 +360,16 @@ VERIFIED from the [playit-agent repo](https://github.com/playit-cloud/playit-age
 - Terms (2026-02-20): users 13+; §3.1 no circumventing limits, including API calls; **§3.4 no redistributing, bundling or white-labelling the service without prior written consent**.
 - No public partner program or partner API documentation was found. UNVERIFIED that none exists.
 
-**Reading of §3.4**: every user claiming an agent on *their own* account is probably fine, since we do not resell anything, but "bundled" is explicitly named. **Ask playit for written consent before release.** Never ship a shared Pumice account or key.
+**Reading of §3.4**: every user claiming an agent on *their own* account is ordinary use of their public program: we resell nothing and add no brand. "Bundled" is explicitly named, so Pumice never ships the agent: it is downloaded from their own release after a click, with a link to their terms. Never ship a shared Pumice account or key.
 
 ### 4.2 Alternatives
 
 | Option | Friend needs software? | Cost / limits | Verdict |
 |---|---|---|---|
-| **e4mc** (mod, MIT, Fabric/Forge/NeoForge/Quilt, up to 26.3) | No | free relay | Offer as "install mod" for LAN worlds |
+| **e4mc** (mod, MIT, Fabric/Forge/NeoForge/Quilt, up to 26.3) | No | free relay, address changes each time, no published terms or promise | **Default.** Pumice speaks its protocol itself (QUIC, ALPN `quiclime`; broker `broker.e4mc.link/getBestRelay`), so nobody installs the mod. VERIFIED live 2026-12-27: about 90 ms end to end |
 | **World Host** (mod, MIT) | No with proxy IP | tries UPnP, then relay | Last release 2025-04, up to 1.21.5: stale |
 | **UPnP** (`igd-next` 0.18.0; `portmapper` 0.20.3 adds PCP/NAT-PMP) | No | free | Built in, opt-in. Exposes home IP; fails under CGNAT |
-| **bore** (MIT, 0.6.0, June 2025) | No | public `bore.pub`, random port, no auth | "Custom server" option. No SLA found |
+| **bore** (MIT, 0.6.0, June 2025) | No | public `bore.pub`, random port, no auth | Last fallback of the default, and "own relay". No SLA. `bore.pub` did not resolve on 2026-12-27 |
 | **frp** (Apache-2.0, 0.72.1) / **rathole** (Apache-2.0) | No | own VPS | Advanced users; docs only |
 | **ngrok** | No | Free TCP needs a **card on file** (ERR_NGROK_8013); 1 GB out and 5,000 TCP connections/month | Not default |
 | **Cloudflare Tunnel** | **Yes**, `cloudflared access tcp` on each client | free | Reject for Java |
@@ -387,7 +387,7 @@ VERIFIED: licences, versions and dates (GitHub, Modrinth, crates.io); [ngrok lim
 
 ### 4.4 Recommendation
 
-`TunnelProvider` trait with, in order: **LAN / manual port-forward help**, **UPnP** (opt-in, with home-IP warning), **playit.gg** (opt-in), **custom bore server**. Later: iroh "Join a friend" between Pumice users.
+`TunnelProvider` trait with, in order: **LAN**, **"Invite friends"** (own bore relay if there is one, nearest e4mc relay, its other relays, bore.pub; reconnects by itself), **playit.gg** (opt-in, for an address that stays), **UPnP** (opt-in, with home-IP warning). Rejected: pinggy (its host name shows the home address, 60 minutes), serveo (refused a connection without a key in our test) and localhost.run (made for web pages). Later: iroh "Join a friend" between Pumice users.
 
 Rules for any external binary:
 
@@ -631,5 +631,5 @@ strategy:
 | JSON skin POST with a valid token | One test after approval (multipart is the default regardless) |
 | Offline skin pack in game | Launch 1.8.9, 1.16.5, 1.20.1, 26.4.1 with an offline profile |
 | Hostile-iframe tests | 6.4 regression test on all three OSes |
-| playit §3.4 consent; whether an agent key can create tunnels | Email playit; test with a throwaway account |
+| Whether a playit agent key can create tunnels | Test with an account. The request format is accepted up to the check of the key |
 | Token sizes against the Windows limit | Moot with envelope encryption |

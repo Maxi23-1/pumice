@@ -111,6 +111,10 @@ fn what_only_servers_do() {
             "[12:00:00] [main/ERROR]: Incompatible mods found!\nnet.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!\n\t - Install fabric-api, any version.\nMore details:\n\t - Mod 'Lithostitched' (lithostitched) 1.4 requires any version of fabric-api, which is missing!",
         ),
         (
+            "fabric-missing-dependency",
+            "[14:05:22] [main/INFO]: Reason: [HARD_DEP waystones 21.1.48 {depends balm @ [*]}]\n[14:05:22] [main/INFO]: Fix: add [add:balm 1 ([(-∞,∞)])], remove [], replace []\n[14:05:23] [main/ERROR]: Incompatible mods found!\nnet.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!\nHemos encontrado una solución prometedora:\n\t - Instala balm, cualquier versión.\nDependencias no satisfechas:\n\t - ¡El mod 'Waystones' (waystones) 21.1.48 necesita cualquier versión de balm, que no tienes!",
+        ),
+        (
             "watchdog",
             "[12:00:00] [Server Watchdog/FATAL]: A single server tick took 60.00 seconds (should be max 0.05)\n[12:00:00] [Server Watchdog/FATAL]: Considering it to be crashed, server will forcibly shutdown.",
         ),

@@ -57,7 +57,8 @@ with your pack. You choose what goes in, and Pumice warns about private things.
 ![A world](docs/images/world.webp)
 
 **Servers.** Your server lists in one place, a directory with filters, and your own server in a few clicks: Paper, Fabric, Forge
-and more, with plugins, backups and a console. Friends join through playit.gg, bore or your router.
+and more, down to hybrids that take mods and plugins, with backups, a console and help after a crash. One click gives you an address for
+your friends: no account, nothing to install.
 
 ![Your own server](docs/images/hosting.webp)
 

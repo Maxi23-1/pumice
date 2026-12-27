@@ -52,7 +52,9 @@ export function ModsPreview(props: { instance: string; software: Software; wishe
                 <For each={rows()}>
                   {(m) => (
                     <div data-off={goes(m) ? undefined : ""}>
-                      <img src={assetUrl(m.iconUrl)} width="28" height="28" alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      <Show when={m.iconUrl} fallback={<Icon name="puzzle" size={28} />}>
+                        <img src={assetUrl(m.iconUrl)} width="28" height="28" alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      </Show>
                       <span class="grow">
                         <b class="truncate">{m.name}</b>
                         <span class="muted">{tx(m.reason)}</span>

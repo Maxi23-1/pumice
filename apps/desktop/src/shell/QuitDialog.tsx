@@ -51,7 +51,7 @@ export function QuitDialog() {
       {(list) => (
         <Dialog
           open
-          width={560}
+          width={720}
           title={t("shell.quit_title", { count: list().length })}
           onClose={close}
           footer={
@@ -67,7 +67,7 @@ export function QuitDialog() {
           }
         >
           <div class="col gap-l" data-part="quit-dialog">
-            <div class="list">
+            <div class="list" hidden={!list().length}>
               <For each={list()}>
                 {(h) => (
                   <div class="list-row">

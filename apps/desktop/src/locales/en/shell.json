@@ -99,7 +99,7 @@
   "quit_players": "{count, =0: Nobody is playing, one: # person is playing, other: # people are playing}",
   "quit_shared": "Shared world",
   "quit_body": "In the background it stays open for your friends. Pumice shows an icon next to the clock, uses very little memory, and comes back with a click.",
-  "quit_off": "It ends when this computer is turned off or sleeps. The world is saved before stopping.",
+  "quit_off": "The server ends when this computer is turned off, and nobody can play while it sleeps. The world is always saved first.",
   "quit_background": "Keep it running in the background",
   "quit_stop": "{count, =0: Stop the server and quit, one: Stop the server and quit, other: Stop the servers and quit}",
   "quit_remember": "Remember my choice.",

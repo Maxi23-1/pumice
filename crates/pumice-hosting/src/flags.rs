@@ -113,6 +113,9 @@ pub fn plan(s: &Server, hw: &Hardware) -> JvmPlan {
         }
     };
     args.extend(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8"].map(String::from));
+    // Fabric writes its errors in the language of the computer. Guides, helpers and the search for
+    // causes only know them in English.
+    args.extend(["-Duser.language=en", "-Duser.country=US"].map(String::from));
     args.extend(s.jvm_args.iter().map(|a| a.trim().to_string()).filter(|a| !a.is_empty()));
     JvmPlan { memory_mb: mb, args, why, warnings }
 }

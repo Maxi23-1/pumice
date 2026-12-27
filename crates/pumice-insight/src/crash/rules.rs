@@ -474,6 +474,8 @@ fn dependencies() -> Vec<Rule> {
         .any([
             line(r"[Mm]od '(?P<mod>[^']+)' \((?P<modId>[^)]+)\) \S+ requires (?P<range>.+?) of (?:mod )?(?:'[^']*' \()?(?P<needs>[a-z][a-z0-9_-]*)\)?, which is missing"),
             line(r"Install (?P<needs>[a-z][a-z0-9_-]+), (?:any version|version .+)\."),
+            // Fabric translates its sentences, but not this line.
+            line(r"Fix: add \[add:(?P<needs>[a-z][a-z0-9_-]+) "),
             line(r"^\W*(?P<mod>[^'\[]{2,60}?) requires (?P<range>.+?) of (?P<needs>[a-z][a-z0-9_-]*), which is missing"),
         ])
         .suspects([var("modId")])

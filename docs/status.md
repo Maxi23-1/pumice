@@ -61,7 +61,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 |---|---|
 | Bedrock Edition | There is no official way for a third party to install or start it. The known ways depend on extracting packages from the Microsoft Store or on emulation, which breaks when Microsoft changes something, and the terms do not allow it |
 | Downloads from Planet Minecraft, ShaderLabs and SpigotMC | They have no public interface or forbid automated access. Pumice opens their pages in the browser |
-| Control of Aternos servers | Their terms forbid automated access. Pumice links to them |
+| Control of Aternos servers | Their terms forbid automated access |
 | Mods or overlays of our own inside the game | Pumice never changes the game |
 | Linked worlds between two launchers | Two programs writing one world can damage it. Worlds are copied |
 | Telemetry | None |
