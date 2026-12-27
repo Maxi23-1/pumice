@@ -55,8 +55,8 @@ all of them is `apps/desktop/scripts/error-texts.json`. After changing a text in
 
 ## Themes and plugins
 
-* Themes: [docs/themes.md](docs/themes.md). Send yours to the gallery with a pull request to `themes/`.
-* Plugins: [docs/plugins.md](docs/plugins.md).
+* Themes: [sdk/plugin/THEMES.md](sdk/plugin/THEMES.md). Send yours to the gallery with a pull request to `themes/`.
+* Plugins: [sdk/plugin/README.md](sdk/plugin/README.md).
 
 ## Reporting bugs
 

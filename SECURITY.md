@@ -14,7 +14,7 @@ Include the version, the steps and the impact. You will get an answer within a w
 * **The webview.** It has no network access and no file access. Everything goes through one command into the Rust
   core. Content from the internet is rendered without scripts.
 * **Plugins.** Each one runs in its own engine and holds only the permissions you approved, checked in Rust on
-  every call. See [docs/plugins.md](docs/plugins.md).
+  every call. See [sdk/plugin/README.md](sdk/plugin/README.md).
 
 ## What we cannot protect you from
 
