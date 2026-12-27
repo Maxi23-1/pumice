@@ -120,7 +120,16 @@ async fn accounts_for_a_whole_run() {
     let page = sessions(&ctx, StatsSessionsParams { instance: Some("Pack".into()), ..Default::default() }).unwrap();
     let v: Vec<_> = page.items[0].visits.iter().map(|v| (v.kind.as_str(), v.name.as_str(), v.ended_at.unwrap() - v.started_at)).collect();
     assert_eq!(v, [("world", "New World (2)", 2_100_000), ("server", "play.example.net", 50_000)]);
-    assert!(crate::perf::startup::load(&ctx, "pack", Some("s1")).unwrap().complete);
+    // The report of the start is written in the background.
+    let mut start = crate::perf::startup::load(&ctx, "pack", Some("s1"));
+    for _ in 0..200 {
+        if start.is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        start = crate::perf::startup::load(&ctx, "pack", Some("s1"));
+    }
+    assert!(start.unwrap().complete);
     let o = overview(&ctx, StatsOverviewParams { days: 30 }).unwrap();
     assert_eq!(
         (o.totals.sessions, o.worlds[0].instance.as_deref(), o.servers[0].id.as_str(), o.instances[0].name.as_str()),
