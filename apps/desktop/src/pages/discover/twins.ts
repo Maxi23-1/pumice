@@ -33,6 +33,8 @@ export function bare(title: string): string {
   const end = Math.min(s.length, ...MARKS.map((m) => s.indexOf(m)).filter((i) => i > 1));
   const words = s.slice(0, end).split(/\s+/).filter(Boolean);
   if (words.length > 2 && words.at(-2)!.toLowerCase() === "for" && PLATFORMS.includes(squash(words.at(-1)!))) words.splice(-2);
+  // "Entity Culling Fabric/Forge". A single one can be part of the name.
+  else if (words.length > 1 && words.at(-1)!.includes("/") && words.at(-1)!.split("/").every((w) => PLATFORMS.includes(squash(w)))) words.pop();
   return squash(words.join(" "));
 }
 

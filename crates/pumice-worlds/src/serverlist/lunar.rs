@@ -12,8 +12,9 @@ const URL: &str = "https://servermappings.lunarclientcdn.com/servers.json";
 /// The list changes a few times a week.
 const KEEP: Duration = Duration::from_secs(6 * 3600);
 /// A page does not wait for the slowest server. Healthy ones answer in a few hundred milliseconds.
-const PING_WITHIN: Duration = Duration::from_millis(2500);
-const PINGS: usize = 16;
+const PING_WITHIN: Duration = Duration::from_millis(2000);
+/// A whole page at once, or the slow ones would add up.
+const PINGS: usize = 25;
 
 /// Its game types in the words of the other sources. The ones left out say nothing useful.
 const GAME_TYPES: &[(&str, &str)] = &[

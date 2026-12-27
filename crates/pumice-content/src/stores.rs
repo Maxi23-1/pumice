@@ -4,7 +4,7 @@ use crate::model::*;
 use crate::resolve::{self, InstallItem};
 use crate::search::{Target, suits_kind};
 use crate::source::{self, SearchQuery, Source, VersionQuery};
-use crate::twins::{Match, bare, compare, repository};
+use crate::twins::{Match, bare, compare, name, repository_now};
 use futures_util::future::join_all;
 use pumice_base::content::ContentKind;
 use pumice_base::prelude::*;
@@ -96,7 +96,7 @@ pub async fn twins(ctx: &Ctx, of: &SearchHit, except: &[String]) -> Vec<SearchHi
             _ => of.clone(),
         }
     };
-    let q = SearchQuery { text: name_to_search(&of.title), kind: of.kind, limit: 10, ..Default::default() };
+    let q = SearchQuery { text: name(&of.title), kind: of.kind, limit: 10, ..Default::default() };
     let stores = source::active(ctx)
         .into_iter()
         .filter(|s| s.id() != of.provider && !except.iter().any(|e| e == s.id()) && s.info(ctx).kinds.contains(&of.kind));
@@ -124,29 +124,14 @@ pub async fn twins(ctx: &Ctx, of: &SearchHit, except: &[String]) -> Vec<SearchHi
     join_all(answers.into_iter().map(find)).await.into_iter().flatten().collect()
 }
 
-/// Repositories change hands (`Prospector/ModMenu` is `TerraformersMC/ModMenu` now) and one site keeps the
-/// old address. The code host sends its visitors to the new one; a copy by somebody else stays where it is.
+/// The same name and address on both sites, and code that has moved since one of them wrote it down.
 async fn moved(ctx: &Ctx, a: &SearchHit, b: &SearchHit) -> bool {
-    let code = |h: &SearchHit| h.source_url.as_deref().and_then(repository);
-    let (Some(x), Some(y)) = (code(a), code(b)) else { return false };
-    // Moved or renamed, not both.
-    let related = x.split('/').zip(y.split('/')).skip(1).any(|(a, b)| a == b);
-    let same_name = bare(&a.title) == bare(&b.title) && a.slug.eq_ignore_ascii_case(&b.slug);
-    if x == y || !related || !same_name {
+    let (Some(x), Some(y)) = (&a.source_url, &b.source_url) else { return false };
+    if bare(&a.title) != bare(&b.title) || !a.slug.eq_ignore_ascii_case(&b.slug) {
         return false;
     }
-    let now = |r: String| async move {
-        let ask = ctx.net.client().head(format!("https://{r}")).timeout(LOOK_WITHIN).send().await.ok()?;
-        ask.status().is_success().then(|| repository(ask.url().as_str())).flatten()
-    };
-    let (x, y) = tokio::join!(now(x), now(y));
+    let (x, y) = tokio::join!(repository_now(ctx, x), repository_now(ctx, y));
     x.is_some() && x == y
-}
-
-/// Catalogues look for every word, so the advertising in a title would find nothing.
-fn name_to_search(title: &str) -> String {
-    let end = ["[", "(", "|", " - ", " – ", ": "].iter().filter_map(|m| title.find(m)).filter(|i| *i > 1).min();
-    title[..end.unwrap_or(title.len())].trim().to_string()
 }
 
 pub async fn stores(ctx: &Ctx, p: StoresParams) -> Result<StoreList> {
@@ -326,12 +311,5 @@ mod tests {
         assert_eq!(first(vec![m(10 * DAY), c(10 * DAY)], Some("c")).0, "c");
         assert_eq!(first(vec![m(10 * DAY), option("c", 1, Channel::Release, false, "b")], Some("c")), ("m".into(), false));
         assert_eq!(first(vec![option("m", 90 * DAY, Channel::Beta, true, "b"), c(DAY)], None).0, "c", "finished before new");
-    }
-
-    #[test]
-    fn searches_for_the_name_only() {
-        assert_eq!(name_to_search("Geyser | Bedrock [1.8]"), "Geyser");
-        assert_eq!(name_to_search("Just Enough Items (JEI)"), "Just Enough Items");
-        assert_eq!(name_to_search("[X] Y"), "[X] Y");
     }
 }

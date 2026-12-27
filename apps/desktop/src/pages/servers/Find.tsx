@@ -65,12 +65,15 @@ export default function Find() {
   const [last, setLast] = createSignal<ServerSearch>();
   const [error, setError] = createSignal<unknown>();
   const [busy, setBusy] = createSignal(false);
+  /** What is shown answers an older question. */
+  const [old, setOld] = createSignal(false);
   let page = 0;
   let ticket = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const load = async (more = false) => {
     const mine = ++ticket;
     setBusy(true);
+    setOld(!more);
     try {
       page = more ? page + 1 : 0;
       const before = more ? (found() ?? []) : [];
@@ -93,6 +96,7 @@ export default function Find() {
           }
           shown = fresh.map((s) => s.id);
           setFound([...before, ...fresh]);
+          setOld(false);
         }
         if (!r.pending.length) break;
         have = r.sources.map((s) => s.source);
@@ -231,7 +235,7 @@ export default function Find() {
           </Show>
         }
       >
-        <div class="sv-grid" data-old={busy() ? "" : undefined}>
+        <div class="sv-grid" data-old={old() ? "" : undefined}>
           <For each={found()}>{(s) => <Card server={s} name={sourceName} />}</For>
         </div>
         <Show when={busy() && last()?.pending.length}>

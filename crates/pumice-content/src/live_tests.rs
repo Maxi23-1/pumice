@@ -253,6 +253,8 @@ async fn live_stores() {
         ("modrinth", "iris"),
         ("modrinth", "fabric-api"),
         ("modrinth", "modmenu"),
+        ("modrinth", "lithium"),
+        ("curseforge", "448233"),
         ("curseforge", "238222"),
         ("curseforge", "419699"),
         ("modrinth", "architectury-api"),

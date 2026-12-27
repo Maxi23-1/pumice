@@ -34,7 +34,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | What | Why |
 |---|---|
 | Sign in with Microsoft, official skins and capes, online play with a Microsoft account | Microsoft has to approve the application id of a new launcher first. The code follows the published flow and is tested against a local copy of the servers. See [microsoft-login.md](microsoft-login.md) |
-| CurseForge search, downloads and updates | Needs an API key that belongs to the project. Written against the documentation and tested with recorded answers |
+| CurseForge with a key of one's own, on its official host | Nobody had a key. The mirror that is used without one gives the same answers and was tried |
 | Tunnels: playit.gg with an account, bore against its public server, opening the port of a router | They open the computer to the internet, so they were not tried unattended |
 | macOS beyond the automated tests: installers, the web view, the keychain, the tray | No such computer was at hand |
 | Linux on a real desktop: `.deb` and `.rpm` packages, keychain, tray, graphics drivers | Only the AppImage and the command line tool were tried, see above |
@@ -60,7 +60,7 @@ x64, and Ubuntu 24.04 inside it), not only that there are automated tests. Autom
 | What | Why |
 |---|---|
 | Bedrock Edition | There is no official way for a third party to install or start it. The known ways depend on extracting packages from the Microsoft Store or on emulation, which breaks when Microsoft changes something, and the terms do not allow it |
-| Downloads from Planet Minecraft, ShaderLabs and SpigotMC | They have no public interface or forbid automated access. Pumice opens their pages in the browser |
+| Downloads from Planet Minecraft and ShaderLabs, and paid plugins from SpigotMC | They have no public interface or forbid automated access. Pumice opens their pages in the browser |
 | Control of Aternos servers | Their terms forbid automated access. Pumice links to them |
 | Mods or overlays of our own inside the game | Pumice never changes the game |
 | Linked worlds between two launchers | Two programs writing one world can damage it. Worlds are copied |

@@ -25,6 +25,8 @@ test("titles lose their advertising", () => {
     ["(Lib) X", "x"],
     ["[Only tags]", "onlytags"],
     ["Mod-X", "modx"],
+    ["Entity Culling Fabric/Forge", "entityculling"],
+    ["Rock Paper", "rockpaper"],
   ];
   for (const [long, short] of cases) expect(bare(long), long).toBe(short);
 });

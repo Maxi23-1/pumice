@@ -515,3 +515,30 @@ async fn a_running_game_keeps_its_mods() {
     assert_eq!(manage::remove(&ctx, gone).await.unwrap().removed.len(), 1);
     assert!(mods(&ctx).is_empty());
 }
+
+#[tokio::test]
+async fn a_file_from_the_browser_is_noticed_and_installed() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = app(dir.path(), Some(LoaderKind::Fabric));
+    let (f, _) = Fake::new(&ctx, "fake", dir.path()).await;
+    let v = f.publish("shy", "1.0.0", 1, &[(DepKind::Required, "lib")]);
+    f.publish("lib", "1.0.0", 1, &[]);
+    // Its author only allows downloads from their own page.
+    f.list.lock()[0].files[0].url = None;
+
+    let plan = resolve::plan(&ctx, &ctx.instances.get("i").unwrap(), &[want("fake", "shy")], false).await.unwrap().0;
+    let blocked = plan.problems.iter().find(|p| p.kind == PlanProblemKind::Blocked).unwrap();
+    let pick = blocked.manual.clone().unwrap();
+    assert_eq!((pick.version_id.as_str(), blocked.instead.is_none()), (v.id.as_str(), true));
+
+    let downloads = dir.path().join("browser");
+    std::fs::create_dir(&downloads).unwrap();
+    let p = json!({"instance": "i", "items": [{"provider": "fake", "projectId": "shy"}], "files": [pick], "folder": downloads});
+    let task = crate::downloads::await_download(&ctx, serde_json::from_value(p).unwrap()).unwrap();
+    std::fs::write(downloads.join("other.jar"), b"something else").unwrap();
+    std::fs::copy(f.dir.join(&v.files[0].name), downloads.join("shy (1).jar")).unwrap();
+    let done = tokio::time::timeout(std::time::Duration::from_secs(20), ctx.tasks.wait_ok(&task.id)).await.unwrap().unwrap();
+    assert_eq!(done["installed"].as_array().unwrap().len(), 2);
+    assert_eq!(mods(&ctx), ["lib-1.0.0.jar", "shy-1.0.0.jar"]);
+    assert!(downloads.join("shy (1).jar").exists(), "the file of the user stays where it is");
+}

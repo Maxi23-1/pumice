@@ -5,6 +5,8 @@
 
 use crate::model::*;
 use pumice_base::content::ContentKind;
+use pumice_base::prelude::*;
+use std::time::Duration;
 use url::Url;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +17,7 @@ pub enum Match {
     Different,
 }
 
+const LOOK_WITHIN: Duration = Duration::from_millis(2500);
 const CODE_HOSTS: &[&str] = &["github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "git.sr.ht"];
 
 /// `github.com/owner/name` in lower case, for addresses that lead anywhere into a repository.
@@ -29,8 +32,8 @@ pub fn repository(url: &str) -> Option<String> {
     Some(format!("{host}/{owner}/{}", name.trim_end_matches(".git")).to_ascii_lowercase())
 }
 
-/// What is left of a title without its advertising: `Geyser | Bedrock support [1.8-26.4]` is `geyser`.
-pub fn bare(title: &str) -> String {
+/// What is left of a title without its advertising: `Geyser | Bedrock support [1.8-26.4]` is `Geyser`.
+pub fn name(title: &str) -> String {
     let mut s = title.trim();
     // Some put the tags in front.
     while let Some(close) = s.strip_prefix(['[', '(', '【']).and(s.find([']', ')', '】'])) {
@@ -49,13 +52,47 @@ pub fn bare(title: &str) -> String {
         }
     }
     let mut words: Vec<&str> = s[..end].split_whitespace().collect();
-    if let [.., f, _] = words[..]
-        && f.eq_ignore_ascii_case("for")
-        && words.last().is_some_and(|l| PLATFORMS.contains(&squash(l).as_str()))
-    {
-        words.truncate(words.len() - 2);
+    let platform = |w: &str| PLATFORMS.contains(&squash(w).as_str());
+    match words[..] {
+        [_, .., f, last] if f.eq_ignore_ascii_case("for") && platform(last) => words.truncate(words.len() - 2),
+        // "Entity Culling Fabric/Forge". A single one can be part of the name.
+        [_, .., last] if last.contains('/') && last.split('/').all(platform) => words.truncate(words.len() - 1),
+        _ => {}
     }
-    squash(&words.join(" "))
+    words.join(" ")
+}
+
+/// The name for comparisons.
+pub fn bare(title: &str) -> String {
+    squash(&name(title))
+}
+
+/// Repositories change hands and names (`jellysquid3/lithium` is `CaffeineMC/lithium` now) and a site keeps
+/// the old address. The code host sends its visitors to the new one; a copy by somebody else stays.
+pub async fn repository_now(ctx: &Ctx, url: &str) -> Option<String> {
+    let known = repository(url)?;
+    let key = format!("repository:{known}");
+    if let Ok(Some((r, _, true))) = ctx.db.cache_get(&key) {
+        return Some(r);
+    }
+    let answer = ctx.net.client().head(format!("https://{known}")).timeout(LOOK_WITHIN).send().await.ok()?;
+    let now = answer.status().is_success().then(|| repository(answer.url().as_str())).flatten()?;
+    let _ = ctx.db.cache_put(&key, &now, None, 7 * 86_400_000);
+    Some(now)
+}
+
+/// Cards with the present address of their code, which is what tells twins from look-alikes.
+pub async fn with_present_code(ctx: &Ctx, cards: Vec<SearchHit>) -> Vec<SearchHit> {
+    let one = |mut h: SearchHit| async move {
+        if let Some(r) = match &h.source_url {
+            Some(u) => repository_now(ctx, u).await,
+            None => None,
+        } {
+            h.source_url = Some(format!("https://{r}"));
+        }
+        h
+    };
+    futures_util::future::join_all(cards.into_iter().map(one)).await
 }
 
 const PLATFORMS: &[&str] = &["fabric", "forge", "neoforge", "quilt", "bukkit", "spigot", "paper", "minecraft"];
@@ -109,6 +146,8 @@ mod tests {
             ("(Lib) X", "x"),
             ("[Only tags]", "onlytags"),
             ("Mod-X", "modx"),
+            ("Entity Culling Fabric/Forge", "entityculling"),
+            ("Rock Paper", "rockpaper"),
         ] {
             assert_eq!(bare(long), short, "{long}");
         }

@@ -70,14 +70,14 @@ function create(params: SearchParams, providers: string[]): Session {
   const id = (h: { provider: string; projectId: string }) => `${h.provider}:${h.projectId}`;
   const code = new Map<string, string | null>();
   let unsure: [SearchHit, SearchHit][] = [];
-  const known = (h: SearchHit): SearchHit => ({ ...h, sourceUrl: h.sourceUrl ?? code.get(id(h)) ?? null });
+  const known = (h: SearchHit): SearchHit => ({ ...h, sourceUrl: code.get(id(h)) ?? h.sourceUrl ?? null });
   const twins = (o: SearchHit, h: SearchHit) => (o.alsoOn.some((x) => x.provider === h.provider) ? "different" : compare(known(o), known(h)));
 
   async function settle() {
     const pairs = unsure;
     unsure = [];
     const ask = new Map<string, Set<string>>();
-    for (const h of pairs.flat()) if (!h.sourceUrl && !code.has(id(h))) ask.set(h.provider, (ask.get(h.provider) ?? new Set()).add(h.projectId));
+    for (const h of pairs.flat()) if (!code.has(id(h))) ask.set(h.provider, (ask.get(h.provider) ?? new Set()).add(h.projectId));
     if (!ask.size) return;
     for (const [provider, ids] of ask) for (const p of ids) code.set(`${provider}:${p}`, null);
     await Promise.all(

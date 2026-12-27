@@ -40,8 +40,8 @@ what was checked, and what others do better.
 **Play.** Every Java version of Minecraft from the first alphas to today's snapshots, with Fabric, Forge, NeoForge, Quilt and
 OptiFine. The right Java downloads itself. Memory and Java options follow your computer and your mods, and each choice says why.
 
-**Find.** Modrinth, CurseForge and Hangar in one search, with filters you can save: loader, version, tags, licence, size, age,
-popularity, shader performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot work together
+**Find.** Modrinth, CurseForge, Hangar and SpigotMC in one search, without accounts or keys. When something
+is in several stores you choose where it comes from. The filters can be saved: loader, version, tags, licence, size, age, popularity, shader performance, "works alone", "needs Create". Everything a mod needs comes with it, and what cannot work together
 is said before it is installed.
 
 ![Discover](docs/images/discover.webp)

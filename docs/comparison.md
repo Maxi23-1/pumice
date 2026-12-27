@@ -22,7 +22,7 @@ Something wrong or outdated? Please open an issue: this table is only useful whe
 | Telemetry | none | not found | yes, can be turned off | not found | yes, can be turned off | yes, can be turned off |
 | Windows ARM build | yes | yes | yes | no | no | runs on Java (?) |
 | Loaders | Fabric, Forge, NeoForge, Quilt, OptiFine | Fabric, Forge, NeoForge, Quilt, LiteLoader | Fabric, Forge, NeoForge, Quilt | Fabric, Forge, NeoForge | those four, OptiFine, LabyMod | those four, Legacy Fabric, Paper, Purpur |
-| Where content comes from | Modrinth, CurseForge¹, Hangar | Modrinth, CurseForge, FTB, ATLauncher, Technic | Modrinth | Modrinth, CurseForge | Modrinth, CurseForge, FTB | ATLauncher, CurseForge, Modrinth, FTB, Technic |
+| Where content comes from | Modrinth, CurseForge¹, Hangar, SpigotMC | Modrinth, CurseForge, FTB, ATLauncher, Technic | Modrinth | Modrinth, CurseForge | Modrinth, CurseForge, FTB | ATLauncher, CurseForge, Modrinth, FTB, Technic |
 | Offline account | after proving you own the game | after adding a Microsoft account | no | yes | yes | (?) |
 | Shared file store | yes | link options on copy | yes | yes | yes | not found |
 | Settings shared between instances | per setting, version-aware, three-way merge | no | per setting, version-aware | whole files; `options.txt` per key | not found | not found |
@@ -36,7 +36,7 @@ Something wrong or outdated? Please open an issue: this table is only useful whe
 | Plugins | yes, permissions enforced | not found | not found | not found | not found | not found |
 | Command line | full, JSON, plus MCP for assistants | launch, import, server, world | links only | launch | for agents | launch |
 
-¹ Needs an API key: see [install.md](install.md#curseforge).
+¹ Without a key, through a public mirror: see [install.md](install.md#curseforge).
 ² Spigot is built on your computer with its official BuildTools, because its licence does not allow downloads.
 
 ## Everyone else

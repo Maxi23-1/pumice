@@ -45,10 +45,14 @@ xattr -dr com.apple.quarantine /Applications/Pumice.app
 
 ## CurseForge
 
-CurseForge only answers launchers that have a key, and each project has to ask for its own. Until Pumice has one in its
-official builds, you can use yours: get it for free at [console.curseforge.com](https://console.curseforge.com), then paste
-it in **Settings, Sources**. It is kept in the keychain of your system. Without a key, everything else works, CurseForge
-modpacks can still be imported from a file, and Pumice tells you which mods you have to download by hand.
+CurseForge works without an account or a key. Pumice asks a public mirror of its catalogue, and the files come from
+CurseForge itself. If the mirror is down, everything else keeps working.
+
+Some authors only allow downloads from their own page. Pumice then looks for the same file on Modrinth. If it is not
+there, it opens the page for you and adds the file as soon as it is in your Downloads folder.
+
+If you have a key of your own from [console.curseforge.com](https://console.curseforge.com), you can enter it in
+**Settings, Downloads, Advanced**. Pumice then asks CurseForge directly. The key is kept in the keychain of your system.
 
 ## Portable
 

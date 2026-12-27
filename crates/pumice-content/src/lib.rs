@@ -77,7 +77,10 @@ pub fn register(r: &mut Registry) {
         "content.cards",
         ContentRead,
         "Short descriptions of several projects of one catalogue.",
-        |c, p: search::CardsParams| async move { source::get(&c, &p.provider)?.cards(&c, &p.project_ids).await },
+        |c, p: search::CardsParams| async move {
+            let cards = source::get(&c, &p.provider)?.cards(&c, &p.project_ids).await?;
+            Ok(twins::with_present_code(&c, cards).await)
+        },
     );
     r.add(
         "content.stores",
