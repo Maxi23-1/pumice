@@ -196,29 +196,36 @@ async fn run(cli: Cli) -> Result<()> {
     }
     let p = Pumice::open(Paths::resolve(cli.home))?;
     p.init();
-    match cli.command {
+    let done = execute(&p, cli.command, mode).await;
+    // Also after an error: a server that was started here has to save its world.
+    p.shutdown().await;
+    done
+}
+
+async fn execute(p: &Pumice, command: Command, mode: Mode) -> Result<()> {
+    match command {
         Command::Api(_) | Command::Completions { .. } => unreachable!("handled above"),
         Command::Call { method, params } => {
             let params = if params == "-" { std::io::read_to_string(std::io::stdin())? } else { params };
             let params = serde_json::from_str(&params).map_err(|e| Error::invalid(format!("The parameters are not JSON: {e}")))?;
-            out::pretty(&out::call(&p, &method, params, Mode { json: true, ..mode }).await?);
+            out::pretty(&out::call(p, &method, params, Mode { json: true, ..mode }).await?);
         }
-        Command::Instance(c) => cmds::instance(&p, c, mode).await?,
-        Command::Launch(a) => cmds::launch(&p, a, mode).await?,
-        Command::Ps => cmds::running(&p, mode).await?,
-        Command::Kill { session, force } => cmds::kill(&p, session, force, mode).await?,
-        Command::Crash { instance, file } => cmds::crash(&p, instance, file, mode).await?,
-        Command::Search(a) => cmds::search(&p, a, mode).await?,
-        Command::Add { instance, items, dry_run, force } => cmds::add(&p, instance, items, dry_run, force, mode).await?,
-        Command::Content(c) => cmds::content(&p, c, mode).await?,
-        Command::Pack(c) => cmds::pack(&p, c, mode).await?,
-        Command::Timeline(c) => cmds::timeline(&p, c, mode).await?,
-        Command::World(c) => cmds::world(&p, c, mode).await?,
-        Command::Account(c) => cmds::account(&p, c, mode).await?,
-        Command::Import(c) => cmds::import(&p, c, mode).await?,
-        Command::Java(c) => cmds::java(&p, c, mode).await?,
-        Command::Versions { all, loaders } => cmds::versions(&p, all, loaders, mode).await?,
-        Command::Mcp { access } => mcp::run(p, access).await?,
+        Command::Instance(c) => cmds::instance(p, c, mode).await?,
+        Command::Launch(a) => cmds::launch(p, a, mode).await?,
+        Command::Ps => cmds::running(p, mode).await?,
+        Command::Kill { session, force } => cmds::kill(p, session, force, mode).await?,
+        Command::Crash { instance, file } => cmds::crash(p, instance, file, mode).await?,
+        Command::Search(a) => cmds::search(p, a, mode).await?,
+        Command::Add { instance, items, dry_run, force } => cmds::add(p, instance, items, dry_run, force, mode).await?,
+        Command::Content(c) => cmds::content(p, c, mode).await?,
+        Command::Pack(c) => cmds::pack(p, c, mode).await?,
+        Command::Timeline(c) => cmds::timeline(p, c, mode).await?,
+        Command::World(c) => cmds::world(p, c, mode).await?,
+        Command::Account(c) => cmds::account(p, c, mode).await?,
+        Command::Import(c) => cmds::import(p, c, mode).await?,
+        Command::Java(c) => cmds::java(p, c, mode).await?,
+        Command::Versions { all, loaders } => cmds::versions(p, all, loaders, mode).await?,
+        Command::Mcp { access } => mcp::run(p.clone(), access).await?,
         Command::Events => {
             let mut rx = p.ctx.events.subscribe();
             while let Ok(e) = rx.recv().await {
@@ -227,7 +234,6 @@ async fn run(cli: Cli) -> Result<()> {
         }
         Command::Serve { port, token, origin } => serve::run(p.clone(), port, token, origin).await?,
     }
-    p.shutdown().await;
     Ok(())
 }
 
