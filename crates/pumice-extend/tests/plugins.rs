@@ -206,9 +206,14 @@ async fn runaway_scripts_are_stopped() {
         assert!(r.is_err(), "{name} gave {r:?}");
         // The limit is 2 s. Test machines are busy, so only a missing limit counts as a failure.
         assert!(t.elapsed() < Duration::from_secs(20), "{name} took {:?}", t.elapsed());
-        // A fast engine fills its memory with an endless chain of promises before the time is up.
+        // On a fast computer an endless chain of promises fills the memory before the time is up. The
+        // chain ends there, sometimes with too little memory left to say so, and the caller hears that
+        // no answer came.
+        let unanswered = name == "jobs" && r.as_ref().unwrap_err().message.contains("did not answer");
         let explained = |log: &str| {
-            log.contains("without a pause") || name == "jobs" && (log.contains("memory ran out") || log.contains("MB of memory"))
+            unanswered
+                || log.contains("without a pause")
+                || name == "jobs" && (log.contains("memory ran out") || log.contains("MB of memory"))
         };
         // The caller hears about it first, the log a moment later.
         let mut log = e.log(&id).await;
