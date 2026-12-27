@@ -6,11 +6,11 @@ import { pickFiles, pickFolder } from "../../../lib/files";
 import { t, tx } from "../../../lib/i18n";
 import { useQuery } from "../../../lib/query";
 import { instances } from "../../../lib/state";
-import { Badge, Button, Checkbox, Dialog, Empty, ErrorNote, Select, Skeleton, VirtualList } from "../../../ui/kit";
+import { Badge, Button, Checkbox, Dialog, Empty, ErrorNote, Select, Skeleton, toastError, VirtualList } from "../../../ui/kit";
 import { packName } from "./model";
 import { PackPicture } from "./parts";
 
-export function PackPicker(props: { instance?: string; mcVersion?: string | null; have?: string[]; note?: JSX.Element; onClose: () => void; onAdd: (paths: string[], instance?: string) => Promise<unknown> }) {
+export function PackPicker(props: { one?: boolean; title?: string; instance?: string; mcVersion?: string | null; have?: string[]; note?: JSX.Element; onClose: () => void; onAdd: (paths: string[], instance?: string) => Promise<unknown> }) {
   const [inst, setInst] = createSignal(props.instance);
   const list = useQuery("content.list", () => (inst() ? { instance: inst()! } : false));
   const packs = createMemo(() => (list() ?? []).filter((x) => x.entry.kind === "resourcepack"));
@@ -23,7 +23,7 @@ export function PackPicker(props: { instance?: string; mcVersion?: string | null
     setInfo({});
   });
   const have = (path: string) => (props.have ?? []).some((h) => h.toLowerCase() === path.toLowerCase());
-  const toggle = (p: string) => setChosen((l) => (l.includes(p) ? l.filter((x) => x !== p) : [...l, p]));
+  const toggle = (p: string) => setChosen((l) => (props.one ? [p] : l.includes(p) ? l.filter((x) => x !== p) : [...l, p]));
   const add = async (paths: string[], from?: string) => {
     await props.onAdd(paths, from);
     props.onClose();
@@ -37,7 +37,7 @@ export function PackPicker(props: { instance?: string; mcVersion?: string | null
     await add(paths, inst());
   };
   const browse = async () => {
-    const paths = await pickFiles({ title: t("tools.merge.pickFiles"), extensions: ["zip"] });
+    const paths = await pickFiles({ title: props.title ?? t("tools.merge.pickFiles"), extensions: ["zip"] });
     if (paths.length) await add(paths);
   };
   const browseFolder = async () => {
@@ -62,8 +62,10 @@ export function PackPicker(props: { instance?: string; mcVersion?: string | null
     const on = () => added() || chosen().includes(p.path);
     const usable = () => !failed() && !added() && (i()?.layout ?? "resource") === "resource";
     return (
-      <div class="mg-pick" data-on={on() ? "" : undefined} data-off={usable() ? undefined : ""} onClick={() => usable() && toggle(p.path)}>
-        <Checkbox checked={on()} label={packName(p.name)} onChange={() => usable() && toggle(p.path)} />
+      <div class="mg-pick" data-on={on() ? "" : undefined} data-off={usable() ? undefined : ""} role={props.one ? "button" : undefined} tabIndex={props.one && usable() ? 0 : undefined} aria-pressed={props.one ? on() : undefined} onKeyDown={(e) => props.one && e.key === "Enter" && usable() && toggle(p.path)} onDblClick={() => props.one && usable() && void submit().catch(toastError)} onClick={() => usable() && toggle(p.path)}>
+        <Show when={!props.one}>
+          <Checkbox checked={on()} label={packName(p.name)} onChange={() => usable() && toggle(p.path)} />
+        </Show>
         <PackPicture url={i()?.iconUrl} size={44} />
         <div class="grow">
           <b class="truncate">{packName(p.name)}</b>
@@ -87,7 +89,7 @@ export function PackPicker(props: { instance?: string; mcVersion?: string | null
     <Dialog
       open
       width={680}
-      title={t("tools.merge.addPacks")}
+      title={props.title ?? t("tools.merge.addPacks")}
       onClose={props.onClose}
       footer={
         <>
@@ -99,7 +101,7 @@ export function PackPicker(props: { instance?: string; mcVersion?: string | null
           </div>
           <Button onClick={props.onClose}>{t("common.cancel")}</Button>
           <Button tone="primary" disabled={!chosen().length} onClick={submit}>
-            {chosen().length ? t("tools.merge.addCount", { count: chosen().length }) : t("common.add")}
+            {props.one ? t("common.open") : chosen().length ? t("tools.merge.addCount", { count: chosen().length }) : t("common.add")}
           </Button>
         </>
       }

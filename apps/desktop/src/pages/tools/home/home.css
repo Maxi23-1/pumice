@@ -5,16 +5,33 @@
     gap: calc(var(--p-gap) * 1.25);
     container-type: inline-size;
   }
-  .th-merge {
-    position: relative;
+  .th-two {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 34px;
-    padding: 14px 34px 14px 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: inherit;
   }
-  .th-merge .mg-art {
-    width: min(320px, 40%);
+  .th-big {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 24px 22px;
+  }
+  .th-big > svg {
+    align-self: center;
+    width: auto;
+    height: 168px;
+    max-width: 100%;
+  }
+  .th-big .th-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .th-big .th-go {
+    margin-top: auto;
+    padding-top: 14px;
   }
   .th-text {
     min-width: 0;
@@ -26,9 +43,9 @@
     font-weight: var(--p-weight-strong);
     letter-spacing: -0.01em;
   }
-  .th-merge h2 {
-    font-size: var(--p-text-2xl);
-    letter-spacing: -0.02em;
+  .th-two h2 {
+    font-size: var(--p-text-xl);
+    letter-spacing: -0.015em;
   }
   .th p {
     margin-top: 4px;
