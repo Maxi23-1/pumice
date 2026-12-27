@@ -152,7 +152,10 @@ pub fn check_intact(r: &Record, dir: &Path) -> Result<()> {
 
 /// Theme files of active plugins, with the id of their plugin.
 pub fn contributed_themes(ctx: &Ctx) -> Vec<(String, PathBuf)> {
-    active(ctx).into_iter().flat_map(|(m, dir)| m.contributes.themes.iter().map(|t| (m.id.clone(), dir.join(t))).collect::<Vec<_>>()).collect()
+    active(ctx)
+        .into_iter()
+        .flat_map(|(m, dir)| m.contributes.themes.iter().map(|t| (m.id.clone(), dir.join(t))).collect::<Vec<_>>())
+        .collect()
 }
 
 /// Every plugin that may run now.
@@ -218,7 +221,8 @@ pub fn stage(ctx: &Ctx, bytes: &[u8], signature: &SignatureInfo) -> Result<Strin
 
 pub fn unstage(ctx: &Ctx, sha: &str) -> Result<Candidate> {
     let path = staged(ctx, sha)?;
-    let bytes = std::fs::read(&path).map_err(|_| Error::not_found("This plugin was not inspected, or too long ago").hint("Open the file again."))?;
+    let bytes = std::fs::read(&path)
+        .map_err(|_| Error::not_found("This plugin was not inspected, or too long ago").hint("Open the file again."))?;
     if !package::sha256(&bytes).eq_ignore_ascii_case(sha) {
         return Err(Error::corrupt("The plugin file was changed while it waited to be installed"));
     }

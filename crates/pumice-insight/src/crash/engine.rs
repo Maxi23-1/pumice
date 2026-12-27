@@ -23,16 +23,29 @@ pub enum Cond {
         message: Option<String>,
     },
     /// A frame of a stack trace.
-    Frame { pattern: String },
+    Frame {
+        pattern: String,
+    },
     /// Any line of any file.
-    Line { pattern: String },
+    Line {
+        pattern: String,
+    },
     /// The code the process ended with.
-    ExitCode { codes: Vec<i32> },
+    ExitCode {
+        codes: Vec<i32>,
+    },
     /// One of these mod ids is installed and enabled.
-    Mod { ids: Vec<String> },
+    Mod {
+        ids: Vec<String>,
+    },
     /// Two different files are enabled, one from each list. Gives `{a}` and `{b}`.
-    Together { a: Vec<String>, b: Vec<String> },
-    Loader { kinds: Vec<String> },
+    Together {
+        a: Vec<String>,
+        b: Vec<String>,
+    },
+    Loader {
+        kinds: Vec<String>,
+    },
     Java {
         #[serde(default)]
         min: Option<u32>,
@@ -49,8 +62,13 @@ pub enum Cond {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum FixAction {
     /// Call an API method.
-    Call { method: String, params: Value },
-    Link { url: String },
+    Call {
+        method: String,
+        params: Value,
+    },
+    Link {
+        url: String,
+    },
     /// Only the player can do it; `detail` explains how.
     Manual,
 }
@@ -317,8 +335,7 @@ impl RuleSet {
                 r,
             ));
         }
-        let beaten: Vec<String> =
-            out.iter().filter(|(d, _)| d.confidence >= 0.5).flat_map(|(_, r)| r.beats.iter().cloned()).collect();
+        let beaten: Vec<String> = out.iter().filter(|(d, _)| d.confidence >= 0.5).flat_map(|(_, r)| r.beats.iter().cloned()).collect();
         let mut out: Vec<Diagnosis> = out.into_iter().map(|(d, _)| d).filter(|d| !beaten.contains(&d.rule_id)).collect();
         out.sort_by(|a, b| b.confidence.total_cmp(&a.confidence));
         out
@@ -387,11 +404,7 @@ impl RuleSet {
             }
             Cond::Together { a, b } => {
                 let of = |ids: &[String], not: Option<&str>| {
-                    input
-                        .mods
-                        .mods
-                        .iter()
-                        .find(|m| m.enabled && Some(m.path.as_str()) != not && m.ids.iter().any(|i| ids.contains(i)))
+                    input.mods.mods.iter().find(|m| m.enabled && Some(m.path.as_str()) != not && m.ids.iter().any(|i| ids.contains(i)))
                 };
                 // One jar may answer to both names, so the other one has to be a different file.
                 let (x, y) = of(a, None)
@@ -513,9 +526,7 @@ fn fill_value(v: &Value, vars: &Vars) -> Option<Value> {
             Value::String(out)
         }
         Value::Array(a) => Value::Array(a.iter().map(|x| fill_value(x, vars)).collect::<Option<_>>()?),
-        Value::Object(o) => {
-            Value::Object(o.iter().map(|(k, x)| Some((k.clone(), fill_value(x, vars)?))).collect::<Option<Map<_, _>>>()?)
-        }
+        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| Some((k.clone(), fill_value(x, vars)?))).collect::<Option<Map<_, _>>>()?),
         other => other.clone(),
     })
 }
@@ -523,9 +534,7 @@ fn fill_value(v: &Value, vars: &Vars) -> Option<Value> {
 fn build_fix(f: &FixTemplate, vars: &Vars, suspects: &[Suspect]) -> Vec<Fix> {
     let one = |vars: &Vars, id: String| {
         let action = match &f.action {
-            FixAction::Call { method, params } => {
-                FixAction::Call { method: method.clone(), params: fill_value(params, vars)? }
-            }
+            FixAction::Call { method, params } => FixAction::Call { method: method.clone(), params: fill_value(params, vars)? },
             FixAction::Link { url } => FixAction::Link { url: fill_value(&Value::String(url.clone()), vars)?.as_str()?.to_string() },
             FixAction::Manual => FixAction::Manual,
         };
@@ -713,7 +722,10 @@ impl Scanner<'_> {
         let last = found.len().saturating_sub(1);
         for (i, trace) in found.into_iter().enumerate() {
             let head = trace.context.as_str();
-            let loud = head.contains("Unreported exception") || head.contains("Reported exception") || head.contains("Failed to start") || head.contains("crash");
+            let loud = head.contains("Unreported exception")
+                || head.contains("Reported exception")
+                || head.contains("Failed to start")
+                || head.contains("crash");
             let weight: f32 = match trace.level {
                 Some(LogLevel::Fatal) => 0.95,
                 // No log prefix before it: the JVM printed it while dying.

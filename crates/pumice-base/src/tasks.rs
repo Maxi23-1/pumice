@@ -131,12 +131,7 @@ impl TaskManager {
             result: None,
         };
         let live = Arc::new(Live {
-            info: Mutex::new(LiveState {
-                info: info.clone(),
-                last_emit: None,
-                speed_mark: (Instant::now(), 0),
-                bytes: 0,
-            }),
+            info: Mutex::new(LiveState { info: info.clone(), last_emit: None, speed_mark: (Instant::now(), 0), bytes: 0 }),
             cancel: CancellationToken::new(),
             done: watch::channel(false).0,
         });
@@ -228,9 +223,7 @@ impl TaskManager {
     pub fn busy(&self, kind_prefix: &str, subject: &str) -> bool {
         self.tasks.lock().values().any(|t| {
             let s = t.info.lock();
-            s.info.state == TaskState::Running
-                && s.info.kind.starts_with(kind_prefix)
-                && s.info.subject.as_deref() == Some(subject)
+            s.info.state == TaskState::Running && s.info.kind.starts_with(kind_prefix) && s.info.subject.as_deref() == Some(subject)
         })
     }
 
@@ -244,10 +237,7 @@ impl TaskManager {
 
     fn prune(&self) {
         let mut tasks = self.tasks.lock();
-        let mut finished: Vec<_> = tasks
-            .iter()
-            .filter_map(|(id, t)| t.info.lock().info.finished_at.map(|f| (f, id.clone())))
-            .collect();
+        let mut finished: Vec<_> = tasks.iter().filter_map(|(id, t)| t.info.lock().info.finished_at.map(|f| (f, id.clone()))).collect();
         if finished.len() > HISTORY {
             finished.sort();
             for (_, id) in finished.iter().take(finished.len() - HISTORY) {
@@ -271,13 +261,7 @@ pub struct TaskCtx {
 impl TaskCtx {
     /// A context that reports nowhere, for tests and quiet internal calls.
     pub fn silent() -> Self {
-        Self {
-            live: None,
-            events: EventBus::default(),
-            cancel: CancellationToken::new(),
-            range: (0.0, 1.0),
-            local: Default::default(),
-        }
+        Self { live: None, events: EventBus::default(), cancel: CancellationToken::new(), range: (0.0, 1.0), local: Default::default() }
     }
 
     /// A sub-range of this context's progress, for example `phase(0.0, 0.3)`.

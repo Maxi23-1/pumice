@@ -10,7 +10,15 @@ const EVAL: &str = "pumice.commands.register('go', (code) => (0, eval)(`(async (
 
 /// Run a snippet and return its result, or the message of what it threw.
 async fn eval(e: &Env, id: &str, code: &str) -> Value {
-    e.run(id, "go", json!(format!("try {{ return await (async () => {{ {code} }})() }} catch (e) {{ return 'ERR ' + (e.code ?? e.name) + ' ' + e.message }}"))).await.unwrap()
+    e.run(
+        id,
+        "go",
+        json!(format!(
+            "try {{ return await (async () => {{ {code} }})() }} catch (e) {{ return 'ERR ' + (e.code ?? e.name) + ' ' + e.message }}"
+        )),
+    )
+    .await
+    .unwrap()
 }
 
 fn is_err(v: &Value, code: &str) -> bool {
@@ -93,7 +101,11 @@ async fn network_follows_the_allow_list() {
     web.put("/secret", 200, "", "secret");
     other.put("/ok/a", 200, "", "other");
     let id = e.plugin("net", json!({ "net": [format!("{}/ok/*", web.base)] }), EVAL).await;
-    let get = |p: String| format!("const r = await pumice.net.fetch('{p}', {{headers: {{authorization: 'k'}}}}); return [r.status, r.ok, r.text(), r.headers['x-test']]");
+    let get = |p: String| {
+        format!(
+            "const r = await pumice.net.fetch('{p}', {{headers: {{authorization: 'k'}}}}); return [r.status, r.ok, r.text(), r.headers['x-test']]"
+        )
+    };
     assert_eq!(eval(&e, &id, &get(format!("{}/ok/a", web.base))).await, json!([200, true, "{\"n\":5}", "1"]));
     assert_eq!(eval(&e, &id, &get(format!("{}/ok/hop", web.base))).await[2], "{\"n\":5}");
     assert_eq!(eval(&e, &id, &get(format!("{}/ok/none", web.base))).await[0], 404);
@@ -126,7 +138,11 @@ async fn files_stay_inside_the_grant() {
     fsx::write_atomic(&game.join("configsecret/a.txt"), b"no").unwrap();
     fsx::write_atomic(&game.join("options.txt"), b"no").unwrap();
     let id = e
-        .plugin("fs", json!({ "fs": [{"path": "$INSTANCE/config", "access": "write"}, {"path": "$INSTANCE/logs", "access": "read"}] }), EVAL)
+        .plugin(
+            "fs",
+            json!({ "fs": [{"path": "$INSTANCE/config", "access": "write"}, {"path": "$INSTANCE/logs", "access": "read"}] }),
+            EVAL,
+        )
         .await;
     let o = "{instance: 'one'}";
     assert_eq!(eval(&e, &id, &format!("return pumice.fs.readText('$INSTANCE/config/a.txt', {o})")).await, "hello");
@@ -135,7 +151,10 @@ async fn files_stay_inside_the_grant() {
     let list = eval(&e, &id, &format!("return (await pumice.fs.list('$INSTANCE/config', {o})).map(f => [f.name, f.isDir])")).await;
     assert_eq!(list, json!([["a.txt", false], ["deep", true]]));
     assert_eq!(eval(&e, &id, &format!("return pumice.fs.stat('$INSTANCE/config/none', {o})")).await, Value::Null);
-    assert_eq!(eval(&e, &id, "await pumice.fs.writeBase64('$PLUGIN_DATA/x.bin', 'AAEC'); return pumice.fs.readBase64('$PLUGIN_DATA/x.bin')").await, "AAEC");
+    assert_eq!(
+        eval(&e, &id, "await pumice.fs.writeBase64('$PLUGIN_DATA/x.bin', 'AAEC'); return pumice.fs.readBase64('$PLUGIN_DATA/x.bin')").await,
+        "AAEC"
+    );
     assert_eq!(eval(&e, &id, "return (await pumice.fs.readText('$PLUGIN/plugin.json')).length > 10").await, true);
 
     // A link inside the granted folder that leads out of it. Needs a privilege on Windows.
@@ -215,7 +234,12 @@ async fn repeated_failures_turn_a_plugin_off() {
 async fn memory_is_limited() {
     let e = env();
     let id = e.plugin("mem", json!({}), EVAL).await;
-    for code in ["const a = []; while (true) a.push(new Array(1000).fill({}))", "let s = 'x'; while (true) s += s", "return new Uint8Array(1e9).length", "const f = () => f() + 1; f()"] {
+    for code in [
+        "const a = []; while (true) a.push(new Array(1000).fill({}))",
+        "let s = 'x'; while (true) s += s",
+        "return new Uint8Array(1e9).length",
+        "const f = () => f() + 1; f()",
+    ] {
         let t = Instant::now();
         let r = e.run(&id, "go", json!(code)).await;
         assert!(r.is_err() && t.elapsed() < Duration::from_secs(5), "{code} gave {r:?} after {:?}", t.elapsed());
@@ -397,7 +421,10 @@ async fn example_playtime_goals() {
     assert_eq!(e.run(&id, "week", Value::Null).await.unwrap(), json!({ "hours": 3, "goal": 2 }));
     let v = e.call("plugins.panel", json!({ "id": id, "panel": "goals" })).await.unwrap();
     let c = &v["tree"]["children"];
-    assert_eq!((c[0]["value"].as_f64(), c[1]["type"].as_str(), c[3]["items"][0]["title"].as_str()), (Some(1.0), Some("chart"), Some("One")));
+    assert_eq!(
+        (c[0]["value"].as_f64(), c[1]["type"].as_str(), c[3]["items"][0]["title"].as_str()),
+        (Some(1.0), Some("chart"), Some("One"))
+    );
     e.call("plugins.panelEvent", json!({ "id": id, "panel": "goals", "action": "reset" })).await.unwrap();
     assert_eq!(e.run(&id, "week", Value::Null).await.unwrap()["hours"], 0);
     assert!(!e.log(&id).await.contains("rror"), "{}", e.log(&id).await);
@@ -409,7 +436,8 @@ async fn example_server_watch() {
     let id = example(&e, "server-watch").await;
     let v = e.call("plugins.panel", json!({ "id": id, "panel": "servers" })).await.unwrap();
     assert_eq!(v["tree"]["children"][1]["tone"], "muted");
-    let v = e.call("plugins.panelEvent", json!({ "id": id, "panel": "servers", "action": "type", "value": "not an address!" })).await.unwrap();
+    let v =
+        e.call("plugins.panelEvent", json!({ "id": id, "panel": "servers", "action": "type", "value": "not an address!" })).await.unwrap();
     assert_eq!(v["tree"]["children"][0]["children"][0]["value"], "not an address!");
     e.call("plugins.panelEvent", json!({ "id": id, "panel": "servers", "action": "add" })).await.unwrap();
     assert_eq!(e.run(&id, "check", Value::Null).await.unwrap(), json!([]));
@@ -458,7 +486,13 @@ async fn crash_rules_cannot_borrow_the_rights_of_the_user() {
 async fn events_need_their_permission_and_hide_accounts() {
     let e = env();
     pumice_extend::init(&e.ctx);
-    let id = e.plugin("ev", json!({ "api": ["instances:read"] }), "globalThis.got = []; pumice.on('game', s => got.push(s)); pumice.commands.register('go', () => got);").await;
+    let id = e
+        .plugin(
+            "ev",
+            json!({ "api": ["instances:read"] }),
+            "globalThis.got = []; pumice.on('game', s => got.push(s)); pumice.commands.register('go', () => got);",
+        )
+        .await;
     assert_eq!(e.run(&id, "go", Value::Null).await.unwrap(), json!([]));
     e.ctx.events.emit(game(GamePhase::Exited, 1));
     e.ctx.events.emit(Event::AccountsChanged);
@@ -496,7 +530,12 @@ async fn measure_idle_runtimes() {
     }
     times.sort();
     let heap = e.call("plugins.logs", json!({ "id": ids[1] })).await.unwrap()["memory"].as_u64().unwrap();
-    println!("first start {first:?}, median start {:?}, engine heap {} KB, process growth {} KB per runtime", times[10], heap / 1024, rss().saturating_sub(before) / 20 / 1024);
+    println!(
+        "first start {first:?}, median start {:?}, engine heap {} KB, process growth {} KB per runtime",
+        times[10],
+        heap / 1024,
+        rss().saturating_sub(before) / 20 / 1024
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

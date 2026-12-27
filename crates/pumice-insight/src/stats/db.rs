@@ -258,7 +258,19 @@ pub fn beat(ctx: &App, session: &str, b: &Beat) -> Result<()> {
             "UPDATE insight_sessions SET last_beat = ?2, active_ms = ?3, ready_at = COALESCE(ready_at, ?4), rss_peak = ?5, rss_avg = ?6,
              heap_peak = ?7, heap_avg = ?8, heap_max = ?9, cpu_peak = ?10, cpu_avg = ?11 WHERE session = ?1",
         )?
-        .execute(params![session, b.at, b.active_ms, b.ready_at, i(b.rss.0), i(b.rss.1), i(b.heap.0), i(b.heap.1), i(b.heap_max), b.cpu.0, b.cpu.1])?;
+        .execute(params![
+            session,
+            b.at,
+            b.active_ms,
+            b.ready_at,
+            i(b.rss.0),
+            i(b.rss.1),
+            i(b.heap.0),
+            i(b.heap.1),
+            i(b.heap_max),
+            b.cpu.0,
+            b.cpu.1
+        ])?;
         Ok(())
     })
 }

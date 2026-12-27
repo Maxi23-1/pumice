@@ -97,8 +97,7 @@ pub fn icon(ctx: &App, instance: &str, index: usize) -> Result<Vec<u8>> {
 }
 
 pub fn decode_png(base64: &str) -> Result<Vec<u8>> {
-    let data: String =
-        base64.trim().trim_start_matches("data:image/png;base64,").chars().filter(|c| !c.is_whitespace()).collect();
+    let data: String = base64.trim().trim_start_matches("data:image/png;base64,").chars().filter(|c| !c.is_whitespace()).collect();
     let bytes = BASE64_STANDARD.decode(data).map_err(|_| Error::invalid("The icon is not valid base64"))?;
     if !bytes.starts_with(b"\x89PNG") || bytes.len() > MAX_ICON {
         return Err(Error::invalid("The icon must be a small PNG image"));

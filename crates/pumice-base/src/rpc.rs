@@ -169,8 +169,7 @@ impl Registry {
             let f = f.clone();
             Box::pin(async move {
                 let params = if params.is_null() { Value::Object(Default::default()) } else { params };
-                let p: P = serde_json::from_value(params)
-                    .map_err(|e| Error::invalid(format!("Invalid parameters for {name}: {e}")))?;
+                let p: P = serde_json::from_value(params).map_err(|e| Error::invalid(format!("Invalid parameters for {name}: {e}")))?;
                 let r = f(ctx, p).await?;
                 Ok(serde_json::to_string(&r)?)
             })
@@ -236,10 +235,7 @@ impl Registry {
     /// Call a method and get its JSON text. This is the hot path of the UI, so the result is
     /// serialised exactly once.
     pub async fn call_raw(&self, ctx: &Ctx, name: &str, params: Value) -> Result<String> {
-        let m = self
-            .methods
-            .get(name)
-            .ok_or_else(|| Error::not_found(format!("Unknown method {name}")).hint("Run `pumice api list`."))?;
+        let m = self.methods.get(name).ok_or_else(|| Error::not_found(format!("Unknown method {name}")).hint("Run `pumice api list`."))?;
         (m.handler)(ctx.clone(), params).await
     }
 

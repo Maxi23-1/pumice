@@ -394,7 +394,8 @@ mod tests {
 
     #[test]
     fn maven_order() {
-        let sorted = ["1-alpha", "1-beta-1", "1-milestone1", "1-rc1", "1-snapshot", "1", "1-sp", "1-foo", "1-1", "1.0.1", "1.1", "1.10", "2"];
+        let sorted =
+            ["1-alpha", "1-beta-1", "1-milestone1", "1-rc1", "1-snapshot", "1", "1-sp", "1-foo", "1-1", "1.0.1", "1.1", "1.10", "2"];
         for w in sorted.windows(2) {
             assert_eq!(cmp_maven(w[0], w[1]), Ordering::Less, "{} < {}", w[0], w[1]);
             assert_eq!(cmp_maven(w[1], w[0]), Ordering::Greater);

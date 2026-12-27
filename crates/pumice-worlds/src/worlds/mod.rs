@@ -76,8 +76,7 @@ impl World {
     pub fn find(ctx: &App, instance: &str, folder: &str) -> Result<Self> {
         let w = Self::at(ctx, instance, folder)?;
         if !w.dir.is_dir() {
-            return Err(Error::not_found(format!("There is no world folder called \"{folder}\""))
-                .key("error.worlds.notFound"));
+            return Err(Error::not_found(format!("There is no world folder called \"{folder}\"")).key("error.worlds.notFound"));
         }
         Ok(w)
     }
@@ -97,8 +96,7 @@ impl World {
 
     /// Saved with the 26.1 layout?
     pub fn is_new_layout(&self) -> bool {
-        self.dir.join("data/minecraft/world_gen_settings.dat").is_file()
-            || self.dir.join("dimensions/minecraft/overworld").is_dir()
+        self.dir.join("data/minecraft/world_gen_settings.dat").is_file() || self.dir.join("dimensions/minecraft/overworld").is_dir()
     }
 
     /// File of a player by UUID, in whichever place this world keeps it.
@@ -241,9 +239,7 @@ pub(crate) mod testing {
     }
 
     pub fn chunk(dir: &Path, x: i32, z: i32, inhabited: i64) {
-        let crate::nbt::Tag::Compound(c) =
-            snbt::parse(&format!("{{xPos:{x},zPos:{z},InhabitedTime:{inhabited}L}}")).unwrap()
-        else {
+        let crate::nbt::Tag::Compound(c) = snbt::parse(&format!("{{xPos:{x},zPos:{z},InhabitedTime:{inhabited}L}}")).unwrap() else {
             panic!()
         };
         let raw = NbtFile::new(c, Compression::None).to_raw().unwrap();

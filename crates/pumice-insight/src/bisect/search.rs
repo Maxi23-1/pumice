@@ -52,11 +52,8 @@ impl Problem {
 
     /// Members of a group that nobody else in it needs: the culprits, not their libraries.
     pub fn tops(&self, group: &Set) -> Set {
-        let tops: Set = group
-            .iter()
-            .copied()
-            .filter(|i| !group.iter().any(|o| o != i && self.closure(&Set::from([*o])).contains(i)))
-            .collect();
+        let tops: Set =
+            group.iter().copied().filter(|i| !group.iter().any(|o| o != i && self.closure(&Set::from([*o])).contains(i))).collect();
         // Mods that need each other in a circle have no top.
         if tops.is_empty() { group.clone() } else { tops }
     }

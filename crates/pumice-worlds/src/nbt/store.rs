@@ -88,30 +88,21 @@ impl Located {
     pub fn in_world(world: World, file: PathBuf, chunk: Option<(i32, i32)>) -> Self {
         let rel = fsx::rel_str(&world.dir, &file).unwrap_or_default();
         let suffix = chunk.map(|(x, z)| format!("#{x},{z}")).unwrap_or_default();
-        Self {
-            instance: world.instance.clone(),
-            key: format!("saves/{}/{rel}{suffix}", world.folder),
-            file,
-            chunk,
-            world: Some(world),
-        }
+        Self { instance: world.instance.clone(), key: format!("saves/{}/{rel}{suffix}", world.folder), file, chunk, world: Some(world) }
     }
 
     /// Bytes of the file, or uncompressed NBT of the chunk.
     pub fn read(&self) -> Result<Vec<u8>> {
         match self.chunk {
-            None => std::fs::read(&self.file).map_err(|e| {
-                Error::from(e).context(format!("Reading {}", self.key))
-            }),
-            Some((x, z)) => Region::open(&self.file)?.read(x, z)?.ok_or_else(|| {
-                Error::not_found(format!("Chunk {x}, {z} has not been generated"))
-            }),
+            None => std::fs::read(&self.file).map_err(|e| Error::from(e).context(format!("Reading {}", self.key))),
+            Some((x, z)) => {
+                Region::open(&self.file)?.read(x, z)?.ok_or_else(|| Error::not_found(format!("Chunk {x}, {z} has not been generated")))
+            }
         }
     }
 
     fn parse(&self, bytes: &[u8]) -> Result<NbtFile> {
-        if self.chunk.is_some() { NbtFile::parse_raw(bytes) } else { NbtFile::parse(bytes) }
-            .with_ctx(|| format!("Reading {}", self.key))
+        if self.chunk.is_some() { NbtFile::parse_raw(bytes) } else { NbtFile::parse(bytes) }.with_ctx(|| format!("Reading {}", self.key))
     }
 
     pub fn load(&self) -> Result<NbtFile> {
@@ -166,12 +157,7 @@ impl Located {
 
     /// Apply `f`, back up the old version, write the new one. Returns the backup, or `None` when
     /// nothing changed and nothing was written.
-    pub fn edit(
-        &self,
-        ctx: &App,
-        label: &str,
-        f: impl FnOnce(&mut NbtFile) -> Result<()>,
-    ) -> Result<Option<NbtBackup>> {
+    pub fn edit(&self, ctx: &App, label: &str, f: impl FnOnce(&mut NbtFile) -> Result<()>) -> Result<Option<NbtBackup>> {
         let _guard = self.guard(ctx)?;
         let old = self.read()?;
         let mut doc = self.parse(&old)?;
@@ -189,13 +175,8 @@ impl Located {
         if let Some(last) = existing.first().and_then(|b| b.id.parse::<i64>().ok()) {
             at = at.max(last + 1);
         }
-        let backup = NbtBackup {
-            id: at.to_string(),
-            target: self.key.clone(),
-            created_at: at,
-            label: label.to_string(),
-            after: sha1(&new),
-        };
+        let backup =
+            NbtBackup { id: at.to_string(), target: self.key.clone(), created_at: at, label: label.to_string(), after: sha1(&new) };
         fsx::write_atomic(&dir.join(format!("{at}.bak")), &old)?;
         fsx::write_json(&dir.join(format!("{at}.json")), &backup)?;
         if self.file.ends_with("level.dat") {

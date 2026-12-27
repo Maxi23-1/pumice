@@ -95,7 +95,11 @@ fn write(out: &mut String, tag: &Tag, indent: Option<usize>) {
 
 fn write_key(out: &mut String, k: &NbtStr, space: bool) {
     let k = k.to_str();
-    if !k.is_empty() && k.chars().all(is_bare) { out.push_str(&k) } else { quote(out, &k) }
+    if !k.is_empty() && k.chars().all(is_bare) {
+        out.push_str(&k)
+    } else {
+        quote(out, &k)
+    }
     out.push_str(if space { ": " } else { ":" });
 }
 
@@ -479,7 +483,9 @@ mod tests {
         ok("minecraft.stone", Tag::from("minecraft.stone"));
         ok(r#""a\n\u00f1\x41""#, Tag::from("a\nñA"));
         ok("'it\"s'", Tag::from("it\"s"));
-        for bad in ["", "300b", "3000000000", "{a}", "{a:1", "[1,2b]", "[I;1.5]", "[B;300]", "1 2", "\"open", "{:1}", "minecraft:stone", "\"\\q\""] {
+        for bad in
+            ["", "300b", "3000000000", "{a}", "{a:1", "[1,2b]", "[I;1.5]", "[B;300]", "1 2", "\"open", "{:1}", "minecraft:stone", "\"\\q\""]
+        {
             assert!(parse(bad).is_err(), "{bad} should fail");
         }
         assert!(parse(&"[".repeat(100_000)).is_err());

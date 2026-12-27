@@ -247,9 +247,7 @@ pub fn register(r: &mut Registry) {
         "worlds.get",
         Scope::WorldsRead,
         "Everything about one world: seed, spawn, players, game rules, data packs.",
-        |ctx, p: WorldRef| {
-            fsx::blocking(move || -> Result<WorldDetails> { level::details(&ctx, &world(&ctx, &p.instance, &p.world)?) })
-        },
+        |ctx, p: WorldRef| fsx::blocking(move || -> Result<WorldDetails> { level::details(&ctx, &world(&ctx, &p.instance, &p.world)?) }),
     );
     r.add("worlds.size", Scope::WorldsRead, "Space a world takes on disk.", |ctx, p: WorldRef| {
         fsx::blocking(move || {
@@ -279,9 +277,7 @@ pub fn register(r: &mut Registry) {
     r.add("worlds.duplicate", Scope::WorldsWrite, "Copy a world inside its instance.", |ctx, p: WorldDuplicateParams| async move {
         let w = world(&ctx, &p.instance, &p.world)?;
         let title = text!("task.worlds.duplicate", "Copying the world {name}", name = w.folder);
-        Ok(background(&ctx, "worlds.duplicate", title, w.instance.clone(), move |ctx, t| {
-            manage::duplicate(ctx, &w, p.name.as_deref(), t)
-        }))
+        Ok(background(&ctx, "worlds.duplicate", title, w.instance.clone(), move |ctx, t| manage::duplicate(ctx, &w, p.name.as_deref(), t)))
     })
     .yields::<WorldInfo>();
     r.add("worlds.export", Scope::System, "Save a world as a zip file.", |ctx, p: WorldExportParams| async move {
@@ -292,47 +288,31 @@ pub fn register(r: &mut Registry) {
         }))
     })
     .yields::<ExportedWorld>();
-    r.add(
-        "worlds.import",
-        Scope::System,
-        "Add worlds from a zip file or a folder.",
-        |ctx, p: WorldImportParams| async move {
-            let id = ctx.instances.find(&p.instance)?.id.clone();
-            let title = text!("task.worlds.import", "Importing a world");
-            Ok(background(&ctx, "worlds.import", title, id.clone(), move |ctx, t| {
-                manage::import(ctx, &id, &p.source, p.name.as_deref(), t)
-            }))
-        },
-    )
+    r.add("worlds.import", Scope::System, "Add worlds from a zip file or a folder.", |ctx, p: WorldImportParams| async move {
+        let id = ctx.instances.find(&p.instance)?.id.clone();
+        let title = text!("task.worlds.import", "Importing a world");
+        Ok(background(&ctx, "worlds.import", title, id.clone(), move |ctx, t| manage::import(ctx, &id, &p.source, p.name.as_deref(), t)))
+    })
     .yields::<Vec<WorldInfo>>();
-    r.add(
-        "worlds.transfer",
-        Scope::WorldsWrite,
-        "Copy or move a world to another instance.",
-        |ctx, p: WorldTransferParams| async move {
-            let w = world(&ctx, &p.instance, &p.world)?;
-            let to = ctx.instances.find(&p.to)?.id.clone();
-            let title = text!("task.worlds.transfer", "Transferring the world {name}", name = w.folder);
-            Ok(background(&ctx, "worlds.transfer", title, w.instance.clone(), move |ctx, t| {
-                let info = manage::transfer(ctx, &w, &to, p.remove, p.force, t)?;
-                changed(ctx, &to);
-                Ok(info)
-            }))
-        },
-    )
+    r.add("worlds.transfer", Scope::WorldsWrite, "Copy or move a world to another instance.", |ctx, p: WorldTransferParams| async move {
+        let w = world(&ctx, &p.instance, &p.world)?;
+        let to = ctx.instances.find(&p.to)?.id.clone();
+        let title = text!("task.worlds.transfer", "Transferring the world {name}", name = w.folder);
+        Ok(background(&ctx, "worlds.transfer", title, w.instance.clone(), move |ctx, t| {
+            let info = manage::transfer(ctx, &w, &to, p.remove, p.force, t)?;
+            changed(ctx, &to);
+            Ok(info)
+        }))
+    })
     .yields::<WorldInfo>();
     r.add("worlds.backup", Scope::WorldsWrite, "Back up a world.", |ctx, p: WorldBackupParams| async move {
         let w = world(&ctx, &p.instance, &p.world)?;
         let title = text!("task.worlds.backup", "Backing up the world {name}", name = w.folder);
-        Ok(background(&ctx, "worlds.backup", title, w.instance.clone(), move |ctx, t| {
-            backup::create(ctx, &w, p.reason, p.label, t)
-        }))
+        Ok(background(&ctx, "worlds.backup", title, w.instance.clone(), move |ctx, t| backup::create(ctx, &w, p.reason, p.label, t)))
     })
     .yields::<WorldBackup>();
     r.add("worlds.backups", Scope::WorldsRead, "Backups of a world, newest first.", |ctx, p: WorldBackupsParams| {
-        fsx::blocking(move || -> Result<Vec<WorldBackup>> {
-            backup::list(&ctx, &ctx.instances.find(&p.instance)?.id, p.world.as_deref())
-        })
+        fsx::blocking(move || -> Result<Vec<WorldBackup>> { backup::list(&ctx, &ctx.instances.find(&p.instance)?.id, p.world.as_deref()) })
     });
     r.add(
         "worlds.restoreBackup",
@@ -414,9 +394,7 @@ pub fn register(r: &mut Registry) {
                 };
                 let dim = w.dimension(id)?;
                 Ok(match p.region {
-                    Some([x, z]) => {
-                        WorldChunks { dimensions: vec![], chunks: chunks::list(&dim, x, z, p.inhabited)? }
-                    }
+                    Some([x, z]) => WorldChunks { dimensions: vec![], chunks: chunks::list(&dim, x, z, p.inhabited)? },
                     None => WorldChunks { dimensions: vec![chunks::stats(&dim, true)], chunks: vec![] },
                 })
             })

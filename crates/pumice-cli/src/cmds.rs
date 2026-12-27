@@ -11,7 +11,11 @@ type F<'a> = &'a dyn Fn(&Value) -> String;
 
 /// Print the raw answer with `--json`, or hand it to `human`.
 fn show(v: Value, mode: Mode, human: impl FnOnce(&Value)) -> Result<()> {
-    if mode.json { out::pretty(&v) } else { human(&v) }
+    if mode.json {
+        out::pretty(&v)
+    } else {
+        human(&v)
+    }
     Ok(())
 }
 
@@ -39,7 +43,9 @@ pub enum InstanceCmd {
     #[command(alias = "ls")]
     List,
     /// Show one instance.
-    Show { instance: String },
+    Show {
+        instance: String,
+    },
     /// Create an instance and install the game.
     Create {
         name: String,
@@ -80,7 +86,10 @@ pub enum InstanceCmd {
         #[arg(long)]
         clean: bool,
     },
-    Rename { instance: String, name: String },
+    Rename {
+        instance: String,
+        name: String,
+    },
     /// Move an instance, worlds included, to the system trash.
     Delete {
         instance: String,
@@ -88,9 +97,13 @@ pub enum InstanceCmd {
         yes: bool,
     },
     /// Print the game folder.
-    Path { instance: String },
+    Path {
+        instance: String,
+    },
     /// Show how much space an instance uses.
-    Size { instance: String },
+    Size {
+        instance: String,
+    },
 }
 
 fn parse_loader(s: &str) -> Value {
@@ -105,7 +118,17 @@ pub async fn instance(p: &Pumice, c: InstanceCmd, mode: Mode) -> Result<()> {
             let v = out::call(p, "instances.list", json!({}), mode).await?;
             show(v, mode, |v| {
                 let played = |v: &Value| v["playTimeSecs"].as_u64().filter(|s| *s > 0).map_or(String::new(), out::duration);
-                out::table(rows(v), &[("ID", &field("id") as F), ("NAME", &field("name")), ("VERSION", &field("mcVersion")), ("LOADER", &loader), ("STATE", &field("state")), ("PLAYED", &played)]);
+                out::table(
+                    rows(v),
+                    &[
+                        ("ID", &field("id") as F),
+                        ("NAME", &field("name")),
+                        ("VERSION", &field("mcVersion")),
+                        ("LOADER", &loader),
+                        ("STATE", &field("state")),
+                        ("PLAYED", &played),
+                    ],
+                );
             })
         }
         InstanceCmd::Show { instance } => {
@@ -118,20 +141,28 @@ pub async fn instance(p: &Pumice, c: InstanceCmd, mode: Mode) -> Result<()> {
             show(out::call(p, "game.create", v, mode).await?, mode, summary)
         }
         InstanceCmd::Install { instance, repair } => {
-            show(out::call(p, "game.install", json!({ "instance": instance, "repair": repair }), mode).await?, mode, |_| eprintln!("Everything is in place."))
+            show(out::call(p, "game.install", json!({ "instance": instance, "repair": repair }), mode).await?, mode, |_| {
+                eprintln!("Everything is in place.")
+            })
         }
         InstanceCmd::Change { instance, mc_version, loader, remove_loader } => {
             let v = json!({ "instance": instance, "mcVersion": mc_version, "loader": loader.as_deref().map(parse_loader), "removeLoader": remove_loader });
             show(out::call(p, "game.changeVersion", v, mode).await?, mode, summary)
         }
-        InstanceCmd::Duplicate { instance, name, clean } => {
-            show(out::call(p, "instances.duplicate", json!({ "id": instance, "name": name, "withoutPersonalData": clean }), mode).await?, mode, summary)
+        InstanceCmd::Duplicate { instance, name, clean } => show(
+            out::call(p, "instances.duplicate", json!({ "id": instance, "name": name, "withoutPersonalData": clean }), mode).await?,
+            mode,
+            summary,
+        ),
+        InstanceCmd::Rename { instance, name } => {
+            show(out::call(p, "instances.update", json!({ "id": instance, "name": name }), mode).await?, mode, summary)
         }
-        InstanceCmd::Rename { instance, name } => show(out::call(p, "instances.update", json!({ "id": instance, "name": name }), mode).await?, mode, summary),
         InstanceCmd::Delete { instance, yes } => {
             let name = p.ctx.instances.find(&instance)?.name.clone();
             sure(yes, format!("This moves \"{name}\" and its worlds to the trash"))?;
-            show(out::call(p, "instances.delete", json!({ "id": instance }), mode).await?, mode, |_| eprintln!("Moved \"{name}\" to the trash."))
+            show(out::call(p, "instances.delete", json!({ "id": instance }), mode).await?, mode, |_| {
+                eprintln!("Moved \"{name}\" to the trash.")
+            })
         }
         InstanceCmd::Path { instance } => {
             let dir = p.ctx.paths.game_dir(&p.ctx.instances.find(&instance)?.id);
@@ -250,7 +281,12 @@ fn quote(s: &str) -> String {
 
 pub async fn running(p: &Pumice, mode: Mode) -> Result<()> {
     let v = out::call(p, "game.running", json!({}), mode).await?;
-    show(v, mode, |v| out::table(rows(v), &[("SESSION", &field("session") as F), ("INSTANCE", &field("instance")), ("PHASE", &field("phase")), ("PID", &field("pid"))]))
+    show(v, mode, |v| {
+        out::table(
+            rows(v),
+            &[("SESSION", &field("session") as F), ("INSTANCE", &field("instance")), ("PHASE", &field("phase")), ("PID", &field("pid"))],
+        )
+    })
 }
 
 pub async fn kill(p: &Pumice, session: String, force: bool, mode: Mode) -> Result<()> {
@@ -326,7 +362,10 @@ pub async fn search(p: &Pumice, a: SearchArgs, mode: Mode) -> Result<()> {
     });
     show(out::call(p, "content.search", v, mode).await?, mode, |v| {
         let id = |v: &Value| format!("{}:{}", field("provider")(v), if v["slug"].is_string() { field("slug")(v) } else { field("id")(v) });
-        out::table(rows(&v["hits"]), &[("PROJECT", &id as F), ("NAME", &field("title")), ("DOWNLOADS", &field("downloads")), ("SUMMARY", &field("summary"))]);
+        out::table(
+            rows(&v["hits"]),
+            &[("PROJECT", &id as F), ("NAME", &field("title")), ("DOWNLOADS", &field("downloads")), ("SUMMARY", &field("summary"))],
+        );
     })
 }
 
@@ -346,7 +385,10 @@ pub async fn add(p: &Pumice, instance: String, items: Vec<String>, dry_run: bool
     }
     if !projects.is_empty() {
         let items: Vec<Value> = projects.iter().map(|s| project(s)).collect();
-        all.push(out::call(p, "content.install", json!({ "instance": instance, "items": items, "dryRun": dry_run, "force": force }), mode).await?);
+        all.push(
+            out::call(p, "content.install", json!({ "instance": instance, "items": items, "dryRun": dry_run, "force": force }), mode)
+                .await?,
+        );
     }
     let v = if all.len() == 1 { all.remove(0) } else { Value::Array(all) };
     show(v, mode, |v| {
@@ -374,8 +416,14 @@ pub enum ContentCmd {
         #[arg(long)]
         yes: bool,
     },
-    Enable { instance: String, paths: Vec<String> },
-    Disable { instance: String, paths: Vec<String> },
+    Enable {
+        instance: String,
+        paths: Vec<String>,
+    },
+    Disable {
+        instance: String,
+        paths: Vec<String>,
+    },
     /// Look for updates, and with --apply install them.
     Update {
         instance: String,
@@ -385,9 +433,14 @@ pub enum ContentCmd {
         apply: bool,
     },
     /// Missing dependencies, conflicts and wrong versions.
-    Check { instance: String },
+    Check {
+        instance: String,
+    },
     /// What worlds would lose if these mods were removed.
-    Impact { instance: String, paths: Vec<String> },
+    Impact {
+        instance: String,
+        paths: Vec<String>,
+    },
 }
 
 fn impact_text(v: &Value) {
@@ -414,23 +467,39 @@ pub async fn content(p: &Pumice, c: ContentCmd, mode: Mode) -> Result<()> {
         }
         ContentCmd::Remove { instance, paths, yes } => {
             if !yes {
-                let v = out::call(p, "worlds.impact", json!({ "instance": instance, "paths": paths }), Mode { quiet: true, ..mode }).await?;
+                let v =
+                    out::call(p, "worlds.impact", json!({ "instance": instance, "paths": paths }), Mode { quiet: true, ..mode }).await?;
                 if !mode.json {
                     impact_text(&v);
                 }
                 return Err(Error::conflict("Nothing was removed").hint("Add --yes to go ahead.").details(v));
             }
-            show(out::call(p, "content.remove", json!({ "instance": instance, "paths": paths }), mode).await?, mode, |_| eprintln!("Moved to the trash."))
+            show(out::call(p, "content.remove", json!({ "instance": instance, "paths": paths }), mode).await?, mode, |_| {
+                eprintln!("Moved to the trash.")
+            })
         }
-        ContentCmd::Enable { instance, paths } => show(out::call(p, "content.toggle", json!({ "instance": instance, "paths": paths, "enabled": true }), mode).await?, mode, |_| eprintln!("Done.")),
-        ContentCmd::Disable { instance, paths } => show(out::call(p, "content.toggle", json!({ "instance": instance, "paths": paths, "enabled": false }), mode).await?, mode, |_| eprintln!("Done.")),
+        ContentCmd::Enable { instance, paths } => show(
+            out::call(p, "content.toggle", json!({ "instance": instance, "paths": paths, "enabled": true }), mode).await?,
+            mode,
+            |_| eprintln!("Done."),
+        ),
+        ContentCmd::Disable { instance, paths } => show(
+            out::call(p, "content.toggle", json!({ "instance": instance, "paths": paths, "enabled": false }), mode).await?,
+            mode,
+            |_| eprintln!("Done."),
+        ),
         ContentCmd::Update { instance, paths, apply } => {
             if apply {
                 let v = out::call(p, "content.update", json!({ "instance": instance, "paths": paths }), mode).await?;
-                return show(v, mode, |v| rows(&v["installed"]).iter().for_each(|e| out::text(format!("{} {}", field("name")(e), field("version")(e)))));
+                return show(v, mode, |v| {
+                    rows(&v["installed"]).iter().for_each(|e| out::text(format!("{} {}", field("name")(e), field("version")(e))))
+                });
             }
             show(out::call(p, "content.checkUpdates", json!({ "instance": instance, "paths": paths }), mode).await?, mode, |v| {
-                out::table(rows(&v["updates"]), &[("NAME", &field("name") as F), ("NOW", &field("current")), ("NEW", &field("version.version"))]);
+                out::table(
+                    rows(&v["updates"]),
+                    &[("NAME", &field("name") as F), ("NOW", &field("current")), ("NEW", &field("version.version"))],
+                );
             })
         }
         ContentCmd::Check { instance } => show(out::call(p, "content.graph", json!({ "instance": instance }), mode).await?, mode, |v| {
@@ -440,7 +509,9 @@ pub async fn content(p: &Pumice, c: ContentCmd, mode: Mode) -> Result<()> {
             }
             all.iter().for_each(|x| out::text(field("text")(x)));
         }),
-        ContentCmd::Impact { instance, paths } => show(out::call(p, "worlds.impact", json!({ "instance": instance, "paths": paths }), mode).await?, mode, impact_text),
+        ContentCmd::Impact { instance, paths } => {
+            show(out::call(p, "worlds.impact", json!({ "instance": instance, "paths": paths }), mode).await?, mode, impact_text)
+        }
     }
 }
 
@@ -529,7 +600,9 @@ pub async fn pack(p: &Pumice, c: PackCmd, mode: Mode) -> Result<()> {
             let v = json!({ "instance": instance, "path": path, "format": format!("{format:?}").to_lowercase(), "include": include });
             show(out::call(p, "packs.export", v, mode).await?, mode, |_| out::text(path.to_string_lossy()))
         }
-        PackCmd::Share { instance } => show(out::call(p, "share.create", json!({ "instance": instance }), mode).await?, mode, |v| out::text(field("code")(v))),
+        PackCmd::Share { instance } => {
+            show(out::call(p, "share.create", json!({ "instance": instance }), mode).await?, mode, |v| out::text(field("code")(v)))
+        }
     }
 }
 
@@ -556,17 +629,34 @@ pub async fn account(p: &Pumice, c: AccountCmd, mode: Mode) -> Result<()> {
     match c {
         AccountCmd::List => show(out::call(p, "accounts.list", json!({}), mode).await?, mode, |v| {
             let active = |v: &Value| if v["active"] == true { "*".to_string() } else { String::new() };
-            out::table(rows(v), &[("", &active as F), ("NAME", &field("name")), ("KIND", &field("kind")), ("STATUS", &field("status")), ("ID", &field("id"))]);
+            out::table(
+                rows(v),
+                &[
+                    ("", &active as F),
+                    ("NAME", &field("name")),
+                    ("KIND", &field("kind")),
+                    ("STATUS", &field("status")),
+                    ("ID", &field("id")),
+                ],
+            );
         }),
         AccountCmd::Login => {
             let v = p.call("accounts.login", json!({ "flow": "device" })).await?;
-            if mode.json { eprintln!("{v}") } else { eprintln!("Open {} and type {}", field("url")(&v), field("userCode")(&v)) }
+            if mode.json {
+                eprintln!("{v}")
+            } else {
+                eprintln!("Open {} and type {}", field("url")(&v), field("userCode")(&v))
+            }
             let task = p.ctx.tasks.get(&field("loginId")(&v))?;
             let done = out::finish(p, task, Mode { quiet: true, ..mode }).await?;
             show(done, mode, |v| eprintln!("Signed in as {}.", field("name")(v)))
         }
-        AccountCmd::Offline { name } => show(out::call(p, "accounts.addOffline", json!({ "name": name }), mode).await?, mode, |v| out::text(field("id")(v))),
-        AccountCmd::Use { account } => show(out::call(p, "accounts.setActive", json!({ "account": account }), mode).await?, mode, |_| eprintln!("Done.")),
+        AccountCmd::Offline { name } => {
+            show(out::call(p, "accounts.addOffline", json!({ "name": name }), mode).await?, mode, |v| out::text(field("id")(v)))
+        }
+        AccountCmd::Use { account } => {
+            show(out::call(p, "accounts.setActive", json!({ "account": account }), mode).await?, mode, |_| eprintln!("Done."))
+        }
         AccountCmd::Remove { account, yes } => {
             sure(yes, "This removes the account from this computer".into())?;
             show(out::call(p, "accounts.remove", json!({ "account": account }), mode).await?, mode, |_| eprintln!("Removed."))
@@ -579,30 +669,60 @@ pub async fn account(p: &Pumice, c: AccountCmd, mode: Mode) -> Result<()> {
 #[derive(Subcommand)]
 pub enum WorldCmd {
     #[command(alias = "ls")]
-    List { instance: String },
-    Backup { instance: String, world: String },
-    Backups { instance: String, world: String },
+    List {
+        instance: String,
+    },
+    Backup {
+        instance: String,
+        world: String,
+    },
+    Backups {
+        instance: String,
+        world: String,
+    },
     /// Put a backup back. The present state is backed up first.
-    Restore { instance: String, world: String, backup: String },
-    Export { instance: String, world: String, dest: PathBuf },
+    Restore {
+        instance: String,
+        world: String,
+        backup: String,
+    },
+    Export {
+        instance: String,
+        world: String,
+        dest: PathBuf,
+    },
 }
 
 pub async fn world(p: &Pumice, c: WorldCmd, mode: Mode) -> Result<()> {
     match c {
         WorldCmd::List { instance } => show(out::call(p, "worlds.list", json!({ "instance": instance }), mode).await?, mode, |v| {
-            out::table(rows(v), &[("FOLDER", &field("folder") as F), ("NAME", &field("name")), ("MODE", &field("mode")), ("VERSION", &field("version"))]);
+            out::table(
+                rows(v),
+                &[("FOLDER", &field("folder") as F), ("NAME", &field("name")), ("MODE", &field("mode")), ("VERSION", &field("version"))],
+            );
         }),
-        WorldCmd::Backup { instance, world } => show(out::call(p, "worlds.backup", json!({ "instance": instance, "world": world }), mode).await?, mode, |v| out::text(field("id")(v))),
-        WorldCmd::Backups { instance, world } => show(out::call(p, "worlds.backups", json!({ "instance": instance, "world": world }), mode).await?, mode, |v| {
-            let size = |v: &Value| out::bytes(v["bytes"].as_u64().unwrap_or(0));
-            out::table(rows(v), &[("ID", &field("id") as F), ("REASON", &field("reason")), ("SIZE", &size)]);
-        }),
-        WorldCmd::Restore { instance, world, backup } => {
-            show(out::call(p, "worlds.restoreBackup", json!({ "instance": instance, "world": world, "id": backup }), mode).await?, mode, |_| eprintln!("Restored."))
+        WorldCmd::Backup { instance, world } => {
+            show(out::call(p, "worlds.backup", json!({ "instance": instance, "world": world }), mode).await?, mode, |v| {
+                out::text(field("id")(v))
+            })
         }
-        WorldCmd::Export { instance, world, dest } => {
-            show(out::call(p, "worlds.export", json!({ "instance": instance, "world": world, "dest": std::path::absolute(dest)? }), mode).await?, mode, |v| out::text(field("path")(v)))
+        WorldCmd::Backups { instance, world } => {
+            show(out::call(p, "worlds.backups", json!({ "instance": instance, "world": world }), mode).await?, mode, |v| {
+                let size = |v: &Value| out::bytes(v["bytes"].as_u64().unwrap_or(0));
+                out::table(rows(v), &[("ID", &field("id") as F), ("REASON", &field("reason")), ("SIZE", &size)]);
+            })
         }
+        WorldCmd::Restore { instance, world, backup } => show(
+            out::call(p, "worlds.restoreBackup", json!({ "instance": instance, "world": world, "id": backup }), mode).await?,
+            mode,
+            |_| eprintln!("Restored."),
+        ),
+        WorldCmd::Export { instance, world, dest } => show(
+            out::call(p, "worlds.export", json!({ "instance": instance, "world": world, "dest": std::path::absolute(dest)? }), mode)
+                .await?,
+            mode,
+            |v| out::text(field("path")(v)),
+        ),
     }
 }
 
@@ -637,10 +757,14 @@ pub async fn timeline(p: &Pumice, c: TimelineCmd, mode: Mode) -> Result<()> {
             });
         }
         TimelineCmd::Snapshot { instance, label } => ("timeline.snapshot", json!({ "instance": instance, "label": label })),
-        TimelineCmd::Diff { instance, from, to } => ("timeline.diff", json!({ "instance": instance, "from": from, "to": to.unwrap_or_else(|| "current".into()) })),
+        TimelineCmd::Diff { instance, from, to } => {
+            ("timeline.diff", json!({ "instance": instance, "from": from, "to": to.unwrap_or_else(|| "current".into()) }))
+        }
         TimelineCmd::Restore { instance, snapshot } => ("timeline.restore", json!({ "instance": instance, "snapshot": snapshot })),
         TimelineCmd::Undo { instance } => ("timeline.undo", json!({ "instance": instance })),
-        TimelineCmd::Fork { instance, snapshot, name } => ("timeline.fork", json!({ "instance": instance, "snapshot": snapshot, "name": name })),
+        TimelineCmd::Fork { instance, snapshot, name } => {
+            ("timeline.fork", json!({ "instance": instance, "snapshot": snapshot, "name": name }))
+        }
     };
     out::pretty(&out::call(p, method, params, mode).await?);
     Ok(())
@@ -651,17 +775,34 @@ pub enum JavaCmd {
     #[command(alias = "ls")]
     List,
     /// Download a Java runtime for Pumice only.
-    Install { major: u32 },
-    Remove { major: u32 },
+    Install {
+        major: u32,
+    },
+    Remove {
+        major: u32,
+    },
 }
 
 pub async fn java(p: &Pumice, c: JavaCmd, mode: Mode) -> Result<()> {
     match c {
         JavaCmd::List => show(out::call(p, "java.list", json!({}), mode).await?, mode, |v| {
-            out::table(rows(v), &[("MAJOR", &field("major") as F), ("VERSION", &field("version")), ("VENDOR", &field("vendor")), ("ARCH", &field("arch")), ("PATH", &field("path"))]);
+            out::table(
+                rows(v),
+                &[
+                    ("MAJOR", &field("major") as F),
+                    ("VERSION", &field("version")),
+                    ("VENDOR", &field("vendor")),
+                    ("ARCH", &field("arch")),
+                    ("PATH", &field("path")),
+                ],
+            );
         }),
-        JavaCmd::Install { major } => show(out::call(p, "java.install", json!({ "major": major }), mode).await?, mode, |v| out::text(field("path")(v))),
-        JavaCmd::Remove { major } => show(out::call(p, "java.remove", json!({ "major": major }), mode).await?, mode, |_| eprintln!("Removed.")),
+        JavaCmd::Install { major } => {
+            show(out::call(p, "java.install", json!({ "major": major }), mode).await?, mode, |v| out::text(field("path")(v)))
+        }
+        JavaCmd::Remove { major } => {
+            show(out::call(p, "java.remove", json!({ "major": major }), mode).await?, mode, |_| eprintln!("Removed."))
+        }
     }
 }
 
@@ -689,7 +830,15 @@ pub async fn import(p: &Pumice, c: ImportCmd, mode: Mode) -> Result<()> {
     let v = match c {
         ImportCmd::Detect => {
             return show(out::call(p, "importers.detect", json!({}), mode).await?, mode, |v| {
-                out::table(rows(v), &[("LAUNCHER", &field("launcher") as F), ("NAME", &field("name")), ("INSTANCES", &field("instances")), ("PATH", &field("path"))]);
+                out::table(
+                    rows(v),
+                    &[
+                        ("LAUNCHER", &field("launcher") as F),
+                        ("NAME", &field("name")),
+                        ("INSTANCES", &field("instances")),
+                        ("PATH", &field("path")),
+                    ],
+                );
             });
         }
         ImportCmd::Scan { launcher, path } => out::call(p, "importers.scan", json!({ "launcher": launcher, "path": path }), mode).await?,

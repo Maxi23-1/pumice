@@ -199,11 +199,7 @@ fn sync(ctx: &App) -> Result<()> {
             if !meta.is_file() || !is_image(&file) {
                 continue;
             }
-            let mtime = meta
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_millis() as i64);
+            let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as i64);
             let key = (inst.id.clone(), file);
             if known.remove(&key) == Some((mtime, meta.len())) {
                 continue;
@@ -261,8 +257,7 @@ fn place(c: &Connection) -> Result<()> {
     )?;
     let now = now_ms();
     for (id, instance, at) in rows {
-        let hit: Option<(String, String)> =
-            find.query_row(params![instance, at, now], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+        let hit: Option<(String, String)> = find.query_row(params![instance, at, now], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
         let (world, server) = match &hit {
             Some((k, n)) if k == "world" => (Some(n), None),
             Some((k, n)) if k == "server" => (None, Some(n)),
@@ -340,9 +335,7 @@ pub fn list(ctx: &App, q: &ScreenshotQuery) -> Result<ScreenshotPage> {
         let groups = match (column, &grouped) {
             (Some(col), Some(by)) => c
                 .prepare(&format!("SELECT {col}, COUNT(*) FROM screenshots s WHERE {filter} GROUP BY {col} ORDER BY {by}"))?
-                .query_map(params_from_iter(&args), |r| {
-                    Ok(ScreenshotGroup { key: r.get(0)?, count: r.get::<_, i64>(1)? as u64 })
-                })?
+                .query_map(params_from_iter(&args), |r| Ok(ScreenshotGroup { key: r.get(0)?, count: r.get::<_, i64>(1)? as u64 }))?
                 .collect::<std::result::Result<_, _>>()?,
             _ => vec![],
         };
@@ -560,12 +553,17 @@ pub fn register(r: &mut Registry) {
             Ok(announce(&ctx))
         })
     });
-    r.add("screenshots.favorite", Scope::ScreenshotsWrite, "Mark screenshots as favourites, or unmark them.", |ctx, p: ScreenshotFavoriteParams| {
-        fsx::blocking(move || {
-            favorite(&ctx, &p.items, p.favorite)?;
-            Ok(announce(&ctx))
-        })
-    });
+    r.add(
+        "screenshots.favorite",
+        Scope::ScreenshotsWrite,
+        "Mark screenshots as favourites, or unmark them.",
+        |ctx, p: ScreenshotFavoriteParams| {
+            fsx::blocking(move || {
+                favorite(&ctx, &p.items, p.favorite)?;
+                Ok(announce(&ctx))
+            })
+        },
+    );
     r.add("screenshots.delete", Scope::ScreenshotsWrite, "Move screenshots to the trash.", |ctx, p: ScreenshotDeleteParams| {
         fsx::blocking(move || {
             delete(&ctx, &p.items)?;

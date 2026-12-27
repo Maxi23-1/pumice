@@ -226,7 +226,8 @@ impl Server {
         let api = &self.pumice.api;
         match tool {
             "pumice_find" => {
-                let words: Vec<String> = args["query"].as_str().unwrap_or_default().to_lowercase().split_whitespace().map(str::to_owned).collect();
+                let words: Vec<String> =
+                    args["query"].as_str().unwrap_or_default().to_lowercase().split_whitespace().map(str::to_owned).collect();
                 let found: Vec<Value> = api
                     .iter()
                     .filter(|m| self.access.permits(m))
@@ -251,18 +252,16 @@ impl Server {
                 self.invoke(&name, params, args["background"] == true, progress).await
             }
             other => {
-                let name = COMMON.iter().find(|n| tool_name(n) == other).ok_or_else(|| Error::not_found(format!("Unknown tool {other}")))?;
+                let name =
+                    COMMON.iter().find(|n| tool_name(n) == other).ok_or_else(|| Error::not_found(format!("Unknown tool {other}")))?;
                 self.invoke(name, args, false, progress).await
             }
         }
     }
 
     fn method(&self, name: &str) -> Result<&Method> {
-        let m = self
-            .pumice
-            .api
-            .get(name)
-            .ok_or_else(|| Error::not_found(format!("Unknown method {name}")).hint("Search with pumice_find."))?;
+        let m =
+            self.pumice.api.get(name).ok_or_else(|| Error::not_found(format!("Unknown method {name}")).hint("Search with pumice_find."))?;
         if !self.access.permits(m) {
             return Err(Error::denied(format!("{name} is outside the access given to this server"))
                 .hint("The person who runs Pumice can start it with `pumice mcp --access full`."));

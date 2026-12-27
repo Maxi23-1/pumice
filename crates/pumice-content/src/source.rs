@@ -323,13 +323,7 @@ pub struct Sources {
 
 impl Default for Sources {
     fn default() -> Self {
-        Self {
-            list: RwLock::new(vec![
-                Arc::new(modrinth::Modrinth),
-                Arc::new(curseforge::CurseForge),
-                Arc::new(hangar::Hangar),
-            ]),
-        }
+        Self { list: RwLock::new(vec![Arc::new(modrinth::Modrinth), Arc::new(curseforge::CurseForge), Arc::new(hangar::Hangar)]) }
     }
 }
 

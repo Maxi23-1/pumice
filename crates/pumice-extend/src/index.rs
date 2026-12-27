@@ -13,9 +13,9 @@ use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-/// Public keys of the project, current and next. Empty until the first index is published; until
-/// then an index is shown as unsigned.
-pub const INDEX_KEYS: [&str; 2] = ["", ""];
+/// Public keys of the project, current and next. The second one is for replacing the first: ship
+/// both for a while, then sign with the new one.
+pub const INDEX_KEYS: [&str; 2] = ["RWR1hCK3Pru++Vc9ciRUR3JMJhhqrs1RG+dAmZlucTT6ojotR3KvifdW", ""];
 const BASE: &str = "https://raw.githubusercontent.com/Maxi23-1/pumice/main";
 const TTL: Duration = Duration::from_secs(3600);
 
@@ -69,7 +69,9 @@ impl IndexStatus {
     /// Whether packages may be installed from an index in this state.
     pub fn usable(self) -> Result<()> {
         match self {
-            IndexStatus::Expired => Err(Error::corrupt("The community index has expired").hint("Check the date of this computer, or try again later.")),
+            IndexStatus::Expired => {
+                Err(Error::corrupt("The community index has expired").hint("Check the date of this computer, or try again later."))
+            }
             _ => Ok(()),
         }
     }
@@ -200,7 +202,8 @@ pub fn read<T: DeserializeOwned>(text: &str, signature: Option<&str>, keys: &[St
     if !keys.is_empty() {
         let sig = signature.ok_or_else(|| Error::denied("The community index is not signed"))?;
         if !keys.iter().any(|k| verify(text.as_bytes(), sig, k).is_ok()) {
-            return Err(Error::denied("The signature of the community index is not valid").hint("It may just have been updated. Try again in a few minutes."));
+            return Err(Error::denied("The signature of the community index is not valid")
+                .hint("It may just have been updated. Try again in a few minutes."));
         }
         status = IndexStatus::Verified;
     }

@@ -20,18 +20,13 @@ async fn wardrobe() {
     let file = lab.dir.path().join("Old Skin.png");
     std::fs::write(&file, pixels::encode(&numbered(64, 32)).unwrap()).unwrap();
     let old = add(json!({"path": file, "tags": [" pvp ", "pvp", ""]})).await.unwrap();
-    assert_eq!(
-        (old["name"].as_str(), old["variant"].as_str(), &old["tags"]),
-        (Some("Old Skin"), Some("classic"), &json!(["pvp"]))
-    );
+    assert_eq!((old["name"].as_str(), old["variant"].as_str(), &old["tags"]), (Some("Old Skin"), Some("classic"), &json!(["pvp"])));
     let sha1 = old["sha1"].as_str().unwrap();
     assert_eq!(decoded(&lab, &format!("/skin/{sha1}.png")).await.dimensions(), (64, 64), "converted to the new format");
 
     let friend = add(json!({"player": "Friend"})).await.unwrap();
     assert_eq!((friend["name"].as_str(), friend["variant"].as_str()), (Some("Friend"), Some("slim")));
-    let url = add(json!({"url": format!("http://textures.minecraft.net/texture/{}", texture(1)), "name": "Mine"}))
-        .await
-        .unwrap();
+    let url = add(json!({"url": format!("http://textures.minecraft.net/texture/{}", texture(1)), "name": "Mine"})).await.unwrap();
     assert_eq!(url["name"], "Mine");
     assert_eq!(key(&add(json!({"player": "Nobody"})).await.unwrap_err()), "error.skins.noPlayer");
     assert_eq!(key(&add(json!({"url": "https://example.com/a.png"})).await.unwrap_err()), "error.skins.badUrl");
@@ -39,10 +34,8 @@ async fn wardrobe() {
     assert_eq!(key(&add(json!({"path": file})).await.unwrap_err()), "error.skins.hd");
     assert!(add(json!({})).await.is_err() && add(json!({"player": "a", "url": "b"})).await.is_err());
 
-    let changed = lab
-        .call("skins.update", json!({"skin": sha1, "name": "Classic me", "favourite": true, "variant": "slim"}))
-        .await
-        .unwrap();
+    let changed =
+        lab.call("skins.update", json!({"skin": sha1, "name": "Classic me", "favourite": true, "variant": "slim"})).await.unwrap();
     assert_eq!(
         (changed["name"].as_str(), changed["favourite"].as_bool(), changed["variant"].as_str()),
         (Some("Classic me"), Some(true), Some("slim"))
@@ -50,19 +43,13 @@ async fn wardrobe() {
 
     // Parts can be removed and brought back.
     let id = url["sha1"].clone();
-    let bare = lab
-        .call("skins.layers", json!({"skin": id, "layers": {"hat": false, "jacket": false}, "name": "No hat"}))
-        .await
-        .unwrap();
+    let bare = lab.call("skins.layers", json!({"skin": id, "layers": {"hat": false, "jacket": false}, "name": "No hat"})).await.unwrap();
     assert_eq!(
         (&bare["original"], bare["layers"]["hat"].as_bool(), bare["layers"]["leftSleeve"].as_bool()),
         (&id, Some(false), Some(true))
     );
     let hat = lab.call("skins.layers", json!({"skin": bare["sha1"], "layers": {"jacket": false}})).await.unwrap();
-    assert_eq!(
-        (hat["layers"]["hat"].as_bool(), hat["layers"]["jacket"].as_bool(), &hat["original"]),
-        (Some(true), Some(false), &id)
-    );
+    assert_eq!((hat["layers"]["hat"].as_bool(), hat["layers"]["jacket"].as_bool(), &hat["original"]), (Some(true), Some(false), &id));
 
     let out = lab.dir.path().join("export/no hat.png");
     let export = json!({"skin": bare["sha1"], "path": out});
@@ -100,10 +87,7 @@ async fn microsoft_accounts_upload_the_file() {
     lab.world.lock().script("/mc/minecraft/profile/skins", 429, "");
     assert_eq!(key(&lab.run("skins.apply", json!({"skin": sha1})).await.unwrap_err()), "error.accounts.rateLimited");
 
-    assert_eq!(
-        key(&lab.call("skins.setCape", json!({"cape": "stolen"})).await.unwrap_err()),
-        "error.skins.unknownCape"
-    );
+    assert_eq!(key(&lab.call("skins.setCape", json!({"cape": "stolen"})).await.unwrap_err()), "error.skins.unknownCape");
     assert_eq!(lab.run("skins.setCape", json!({"cape": null})).await.unwrap()["current"]["cape"], Value::Null);
     assert_eq!(lab.world.lock().last("/mc/minecraft/profile/capes/active").method, "DELETE");
     assert_eq!(lab.run("skins.setCape", json!({"cape": CAPE})).await.unwrap()["current"]["cape"], CAPE);
@@ -139,14 +123,8 @@ async fn offline_accounts_use_a_resource_pack() {
         async { Ok(()) }
     });
     let skin = lab.call("skins.add", json!({"player": "Friend"})).await.unwrap()["sha1"].clone();
-    assert_eq!(
-        key(&lab.call("skins.apply", json!({"account": "Notch", "skin": skin})).await.unwrap_err()),
-        "error.skins.chooseInstances"
-    );
-    let r = lab
-        .run("skins.apply", json!({"account": "Notch", "skin": skin, "instances": ["1.21.11", "1.5.2"]}))
-        .await
-        .unwrap();
+    assert_eq!(key(&lab.call("skins.apply", json!({"account": "Notch", "skin": skin})).await.unwrap_err()), "error.skins.chooseInstances");
+    let r = lab.run("skins.apply", json!({"account": "Notch", "skin": skin, "instances": ["1.21.11", "1.5.2"]})).await.unwrap();
     assert_eq!(r["current"]["visibility"]["key"], "skins.visibility.local");
     assert_eq!(r["current"]["instances"], json!(["1.21.11"]), "instances that cannot show it are not listed");
     let ok = |i: usize| (r["instances"][i]["instance"].as_str().unwrap(), r["instances"][i]["ok"].as_bool().unwrap());
@@ -154,9 +132,7 @@ async fn offline_accounts_use_a_resource_pack() {
     assert_eq!(hooks.load(std::sync::atomic::Ordering::SeqCst), 2, "the timeline can take a snapshot first");
 
     // A second account in the same instance gets a place of its own.
-    lab.run("skins.apply", json!({"account": "Steve", "skin": skin, "instances": ["1.21.11", "1.20.1"]}))
-        .await
-        .unwrap();
+    lab.run("skins.apply", json!({"account": "Steve", "skin": skin, "instances": ["1.21.11", "1.20.1"]})).await.unwrap();
     let pack = |i: &str| lab.ctx.paths.game_dir(i).join("resourcepacks").join(crate::pack::FILE);
     let names = |i: &str| {
         let z = pumice_base::zipx::open(&pack(i)).unwrap();
@@ -176,10 +152,7 @@ async fn offline_accounts_use_a_resource_pack() {
     assert!(!pack("1.21.11").exists());
     let options = std::fs::read_to_string(lab.ctx.paths.game_dir("1.21.11").join("options.txt")).unwrap();
     assert!(!options.contains("pumice"));
-    assert_eq!(
-        key(&lab.call("skins.setCape", json!({"account": "Notch"})).await.unwrap_err()),
-        "error.skins.offlineCape"
-    );
+    assert_eq!(key(&lab.call("skins.setCape", json!({"account": "Notch"})).await.unwrap_err()), "error.skins.offlineCape");
 }
 
 #[tokio::test]
@@ -212,10 +185,7 @@ async fn pictures() {
     assert_eq!(decoded(&lab, &format!("/head/{}.png?s=32", UUID.replace('-', ""))).await, mine);
     assert_eq!(decoded(&lab, &format!("/skin/account/{UUID}.png")).await, numbered(64, 64));
     // Any player, by UUID.
-    assert_eq!(
-        decoded(&lab, "/head/aaaabbbb-cccc-dddd-8eee-ffff00001111?s=8").await,
-        pixels::head(&pixels::tests::slim_skin(), 8)
-    );
+    assert_eq!(decoded(&lab, "/head/aaaabbbb-cccc-dddd-8eee-ffff00001111?s=8").await, pixels::head(&pixels::tests::slim_skin(), 8));
     // Unknown and offline players get a generated face, and are not asked for again and again.
     let unknown = "99999999-9999-4999-8999-999999999999";
     let face = decoded(&lab, &format!("/head/{unknown}")).await;

@@ -65,8 +65,7 @@ pub fn describe(pack: &Pack, target: Option<Format>, icon_url: String) -> PackIn
     for (path, _) in &view {
         *categories.entry(paths::category(path)).or_default() += 1;
         if let Some((_, rest)) = paths::split_asset(path)
-            && let Some(code) =
-                rest.strip_prefix("lang/").and_then(|f| f.strip_suffix(".json").or_else(|| f.strip_suffix(".lang")))
+            && let Some(code) = rest.strip_prefix("lang/").and_then(|f| f.strip_suffix(".json").or_else(|| f.strip_suffix(".lang")))
         {
             languages.push(code.to_ascii_lowercase());
         }
@@ -92,11 +91,7 @@ pub fn describe(pack: &Pack, target: Option<Format>, icon_url: String) -> PackIn
             .meta
             .overlays
             .iter()
-            .map(|o| OverlayInfo {
-                directory: o.dir.clone(),
-                formats: o.range(),
-                active: target.is_some_and(|t| o.applies(t)),
-            })
+            .map(|o| OverlayInfo { directory: o.dir.clone(), formats: o.range(), active: target.is_some_and(|t| o.applies(t)) })
             .collect(),
         languages,
         merged_from: merged_from(pack).unwrap_or_default(),

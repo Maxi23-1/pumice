@@ -39,7 +39,11 @@ pub fn env() -> Env {
     r.add("app.openPath", Scope::System, "", |_, _: Any| async move { Ok(Ok_::Yes) });
     let api = Arc::new(r);
     pumice_extend::set_dispatcher(&ctx, api.clone());
-    ctx.ext::<pumice_extend::plugins::Plugins>().set_limits(Limits { turn: Duration::from_millis(600), call: Duration::from_secs(8), ..Default::default() });
+    ctx.ext::<pumice_extend::plugins::Plugins>().set_limits(Limits {
+        turn: Duration::from_millis(600),
+        call: Duration::from_secs(8),
+        ..Default::default()
+    });
     Env { dir, ctx, api }
 }
 

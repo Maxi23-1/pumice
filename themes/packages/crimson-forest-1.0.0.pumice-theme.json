@@ -1,0 +1,47 @@
+{
+  "pumiceTheme": 1,
+  "id": "crimson-forest",
+  "name": "Crimson Forest",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Netherrack reds and warped teal, with square blocky edges.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark"
+  ],
+  "style": "blocks",
+  "seed": {
+    "accent": "#e0484f",
+    "tint": 0.8,
+    "contrast": 0.55,
+    "hue": 12
+  },
+  "tokens": {
+    "all": {
+      "--p-radius-s": "0px",
+      "--p-radius-m": "0px",
+      "--p-radius-l": "2px",
+      "--p-border": "2px",
+      "--p-weight-strong": "700"
+    },
+    "dark": {
+      "--p-bg": "#160809",
+      "--p-sheet": "#1f0c0e",
+      "--p-card": "#2a1214",
+      "--p-raise": "#371a1c",
+      "--p-side": "#1b090b",
+      "--p-line": "#42201f",
+      "--p-line-strong": "#6b3230",
+      "--p-ink": "#fbe9e4",
+      "--p-ink-2": "#d9b4ab",
+      "--p-ink-3": "#b08a82",
+      "--p-accent-ink": "#ffffff",
+      "--p-accent": "#c93640",
+      "--p-info": "#3fc4b0",
+      "--p-shadow": "12 0 0",
+      "--p-edge": "inset 0 2px 0 rgb(255 255 255 / 0.18), inset 0 -3px 0 rgb(0 0 0 / 0.3)"
+    }
+  },
+  "css": ".tabs [aria-selected=\"true\"] {\n  box-shadow: inset 0 -3px 0 #3fc4b0;\n}\n"
+}

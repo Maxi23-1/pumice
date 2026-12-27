@@ -64,11 +64,7 @@ fn merged(ctx: &Ctx, p: project::Project, path: &str, r: &AssetRequest) -> Resul
     let plan = plan::compute(ctx, p)?;
     let resolver = plan.resolver()?;
     let bytes = |path: &str| -> Result<Vec<u8>> {
-        let a = plan
-            .resolved
-            .find(path)
-            .filter(|a| !a.is_out())
-            .with_ctx(|| format!("{path} is not in the merged pack"))?;
+        let a = plan.resolved.find(path).filter(|a| !a.is_out()).with_ctx(|| format!("{path} is not in the merged pack"))?;
         match a.used() {
             [one] => resolver.read(*one, a.candidate(*one).ctx("Lost the file")?.entry),
             _ => Ok(resolver.merge(a)?.bytes),

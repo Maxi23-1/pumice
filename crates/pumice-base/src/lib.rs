@@ -55,10 +55,6 @@ pub fn now_ms() -> i64 {
 }
 
 /// The user agent sent with every request, as required by Modrinth, PaperMC and others.
-pub const USER_AGENT: &str = concat!(
-    "Maxi23-1/pumice/",
-    env!("CARGO_PKG_VERSION"),
-    " (https://github.com/Maxi23-1/pumice)"
-);
+pub const USER_AGENT: &str = concat!("Maxi23-1/pumice/", env!("CARGO_PKG_VERSION"), " (https://github.com/Maxi23-1/pumice)");
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

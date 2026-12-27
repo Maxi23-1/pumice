@@ -4,7 +4,7 @@
 set -euo pipefail
 export PUMICE_HOME="${RUNNER_TEMP:-$(mktemp -d)}/pumice-smoke"
 rm -rf "$PUMICE_HOME"
-run() { cargo run --quiet --locked -p pumice-cli -- "$@"; }
+run() { cargo run --quiet -p pumice-cli -- "$@"; }
 
 echo "== version and API"
 run --version

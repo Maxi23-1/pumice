@@ -8,9 +8,7 @@ use pumice_base::prelude::*;
 
 /// Keeps these names apart from account tokens, which cannot be read through this module.
 fn key(name: &str) -> Result<String> {
-    let ok = !name.is_empty()
-        && name.len() <= 100
-        && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+    let ok = !name.is_empty() && name.len() <= 100 && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
     if ok { Ok(format!("named:{name}")) } else { Err(Error::invalid("That is not a valid name for a secret")) }
 }
 

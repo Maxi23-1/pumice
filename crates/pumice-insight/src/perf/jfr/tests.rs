@@ -85,7 +85,11 @@ impl Maker {
             self.class("jdk.types.GCWhen", 20, &[("when", 7, false)]),
             self.class("jdk.types.VirtualSpace", 21, &[("start", 4, false), ("committedSize", 4, false)]),
             self.class(FPS, 100, &[("startTime", 4, false), ("eventThread", 4, true), ("fps", 5, false)]),
-            self.class(HEAP, 101, &[("startTime", 4, false), ("gcId", 5, false), ("when", 20, true), ("heapSpace", 21, false), ("heapUsed", 4, false)]),
+            self.class(
+                HEAP,
+                101,
+                &[("startTime", 4, false), ("gcId", 5, false), ("when", 20, true), ("heapSpace", 21, false), ("heapUsed", 4, false)],
+            ),
             self.class(GC, 102, &[("startTime", 4, false), ("duration", 4, false), ("longestPause", 4, false)]),
             self.class(CPU, 103, &[("startTime", 4, false), ("jvmUser", 6, false), ("jvmSystem", 6, false), ("machineTotal", 6, false)]),
             self.class("jdk.Unknown", 104, &[("startTime", 4, false)]),
@@ -162,7 +166,9 @@ impl Maker {
         let size = if closed { b.len() as i64 } else { 0 };
         b[..4].copy_from_slice(b"FLR\0");
         b[4..8].copy_from_slice(&[0, 2, 0, 1]);
-        for (at, v) in [(8, size), (16, cp as i64), (24, meta as i64), (32, start_ms * 1_000_000), (40, 0), (48, 5_000_000), (56, 1_000_000)] {
+        for (at, v) in
+            [(8, size), (16, cp as i64), (24, meta as i64), (32, start_ms * 1_000_000), (40, 0), (48, 5_000_000), (56, 1_000_000)]
+        {
             b[at..at + 8].copy_from_slice(&v.to_be_bytes());
         }
         b[64..68].copy_from_slice(&1i32.to_be_bytes());

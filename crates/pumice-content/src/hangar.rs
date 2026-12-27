@@ -27,7 +27,8 @@ fn url(path: &str, params: &[(&str, String)]) -> Result<String> {
 }
 
 fn seg(s: &str) -> Result<&str> {
-    let ok = !s.is_empty() && s.len() <= 80 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')) && !s.contains("..");
+    let ok =
+        !s.is_empty() && s.len() <= 80 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')) && !s.contains("..");
     if ok { Ok(s) } else { Err(Error::invalid(format!("\"{s}\" is not a valid Hangar id"))) }
 }
 
@@ -325,12 +326,18 @@ impl Source for Hangar {
             let p: RawProject = ctx.net.get_json_cached(&url(&format!("/projects/{}", seg(id)?), &[])?, TTL).await?;
             let slug = seg(&p.namespace.slug)?;
             let body = ctx.net.get_text_cached(&url(&format!("/pages/main/{slug}"), &[])?, TTL).await.unwrap_or_default();
-            let members: Value = ctx.net.get_json_cached(&url(&format!("/projects/{slug}/members"), &[("limit", "25".into())])?, TTL).await.unwrap_or_default();
+            let members: Value = ctx
+                .net
+                .get_json_cached(&url(&format!("/projects/{slug}/members"), &[("limit", "25".into())])?, TTL)
+                .await
+                .unwrap_or_default();
             let mut links = Vec::new();
             for l in p.settings["links"].as_array().into_iter().flatten().flat_map(|g| g["links"].as_array().into_iter().flatten()) {
                 let (Some(name), Some(url)) = (l["name"].as_str(), l["url"].as_str()) else { continue };
                 let lower = name.to_ascii_lowercase();
-                let kind = ["source", "issues", "wiki", "donate", "discord"].into_iter().find(|k| lower.contains(k) || url.contains(&format!("{k}.gg")));
+                let kind = ["source", "issues", "wiki", "donate", "discord"]
+                    .into_iter()
+                    .find(|k| lower.contains(k) || url.contains(&format!("{k}.gg")));
                 links.push(Link { kind: kind.unwrap_or("other").into(), label: name.into(), url: url.into() });
             }
             Ok(Project {
@@ -429,7 +436,8 @@ impl Source for Hangar {
             if kind != ContentKind::Plugin {
                 return Ok(vec![]);
             }
-            let one = |c: &&str| Category { provider: ID.into(), id: c.to_string(), name: title(c), group: "categories".into(), icon: None };
+            let one =
+                |c: &&str| Category { provider: ID.into(), id: c.to_string(), name: title(c), group: "categories".into(), icon: None };
             Ok(CATEGORIES.iter().map(one).collect())
         })
     }
@@ -475,7 +483,10 @@ mod tests {
         assert!(v.published_at > 0);
         let v = version_of(raw(), &["VELOCITY"]);
         assert_eq!((v.primary().unwrap().name.as_str(), v.requires().count()), ("ViaV.jar", 0));
-        let ext: RawVersion = serde_json::from_value(json!({"id":1,"projectId":2,"name":"1","downloads":{"PAPER":{"fileInfo":null,"externalUrl":"https://x.y","downloadUrl":null}}})).unwrap();
+        let ext: RawVersion = serde_json::from_value(
+            json!({"id":1,"projectId":2,"name":"1","downloads":{"PAPER":{"fileInfo":null,"externalUrl":"https://x.y","downloadUrl":null}}}),
+        )
+        .unwrap();
         let v = version_of(ext, &[]);
         assert_eq!(v.url.as_deref(), Some("https://x.y"));
         assert!(download_of(&v).is_err());

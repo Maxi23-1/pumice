@@ -45,9 +45,7 @@ pub async fn texture(ctx: &Ctx, id: &str, attempts: u32) -> Result<Vec<u8>> {
     let bytes = r.into_body();
     // The copy is kept for good, so a page of a captive portal must not become one.
     if !bytes.starts_with(b"\x89PNG") {
-        return Err(
-            Error::external("The Minecraft texture server did not send a picture").key("error.accounts.badAnswer")
-        );
+        return Err(Error::external("The Minecraft texture server did not send a picture").key("error.accounts.badAnswer"));
     }
     fsx::blocking(move || {
         fsx::write_atomic(&path, &bytes)?;
@@ -192,12 +190,7 @@ pub async fn adopt_quietly(ctx: &Ctx, id: &str) {
 }
 
 /// Send a request as the player, renewing the token once if the services do not like it.
-async fn as_player(
-    ctx: &Ctx,
-    id: &str,
-    task: &TaskCtx,
-    build: impl Fn(&str) -> Result<RequestBuilder>,
-) -> Result<Reply> {
+async fn as_player(ctx: &Ctx, id: &str, task: &TaskCtx, build: impl Fn(&str) -> Result<RequestBuilder>) -> Result<Reply> {
     let t = session::valid_token(ctx, id, task).await?;
     let r = http::send(build(t.access.expose())?, MINECRAFT, 2).await?;
     if r.status != 401 {
@@ -213,9 +206,7 @@ async fn take_profile(ctx: &Ctx, id: &str, r: &Reply, task: &TaskCtx) -> Result<
         return Ok(p);
     }
     let t = session::valid_token(ctx, id, task).await?;
-    chain::profile(ctx, &t.access)
-        .await?
-        .ok_or_else(|| Error::auth("This account has no Minecraft player name any more"))
+    chain::profile(ctx, &t.access).await?.ok_or_else(|| Error::auth("This account has no Minecraft player name any more"))
 }
 
 /// Store the profile. `sha1` names the picture that was just uploaded.
@@ -537,9 +528,9 @@ async fn add(ctx: Ctx, p: AddParams) -> Result<WardrobeSkin> {
         }
         (None, None, Some(player)) => {
             let uuid = player_uuid(&ctx, player).await?;
-            let s = public_skin(&ctx, &uuid).await?.ok_or_else(|| {
-                Error::not_found(format!("{player} wears one of the built-in skins")).key("error.skins.builtIn")
-            })?;
+            let s = public_skin(&ctx, &uuid)
+                .await?
+                .ok_or_else(|| Error::not_found(format!("{player} wears one of the built-in skins")).key("error.skins.builtIn"))?;
             (texture(&ctx, &s.texture, 3).await?, s.name, Some(s.variant))
         }
         _ => return Err(Error::invalid("Give exactly one of `path`, `url` or `player`")),
@@ -617,13 +608,12 @@ async fn apply(ctx: Ctx, p: ApplyParams) -> Result<TaskInfo> {
         instances.sort();
         instances.dedup();
         if instances.is_empty() {
-            return Err(Error::invalid("Choose the instances that should show the skin")
-                .key("error.skins.chooseInstances")
-                .hint("Mojang does not store skins of offline accounts, so Pumice adds a small resource pack to the instances you choose."));
+            return Err(Error::invalid("Choose the instances that should show the skin").key("error.skins.chooseInstances").hint(
+                "Mojang does not store skins of offline accounts, so Pumice adds a small resource pack to the instances you choose.",
+            ));
         }
     }
-    let spec = TaskSpec::new("skins.apply", text!("task.skins.apply", "Changing the skin of {name}", name = r.name))
-        .subject(r.id.clone());
+    let spec = TaskSpec::new("skins.apply", text!("task.skins.apply", "Changing the skin of {name}", name = r.name)).subject(r.id.clone());
     Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
         let mut changes = Vec::new();
         if r.kind == AccountKind::Microsoft {
@@ -685,18 +675,13 @@ async fn reset(ctx: Ctx, p: ResetParams) -> Result<TaskInfo> {
         Some(list) => Some(list.iter().map(|i| Ok(ctx.instances.find(i)?.id.clone())).collect::<Result<Vec<_>>>()?),
         None => None,
     };
-    let spec = TaskSpec::new(
-        "skins.reset",
-        text!("task.skins.reset", "Going back to the built-in skin of {name}", name = r.name),
-    )
-    .subject(r.id.clone());
+    let spec = TaskSpec::new("skins.reset", text!("task.skins.reset", "Going back to the built-in skin of {name}", name = r.name))
+        .subject(r.id.clone());
     Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
         let mut changes = Vec::new();
         if r.kind == AccountKind::Microsoft {
             let url = format!("{}/minecraft/profile/skins/active", ctx.ext::<Wiring>().endpoints.minecraft);
-            let reply =
-                as_player(&ctx, &r.id, &t, |token| Ok(ctx.net.request(Method::DELETE, &url).bearer_auth(token)))
-                    .await?;
+            let reply = as_player(&ctx, &r.id, &t, |token| Ok(ctx.net.request(Method::DELETE, &url).bearer_auth(token))).await?;
             if !reply.ok() {
                 return Err(refused(&reply, "Minecraft did not reset the skin"));
             }
@@ -721,8 +706,7 @@ async fn set_cape(ctx: Ctx, p: SetCapeParams) -> Result<TaskInfo> {
         return Err(Error::not_found("This account does not own that cape").key("error.skins.unknownCape"));
     }
     let spec =
-        TaskSpec::new("skins.setCape", text!("task.skins.setCape", "Changing the cape of {name}", name = r.name))
-            .subject(r.id.clone());
+        TaskSpec::new("skins.setCape", text!("task.skins.setCape", "Changing the cape of {name}", name = r.name)).subject(r.id.clone());
     Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
         let url = format!("{}/minecraft/profile/capes/active", ctx.ext::<Wiring>().endpoints.minecraft);
         let reply = as_player(&ctx, &r.id, &t, |token| {
@@ -794,12 +778,9 @@ async fn set_game_layers(ctx: Ctx, mut p: SetGameLayersParams) -> Result<Vec<Ins
 }
 
 pub fn register(r: &mut Registry) {
-    r.add(
-        "skins.list",
-        Scope::AccountsRead,
-        "The local wardrobe, most recently used first.",
-        |ctx: Ctx, _: NoParams| fsx::blocking(move || wardrobe::list(&ctx)),
-    );
+    r.add("skins.list", Scope::AccountsRead, "The local wardrobe, most recently used first.", |ctx: Ctx, _: NoParams| {
+        fsx::blocking(move || wardrobe::list(&ctx))
+    });
     r.add("skins.add", Scope::AccountsWrite, "Add a skin to the wardrobe from a PNG file, a textures.minecraft.net address or a player name. Old 64x32 skins are converted; HD skins are refused. A picture that is already there is returned as it is.", add);
     r.add(
         "skins.update",
@@ -814,9 +795,7 @@ pub fn register(r: &mut Registry) {
         |ctx: Ctx, p: ExportParams| {
             fsx::blocking(move || {
                 if p.path.exists() && !p.overwrite {
-                    return Err(
-                        Error::conflict(format!("{} already exists", p.path.display())).key("error.skins.fileExists")
-                    );
+                    return Err(Error::conflict(format!("{} already exists", p.path.display())).key("error.skins.fileExists"));
                 }
                 fsx::write_atomic(&p.path, &wardrobe::png(&ctx, &p.skin)?)?;
                 Ok(Ok_::Yes)
@@ -851,12 +830,7 @@ pub fn register(r: &mut Registry) {
         Ok(looked_up(&ctx, &p).await?.capes)
     });
     r.add("skins.apply", Scope::AccountsWrite, "Wear a wardrobe skin. Microsoft accounts: uploaded, visible to everyone. Offline accounts: a resource pack in the chosen instances, visible only on this computer. The result of the task is a `SkinChange`.", apply);
-    r.add(
-        "skins.reset",
-        Scope::AccountsWrite,
-        "Go back to the built-in skin. The result of the task is a `SkinChange`.",
-        reset,
-    );
+    r.add("skins.reset", Scope::AccountsWrite, "Go back to the built-in skin. The result of the task is a `SkinChange`.", reset);
     r.add(
         "skins.setCape",
         Scope::AccountsWrite,
@@ -873,9 +847,12 @@ pub fn register(r: &mut Registry) {
         "skins.gameLayers",
         Scope::InstancesRead,
         "Which outer parts and cape the game shows in these instances (options.txt).",
-        |ctx: Ctx, p: GameLayersParams| {
-            fsx::blocking(move || p.instances.iter().map(|i| read_layers(&ctx, i)).collect::<Result<Vec<_>>>())
-        },
+        |ctx: Ctx, p: GameLayersParams| fsx::blocking(move || p.instances.iter().map(|i| read_layers(&ctx, i)).collect::<Result<Vec<_>>>()),
     );
-    r.add("skins.setGameLayers", Scope::InstancesWrite, "Show or hide outer parts and the cape in these instances (options.txt). A running game overwrites it when it closes.", set_game_layers);
+    r.add(
+        "skins.setGameLayers",
+        Scope::InstancesWrite,
+        "Show or hide outer parts and the cape in these instances (options.txt). A running game overwrites it when it closes.",
+        set_game_layers,
+    );
 }

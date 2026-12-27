@@ -78,11 +78,8 @@ impl World {
     }
     fn profile(&self) -> Value {
         let url = |id: &str| format!("http://textures.minecraft.net/texture/{id}");
-        let skins: Vec<_> = self
-            .skin
-            .iter()
-            .map(|(id, variant)| json!({"id": "s", "state": "ACTIVE", "url": url(id), "variant": variant}))
-            .collect();
+        let skins: Vec<_> =
+            self.skin.iter().map(|(id, variant)| json!({"id": "s", "state": "ACTIVE", "url": url(id), "variant": variant})).collect();
         json!({
             "id": UUID.replace('-', ""),
             "name": self.name,
@@ -102,12 +99,10 @@ impl World {
                 let f = r.form();
                 assert_eq!(f["client_id"], CLIENT);
                 assert!(!f.contains_key("client_secret"), "public clients have no secret");
-                let bad =
-                    |e: &str| json(400, json!({"error": e, "error_description": "AADSTS50000: SECRET-in-description"}));
+                let bad = |e: &str| json(400, json!({"error": e, "error_description": "AADSTS50000: SECRET-in-description"}));
                 match f["grant_type"].as_str() {
                     "authorization_code" => {
-                        let hash = base64::engine::general_purpose::URL_SAFE_NO_PAD
-                            .encode(Sha256::digest(&f["code_verifier"]));
+                        let hash = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(&f["code_verifier"]));
                         if f["code"] != "SECRET-code" || hash != self.challenge || f["redirect_uri"] != self.redirect {
                             return bad("invalid_grant");
                         }
@@ -138,20 +133,16 @@ impl World {
             }
             ("POST", "/mc/authentication/login_with_xbox") => {
                 assert_eq!(r.text(), r#"{"identityToken":"XBL3.0 x=hash;SECRET-xsts"}"#);
-                json(
-                    200,
-                    json!({"username": "x", "access_token": format!("SECRET-mc-{}", self.issued), "expires_in": self.token_seconds}),
-                )
+                json(200, json!({"username": "x", "access_token": format!("SECRET-mc-{}", self.issued), "expires_in": self.token_seconds}))
             }
             ("GET", "/mc/minecraft/profile/lookup/name/Friend") => {
                 json(200, json!({"id": "aaaabbbbccccdddd8eeeffff00001111", "name": "Friend"}))
             }
             ("GET", p) if p.starts_with("/mc/minecraft/profile/lookup/") => json(404, json!({"errorMessage": "no"})),
             (_, p) if p.starts_with("/mc/") && !bearer => json(401, json!({"error": "UNAUTHORIZED"})),
-            ("GET", "/mc/entitlements/mcstore") => json(
-                200,
-                json!({"items": self.products.iter().map(|n| json!({"name": n, "signature": "x"})).collect::<Vec<_>>()}),
-            ),
+            ("GET", "/mc/entitlements/mcstore") => {
+                json(200, json!({"items": self.products.iter().map(|n| json!({"name": n, "signature": "x"})).collect::<Vec<_>>()}))
+            }
             ("GET", "/mc/minecraft/profile") if !self.has_profile => json(404, json!({"error": "NOT_FOUND"})),
             ("GET", "/mc/minecraft/profile") => json(200, self.profile()),
             ("POST", "/mc/minecraft/profile/skins") => {
@@ -192,10 +183,8 @@ async fn read_request(s: &mut TcpStream) -> Option<Request> {
         buf.extend_from_slice(&chunk[..n]);
     };
     let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-    let header = |name: &str| {
-        head.lines()
-            .find_map(|l| l.split_once(": ").filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.to_owned()))
-    };
+    let header =
+        |name: &str| head.lines().find_map(|l| l.split_once(": ").filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.to_owned()));
     let len: usize = header("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
     while buf.len() < end + len {
         let n = s.read(&mut chunk).await.ok().filter(|n| *n > 0)?;
@@ -266,8 +255,7 @@ impl Lab {
                         w.log.push(r.clone());
                         w.answer(&r)
                     };
-                    let head =
-                        format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
+                    let head = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
                     let _ = s.write_all(head.as_bytes()).await;
                     let _ = s.write_all(&body).await;
                     let _ = s.shutdown().await;

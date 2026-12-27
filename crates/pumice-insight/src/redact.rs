@@ -27,7 +27,9 @@ static P: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     // The name may hold spaces, so it runs up to the next separator when there is one.
     win_home: re(r#"(?i)([a-z]:[\\/]+(?:users|documents and settings)[\\/]+)([^\\/:*?"<>|\r\n]+)([\\/])"#),
     unix_home: re(r#"(/(?:home|Users)/)([^/\s:"']+)"#),
-    args: re(r#"(?i)(--(?:accessToken|session|uuid|xuid|clientId|username|userProperties|profileProperties)[=\s]+)("[^"]*"|\{[^}]*\}|\S+)"#),
+    args: re(
+        r#"(?i)(--(?:accessToken|session|uuid|xuid|clientId|username|userProperties|profileProperties)[=\s]+)("[^"]*"|\{[^}]*\}|\S+)"#,
+    ),
     json_secret: re(
         r#"(?i)("?(?:access_?token|refresh_?token|session_?id|client_?token|id_token|password|authorization|x-?auth-?token)"?\s*[:=]\s*"?)([^\s",}]+)"#,
     ),
@@ -38,7 +40,9 @@ static P: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     player_uuid: re(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"),
     connect: re(r"(Connecting to )([^\s,]+)(, ?[0-9]+)"),
     email: re(r"[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"),
-    ipv4: re(r"(^|[^0-9A-Za-z._+-])((?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]))($|[^0-9A-Za-z._+-]|\.(?:\s|$))"),
+    ipv4: re(
+        r"(^|[^0-9A-Za-z._+-])((?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]))($|[^0-9A-Za-z._+-]|\.(?:\s|$))",
+    ),
     ipv6: re(r"(?i)(^|[^0-9a-z:.])((?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){2,6}(?::[0-9a-f]{1,4}){1,5}|fe80::[0-9a-f:]+)"),
 });
 
@@ -116,7 +120,21 @@ mod tests {
              (Session ID is token:aaaa:bbbb) eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc\nAuthorization: Bearer abcdefghijkl\n\
              Connecting to play.example.net, 25565\nfrom 83.45.12.7:25565 and 10.0.0.2, 10.0.0.3 at 2001:db8:0:1:2:3:4:5 mail kid@example.com.",
         );
-        for leak in ["abc.def", "Kid", "0123 ", "s3cr3t", "aaaa", "bbbb", "eyJ", "abcdefghijkl", "play.example", "83.45", "10.0.0", "2001:db8", "kid@"] {
+        for leak in [
+            "abc.def",
+            "Kid",
+            "0123 ",
+            "s3cr3t",
+            "aaaa",
+            "bbbb",
+            "eyJ",
+            "abcdefghijkl",
+            "play.example",
+            "83.45",
+            "10.0.0",
+            "2001:db8",
+            "kid@",
+        ] {
             assert!(!out.contains(leak), "{leak} leaked in {out}");
         }
         assert!(out.contains("--version 1.21.1"));

@@ -1,0 +1,46 @@
+{
+  "pumiceTheme": 1,
+  "id": "paper",
+  "name": "Paper",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Warm paper, ink and one line of red pencil. Reads like a good notebook.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "light"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#b4402f",
+    "tint": 0.7,
+    "contrast": 0.6,
+    "hue": 80
+  },
+  "tokens": {
+    "all": {
+      "--p-font-display": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, serif",
+      "--p-radius-s": "3px",
+      "--p-radius-m": "4px",
+      "--p-radius-l": "6px",
+      "--p-edge": "none",
+      "--p-edge-press": "none"
+    },
+    "light": {
+      "--p-bg": "#ece5d6",
+      "--p-sheet": "#f7f2e7",
+      "--p-card": "#fdfaf3",
+      "--p-raise": "#f1eadb",
+      "--p-side": "#e6decc",
+      "--p-line": "#ddd3be",
+      "--p-line-strong": "#bfb196",
+      "--p-ink": "#2a241b",
+      "--p-ink-2": "#574d3d",
+      "--p-ink-3": "#6f6452",
+      "--p-shadow": "84 66 38",
+      "--p-elev-1": "0 1px 0 rgb(var(--p-shadow) / 0.18)",
+      "--p-elev-2": "0 1px 0 rgb(var(--p-shadow) / 0.2), 0 6px 18px -10px rgb(var(--p-shadow) / 0.35)"
+    }
+  },
+  "css": ".prose p {\n  line-height: 1.65;\n}\n"
+}

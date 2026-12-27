@@ -110,9 +110,7 @@ pub fn changed(ctx: &Ctx) {
 }
 
 fn sign_in_again(reason: &Text) -> Error {
-    Error::auth(reason.en.clone())
-        .key("error.accounts.signInAgain")
-        .hint("Sign in with Microsoft again to keep playing online.")
+    Error::auth(reason.en.clone()).key("error.accounts.signInAgain").hint("Sign in with Microsoft again to keep playing online.")
 }
 
 fn mark(ctx: &Ctx, id: &str, kind: ProblemKind, reason: Text) {
@@ -148,8 +146,7 @@ pub async fn sign_in(ctx: &Ctx, client_id: String, ms: MsTokens, set_active: boo
     let profile = chain::owned_profile(ctx, &s.token).await?;
     task.check()?;
     let id = profile.id.clone();
-    let tokens =
-        Tokens { client_id, refresh: ms.refresh_token, access: s.token, expires_at: s.expires_at, xuid: s.xuid };
+    let tokens = Tokens { client_id, refresh: ms.refresh_token, access: s.token, expires_at: s.expires_at, xuid: s.xuid };
     let volatile = tokens.save(ctx, &id).await?;
     state(ctx).records.update(|f| {
         let now = now_ms();
@@ -223,8 +220,7 @@ pub async fn renew(ctx: &Ctx, id: &str, task: &TaskCtx) -> Result<Tokens> {
         Ok(s) => s,
         Err(e) => {
             if e.code == ErrorCode::AuthRequired {
-                let reason =
-                    Text { key: e.key.clone().unwrap_or_default(), en: e.message.clone(), args: Default::default() };
+                let reason = Text { key: e.key.clone().unwrap_or_default(), en: e.message.clone(), args: Default::default() };
                 mark(ctx, id, ProblemKind::Attention, reason);
             }
             return Err(e);

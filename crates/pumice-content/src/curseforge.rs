@@ -79,7 +79,9 @@ pub fn set_key(ctx: &Ctx, value: &str) -> Result<()> {
 }
 
 fn no_key() -> Error {
-    Error::auth("CurseForge needs an API key").key("error.curseforge.noKey").hint("Add your key in Settings, or look for the project on Modrinth.")
+    Error::auth("CurseForge needs an API key")
+        .key("error.curseforge.noKey")
+        .hint("Add your key in Settings, or look for the project on Modrinth.")
 }
 
 fn signed(ctx: &Ctx, method: Method, url: &str) -> Result<RequestBuilder> {
@@ -406,7 +408,11 @@ fn hit(m: &RawMod) -> SearchHit {
         title: m.name.clone(),
         description: m.summary.clone(),
         author: m.authors.first().map(|a| a.name.clone()).unwrap_or_default(),
-        icon_url: m.logo.as_ref().map(|l| l.thumbnail_url.clone().filter(|u| !u.is_empty()).unwrap_or_else(|| l.url.clone())).filter(|u| !u.is_empty()),
+        icon_url: m
+            .logo
+            .as_ref()
+            .map(|l| l.thumbnail_url.clone().filter(|u| !u.is_empty()).unwrap_or_else(|| l.url.clone()))
+            .filter(|u| !u.is_empty()),
         banner_url: m.screenshots.first().map(|s| s.url.clone()).filter(|u| !u.is_empty()),
         color: None,
         categories,
@@ -423,7 +429,8 @@ fn hit(m: &RawMod) -> SearchHit {
         downloadable: m.allow_mod_distribution != Some(false),
         latest_version: newest.map(|f| f.id.to_string()),
         size: newest.map(|f| f.file_length),
-        required_dependencies: newest.map(|f| f.dependencies.iter().filter(|d| d.relation_type == 3).map(|d| d.mod_id.to_string()).collect()),
+        required_dependencies: newest
+            .map(|f| f.dependencies.iter().filter(|d| d.relation_type == 3).map(|d| d.mod_id.to_string()).collect()),
         also_on: vec![],
         installed: None,
     }
@@ -697,7 +704,10 @@ impl Source for CurseForge {
                 let mut ids = Vec::new();
                 for want in &q.categories {
                     let alias = category_name(want);
-                    match known.iter().find(|c| c.id.to_string() == *want || squash(&c.slug) == squash(alias) || squash(&c.name) == squash(alias)) {
+                    match known
+                        .iter()
+                        .find(|c| c.id.to_string() == *want || squash(&c.slug) == squash(alias) || squash(&c.name) == squash(alias))
+                    {
                         Some(c) => ids.push(c.id),
                         None => {
                             let note = text!("content.search.noSuchCategory", "CurseForge has no category called {name}.", name = want);
@@ -731,7 +741,8 @@ impl Source for CurseForge {
             let id = number(project)?;
             let mut raw: Vec<RawFile> = Vec::new();
             // One request per game version when they are given, otherwise the last 200 files.
-            let games: Vec<Option<&String>> = if q.game_versions.is_empty() { vec![None] } else { q.game_versions.iter().map(Some).collect() };
+            let games: Vec<Option<&String>> =
+                if q.game_versions.is_empty() { vec![None] } else { q.game_versions.iter().map(Some).collect() };
             for g in games {
                 for page in 0..4u32 {
                     let mut params = vec![("pageSize", "50".to_string()), ("index", (page * 50).to_string())];
@@ -931,10 +942,13 @@ mod tests {
         }
         let saved = Arc::new(Mutex::new(None::<String>));
         let (a, b) = (saved.clone(), saved.clone());
-        ctx.set_ext(SecretStore::new(move |_| Ok(a.lock().clone()), move |_, v| {
-            *b.lock() = v.map(str::to_string);
-            Ok(())
-        }));
+        ctx.set_ext(SecretStore::new(
+            move |_| Ok(a.lock().clone()),
+            move |_, v| {
+                *b.lock() = v.map(str::to_string);
+                Ok(())
+            },
+        ));
         set_key(&ctx, " abc ").unwrap();
         assert_eq!(saved.lock().as_deref(), Some("abc"));
         assert_eq!(CurseForge.info(&ctx).status, SourceStatus::Ready);

@@ -1,0 +1,75 @@
+{
+  "pumiceTheme": 1,
+  "id": "high-contrast",
+  "name": "High Contrast",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Pure black or white, thick borders and strong focus for low vision and bright rooms.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark",
+    "light"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#ffd400",
+    "tint": 0,
+    "contrast": 1,
+    "black": true
+  },
+  "tokens": {
+    "all": {
+      "--p-border": "2px",
+      "--p-weight": "500",
+      "--p-weight-strong": "750",
+      "--p-text-xs": "0.8125rem",
+      "--p-text-s": "0.875rem",
+      "--p-text-m": "0.9375rem",
+      "--p-edge": "none",
+      "--p-edge-press": "none",
+      "--p-elev-1": "none"
+    },
+    "dark": {
+      "--p-bg": "#000000",
+      "--p-sheet": "#000000",
+      "--p-card": "#0a0a0a",
+      "--p-raise": "#1a1a1a",
+      "--p-hover": "#2b2b2b",
+      "--p-side": "#000000",
+      "--p-line": "#8a8a8a",
+      "--p-line-strong": "#ffffff",
+      "--p-ink": "#ffffff",
+      "--p-ink-2": "#f0f0f0",
+      "--p-ink-3": "#d0d0d0",
+      "--p-accent": "#ffd400",
+      "--p-accent-ink": "#000000",
+      "--p-accent-text": "#ffd400",
+      "--p-ok": "#5dff8f",
+      "--p-warn": "#ffc04d",
+      "--p-danger": "#ff8f8f",
+      "--p-info": "#8fd0ff"
+    },
+    "light": {
+      "--p-bg": "#ffffff",
+      "--p-sheet": "#ffffff",
+      "--p-card": "#ffffff",
+      "--p-raise": "#f0f0f0",
+      "--p-hover": "#e0e0e0",
+      "--p-side": "#ffffff",
+      "--p-line": "#5c5c5c",
+      "--p-line-strong": "#000000",
+      "--p-ink": "#000000",
+      "--p-ink-2": "#1a1a1a",
+      "--p-ink-3": "#383838",
+      "--p-accent": "#0033a0",
+      "--p-accent-ink": "#ffffff",
+      "--p-accent-text": "#0033a0",
+      "--p-ok": "#005c1f",
+      "--p-warn": "#6b3d00",
+      "--p-danger": "#9c0000",
+      "--p-info": "#003f87"
+    }
+  },
+  "css": ".btn:focus-visible,\n.card:focus-visible {\n  outline: 3px solid var(--p-accent-text);\n  outline-offset: 3px;\n}\n"
+}

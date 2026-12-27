@@ -30,7 +30,8 @@ Dynamic libraries:\n0x00007ff6 - 0x00007ff7 \tC:\\Java\\bin\\javaw.exe\n0x00007f
 /// `(rule, exit code, text)`. Texts imitate the real messages.
 fn cases() -> Vec<(&'static str, Option<i32>, String)> {
     let err = |t: &str| format!("[12:00:00] [Render thread/ERROR]: Unreported exception thrown!\n{t}\n");
-    let ex = |head: &str| format!("[12:00:00] [main/FATAL]: Failed to start\n{head}\n\tat net.minecraft.client.main.Main.main(Main.java:1)\n");
+    let ex =
+        |head: &str| format!("[12:00:00] [main/FATAL]: Failed to start\n{head}\n\tat net.minecraft.client.main.Main.main(Main.java:1)\n");
     vec![
         ("oom-heap", None, err("java.lang.OutOfMemoryError: Java heap space\n\tat java.base/java.util.Arrays.copyOf(Arrays.java:3512)")),
         ("oom-gc", None, err("java.lang.OutOfMemoryError: GC overhead limit exceeded\n\tat java.base/java.lang.Object.a(A.java:1)")),
@@ -160,13 +161,21 @@ fn every_rule_has_a_fixture_that_it_wins() {
 fn instance(ctx: &Ctx, jars: &[(&str, &str)]) -> String {
     let i = ctx
         .instances
-        .create(Instance::new("pack".into(), "Pack".into(), "1.21.1".into(), Some(Loader { kind: LoaderKind::Fabric, version: "0.16".into() })))
+        .create(Instance::new(
+            "pack".into(),
+            "Pack".into(),
+            "1.21.1".into(),
+            Some(Loader { kind: LoaderKind::Fabric, version: "0.16".into() }),
+        ))
         .unwrap();
     for (id, package) in jars {
         jar(
             &ctx.paths.game_dir("pack").join(format!("mods/{id}.jar")),
             &[
-                ("fabric.mod.json", &format!(r#"{{"id":"{id}","name":"{} Mod","version":"1.0","mixins":["{id}.mixins.json"]}}"#, id.to_uppercase())),
+                (
+                    "fabric.mod.json",
+                    &format!(r#"{{"id":"{id}","name":"{} Mod","version":"1.0","mixins":["{id}.mixins.json"]}}"#, id.to_uppercase()),
+                ),
                 (&format!("{}/Main.class", package.replace('.', "/")), ""),
             ],
         );
@@ -187,14 +196,22 @@ fn rules_that_look_at_installed_mods() {
     let d = tempfile::tempdir().unwrap();
     let ctx = App::for_tests(d.path());
     instance(&ctx, &[("optifabric", "me.modmuss50.optifabric"), ("sodium", "net.caffeinemc.x"), ("rubidium", "me.x.rubidium")]);
-    let a = analyze(&ctx, &CrashAnalyzeParams { instance: Some("pack".into()), exit_code: Some(1), ..text("[12:00:00] [main/INFO]: x") }).unwrap();
+    let a = analyze(&ctx, &CrashAnalyzeParams { instance: Some("pack".into()), exit_code: Some(1), ..text("[12:00:00] [main/INFO]: x") })
+        .unwrap();
     let ids: Vec<_> = a.diagnoses.iter().map(|d| d.rule_id.as_str()).collect();
     assert!(ids.contains(&"optifine-conflict") && ids.contains(&"sodium-twins"), "{ids:?}");
     assert_eq!(a.diagnoses.iter().find(|d| d.rule_id == "optifine-conflict").unwrap().suspects.len(), 2);
 
     // One jar with two names is not a pair.
     let one = engine::Input {
-        mods: ModIndex { mods: vec![crate::mods::ModInfo { path: "mods/embeddium.jar".into(), enabled: true, ids: vec!["embeddium".into(), "rubidium".into()], ..Default::default() }] },
+        mods: ModIndex {
+            mods: vec![crate::mods::ModInfo {
+                path: "mods/embeddium.jar".into(),
+                enabled: true,
+                ids: vec!["embeddium".into(), "rubidium".into()],
+                ..Default::default()
+            }],
+        },
         ..Default::default()
     };
     assert!(RuleSet::new(rules::builtin()).unwrap().run(&one).is_empty());
@@ -206,7 +223,9 @@ fn java_versions_are_exact() {
     let ctx = App::for_tests(d.path());
     instance(&ctx, &[]);
     for (class, java) in [(52, 8), (60, 16), (61, 17), (65, 21), (69, 25)] {
-        let t = format!("java.lang.UnsupportedClassVersionError: x/Y has been compiled by a more recent version of the Java Runtime (class file version {class}.0), this version of the Java Runtime only recognizes class file versions up to 51.0");
+        let t = format!(
+            "java.lang.UnsupportedClassVersionError: x/Y has been compiled by a more recent version of the Java Runtime (class file version {class}.0), this version of the Java Runtime only recognizes class file versions up to 51.0"
+        );
         let a = analyze(&ctx, &CrashAnalyzeParams { instance: Some("pack".into()), ..text(t) }).unwrap();
         assert_eq!(a.diagnoses[0].title.en, format!("This needs Java {java}"));
         assert_eq!(call_of(&a, "install-java"), ("java.install", &json!({"major": java})));
@@ -240,26 +259,46 @@ fn stack_frames_name_the_mod() {
     let ctx = App::for_tests(d.path());
     instance(&ctx, &[("alpha", "dev.alpha"), ("beta", "io.beta")]);
     let run = |t: String| analyze(&ctx, &CrashAnalyzeParams { instance: Some("pack".into()), ..text(t) }).unwrap();
-    let a = run(report("Rendering screen", "java.lang.IllegalStateException: odd\n\tat net.minecraft.class_1.a(X.java:1)\n\tat knot//dev.alpha.gui.Panel.draw(Panel.java:7)", ""));
+    let a = run(report(
+        "Rendering screen",
+        "java.lang.IllegalStateException: odd\n\tat net.minecraft.class_1.a(X.java:1)\n\tat knot//dev.alpha.gui.Panel.draw(Panel.java:7)",
+        "",
+    ));
     assert_eq!((a.diagnoses[0].rule_id.as_str(), a.diagnoses[0].suspects[0].mod_id.as_str()), ("mod-in-trace", "alpha"));
     assert_eq!(a.diagnoses[0].title.en, "ALPHA Mod probably caused it");
-    assert_eq!(call_of(&a, "disable-mod:alpha"), ("content.toggle", &json!({"instance": "pack", "paths": ["mods/alpha.jar"], "enabled": false})));
+    assert_eq!(
+        call_of(&a, "disable-mod:alpha"),
+        ("content.toggle", &json!({"instance": "pack", "paths": ["mods/alpha.jar"], "enabled": false}))
+    );
     assert_eq!(call_of(&a, "bisect").0, "bisect.start");
     let a = run(cases().into_iter().find(|c| c.0 == "fabric-missing-dependency").unwrap().2);
-    assert_eq!(call_of(&a, "install-dependency"), ("content.install", &json!({"instance": "pack", "items": [{"provider": "modrinth", "projectId": "cloth-config"}]})));
+    assert_eq!(
+        call_of(&a, "install-dependency"),
+        ("content.install", &json!({"instance": "pack", "items": [{"provider": "modrinth", "projectId": "cloth-config"}]}))
+    );
     // A world repair needs to know the world, and nobody has played one here.
     let a = run("[12:00:00] [IO-Worker-3/ERROR]: Failed to read chunk [12, -7]".into());
     assert!(a.diagnoses[0].fixes.iter().all(|f| f.id != "repair-world"));
     sessions::begin(&ctx, "s", &ctx.instances.get("pack").unwrap(), 1, None, 1).unwrap();
     sessions::visit_begin(&ctx, "s", "world", "Base", 2).unwrap();
     let a = run("[12:00:00] [IO-Worker-3/ERROR]: Failed to read chunk [12, -7]".into());
-    assert_eq!(call_of(&a, "repair-world"), ("worlds.repair", &json!({"instance": "pack", "world": "Base", "fixes": ["drop_damaged_chunks"]})));
+    assert_eq!(
+        call_of(&a, "repair-world"),
+        ("worlds.repair", &json!({"instance": "pack", "world": "Base", "fixes": ["drop_damaged_chunks"]}))
+    );
     // Injected methods carry the id of the mod.
-    let a = run(report("Rendering screen", "java.lang.IllegalStateException: odd\n\tat net.minecraft.class_1.handler$zbc000$beta$onDraw(X.java:1)", ""));
+    let a = run(report(
+        "Rendering screen",
+        "java.lang.IllegalStateException: odd\n\tat net.minecraft.class_1.handler$zbc000$beta$onDraw(X.java:1)",
+        "",
+    ));
     assert_eq!(a.diagnoses[0].suspects[0].file.as_deref(), Some("mods/beta.jar"));
     // Mixin config names do too.
     let a = run("[12:00:00] [main/ERROR]: Mixin apply for mod alpha failed alpha.mixins.json:FooMixin from mod alpha -> net.minecraft.class_1: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException x".into());
-    assert_eq!((a.diagnoses[0].rule_id.as_str(), a.diagnoses[0].title.en.as_str()), ("mixin-failed", "ALPHA Mod could not change the game"));
+    assert_eq!(
+        (a.diagnoses[0].rule_id.as_str(), a.diagnoses[0].title.en.as_str()),
+        ("mixin-failed", "ALPHA Mod could not change the game")
+    );
     // Forge names the jar in the frame, even when it is not installed here.
     let a = run(cases().into_iter().find(|c| c.0 == "missing-code").unwrap().2);
     assert_eq!((a.diagnoses[0].suspects[0].mod_id.as_str(), a.diagnoses[0].suspects[0].name.as_str()), ("create", "Create"));
@@ -283,7 +322,10 @@ fn details_reach_the_texts() {
     assert!(get("driver-intel").diagnoses[0].explanation.en.contains("ig9icd64.dll"));
     let a = get("missing-code");
     let f = &a.facts;
-    assert_eq!((f.exception.as_deref(), f.mc_version.as_deref(), f.gpu.as_deref(), f.mod_count), (Some("java.lang.NoSuchMethodError"), Some("1.20.1"), Some("NVIDIA GeForce RTX 3060"), Some(2)));
+    assert_eq!(
+        (f.exception.as_deref(), f.mc_version.as_deref(), f.gpu.as_deref(), f.mod_count),
+        (Some("java.lang.NoSuchMethodError"), Some("1.20.1"), Some("NVIDIA GeForce RTX 3060"), Some(2))
+    );
     let a = get("driver-nvidia");
     assert_eq!((a.facts.java.as_deref(), a.facts.max_memory_mb), (Some("21.0.7+6"), Some(4096)));
 }
@@ -316,8 +358,16 @@ fn files_of_an_instance_and_the_shared_report() {
     let ctx = App::for_tests(d.path());
     instance(&ctx, &[]);
     let game = ctx.paths.game_dir("pack");
-    fsx::write_atomic(&game.join("hs_err_pid1.log"), hs("EXCEPTION_ACCESS_VIOLATION", "nvoglv64.dll", "C:\\Users\\Marta Gil\\AppData\\x.dll").as_bytes()).unwrap();
-    fsx::write_atomic(&game.join("crash-reports/crash-2026-12-20_18.00.00-client.txt"), report("Ticking entity", "java.lang.NullPointerException: C:\\Users\\Marta Gil\\x\n\tat a.b.C.d(C.java:1)", "").as_bytes()).unwrap();
+    fsx::write_atomic(
+        &game.join("hs_err_pid1.log"),
+        hs("EXCEPTION_ACCESS_VIOLATION", "nvoglv64.dll", "C:\\Users\\Marta Gil\\AppData\\x.dll").as_bytes(),
+    )
+    .unwrap();
+    fsx::write_atomic(
+        &game.join("crash-reports/crash-2026-12-20_18.00.00-client.txt"),
+        report("Ticking entity", "java.lang.NullPointerException: C:\\Users\\Marta Gil\\x\n\tat a.b.C.d(C.java:1)", "").as_bytes(),
+    )
+    .unwrap();
     fsx::write_atomic(&game.join("logs/latest.log"), b"[12:00:00] [main/INFO]: Setting user: DragonKid\n").unwrap();
     let l = list(&ctx, "pack");
     assert_eq!(l.len(), 2);
@@ -345,7 +395,9 @@ fn plugins_add_rules_as_json() {
     let a = analyze(&ctx, &text("[12:00:00] [main/ERROR]: Gizmo flux exploded")).unwrap();
     assert_eq!((a.diagnoses[0].rule_id.as_str(), a.diagnoses[0].title.en.as_str()), ("acme:gizmo", "The flux exploded"));
     assert_eq!(a.diagnoses[0].fixes[0].action, FixAction::Link { url: "https://example.com/flux".into() });
-    let bad = |c: Value| add_rules(&ctx, "acme", &json!([{"id": "x", "confidence": 1.0, "any": c, "title": t(""), "explanation": t("")}])).is_err();
+    let bad = |c: Value| {
+        add_rules(&ctx, "acme", &json!([{"id": "x", "confidence": 1.0, "any": c, "title": t(""), "explanation": t("")}])).is_err()
+    };
     assert!(bad(json!([{"type": "line", "pattern": "("}])) && bad(json!([])));
     add_rules(&ctx, "acme", &json!([])).unwrap();
     assert_ne!(analyze(&ctx, &text("[12:00:00] [main/ERROR]: Gizmo flux exploded")).unwrap().diagnoses[0].rule_id, "acme:gizmo");

@@ -87,8 +87,30 @@ pub fn is_open_source(license: &str) -> Option<bool> {
         return None;
     }
     const OPEN: &[&str] = &[
-        "mit", "apache", "gpl", "lgpl", "agpl", "mpl", "bsd", "0bsd", "isc", "unlicense", "cc0", "zlib", "epl", "eupl", "artistic",
-        "bsl", "wtfpl", "osl", "cddl", "ms-pl", "ncsa", "bluo", "upl", "postgresql",
+        "mit",
+        "apache",
+        "gpl",
+        "lgpl",
+        "agpl",
+        "mpl",
+        "bsd",
+        "0bsd",
+        "isc",
+        "unlicense",
+        "cc0",
+        "zlib",
+        "epl",
+        "eupl",
+        "artistic",
+        "bsl",
+        "wtfpl",
+        "osl",
+        "cddl",
+        "ms-pl",
+        "ncsa",
+        "bluo",
+        "upl",
+        "postgresql",
     ];
     // BUSL looks like BSL and is not open source; "arr" is "all rights reserved".
     Some(!l.starts_with("busl") && OPEN.iter().any(|o| l.starts_with(o)))

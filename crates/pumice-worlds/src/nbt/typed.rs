@@ -34,16 +34,10 @@ fn from(v: &Value, depth: usize) -> Result<Tag> {
         TagKind::Float => Tag::Float(float(v)? as f32),
         TagKind::Double => Tag::Double(float(v)?),
         TagKind::String => Tag::String(NbtStr::from(v.as_str().ok_or_else(wrong)?)),
-        TagKind::ByteArray => Tag::ByteArray(
-            items()?.iter().map(|x| i8::try_from(int(x)?).map_err(|_| wrong())).collect::<Result<_>>()?,
-        ),
-        TagKind::IntArray => Tag::IntArray(
-            items()?.iter().map(|x| i32::try_from(int(x)?).map_err(|_| wrong())).collect::<Result<_>>()?,
-        ),
+        TagKind::ByteArray => Tag::ByteArray(items()?.iter().map(|x| i8::try_from(int(x)?).map_err(|_| wrong())).collect::<Result<_>>()?),
+        TagKind::IntArray => Tag::IntArray(items()?.iter().map(|x| i32::try_from(int(x)?).map_err(|_| wrong())).collect::<Result<_>>()?),
         TagKind::LongArray => Tag::LongArray(items()?.iter().map(int).collect::<Result<_>>()?),
-        TagKind::List => {
-            Tag::List(List::from_items(items()?.iter().map(|x| from(x, depth + 1)).collect::<Result<_>>()?)?)
-        }
+        TagKind::List => Tag::List(List::from_items(items()?.iter().map(|x| from(x, depth + 1)).collect::<Result<_>>()?)?),
         TagKind::Compound => {
             let mut c = Compound::new();
             for (k, x) in v.as_object().ok_or_else(wrong)? {
@@ -70,9 +64,7 @@ pub fn to_typed_json(tag: &Tag) -> Value {
         Tag::IntArray(a) => json!(a),
         Tag::LongArray(a) => a.iter().map(|v| json!(v.to_string())).collect(),
         Tag::List(l) => l.items().iter().map(to_typed_json).collect(),
-        Tag::Compound(c) => {
-            Value::Object(c.iter().map(|(k, v)| (k.to_str().into_owned(), to_typed_json(v))).collect())
-        }
+        Tag::Compound(c) => Value::Object(c.iter().map(|(k, v)| (k.to_str().into_owned(), to_typed_json(v))).collect()),
     };
     json!({ "type": tag.kind(), "value": value })
 }

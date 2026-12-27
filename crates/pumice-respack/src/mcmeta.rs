@@ -74,12 +74,7 @@ impl Filter {
     fn parse(v: &Value) -> Result<Self> {
         let compile = |key: &str| -> Result<Option<Regex>> {
             let Some(p) = v[key].as_str() else { return Ok(None) };
-            Ok(Some(
-                RegexBuilder::new(p)
-                    .size_limit(1 << 20)
-                    .build()
-                    .map_err(|e| Error::invalid(format!("Bad filter pattern {p}: {e}")))?,
-            ))
+            Ok(Some(RegexBuilder::new(p).size_limit(1 << 20).build().map_err(|e| Error::invalid(format!("Bad filter pattern {p}: {e}")))?))
         };
         Ok(Self { namespace: compile("namespace")?, path: compile("path")?, raw: v.clone() })
     }
@@ -124,9 +119,8 @@ impl PackMeta {
         };
         for e in root["overlays"]["entries"].as_array().into_iter().flatten().take(MAX_ENTRIES) {
             let dir = e["directory"].as_str().unwrap_or_default().trim_end_matches('/');
-            let valid = !dir.is_empty()
-                && !dir.bytes().all(|b| b == b'.')
-                && dir.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b));
+            let valid =
+                !dir.is_empty() && !dir.bytes().all(|b| b == b'.') && dir.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b));
             let overlay = Overlay { dir: dir.into(), old: old_range(&e["formats"]), new: new_range(e) };
             if valid && overlay.range().is_some() {
                 meta.overlays.push(overlay);
@@ -145,13 +139,8 @@ impl PackMeta {
         }
         let flags = root["features"]["enabled"].as_array().into_iter().flatten();
         meta.features = flags.filter_map(|v| v.as_str().map(str::to_owned)).collect();
-        meta.conditional_overlays = root
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(k, _)| k.clone())
-            .filter(|k| k.ends_with(":overlays"))
-            .collect();
+        meta.conditional_overlays =
+            root.as_object().into_iter().flatten().map(|(k, _)| k.clone()).filter(|k| k.ends_with(":overlays")).collect();
         Ok(meta)
     }
 
@@ -178,9 +167,7 @@ impl PackMeta {
             let range = self.supported.filter(|_| target.major >= OVERLAYS_SINCE);
             return match range.or(self.pack_format.map(FormatRange::major)) {
                 Some(r) => against(r),
-                None => {
-                    self.range.map_or(Compat::Unknown, |r| if r.max < target { Compat::TooOld } else { Compat::TooNew })
-                }
+                None => self.range.map_or(Compat::Unknown, |r| if r.max < target { Compat::TooOld } else { Compat::TooNew }),
             };
         }
         match (self.range, self.supported) {
@@ -210,10 +197,7 @@ impl PackMeta {
 
 /// `min_format` and `max_format`. A lone major version includes every minor one on the upper end.
 fn new_range(v: &Value) -> Option<FormatRange> {
-    Some(FormatRange {
-        min: formats::parse_version(&v["min_format"], 0)?,
-        max: formats::parse_version(&v["max_format"], ANY_MINOR)?,
-    })
+    Some(FormatRange { min: formats::parse_version(&v["min_format"], 0)?, max: formats::parse_version(&v["max_format"], ANY_MINOR)? })
 }
 
 /// `42`, `[42, 45]` or `{"min_inclusive": 42, "max_inclusive": 45}`.
@@ -433,10 +417,7 @@ mod tests {
     fn every_way_to_declare_formats() {
         let m = meta(json!({"pack": {"pack_format": 34, "description": "x"}}));
         assert_eq!(m.declared(), Some(FormatRange::major(34)));
-        assert_eq!(
-            (m.compat(f(34)), m.compat(f(46)), m.compat(f(15))),
-            (Compat::Compatible, Compat::TooOld, Compat::TooNew)
-        );
+        assert_eq!((m.compat(f(34)), m.compat(f(46)), m.compat(f(15))), (Compat::Compatible, Compat::TooOld, Compat::TooNew));
         assert_eq!(m.compat(f(69)), Compat::TooOld);
 
         for s in [json!([34, 46]), json!({"min_inclusive": 34, "max_inclusive": 46})] {
@@ -445,10 +426,7 @@ mod tests {
             assert_eq!(m.compat(f(46)), Compat::Compatible);
             assert_eq!(m.compat(f(55)), Compat::TooOld);
         }
-        assert_eq!(
-            meta(json!({"pack": {"pack_format": 18, "supported_formats": 18}})).compat(f(18)),
-            Compat::Compatible
-        );
+        assert_eq!(meta(json!({"pack": {"pack_format": 18, "supported_formats": 18}})).compat(f(18)), Compat::Compatible);
 
         let m = meta(json!({"pack": {"min_format": 69, "max_format": [84, 0], "description": ""}}));
         assert_eq!(m.compat(Format::new(75, 3)), Compat::Compatible);
@@ -508,9 +486,8 @@ mod tests {
         assert_eq!(s[0].color.as_deref(), Some("#ffaa00"));
         assert!(s[1].bold && s[1].color.is_some());
         assert_eq!(s[2], Span { text: " plain".into(), ..Default::default() });
-        let s = spans(
-            &json!([{"text": "A", "color": "#FF00ff", "italic": true}, "B", {"translate": "k", "fallback": "C", "color": "red"}, 5]),
-        );
+        let s =
+            spans(&json!([{"text": "A", "color": "#FF00ff", "italic": true}, "B", {"translate": "k", "fallback": "C", "color": "red"}, 5]));
         assert_eq!(plain(&s), "ABC5");
         assert_eq!(s[1].color.as_deref(), Some("#ff00ff"));
         assert_eq!(s[2].color.as_deref(), Some("#ff5555"));

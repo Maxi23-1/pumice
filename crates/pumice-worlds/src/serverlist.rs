@@ -208,12 +208,55 @@ fn word(s: &str) -> Result<&str> {
 struct Modrinth;
 
 const MODRINTH_TAGS: &[&str] = &[
-    "adventure-mode", "anarchy", "battle-royale", "bedwars", "bosses", "classes", "competitive", "creative-mode",
-    "creator-community", "crossplay", "custom-content", "dungeons", "economy", "factions", "gens", "hardcore-mode",
-    "keep-inventory", "kitpvp", "lifesteal", "media", "microgames", "minigames", "mmo", "network", "offline-mode",
-    "oneblock", "op", "parkour", "personal-worlds", "plots", "pokemon", "prison", "pve", "pvp", "questing", "racing",
-    "recording-smp", "roleplay", "rpg", "skyblock", "smp", "social", "survival-mode", "teams", "technical", "towns",
-    "vanilla-like", "whitelisted", "world-resets",
+    "adventure-mode",
+    "anarchy",
+    "battle-royale",
+    "bedwars",
+    "bosses",
+    "classes",
+    "competitive",
+    "creative-mode",
+    "creator-community",
+    "crossplay",
+    "custom-content",
+    "dungeons",
+    "economy",
+    "factions",
+    "gens",
+    "hardcore-mode",
+    "keep-inventory",
+    "kitpvp",
+    "lifesteal",
+    "media",
+    "microgames",
+    "minigames",
+    "mmo",
+    "network",
+    "offline-mode",
+    "oneblock",
+    "op",
+    "parkour",
+    "personal-worlds",
+    "plots",
+    "pokemon",
+    "prison",
+    "pve",
+    "pvp",
+    "questing",
+    "racing",
+    "recording-smp",
+    "roleplay",
+    "rpg",
+    "skyblock",
+    "smp",
+    "social",
+    "survival-mode",
+    "teams",
+    "technical",
+    "towns",
+    "vanilla-like",
+    "whitelisted",
+    "world-resets",
 ];
 
 /// The two sources name some things differently.
@@ -330,9 +373,21 @@ impl Provider for Modrinth {
             terms: "Public API. Its terms allow use in applications.".into(),
             terms_url: "https://modrinth.com/legal/terms".into(),
             enabled: true,
-            filters: ["text", "versions", "tags", "excludeTags", "region", "language", "minPlayers", "maxPlayers", "modded", "offline", "cracked"]
-                .map(String::from)
-                .to_vec(),
+            filters: [
+                "text",
+                "versions",
+                "tags",
+                "excludeTags",
+                "region",
+                "language",
+                "minPlayers",
+                "maxPlayers",
+                "modded",
+                "offline",
+                "cracked",
+            ]
+            .map(String::from)
+            .to_vec(),
             tags: MODRINTH_TAGS.iter().map(|t| t.to_string()).collect(),
         }
     }
@@ -365,10 +420,44 @@ impl Provider for Modrinth {
 struct NewMinecraftServers;
 
 const NMS_MODES: &[&str] = &[
-    "survival", "pvp", "economy", "vanilla", "smp", "skyblock", "roleplay", "towny", "anarchy", "factions", "creative",
-    "kitpvp", "parkour", "lifesteal", "minigames", "bedwars", "prison", "modded", "rpg", "earth", "oneblock", "cobblemon",
-    "pixelmon", "tycoon", "medieval", "hungergames", "skywars", "hardcore", "rlcraft", "manhunt", "zombie", "practice",
-    "uhc", "crystalpvp", "buildbattle", "battleroyale", "ctf", "hcf",
+    "survival",
+    "pvp",
+    "economy",
+    "vanilla",
+    "smp",
+    "skyblock",
+    "roleplay",
+    "towny",
+    "anarchy",
+    "factions",
+    "creative",
+    "kitpvp",
+    "parkour",
+    "lifesteal",
+    "minigames",
+    "bedwars",
+    "prison",
+    "modded",
+    "rpg",
+    "earth",
+    "oneblock",
+    "cobblemon",
+    "pixelmon",
+    "tycoon",
+    "medieval",
+    "hungergames",
+    "skywars",
+    "hardcore",
+    "rlcraft",
+    "manhunt",
+    "zombie",
+    "practice",
+    "uhc",
+    "crystalpvp",
+    "buildbattle",
+    "battleroyale",
+    "ctf",
+    "hcf",
 ];
 
 impl NewMinecraftServers {
@@ -377,11 +466,8 @@ impl NewMinecraftServers {
         if q.region.is_some() || q.language.is_some() {
             return Ok(None);
         }
-        let mut p: Vec<(&str, String)> = vec![
-            ("edition", "java".into()),
-            ("page", (q.page + 1).min(100).to_string()),
-            ("limit", limit(q).to_string()),
-        ];
+        let mut p: Vec<(&str, String)> =
+            vec![("edition", "java".into()), ("page", (q.page + 1).min(100).to_string()), ("limit", limit(q).to_string())];
         if !q.offline {
             p.push(("outcome", "online".into()));
         }
@@ -478,10 +564,7 @@ impl Provider for NewMinecraftServers {
             terms_url: "https://newminecraftservers.net/terms".into(),
             enabled: true,
             filters: ["text", "tags", "offline"].map(String::from).to_vec(),
-            tags: NMS_MODES
-                .iter()
-                .map(|t| TAG_ALIASES.iter().find(|(_, o)| o == t).map_or(*t, |(own, _)| own).to_string())
-                .collect(),
+            tags: NMS_MODES.iter().map(|t| TAG_ALIASES.iter().find(|(_, o)| o == t).map_or(*t, |(own, _)| own).to_string()).collect(),
         }
     }
 
@@ -503,9 +586,7 @@ fn matches(s: &ListedServer, q: &ServerQuery) -> bool {
     let version = |v: &String| {
         s.versions.contains(v)
             || s.versions.is_empty()
-                && s.version_name.as_deref().is_some_and(|n| {
-                    n.split(|c: char| !c.is_ascii_alphanumeric() && c != '.').any(|w| w == v)
-                })
+                && s.version_name.as_deref().is_some_and(|n| n.split(|c: char| !c.is_ascii_alphanumeric() && c != '.').any(|w| w == v))
     };
     (q.offline || s.online != Some(false))
         && (q.cracked || !s.tags.iter().any(|t| t == "offline-mode"))
@@ -592,11 +673,8 @@ pub async fn search(ctx: &App, q: &ServerQuery) -> Result<ServerSearch> {
     }
     let all = providers();
     // Asking for a source by name also works when it is switched off for normal searches.
-    let picked: Vec<_> = all
-        .iter()
-        .zip(&enabled)
-        .filter(|(_, s)| if q.sources.is_empty() { s.enabled } else { q.sources.contains(&s.id) })
-        .collect();
+    let picked: Vec<_> =
+        all.iter().zip(&enabled).filter(|(_, s)| if q.sources.is_empty() { s.enabled } else { q.sources.contains(&s.id) }).collect();
     let answers = futures_util::future::join_all(picked.iter().map(|(p, _)| p.search(ctx, q))).await;
     let (mut reports, mut pages, mut more) = (vec![], vec![], false);
     for ((_, s), answer) in picked.iter().zip(answers) {
@@ -676,7 +754,10 @@ mod tests {
 
         let m = merge(all(), &ServerQuery::default());
         assert_eq!(m.len(), 1, "offline and cracked servers are left out: {m:?}");
-        assert_eq!((m[0].also_on.as_slice(), m[0].votes, m[0].country.as_deref()), (&["newminecraftservers".to_string()][..], Some(50), Some("US")));
+        assert_eq!(
+            (m[0].also_on.as_slice(), m[0].votes, m[0].country.as_deref()),
+            (&["newminecraftservers".to_string()][..], Some(50), Some("US"))
+        );
         assert!(m[0].tags.contains(&"survival-mode".to_string()));
 
         let q = ServerQuery { offline: true, cracked: true, sort: ServerSort::Players, ..Default::default() };
@@ -697,17 +778,20 @@ mod tests {
         };
         let f = Modrinth::filter(&q).unwrap();
         assert!(f.starts_with("project_types = minecraft_java_server AND "));
-        for part in ["IN [survival-mode]", "NOT IN [offline-mode]", "region IN [south_america]", "players_online >= 5", "supported_game_versions IN [1.21.1]"] {
+        for part in [
+            "IN [survival-mode]",
+            "NOT IN [offline-mode]",
+            "region IN [south_america]",
+            "players_online >= 5",
+            "supported_game_versions IN [1.21.1]",
+        ] {
             assert!(f.contains(part), "{part} in {f}");
         }
         assert!(Modrinth::filter(&ServerQuery { tags: vec!["a] OR x".into()], ..Default::default() }).is_err());
         assert!(NewMinecraftServers::url(&q).unwrap().is_none());
         let q = ServerQuery { text: "sky & block".into(), tags: vec!["towns".into()], ..Default::default() };
         let u = NewMinecraftServers::url(&q).unwrap().unwrap();
-        assert_eq!(
-            u.query().unwrap(),
-            "edition=java&page=1&limit=20&outcome=online&sort=relevance&q=sky+%26+block&mode=towny"
-        );
+        assert_eq!(u.query().unwrap(), "edition=java&page=1&limit=20&outcome=online&sort=relevance&q=sky+%26+block&mode=towny");
     }
 
     #[tokio::test]
@@ -728,8 +812,21 @@ mod tests {
         let ctx = App::for_tests(dir.path());
         for q in [
             ServerQuery::default(),
-            ServerQuery { text: "smp".into(), sort: ServerSort::Players, tags: vec!["economy".into()], min_players: Some(1), ..Default::default() },
-            ServerQuery { region: Some(ServerRegion::Europe), versions: vec!["1.21.1".into()], modded: Some(true), language: Some("en".into()), max_players: Some(500), ..Default::default() },
+            ServerQuery {
+                text: "smp".into(),
+                sort: ServerSort::Players,
+                tags: vec!["economy".into()],
+                min_players: Some(1),
+                ..Default::default()
+            },
+            ServerQuery {
+                region: Some(ServerRegion::Europe),
+                versions: vec!["1.21.1".into()],
+                modded: Some(true),
+                language: Some("en".into()),
+                max_players: Some(500),
+                ..Default::default()
+            },
         ] {
             let r = search(&ctx, &q).await.unwrap();
             assert!(r.sources.iter().all(|s| s.error.is_none()), "{:?}", r.sources);

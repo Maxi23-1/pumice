@@ -64,8 +64,15 @@ impl World {
     fn release(&mut self, version: &str, permissions: Value) {
         let m = manifest(ID, version, permissions.clone());
         let file = self.e.dir.path().join(format!("{version}.zip"));
-        let bytes = zip(&file, &[("plugin.json", m.to_string().into_bytes()), ("main.js", format!("pumice.commands.register('go', () => '{version}')").into_bytes())]);
-        let ids: Vec<String> = permissions["api"].as_array().map(|a| a.iter().map(|s| format!("api:{}", s.as_str().unwrap())).collect()).unwrap_or_default();
+        let bytes = zip(
+            &file,
+            &[
+                ("plugin.json", m.to_string().into_bytes()),
+                ("main.js", format!("pumice.commands.register('go', () => '{version}')").into_bytes()),
+            ],
+        );
+        let ids: Vec<String> =
+            permissions["api"].as_array().map(|a| a.iter().map(|s| format!("api:{}", s.as_str().unwrap())).collect()).unwrap_or_default();
         self.versions.push(json!({
             "version": version, "url": format!("{}/{version}.zip", self.web.base), "sha256": pumice_extend::package::sha256(&bytes),
             "signature": sign(&self.author.sk, &bytes), "permissions": ids,

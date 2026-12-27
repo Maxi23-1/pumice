@@ -99,8 +99,8 @@ pub async fn start(ctx: Ctx, p: BuildParams) -> Result<TaskInfo> {
     if p.enable && dest.instance.is_none() {
         return Err(Error::invalid("Only a pack placed in an instance can be enabled"));
     }
-    let spec = TaskSpec::new("respack.build", text!("task.respack.build", "Building {name}", name = project.name))
-        .subject(project.id.clone());
+    let spec =
+        TaskSpec::new("respack.build", text!("task.respack.build", "Building {name}", name = project.name)).subject(project.id.clone());
     Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move { run(ctx, project, dest, p, t).await }))
 }
 
@@ -115,8 +115,7 @@ fn destination(ctx: &Ctx, project: &Project, p: &BuildParams) -> Result<Destinat
         return Ok(Destination { file, instance: None });
     }
     let id = p.instance.as_deref().or(project.instance.as_deref());
-    let id =
-        id.ok_or_else(|| Error::invalid("Choose where to save the merged pack").hint("Give an instance or a path."))?;
+    let id = id.ok_or_else(|| Error::invalid("Choose where to save the merged pack").hint("Give an instance or a path."))?;
     let instance = ctx.instances.find(id)?;
     let file = ctx.paths.game_dir(&instance.id).join("resourcepacks").join(project.file_name());
     Ok(Destination { file, instance: Some(instance) })
@@ -124,12 +123,7 @@ fn destination(ctx: &Ctx, project: &Project, p: &BuildParams) -> Result<Destinat
 
 async fn run(ctx: Ctx, project: Project, dest: Destination, p: BuildParams, t: TaskCtx) -> Result<BuildReport> {
     if let Some(i) = &dest.instance {
-        hooks::before_change(
-            &ctx,
-            &i.id,
-            text!("respack.reason.build", "Before adding the merged pack {name}", name = project.name),
-        )
-        .await;
+        hooks::before_change(&ctx, &i.id, text!("respack.reason.build", "Before adding the merged pack {name}", name = project.name)).await;
     }
     let c = ctx.clone();
     let (instance, report) = fsx::blocking(move || {
@@ -210,9 +204,10 @@ pub fn write(ctx: &Ctx, plan: &Plan, file: &Path, overwrite: bool, t: &TaskCtx) 
     let resolver = plan.resolver()?;
     let target = plan.project.target.format;
     let keep = plan.project.output.overlays == OverlayMode::Keep;
-    let wanted = plan.project.output.formats.unwrap_or_else(|| {
-        if keep { shared_range(plan) } else { FormatRange { min: target, max: FormatRange::major(target.major).max } }
-    });
+    let wanted =
+        plan.project.output.formats.unwrap_or_else(|| {
+            if keep { shared_range(plan) } else { FormatRange { min: target, max: FormatRange::major(target.major).max } }
+        });
     let range = Output::accepted_range(target, wanted);
 
     let base;
@@ -249,9 +244,7 @@ pub fn write(ctx: &Ctx, plan: &Plan, file: &Path, overwrite: bool, t: &TaskCtx) 
             fsx::trash_or_remove(file)?;
         }
         fsx::rename_retry(&tmp, file).map_err(|e| {
-            Error::from(e)
-                .context(format!("Saving {name}"))
-                .hint("If the game is open with this pack, close it and try again.")
+            Error::from(e).context(format!("Saving {name}")).hint("If the game is open with this pack, close it and try again.")
         })?;
         let (sha1, size) = sha1_file(file)?;
         report = BuildReport {
@@ -273,9 +266,7 @@ pub fn write(ctx: &Ctx, plan: &Plan, file: &Path, overwrite: bool, t: &TaskCtx) 
 /// True when an existing file has to go to the trash first.
 fn check_destination(plan: &Plan, file: &Path, overwrite: bool) -> Result<bool> {
     if plan.project.sources.iter().any(|s| same_file(&s.path, file)) {
-        return Err(
-            Error::conflict("The merged pack would replace one of its own sources").hint("Choose another file name.")
-        );
+        return Err(Error::conflict("The merged pack would replace one of its own sources").hint("Choose another file name."));
     }
     if file.is_dir() {
         return Err(Error::conflict(format!("{} is a folder", file.display())));
@@ -286,8 +277,7 @@ fn check_destination(plan: &Plan, file: &Path, overwrite: bool) -> Result<bool> 
     // An earlier build can be made again at any time, so it is replaced without asking.
     let ours = Pack::open(file).is_ok_and(|p| p.find(PROVENANCE).is_some());
     if !ours && !overwrite {
-        return Err(Error::conflict(format!("{} already exists", file.display()))
-            .hint("Choose another name or allow replacing it."));
+        return Err(Error::conflict(format!("{} already exists", file.display())).hint("Choose another name or allow replacing it."));
     }
     Ok(!ours)
 }
@@ -308,8 +298,7 @@ fn shared_range(plan: &Plan) -> FormatRange {
 fn layers(resolver: &Resolver<'_>, plan: &Plan, range: FormatRange) -> Result<Vec<Layer>> {
     let packs = || plan.packs.iter().flatten();
     let rules_change = [OVERLAYS_SINCE, ITEM_DEFINITIONS_SINCE, NEW_STYLE].map(|major| Format::new(major, 0));
-    let mut starts: Vec<Format> =
-        packs().flat_map(|p| &p.meta.overlays).flat_map(|o| o.bounds()).chain(rules_change).collect();
+    let mut starts: Vec<Format> = packs().flat_map(|p| &p.meta.overlays).flat_map(|o| o.bounds()).chain(rules_change).collect();
     starts.retain(|f| range.min < *f && *f <= range.max);
     starts.push(range.min);
     starts.sort();
@@ -329,9 +318,7 @@ fn layers(resolver: &Resolver<'_>, plan: &Plan, range: FormatRange) -> Result<Ve
         }
     }
     let same_items = |f: Format| old_items(f) == old_items(plan.project.target.format);
-    parts.retain(|r| {
-        r.min.major >= OVERLAYS_SINCE && (!same_items(r.min) || shape(r.min).0.iter().any(|o| !o.is_empty()))
-    });
+    parts.retain(|r| r.min.major >= OVERLAYS_SINCE && (!same_items(r.min) || shape(r.min).0.iter().any(|o| !o.is_empty())));
     parts
         .into_iter()
         .map(|range| {
@@ -359,10 +346,7 @@ fn add_layer<'a>(files: &mut Vec<OutFile<'a>>, prefix: &str, r: &'a Resolved, be
     }
     for m in &r.moved {
         if below.is_none_or(|b| !b.moved.contains(m)) {
-            files.push(OutFile {
-                path: format!("{prefix}{}", m.to),
-                content: Content::Copy { source: m.source, entry: m.entry },
-            });
+            files.push(OutFile { path: format!("{prefix}{}", m.to), content: Content::Copy { source: m.source, entry: m.entry } });
         }
     }
 }
@@ -381,12 +365,7 @@ fn same_output(plan: &Plan, a: &Asset, b: &Asset) -> bool {
 }
 
 /// `pack.mcmeta`, the icon, credits and the provenance file.
-fn root_files(
-    files: &mut Vec<OutFile<'_>>,
-    plan: &Plan,
-    range: FormatRange,
-    overlays: Vec<(String, FormatRange)>,
-) -> Result<()> {
+fn root_files(files: &mut Vec<OutFile<'_>>, plan: &Plan, range: FormatRange, overlays: Vec<(String, FormatRange)>) -> Result<()> {
     let project = &plan.project;
     let names: Vec<String> = project.sources.iter().map(|s| mcmeta::strip_codes(&s.name)).collect();
     let description = match project.output.description.trim() {
@@ -394,8 +373,7 @@ fn root_files(
         d => d.to_string(),
     };
     let metas = plan.packs.iter().flatten().map(|p| &p.meta).collect();
-    let meta =
-        Output { description: &description, target: project.target.format, range, overlays, sources: metas }.render();
+    let meta = Output { description: &description, target: project.target.format, range, overlays, sources: metas }.render();
     files.push(OutFile { path: "pack.mcmeta".into(), content: Content::Bytes(serde_json::to_vec_pretty(&meta)?) });
 
     let icon_of = |s: usize| Some((s, plan.packs[s].as_ref()?.find("pack.png")?));
@@ -452,13 +430,7 @@ struct Ready {
     broken: Vec<(usize, String)>,
 }
 
-fn pack_files(
-    resolver: &Resolver<'_>,
-    plan: &Plan,
-    files: &[OutFile<'_>],
-    tmp: &Path,
-    t: &TaskCtx,
-) -> Result<BuildReport> {
+fn pack_files(resolver: &Resolver<'_>, plan: &Plan, files: &[OutFile<'_>], tmp: &Path, t: &TaskCtx) -> Result<BuildReport> {
     let mut report = BuildReport {
         path: PathBuf::new(),
         size: 0,
@@ -497,9 +469,10 @@ fn pack_files(
         rest = after;
         // Chunks of one keep the threads busy when a few images are much slower than the rest.
         let chunk = if plan.project.output.optimize_png { 1 } else { 8 };
-        for (f, ready) in window.iter().zip(par::map(window, threads, chunk, |f| {
-            if t.is_cancelled() { Err(Error::cancelled()) } else { produce(resolver, plan, f) }
-        })) {
+        for (f, ready) in window
+            .iter()
+            .zip(par::map(window, threads, chunk, |f| if t.is_cancelled() { Err(Error::cancelled()) } else { produce(resolver, plan, f) }))
+        {
             match ready {
                 Ok(r) => {
                     zip.add_prepared_file(r.file)?;
@@ -570,11 +543,8 @@ fn produce(resolver: &Resolver<'_>, plan: &Plan, f: &OutFile<'_>) -> Result<Read
             .system(zip::System::Unix)
     };
     let stored = || PreparedZipFile::from_data(&f.path, options(CompressionMethod::Stored, None), &bytes);
-    let mut file = if packed {
-        stored()?
-    } else {
-        PreparedZipFile::from_data(&f.path, options(CompressionMethod::Deflated, Some(9)), &bytes)?
-    };
+    let mut file =
+        if packed { stored()? } else { PreparedZipFile::from_data(&f.path, options(CompressionMethod::Deflated, Some(9)), &bytes)? };
     if !packed && file.compressed_size() >= file.uncompressed_size() {
         file = stored()?;
     }

@@ -111,7 +111,12 @@ mod tests {
     async fn keeps_only_what_is_allowed() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = App::for_tests(dir.path());
-        let p = |provider: &str, id: &str| FavoriteParams { provider: provider.into(), project_id: id.into(), kind: ContentKind::Mod, title: "T".into() };
+        let p = |provider: &str, id: &str| FavoriteParams {
+            provider: provider.into(),
+            project_id: id.into(),
+            kind: ContentKind::Mod,
+            title: "T".into(),
+        };
         add(&ctx, p("none", "a")).await.unwrap();
         add(&ctx, p("curseforge", "1")).await.unwrap();
         let l = add(&ctx, p("none", "a")).await.unwrap();

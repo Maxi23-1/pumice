@@ -90,9 +90,9 @@ pub(crate) async fn lookup(ctx: &Ctx, picks: &[Pick]) -> Result<Vec<Item>> {
     picks
         .iter()
         .map(|p| {
-            found.remove(&(p.provider.clone(), p.version_id.clone())).ok_or_else(|| {
-                Error::not_found(format!("Version {} of {} is not on {} any more", p.version_id, p.project_id, p.provider))
-            })
+            found
+                .remove(&(p.provider.clone(), p.version_id.clone()))
+                .ok_or_else(|| Error::not_found(format!("Version {} of {} is not on {} any more", p.version_id, p.project_id, p.provider)))
         })
         .collect()
 }
@@ -181,7 +181,8 @@ fn inspected(ctx: &Ctx, sha1: &str, path: &Path) -> Result<Arc<ModFile>> {
         return Ok(m);
     }
     // A pack may be something other than a zip; its catalogue entry still says what it is.
-    let mut m = modfile::inspect(path).unwrap_or_else(|e| ModFile { warnings: vec![format!("The file is damaged: {e}")], ..Default::default() });
+    let mut m =
+        modfile::inspect(path).unwrap_or_else(|e| ModFile { warnings: vec![format!("The file is damaged: {e}")], ..Default::default() });
     m.icon = None;
     let m = Arc::new(m);
     state.put_metas(ctx, &[(sha1.to_string(), m.clone())])?;
@@ -324,9 +325,13 @@ fn kind_for(meta: &ModFile, item: Option<&Item>, loader: Option<&str>) -> Conten
     let hint = item.and_then(|i| i.kind);
     match meta.kind {
         // Some jars are a mod and a plugin at once; the instance decides.
-        Some(ContentKind::Mod) if hint == Some(ContentKind::Plugin) && loader.is_none_or(|l| meta.runs_on(l) != Some(true)) => ContentKind::Plugin,
+        Some(ContentKind::Mod) if hint == Some(ContentKind::Plugin) && loader.is_none_or(|l| meta.runs_on(l) != Some(true)) => {
+            ContentKind::Plugin
+        }
         // Data packs that also bring textures look like resource packs, and the other way round.
-        Some(ContentKind::Resourcepack | ContentKind::Datapack) if matches!(hint, Some(ContentKind::Resourcepack | ContentKind::Datapack | ContentKind::Shaderpack)) => {
+        Some(ContentKind::Resourcepack | ContentKind::Datapack)
+            if matches!(hint, Some(ContentKind::Resourcepack | ContentKind::Datapack | ContentKind::Shaderpack)) =>
+        {
             hint.unwrap_or(ContentKind::Resourcepack)
         }
         Some(k) => k,
@@ -396,7 +401,8 @@ pub fn install_files(ctx: &Ctx, p: InstallFilesParams) -> Result<TaskInfo> {
     if p.paths.is_empty() {
         return Err(Error::invalid("No files were given"));
     }
-    let spec = TaskSpec::new("content.installFiles", text!("task.content.installFiles", "Adding files to {name}", name = inst.name)).subject(&inst.id);
+    let spec = TaskSpec::new("content.installFiles", text!("task.content.installFiles", "Adding files to {name}", name = inst.name))
+        .subject(&inst.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, task| async move { add_files(&ctx, &inst.id, p.paths, &task).await }))
 }
 
@@ -455,7 +461,14 @@ async fn look(ctx: &Ctx, path: &Path) -> Result<(Arc<ModFile>, String)> {
     Ok((meta, name))
 }
 
-async fn add_one(ctx: &Ctx, id: &str, path: &Path, file_name: String, kind: ContentKind, meta: Arc<ModFile>) -> Result<Option<ContentEntry>> {
+async fn add_one(
+    ctx: &Ctx,
+    id: &str,
+    path: &Path,
+    file_name: String,
+    kind: ContentKind,
+    meta: Arc<ModFile>,
+) -> Result<Option<ContentEntry>> {
     let from = path.to_path_buf();
     if path.is_dir() {
         let folder = kind.folder().ctx("This kind of content has no folder")?;

@@ -13,11 +13,9 @@ pub fn check_allowed(ctx: &Ctx, file: &AccountsFile) -> Result<()> {
         return Ok(());
     }
     if msa::client_id(ctx).is_some() {
-        return Err(Error::denied(
-            "Offline accounts need a Microsoft account that owns Minecraft on this installation first",
-        )
-        .key("error.accounts.offlineNeedsOwner")
-        .hint("Sign in once with Microsoft. After that, offline accounts work without a connection."));
+        return Err(Error::denied("Offline accounts need a Microsoft account that owns Minecraft on this installation first")
+            .key("error.accounts.offlineNeedsOwner")
+            .hint("Sign in once with Microsoft. After that, offline accounts work without a connection."));
     }
     if ctx.settings.get().owns_game {
         return Ok(());
@@ -37,10 +35,7 @@ pub fn check_name(name: &str, any_name: bool) -> Result<()> {
             return bad("A player name has 1 to 16 characters", "The game cannot send longer names to a server.");
         }
         if name.trim() != name || name.chars().any(char::is_control) {
-            return bad(
-                "A player name cannot start or end with a space",
-                "Remove spaces and line breaks around the name.",
-            );
+            return bad("A player name cannot start or end with a space", "Remove spaces and line breaks around the name.");
         }
         return Ok(());
     }
@@ -104,10 +99,7 @@ mod tests {
         };
         let mut file = AccountsFile::default();
         wire(None);
-        assert_eq!(
-            check_allowed(&ctx, &file).unwrap_err().key.as_deref(),
-            Some("error.accounts.offlineNeedsConfirmation")
-        );
+        assert_eq!(check_allowed(&ctx, &file).unwrap_err().key.as_deref(), Some("error.accounts.offlineNeedsConfirmation"));
         ctx.settings.update(|s| s.owns_game = true).unwrap();
         assert!(check_allowed(&ctx, &file).is_ok());
         wire(Some("c0a80101-1111-4222-8333-444444444444"));

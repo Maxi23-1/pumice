@@ -172,6 +172,17 @@ enum List {
 pub fn is_platform(id: &str) -> bool {
     matches!(
         id,
-        "minecraft" | "java" | "fabricloader" | "fabric-loader" | "quilt_loader" | "forge" | "neoforge" | "fml" | "mcp" | "mixinextras" | "javafml" | "lowcodefml"
+        "minecraft"
+            | "java"
+            | "fabricloader"
+            | "fabric-loader"
+            | "quilt_loader"
+            | "forge"
+            | "neoforge"
+            | "fml"
+            | "mcp"
+            | "mixinextras"
+            | "javafml"
+            | "lowcodefml"
     )
 }

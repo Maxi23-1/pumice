@@ -125,10 +125,7 @@ fn known_format(v: (u32, u32, u32)) -> Option<u32> {
 fn format_from_jar(jar: &Path) -> Option<u32> {
     let v: Value = zipx::read_json(&mut zipx::open(jar).ok()?, "version.json").ok()??;
     let p = &v["pack_version"];
-    p.as_u64()
-        .or_else(|| p["resource"].as_u64())
-        .or_else(|| p["resource_major"].as_u64())
-        .and_then(|n| u32::try_from(n).ok())
+    p.as_u64().or_else(|| p["resource"].as_u64()).or_else(|| p["resource_major"].as_u64()).and_then(|n| u32::try_from(n).ok())
 }
 
 fn target(ctx: &Ctx, mc: &str) -> Result<Target> {
@@ -181,8 +178,7 @@ fn check(inst: &Instance) -> Result<()> {
     if inst.game == GameKind::Java {
         return Ok(());
     }
-    Err(Error::unsupported("Only Minecraft: Java Edition instances can show an offline skin")
-        .key("error.skins.notJava"))
+    Err(Error::unsupported("Only Minecraft: Java Edition instances can show an offline skin").key("error.skins.notJava"))
 }
 
 /// Write the pack and enable it, or remove it when nobody wears anything. Blocking.
@@ -306,8 +302,7 @@ mod tests {
         let mut zip = zipx::open(&zip_path).unwrap();
         let meta: Value = zipx::read_json(&mut zip, "pack.mcmeta").unwrap().unwrap();
         assert_eq!((meta["pack"]["min_format"].as_u64(), meta["pack"].get("pack_format")), (Some(75), None));
-        let png =
-            zipx::read_entry(&mut zip, "assets/minecraft/textures/entity/player/slim/makena.png").unwrap().unwrap();
+        let png = zipx::read_entry(&mut zip, "assets/minecraft/textures/entity/player/slim/makena.png").unwrap().unwrap();
         let (png, source) = (pixels::decode(&png).unwrap(), numbered(64, 64));
         assert_eq!(png.get_pixel(51, 20), source.get_pixel(52, 20), "the back of a slim arm starts one pixel earlier");
         assert_eq!(png.get_pixel(54, 20)[3], 255, "no transparency in the base layer");
@@ -321,9 +316,7 @@ mod tests {
         let old = inst("1.7.10");
         sync(&ctx, &old, &[wear("Steve", slim_skin(), SkinVariant::Slim)]).unwrap();
         let game = ctx.paths.game_dir(&old.id);
-        assert!(
-            std::fs::read_to_string(game.join("options.txt")).unwrap().contains(&format!("resourcePacks:[\"{FILE}\"]"))
-        );
+        assert!(std::fs::read_to_string(game.join("options.txt")).unwrap().contains(&format!("resourcePacks:[\"{FILE}\"]")));
         let mut zip = zipx::open(&game.join("resourcepacks").join(FILE)).unwrap();
         let png = zipx::read_entry(&mut zip, "assets/minecraft/textures/entity/steve.png").unwrap().unwrap();
         assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), (64, 32));

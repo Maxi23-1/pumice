@@ -90,11 +90,8 @@ async fn once(req: RequestBuilder, who: &str) -> Result<(Reply, Option<Duration>
     };
     let mut r = req.send().await.map_err(|e| offline(e.is_timeout()))?;
     let status = r.status().as_u16();
-    let wait = r
-        .headers()
-        .get(header::RETRY_AFTER)
-        .and_then(|v| v.to_str().ok()?.parse::<u64>().ok())
-        .map(|s| Duration::from_secs(s.min(10)));
+    let wait =
+        r.headers().get(header::RETRY_AFTER).and_then(|v| v.to_str().ok()?.parse::<u64>().ok()).map(|s| Duration::from_secs(s.min(10)));
     let mut body = Vec::new();
     while let Some(chunk) = r.chunk().await.map_err(|e| offline(e.is_timeout()))? {
         if body.len() + chunk.len() > MAX_BODY {

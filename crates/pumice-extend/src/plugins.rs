@@ -4,10 +4,10 @@ use crate::check::Issue;
 use crate::host::{Host, PluginLog, guard_params, read_settings, translate};
 use crate::index::{self, Kind, PluginEntry};
 use crate::manifest::{Contributes, Grants, Manifest, PermissionItem, SettingDef, version_cmp};
+use crate::package;
 use crate::panel::{self, PanelNode};
 use crate::runtime::{self, Exit, Handle, Limits};
 use crate::store::{self, Candidate, Record, SignatureInfo, SignatureState};
-use crate::package;
 use parking_lot::{Mutex, RwLock};
 use pumice_base::assets::{Asset, AssetRequest, mime_of};
 use pumice_base::events::{LogLevel, LogLine};
@@ -351,7 +351,8 @@ fn fix_allowed(ctx: &Ctx, plugin: &str, grants: &Grants, fix: &mut Value) -> boo
                 return action["params"]["id"] == plugin;
             }
             let scope = ctx.ext::<crate::Dispatcher>().get().ok().and_then(|api| api.get(method).map(|m| m.scope));
-            scope.is_some_and(|s| !s.plugin_forbidden() && grants.scopes.contains(&s)) && guard_params(method, &action["params"], &grants.net).is_ok()
+            scope.is_some_and(|s| !s.plugin_forbidden() && grants.scopes.contains(&s))
+                && guard_params(method, &action["params"], &grants.net).is_ok()
         }
         _ => false,
     }
@@ -743,8 +744,9 @@ fn check_approval(m: &Manifest, approve: &BTreeSet<String>) -> Result<()> {
     if *approve == asked {
         return Ok(());
     }
-    Err(Error::denied("The approved permissions are not the ones the plugin asks for")
-        .details(json!({ "missing": asked.difference(approve).collect::<Vec<_>>(), "unknown": approve.difference(&asked).collect::<Vec<_>>() })))
+    Err(Error::denied("The approved permissions are not the ones the plugin asks for").details(
+        json!({ "missing": asked.difference(approve).collect::<Vec<_>>(), "unknown": approve.difference(&asked).collect::<Vec<_>>() }),
+    ))
 }
 
 fn install(ctx: &Ctx, c: Candidate, approved: BTreeSet<String>, enabled: bool) -> Result<String> {
@@ -758,7 +760,10 @@ fn install(ctx: &Ctx, c: Candidate, approved: BTreeSet<String>, enabled: bool) -
     let hash = store::put_files(ctx, &c)?;
     p.strikes.lock().remove(&id);
     let asked = c.manifest.permissions.ids();
-    let refused = old.as_ref().map(|o| o.refused.iter().filter(|x| asked.contains(*x) && !approved.contains(*x)).cloned().collect()).unwrap_or_default();
+    let refused = old
+        .as_ref()
+        .map(|o| o.refused.iter().filter(|x| asked.contains(*x) && !approved.contains(*x)).cloned().collect())
+        .unwrap_or_default();
     store::change(ctx, |s| {
         s.insert(
             id.clone(),
@@ -817,7 +822,8 @@ async fn check_updates(ctx: Ctx, refresh: bool) -> Result<PluginUpdates> {
                 index::pick(&usable, None).ok().cloned()
             });
             if let Some(v) = newest.filter(|v| version_cmp(&v.version, &m.version).is_gt()) {
-                let new_permissions = v.permissions.iter().filter(|p| !r.approved.contains(*p) && !r.refused.contains(*p)).cloned().collect();
+                let new_permissions =
+                    v.permissions.iter().filter(|p| !r.approved.contains(*p) && !r.refused.contains(*p)).cloned().collect();
                 out.updates.push(PluginUpdate { id, name: m.name, current: m.version, latest: v.version, new_permissions });
             }
         }
@@ -860,57 +866,82 @@ pub fn register(r: &mut Registry) {
         })
         .await
     });
-    r.add("plugins.inspect", s, "Read a plugin from a file, an address or the community index without installing it.", |ctx, p: InspectParams| async move {
-        if let Some(dir) = p.path.as_ref().filter(|d| d.is_dir()).cloned() {
-            return fsx::blocking(move || {
-                let (m, check) = store::read_manifest(&dir)?;
-                Ok(inspection(&ctx, String::new(), m, check.warnings, SignatureInfo::default()))
-            })
-            .await;
-        }
-        let (bytes, sig) = obtain(&ctx, p).await?;
-        fsx::blocking(move || {
-            let sha = store::stage(&ctx, &bytes, &sig)?;
-            let c = store::open(bytes, sig)?;
-            Ok(inspection(&ctx, sha, c.manifest, c.check.warnings, c.signature))
-        })
-        .await
-    });
-    r.add("plugins.install", s, "Install an inspected plugin with the permissions the user approved, and enable it.", |ctx, p: InstallParams| async move {
-        let c = ctx.clone();
-        let info = fsx::blocking(move || {
-            let cand = store::unstage(&c, &p.sha256)?;
-            check_approval(&cand.manifest, &p.approve)?;
-            let id = install(&c, cand, p.approve, true)?;
-            info_of(&c, &id)
-        })
-        .await?;
-        wake(&ctx, &info.id);
-        Ok(info)
-    });
-    r.add("plugins.devLink", s, "Run a plugin from a folder, for development. Changed files are used after plugins.reload.", |ctx, p: DevLinkParams| async move {
-        let c = ctx.clone();
-        let info = fsx::blocking(move || {
-            let path = std::path::absolute(&p.path)?;
-            let (m, _) = store::read_manifest(&path)?;
-            check_approval(&m, &p.approve)?;
-            if store::record(&c, &m.id).is_ok_and(|r| r.dev.is_none()) {
-                return Err(Error::conflict(format!("\"{}\" is already installed from a package", m.name)).hint("Uninstall it first."));
+    r.add(
+        "plugins.inspect",
+        s,
+        "Read a plugin from a file, an address or the community index without installing it.",
+        |ctx, p: InspectParams| async move {
+            if let Some(dir) = p.path.as_ref().filter(|d| d.is_dir()).cloned() {
+                return fsx::blocking(move || {
+                    let (m, check) = store::read_manifest(&dir)?;
+                    Ok(inspection(&ctx, String::new(), m, check.warnings, SignatureInfo::default()))
+                })
+                .await;
             }
-            let plugins = c.ext::<Plugins>();
-            plugins.stop(&m.id);
-            plugins.strikes.lock().remove(&m.id);
-            store::change(&c, |s| {
-                let t = now_ms();
-                s.insert(m.id.clone(), Record { enabled: true, dev: Some(path), approved: p.approve, installed_at: t, updated_at: t, ..Default::default() });
-                Ok(())
-            })?;
-            info_of(&c, &m.id)
-        })
-        .await?;
-        wake(&ctx, &info.id);
-        Ok(info)
-    });
+            let (bytes, sig) = obtain(&ctx, p).await?;
+            fsx::blocking(move || {
+                let sha = store::stage(&ctx, &bytes, &sig)?;
+                let c = store::open(bytes, sig)?;
+                Ok(inspection(&ctx, sha, c.manifest, c.check.warnings, c.signature))
+            })
+            .await
+        },
+    );
+    r.add(
+        "plugins.install",
+        s,
+        "Install an inspected plugin with the permissions the user approved, and enable it.",
+        |ctx, p: InstallParams| async move {
+            let c = ctx.clone();
+            let info = fsx::blocking(move || {
+                let cand = store::unstage(&c, &p.sha256)?;
+                check_approval(&cand.manifest, &p.approve)?;
+                let id = install(&c, cand, p.approve, true)?;
+                info_of(&c, &id)
+            })
+            .await?;
+            wake(&ctx, &info.id);
+            Ok(info)
+        },
+    );
+    r.add(
+        "plugins.devLink",
+        s,
+        "Run a plugin from a folder, for development. Changed files are used after plugins.reload.",
+        |ctx, p: DevLinkParams| async move {
+            let c = ctx.clone();
+            let info = fsx::blocking(move || {
+                let path = std::path::absolute(&p.path)?;
+                let (m, _) = store::read_manifest(&path)?;
+                check_approval(&m, &p.approve)?;
+                if store::record(&c, &m.id).is_ok_and(|r| r.dev.is_none()) {
+                    return Err(Error::conflict(format!("\"{}\" is already installed from a package", m.name)).hint("Uninstall it first."));
+                }
+                let plugins = c.ext::<Plugins>();
+                plugins.stop(&m.id);
+                plugins.strikes.lock().remove(&m.id);
+                store::change(&c, |s| {
+                    let t = now_ms();
+                    s.insert(
+                        m.id.clone(),
+                        Record {
+                            enabled: true,
+                            dev: Some(path),
+                            approved: p.approve,
+                            installed_at: t,
+                            updated_at: t,
+                            ..Default::default()
+                        },
+                    );
+                    Ok(())
+                })?;
+                info_of(&c, &m.id)
+            })
+            .await?;
+            wake(&ctx, &info.id);
+            Ok(info)
+        },
+    );
     r.add("plugins.reload", s, "Stop a plugin so that it starts again from its files.", |ctx, p: PluginId| async move {
         ctx.ext::<Plugins>().stop(&p.id);
         ctx.ext::<Plugins>().forget_activations();
@@ -988,39 +1019,50 @@ pub fn register(r: &mut Registry) {
         })
         .await
     });
-    r.add("plugins.approve", s, "Approve permissions that an update asks for, or give back revoked ones.", |ctx, p: ApproveParams| async move {
-        let (c, id) = (ctx.clone(), p.id.clone());
-        let info = fsx::blocking(move || {
-            let rec = store::record(&c, &p.id)?;
-            let (m, _) = store::installed(&c, &p.id, &rec)?;
-            let missing: BTreeSet<String> = rec.missing(&m).into_iter().collect();
-            let known = |x: &String| missing.contains(x) || rec.refused.contains(x);
-            if !missing.is_subset(&p.approve) || !p.approve.iter().all(known) {
-                return Err(Error::denied("The approved permissions are not the ones the plugin asks for").details(json!({ "missing": missing })));
-            }
-            c.ext::<Plugins>().stop(&p.id);
-            store::change(&c, |s| {
-                if let Some(r) = s.get_mut(&p.id) {
-                    r.refused.retain(|x| !p.approve.contains(x));
-                    r.approved.extend(p.approve);
+    r.add(
+        "plugins.approve",
+        s,
+        "Approve permissions that an update asks for, or give back revoked ones.",
+        |ctx, p: ApproveParams| async move {
+            let (c, id) = (ctx.clone(), p.id.clone());
+            let info = fsx::blocking(move || {
+                let rec = store::record(&c, &p.id)?;
+                let (m, _) = store::installed(&c, &p.id, &rec)?;
+                let missing: BTreeSet<String> = rec.missing(&m).into_iter().collect();
+                let known = |x: &String| missing.contains(x) || rec.refused.contains(x);
+                if !missing.is_subset(&p.approve) || !p.approve.iter().all(known) {
+                    return Err(Error::denied("The approved permissions are not the ones the plugin asks for")
+                        .details(json!({ "missing": missing })));
                 }
-                Ok(())
-            })?;
-            info_of(&c, &p.id)
-        })
-        .await?;
-        wake(&ctx, &id);
-        Ok(info)
-    });
-    r.add("plugins.logs", s, "Read the log of a plugin since the launcher started, refused requests included.", |ctx, p: PluginId| async move {
-        let plugins = ctx.ext::<Plugins>();
-        let lines = plugins.logs.lock().get(&p.id).map(|l| l.lines()).unwrap_or_default();
-        let memory = match plugins.get(&p.id) {
-            Some(h) => h.memory().await,
-            None => None,
-        };
-        Ok(PluginLogs { lines, memory })
-    });
+                c.ext::<Plugins>().stop(&p.id);
+                store::change(&c, |s| {
+                    if let Some(r) = s.get_mut(&p.id) {
+                        r.refused.retain(|x| !p.approve.contains(x));
+                        r.approved.extend(p.approve);
+                    }
+                    Ok(())
+                })?;
+                info_of(&c, &p.id)
+            })
+            .await?;
+            wake(&ctx, &id);
+            Ok(info)
+        },
+    );
+    r.add(
+        "plugins.logs",
+        s,
+        "Read the log of a plugin since the launcher started, refused requests included.",
+        |ctx, p: PluginId| async move {
+            let plugins = ctx.ext::<Plugins>();
+            let lines = plugins.logs.lock().get(&p.id).map(|l| l.lines()).unwrap_or_default();
+            let memory = match plugins.get(&p.id) {
+                Some(h) => h.memory().await,
+                None => None,
+            };
+            Ok(PluginLogs { lines, memory })
+        },
+    );
     r.add("plugins.settings", s, "Read the settings a plugin declares, and change some.", |ctx, p: SettingsParams| async move {
         fsx::blocking(move || set_settings(&ctx, p)).await
     });
@@ -1031,61 +1073,76 @@ pub fn register(r: &mut Registry) {
     r.add("plugins.panel", s, "Ask a plugin to describe one of its panels.", |ctx, p: PanelParams| async move {
         view(&ctx, &p.id, &p.panel, "render", json!({ "context": { "instance": p.instance } })).await
     });
-    r.add("plugins.panelEvent", s, "Tell a plugin that an element of its panel was used, and get the new panel.", |ctx, p: PanelEventParams| async move {
-        let params = json!({ "context": { "instance": p.instance }, "event": { "action": p.action, "value": p.value } });
-        view(&ctx, &p.id, &p.panel, "event", params).await
-    });
+    r.add(
+        "plugins.panelEvent",
+        s,
+        "Tell a plugin that an element of its panel was used, and get the new panel.",
+        |ctx, p: PanelEventParams| async move {
+            let params = json!({ "context": { "instance": p.instance }, "event": { "action": p.action, "value": p.value } });
+            view(&ctx, &p.id, &p.panel, "event", params).await
+        },
+    );
     r.add("plugins.source", s, "Ask a content or server source of a plugin.", |ctx, p: SourceParams| async move {
         Ok(PluginResult { result: source_call(&ctx, &p.id, &p.source, &p.op, p.params).await? })
     });
-    r.add("plugins.contributions", s, "Commands, panels, sources, crash rules and texts of all active plugins.", |ctx, _: NoParams| async move {
-        fsx::blocking(move || {
-            Ok(store::active(&ctx)
-                .into_iter()
-                .map(|(m, dir)| PluginContribution {
-                    crash_rules: rules(&ctx, &m, &dir),
-                    locales: m
-                        .contributes
-                        .locales
-                        .iter()
-                        .filter_map(|(lang, f)| Some((lang.clone(), fsx::read_json(&dir.join(f)).ok()?)))
-                        .collect(),
-                    icon: icon(&m),
-                    plugin: m.id,
-                    name: m.name,
-                    contributes: m.contributes,
-                })
-                .collect::<Vec<PluginContribution>>())
-        })
-        .await
-    });
+    r.add(
+        "plugins.contributions",
+        s,
+        "Commands, panels, sources, crash rules and texts of all active plugins.",
+        |ctx, _: NoParams| async move {
+            fsx::blocking(move || {
+                Ok(store::active(&ctx)
+                    .into_iter()
+                    .map(|(m, dir)| PluginContribution {
+                        crash_rules: rules(&ctx, &m, &dir),
+                        locales: m
+                            .contributes
+                            .locales
+                            .iter()
+                            .filter_map(|(lang, f)| Some((lang.clone(), fsx::read_json(&dir.join(f)).ok()?)))
+                            .collect(),
+                        icon: icon(&m),
+                        plugin: m.id,
+                        name: m.name,
+                        contributes: m.contributes,
+                    })
+                    .collect::<Vec<PluginContribution>>())
+            })
+            .await
+        },
+    );
     r.add("plugins.index", s, "Read the community plugin index.", |ctx, p: RefreshParams| async move {
         index::load::<PluginEntry>(&ctx, Kind::Plugins, p.refresh).await
     });
     r.add("plugins.checkUpdates", s, "Look for new versions, and stop plugins that were withdrawn.", |ctx, p: RefreshParams| async move {
         check_updates(ctx, p.refresh).await
     });
-    r.add("plugins.update", s, "Update a plugin from the community index. It stays off when it asks for new permissions.", |ctx, p: PluginId| async move {
-        let rec = store::record(&ctx, &p.id)?;
-        if rec.dev.is_some() {
-            return Err(Error::conflict("Linked plugins are updated by changing their folder"));
-        }
-        let (bytes, sig) = from_index(&ctx, &p.id, None).await?;
-        let c = ctx.clone();
-        let info = fsx::blocking(move || {
-            let cand = store::open(bytes, sig)?;
-            if let Ok((m, _)) = store::installed(&c, &p.id, &rec)
-                && !version_cmp(&cand.manifest.version, &m.version).is_gt()
-            {
-                return Err(Error::conflict(format!("\"{}\" is up to date", m.name)));
+    r.add(
+        "plugins.update",
+        s,
+        "Update a plugin from the community index. It stays off when it asks for new permissions.",
+        |ctx, p: PluginId| async move {
+            let rec = store::record(&ctx, &p.id)?;
+            if rec.dev.is_some() {
+                return Err(Error::conflict("Linked plugins are updated by changing their folder"));
             }
-            let asked = cand.manifest.permissions.ids();
-            let approved = rec.approved.intersection(&asked).cloned().collect();
-            let id = install(&c, cand, approved, rec.enabled)?;
-            info_of(&c, &id)
-        })
-        .await?;
-        wake(&ctx, &info.id);
-        Ok(info)
-    });
+            let (bytes, sig) = from_index(&ctx, &p.id, None).await?;
+            let c = ctx.clone();
+            let info = fsx::blocking(move || {
+                let cand = store::open(bytes, sig)?;
+                if let Ok((m, _)) = store::installed(&c, &p.id, &rec)
+                    && !version_cmp(&cand.manifest.version, &m.version).is_gt()
+                {
+                    return Err(Error::conflict(format!("\"{}\" is up to date", m.name)));
+                }
+                let asked = cand.manifest.permissions.ids();
+                let approved = rec.approved.intersection(&asked).cloned().collect();
+                let id = install(&c, cand, approved, rec.enabled)?;
+                info_of(&c, &id)
+            })
+            .await?;
+            wake(&ctx, &info.id);
+            Ok(info)
+        },
+    );
 }

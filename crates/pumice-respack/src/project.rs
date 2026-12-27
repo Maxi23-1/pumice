@@ -153,10 +153,7 @@ impl Project {
         }
         for o in &self.overrides {
             if self.source_index(&o.source).is_none() {
-                return Err(Error::invalid(format!(
-                    "The rule for {} points to a pack that is not in the project",
-                    o.pattern
-                )));
+                return Err(Error::invalid(format!("The rule for {} points to a pack that is not in the project", o.pattern)));
             }
         }
         if let Some(icon) = &self.output.icon
@@ -180,9 +177,7 @@ fn dir(ctx: &Ctx) -> PathBuf {
 }
 
 fn file(ctx: &Ctx, id: &str) -> Result<PathBuf> {
-    let ok = !id.is_empty()
-        && !id.starts_with(['.', '_'])
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-.".contains(&b));
+    let ok = !id.is_empty() && !id.starts_with(['.', '_']) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-.".contains(&b));
     if !ok {
         return Err(Error::invalid("Not a project id"));
     }
@@ -196,9 +191,7 @@ pub fn list(ctx: &Ctx) -> Vec<Project> {
         .flatten()
         .flatten()
         .filter_map(|e| {
-            load(ctx, e.file_name().to_str()?.strip_suffix(".json")?)
-                .inspect_err(|e| tracing::warn!("skipping merge project: {e}"))
-                .ok()
+            load(ctx, e.file_name().to_str()?.strip_suffix(".json")?).inspect_err(|e| tracing::warn!("skipping merge project: {e}")).ok()
         })
         .collect();
     out.sort_by(|a, b| b.updated_at.cmp(&a.updated_at).then_with(|| a.id.cmp(&b.id)));
@@ -206,8 +199,8 @@ pub fn list(ctx: &Ctx) -> Vec<Project> {
 }
 
 pub fn load(ctx: &Ctx, id: &str) -> Result<Project> {
-    let mut p: Project = fsx::read_json_opt(&file(ctx, id)?)?
-        .ok_or_else(|| Error::not_found(format!("There is no merge project called \"{id}\"")))?;
+    let mut p: Project =
+        fsx::read_json_opt(&file(ctx, id)?)?.ok_or_else(|| Error::not_found(format!("There is no merge project called \"{id}\"")))?;
     p.id = id.to_string();
     for s in &mut p.sources {
         s.missing = locate(ctx, s).is_none();
@@ -297,10 +290,7 @@ pub fn set_sources(p: &mut Project, paths: &[PathBuf]) -> Result<()> {
             let base: String = fsx::slug(&name).chars().take(24).collect();
             let base = base.trim_matches(['-', '.']).to_string();
             let taken = |id: &str| next.iter().chain(&p.sources).any(|s| s.id == id);
-            (1..)
-                .map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") })
-                .find(|id| !taken(id))
-                .unwrap_or(base.clone())
+            (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|id| !taken(id)).unwrap_or(base.clone())
         });
         next.push(SourceRef { id, path, name, sha1, size: pack.size, modified_at, missing: false });
     }
@@ -328,9 +318,7 @@ pub(crate) fn refresh(ctx: &Ctx, mut p: Project) -> Result<Project> {
 /// Resolve a target given as a version or as a format. Blocking.
 pub fn target(ctx: &Ctx, mc_version: Option<&str>, format: Option<Format>) -> Result<Target> {
     match (mc_version, format) {
-        (v, Some(format)) if format.major > 0 => {
-            Ok(Target { mc_version: v.map(str::to_owned), format, guessed: false })
-        }
+        (v, Some(format)) if format.major > 0 => Ok(Target { mc_version: v.map(str::to_owned), format, guessed: false }),
         (Some(v), _) => {
             let l = formats::format_of(ctx, v)?;
             Ok(Target { mc_version: Some(v.into()), format: l.format, guessed: l.guessed })

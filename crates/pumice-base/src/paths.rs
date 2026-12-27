@@ -15,10 +15,8 @@ pub struct Paths {
 impl Paths {
     /// Resolution order: explicit argument, `PUMICE_HOME`, portable marker, platform default.
     pub fn resolve(explicit: Option<PathBuf>) -> Self {
-        let root = explicit
-            .or_else(|| std::env::var_os("PUMICE_HOME").map(PathBuf::from))
-            .or_else(portable_root)
-            .unwrap_or_else(default_root);
+        let root =
+            explicit.or_else(|| std::env::var_os("PUMICE_HOME").map(PathBuf::from)).or_else(portable_root).unwrap_or_else(default_root);
         Self::at(root)
     }
 
@@ -112,7 +110,5 @@ fn portable_root() -> Option<PathBuf> {
 
 fn default_root() -> PathBuf {
     let name = if cfg!(any(windows, target_os = "macos")) { "Pumice" } else { "pumice" };
-    directories::BaseDirs::new()
-        .map(|b| b.data_dir().join(name))
-        .unwrap_or_else(|| PathBuf::from(".pumice"))
+    directories::BaseDirs::new().map(|b| b.data_dir().join(name)).unwrap_or_else(|| PathBuf::from(".pumice"))
 }

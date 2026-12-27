@@ -65,10 +65,7 @@ async fn device_code_waits_slows_down_and_succeeds() {
     lab.world.lock().device.extend(["authorization_pending", "slow_down", "authorization_pending"]);
     let began = std::time::Instant::now();
     let s = lab.call("accounts.login", json!({"flow": "device"})).await.unwrap();
-    assert_eq!(
-        (s["userCode"].as_str(), s["url"].as_str()),
-        (Some("ABCD-1234"), Some("https://www.microsoft.com/link"))
-    );
+    assert_eq!((s["userCode"].as_str(), s["url"].as_str()), (Some("ABCD-1234"), Some("https://www.microsoft.com/link")));
     assert_eq!((s["browserOpened"].as_bool(), lab.opened.lock().len()), (Some(false), 0));
     let a = lab.ctx.tasks.wait_ok(s["loginId"].as_str().unwrap()).await.unwrap();
     assert_eq!(a["name"], "Maxi");
@@ -108,11 +105,7 @@ async fn every_xbox_refusal_is_explained() {
         (2148916238, "child"),
         (2148999999, "unknown"),
     ] {
-        lab.world.lock().script(
-            "/xsts",
-            401,
-            json!({"Identity": "0", "XErr": code, "Message": "", "Redirect": ""}).to_string(),
-        );
+        lab.world.lock().script("/xsts", 401, json!({"Identity": "0", "XErr": code, "Message": "", "Redirect": ""}).to_string());
         let e = lab.sign_in().await.unwrap_err();
         assert_eq!(key(&e), format!("error.accounts.xbox.{want}"));
         assert!(e.message.contains(&code.to_string()) && e.code == ErrorCode::AuthRequired);
@@ -214,10 +207,7 @@ async fn a_revoked_sign_in_is_expired_until_the_next_one() {
     let e = for_launch(&lab.ctx, None).await.unwrap_err();
     assert_eq!((e.code, key(&e)), (ErrorCode::AuthRequired, "error.accounts.signInAgain"));
     let a = lab.accounts().await;
-    assert_eq!(
-        (a[0]["status"].as_str(), a[0]["reason"]["key"].as_str()),
-        (Some("expired"), Some("accounts.reason.signInExpired"))
-    );
+    assert_eq!((a[0]["status"].as_str(), a[0]["reason"]["key"].as_str()), (Some("expired"), Some("accounts.reason.signInExpired")));
     lab.sign_in().await.unwrap();
     assert_eq!((lab.accounts().await.len(), lab.accounts().await[0]["status"].as_str()), (1, Some("ok")));
 }
@@ -241,10 +231,7 @@ async fn builds_without_a_client_id() {
     let lab = Lab::new().await;
     lab.rewire(|w| w.build_client_id = None);
     let s = lab.call("accounts.status", Value::Null).await.unwrap();
-    assert_eq!(
-        (s["signInAvailable"].as_bool(), s["reason"]["key"].as_str()),
-        (Some(false), Some("error.accounts.notConfigured"))
-    );
+    assert_eq!((s["signInAvailable"].as_bool(), s["reason"]["key"].as_str()), (Some(false), Some("error.accounts.notConfigured")));
     assert!(s["docsUrl"].as_str().unwrap().ends_with("docs/microsoft-login.md"));
     assert_eq!(lab.call("accounts.login", json!({})).await.unwrap_err().code, ErrorCode::Unsupported);
     assert_eq!(
@@ -270,17 +257,12 @@ async fn switching_ordering_and_removing() {
     lab.sign_in().await.unwrap();
     let add = |name: &'static str| lab.call("accounts.addOffline", json!({"name": name, "setActive": false}));
     let steve = add("Steve").await.unwrap();
-    assert_eq!(
-        (steve["id"].as_str(), steve["status"].as_str()),
-        (Some("5627dd98-e6be-3c21-b8a8-e92344183641"), Some("offline"))
-    );
+    assert_eq!((steve["id"].as_str(), steve["status"].as_str()), (Some("5627dd98-e6be-3c21-b8a8-e92344183641"), Some("offline")));
     add("Alex_2").await.unwrap();
     add("Steve").await.unwrap();
     assert_eq!(lab.accounts().await.len(), 3, "the same name is the same account");
     assert_eq!(key(&add("no spaces").await.unwrap_err()), "error.accounts.badName");
-    lab.call("accounts.addOffline", json!({"name": "no spaces", "allowAnyName": true, "setActive": false}))
-        .await
-        .unwrap();
+    lab.call("accounts.addOffline", json!({"name": "no spaces", "allowAnyName": true, "setActive": false})).await.unwrap();
 
     let names = |v: Vec<Value>| v.iter().map(|a| a["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
     lab.call("accounts.reorder", json!({"ids": [steve["id"], UUID]})).await.unwrap();
@@ -306,10 +288,7 @@ async fn without_a_keychain_the_sign_in_lasts_until_exit() {
     assert!(!lab.dir.path().join("accounts.bin").exists());
     lab.restart();
     let a = lab.accounts().await;
-    assert_eq!(
-        (a[0]["status"].as_str(), a[0]["reason"]["key"].as_str()),
-        (Some("expired"), Some("accounts.reason.notSaved"))
-    );
+    assert_eq!((a[0]["status"].as_str(), a[0]["reason"]["key"].as_str()), (Some("expired"), Some("accounts.reason.notSaved")));
     assert_eq!(for_launch(&lab.ctx, None).await.unwrap_err().code, ErrorCode::AuthRequired);
 }
 
@@ -403,7 +382,5 @@ async fn no_token_ever_gets_out() {
             files += 1;
         }
     }
-    assert!(
-        files >= 4 && lab.dir.path().join("accounts.json").exists() && lab.dir.path().join("accounts.bin").exists()
-    );
+    assert!(files >= 4 && lab.dir.path().join("accounts.json").exists() && lab.dir.path().join("accounts.bin").exists());
 }

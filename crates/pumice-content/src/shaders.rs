@@ -62,7 +62,13 @@ pub struct ShaderSupport {
 
 fn find(inst: &Instance, entries: &[ContentEntry]) -> Option<ShaderLoader> {
     if let Some(l) = inst.loader.as_ref().filter(|l| l.kind == LoaderKind::Optifine) {
-        return Some(ShaderLoader { id: "optifine".into(), name: "OptiFine".into(), version: l.version.clone(), path: None, enabled: true });
+        return Some(ShaderLoader {
+            id: "optifine".into(),
+            name: "OptiFine".into(),
+            version: l.version.clone(),
+            path: None,
+            enabled: true,
+        });
     }
     let known = ["iris", "oculus", "optifine", "canvas"];
     let mut found: Vec<ShaderLoader> = entries
@@ -70,7 +76,13 @@ fn find(inst: &Instance, entries: &[ContentEntry]) -> Option<ShaderLoader> {
         .filter(|e| e.kind == ContentKind::Mod)
         .filter_map(|e| {
             let id = known.iter().find(|k| e.mod_ids.iter().any(|m| m == *k))?;
-            Some(ShaderLoader { id: id.to_string(), name: e.name.clone(), version: e.version.clone(), path: Some(e.path.clone()), enabled: e.enabled })
+            Some(ShaderLoader {
+                id: id.to_string(),
+                name: e.name.clone(),
+                version: e.version.clone(),
+                path: Some(e.path.clone()),
+                enabled: e.enabled,
+            })
         })
         .collect();
     found.sort_by_key(|l| !l.enabled);
@@ -114,7 +126,10 @@ pub async fn support(ctx: &Ctx, p: ShaderParams) -> Result<ShaderSupport> {
         Some(LoaderKind::Neoforge) => &[&[IRIS, SODIUM], &[OCULUS, EMBEDDIUM]],
         Some(LoaderKind::Forge) => &[&[OCULUS, EMBEDDIUM]],
         Some(LoaderKind::Optifine) | None => {
-            out.message = text!("shaders.needsModLoader", "Shader packs need Iris or OptiFine. Add a mod loader such as Fabric to this instance first.");
+            out.message = text!(
+                "shaders.needsModLoader",
+                "Shader packs need Iris or OptiFine. Add a mod loader such as Fabric to this instance first."
+            );
             return Ok(out);
         }
     };
@@ -152,6 +167,7 @@ pub async fn support(ctx: &Ctx, p: ShaderParams) -> Result<ShaderSupport> {
         out.message = text!("shaders.install", "Install {name} to use shader packs.", name = set[0].2);
         return Ok(out);
     }
-    out.message = text!("shaders.none", "There is no shader loader for Minecraft {mc} with this mod loader yet.", mc = inst.mc_version.clone());
+    out.message =
+        text!("shaders.none", "There is no shader loader for Minecraft {mc} with this mod loader yet.", mc = inst.mc_version.clone());
     Ok(out)
 }

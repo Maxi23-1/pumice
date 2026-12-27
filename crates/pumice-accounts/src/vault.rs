@@ -299,9 +299,7 @@ fn unseal(key: &RawKey, bytes: &[u8]) -> Option<BTreeMap<String, String>> {
         return None;
     }
     let nonce: [u8; NONCE] = nonce.try_into().ok()?;
-    let plain = XChaCha20Poly1305::new(&Key::from(*key))
-        .decrypt(&XNonce::from(nonce), Payload { msg: sealed, aad: header })
-        .ok()?;
+    let plain = XChaCha20Poly1305::new(&Key::from(*key)).decrypt(&XNonce::from(nonce), Payload { msg: sealed, aad: header }).ok()?;
     serde_json::from_slice(&plain).ok()
 }
 
@@ -463,11 +461,8 @@ mod tests {
         let fresh = SecretStore::new(dir.path(), KeySource::Keychain);
         assert!(fresh.get("a").unwrap().is_none());
         fresh.put("b", &"y".to_string().into()).unwrap();
-        let names: Vec<_> =
-            std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
-        assert!(
-            names.iter().any(|n| n.starts_with("accounts.unreadable-")) && names.iter().any(|n| n == "accounts.bin")
-        );
+        let names: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        assert!(names.iter().any(|n| n.starts_with("accounts.unreadable-")) && names.iter().any(|n| n == "accounts.bin"));
         keychain::delete().unwrap();
     }
 }

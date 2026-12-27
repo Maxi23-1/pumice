@@ -69,7 +69,9 @@ fn shrink(bytes: &[u8], w: u32) -> Result<(&'static str, Vec<u8>)> {
     let mut out = Cursor::new(Vec::new());
     let big = img.width() > 200;
     if big && !img.color().has_alpha() {
-        img.to_rgb8().write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)).map_err(|e| Error::internal(e.to_string()))?;
+        img.to_rgb8()
+            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85))
+            .map_err(|e| Error::internal(e.to_string()))?;
         return Ok(("image/jpeg", out.into_inner()));
     }
     img.to_rgba8().write_to(&mut out, ImageFormat::Png).map_err(|e| Error::internal(e.to_string()))?;
@@ -86,7 +88,11 @@ async fn local(ctx: Ctx, r: AssetRequest) -> Result<Asset> {
         let png = ctx.paths.cache().join("mod-icons").join(format!("{sha1}.png"));
         let asset = |bytes: Vec<u8>| {
             // An empty file remembers that the picture is missing or broken.
-            if bytes.is_empty() { Err(Error::not_found("This file has no picture")) } else { Ok(Asset { mime: "image/png", bytes, immutable: true }) }
+            if bytes.is_empty() {
+                Err(Error::not_found("This file has no picture"))
+            } else {
+                Ok(Asset { mime: "image/png", bytes, immutable: true })
+            }
         };
         if let Ok(b) = std::fs::read(&png) {
             return asset(b);
@@ -248,7 +254,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), Some(LoaderKind::Fabric));
         let mods = ctx.paths.game_dir("i").join("mods");
-        jar(&mods.join("a.jar"), &[("fabric.mod.json", br#"{"id":"a","version":"1","icon":"i.png"}"#), ("i.png", &picture(400, 200, true))]);
+        jar(
+            &mods.join("a.jar"),
+            &[("fabric.mod.json", br#"{"id":"a","version":"1","icon":"i.png"}"#), ("i.png", &picture(400, 200, true))],
+        );
         jar(&mods.join("b.jar"), &[("fabric.mod.json", br#"{"id":"b","version":"1"}"#)]);
         let lock = scan::scan(&ctx, "i").await.unwrap();
         let mut assets = AssetRegistry::default();

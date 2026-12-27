@@ -162,7 +162,14 @@ pub async fn install(ctx: &Ctx, p: InstallParams) -> Result<InstallResponse> {
     Ok(InstallResponse { plan: None, task: Some(task) })
 }
 
-pub(crate) async fn run(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool, force: bool, task: &TaskCtx) -> Result<InstallOutcome> {
+pub(crate) async fn run(
+    ctx: &Ctx,
+    inst: &Instance,
+    wants: &[InstallItem],
+    alone: bool,
+    force: bool,
+    task: &TaskCtx,
+) -> Result<InstallOutcome> {
     task.stage(text!("task.content.resolve", "Looking for what it needs"));
     let (plan, items) = plan(ctx, inst, wants, alone).await?;
     if !force && let Some(p) = plan.problems.iter().find(|p| p.serious) {
@@ -211,7 +218,13 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
 
     let mut level: Vec<Want> = wants
         .iter()
-        .map(|w| Want { provider: w.provider.clone(), project: w.project_id.clone(), version: w.version_id.clone(), kind: w.kind, parent: None })
+        .map(|w| Want {
+            provider: w.provider.clone(),
+            project: w.project_id.clone(),
+            version: w.version_id.clone(),
+            kind: w.kind,
+            parent: None,
+        })
         .collect();
     for _ in 0..MAX_LEVELS {
         if level.is_empty() {
@@ -221,21 +234,30 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
         // Decide what is needed before asking for versions, which takes one request each.
         let mut todo: Vec<(Want, SearchHit, Option<String>)> = Vec::new();
         for w in std::mem::take(&mut level) {
-            let card = cards.get(&w.provider).and_then(|l| l.iter().find(|c| c.project_id == w.project || c.slug.eq_ignore_ascii_case(&w.project)));
+            let card = cards
+                .get(&w.provider)
+                .and_then(|l| l.iter().find(|c| c.project_id == w.project || c.slug.eq_ignore_ascii_case(&w.project)));
             let Some(card) = card.cloned() else {
                 if w.parent.is_none() {
                     return Err(Error::not_found(format!("{} is not on {}", w.project, w.provider)));
                 }
                 out.problems.push(PlanProblem {
                     kind: PlanProblemKind::Gone,
-                    message: text!("content.plan.gone", "{parent} needs a project that does not exist any more.", parent = w.parent.clone().unwrap_or_default()),
+                    message: text!(
+                        "content.plan.gone",
+                        "{parent} needs a project that does not exist any more.",
+                        parent = w.parent.clone().unwrap_or_default()
+                    ),
                     subject: w.project,
                     url: None,
                     serious: true,
                 });
                 continue;
             };
-            if let Some(c) = chosen.iter_mut().find(|c| (c.card.provider == card.provider && c.card.project_id == card.project_id) || same(&c.card, &card)) {
+            if let Some(c) = chosen
+                .iter_mut()
+                .find(|c| (c.card.provider == card.provider && c.card.project_id == card.project_id) || same(&c.card, &card))
+            {
                 c.required_by.extend(w.parent.filter(|p| !c.required_by.contains(p)));
                 continue;
             }
@@ -248,7 +270,9 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
                 }
                 have = twins[&w.provider].get(&card.project_id).and_then(|path| entries.iter().find(|e| e.path == *path)).map(installed);
             }
-            if w.parent.is_some() && let Some(i) = &have {
+            if w.parent.is_some()
+                && let Some(i) = &have
+            {
                 let list = if i.enabled { &mut out.satisfied } else { &mut out.enable };
                 if !list.contains(&i.path) {
                     list.push(i.path.clone());
@@ -288,7 +312,9 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
                 });
                 continue;
             }
-            let already = entries.iter().any(|e| e.enabled && e.origin.as_ref().is_some_and(|o| o.provider == version.provider && o.version_id == version.id));
+            let already = entries
+                .iter()
+                .any(|e| e.enabled && e.origin.as_ref().is_some_and(|o| o.provider == version.provider && o.version_id == version.id));
             if already && w.parent.is_none() {
                 out.satisfied.extend(replaces);
                 continue;
@@ -334,11 +360,24 @@ pub async fn plan(ctx: &Ctx, inst: &Instance, wants: &[InstallItem], alone: bool
 }
 
 fn installed(e: &ContentEntry) -> Installed {
-    Installed { path: e.path.clone(), version: e.version.clone(), version_id: e.origin.as_ref().map(|o| o.version_id.clone()), enabled: e.enabled }
+    Installed {
+        path: e.path.clone(),
+        version: e.version.clone(),
+        version_id: e.origin.as_ref().map(|o| o.version_id.clone()),
+        enabled: e.enabled,
+    }
 }
 
 fn equivalent(entries: &[ContentEntry], card: &SearchHit) -> Option<Installed> {
-    let other = EQUIVALENT.iter().find_map(|(a, b)| if card.project_id == *a { Some(*b) } else if card.project_id == *b { Some(*a) } else { None })?;
+    let other = EQUIVALENT.iter().find_map(|(a, b)| {
+        if card.project_id == *a {
+            Some(*b)
+        } else if card.project_id == *b {
+            Some(*a)
+        } else {
+            None
+        }
+    })?;
     entries.iter().find(|e| e.origin.as_ref().is_some_and(|o| o.project_id == other)).map(installed)
 }
 
@@ -375,7 +414,13 @@ async fn recognise(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], provide
 }
 
 /// The version to use, or the reason there is none.
-async fn pick_version(ctx: &Ctx, t: &Target, w: &Want, card: &SearchHit, kind: ContentKind) -> Result<(Option<Version>, Option<PlanProblem>)> {
+async fn pick_version(
+    ctx: &Ctx,
+    t: &Target,
+    w: &Want,
+    card: &SearchHit,
+    kind: ContentKind,
+) -> Result<(Option<Version>, Option<PlanProblem>)> {
     let s = source::get(ctx, &w.provider)?;
     let q = t.query(kind);
     let problem = |kind, message, serious| PlanProblem { kind, message, subject: card.title.clone(), url: card.url.clone(), serious };
@@ -392,7 +437,8 @@ async fn pick_version(ctx: &Ctx, t: &Target, w: &Want, card: &SearchHit, kind: C
         let m = text!("content.plan.noLoader", "{name} is a mod, and this instance has no mod loader.", name = card.title.clone());
         return Ok((None, Some(problem(PlanProblemKind::NoLoader, m, true))));
     }
-    let list: Vec<Version> = s.versions(ctx, &card.project_id, &q).await?.into_iter().filter(|v| q.accepts(v) && suits_kind(v, kind)).collect();
+    let list: Vec<Version> =
+        s.versions(ctx, &card.project_id, &q).await?.into_iter().filter(|v| q.accepts(v) && suits_kind(v, kind)).collect();
     if let Some(v) = t.choose(list) {
         return Ok((Some(v), None));
     }
@@ -400,11 +446,22 @@ async fn pick_version(ctx: &Ctx, t: &Target, w: &Want, card: &SearchHit, kind: C
     if matches!(kind, ContentKind::Resourcepack | ContentKind::Shaderpack)
         && let Some(v) = source::best(s.versions(ctx, &card.project_id, &VersionQuery::default()).await?)
     {
-        let m = text!("content.plan.otherVersion", "{name} has no version for Minecraft {mc}; the newest one is used.", name = card.title.clone(), mc = t.mc_version.clone());
+        let m = text!(
+            "content.plan.otherVersion",
+            "{name} has no version for Minecraft {mc}; the newest one is used.",
+            name = card.title.clone(),
+            mc = t.mc_version.clone()
+        );
         return Ok((Some(v), Some(problem(PlanProblemKind::OtherVersion, m, false))));
     }
     let loader = t.mod_loaders.first().filter(|_| kind == ContentKind::Mod).map(|l| format!(" ({l})")).unwrap_or_default();
-    let m = text!("content.plan.noVersion", "{name} has no version for Minecraft {mc}{loader}.", name = card.title.clone(), mc = t.mc_version.clone(), loader = loader);
+    let m = text!(
+        "content.plan.noVersion",
+        "{name} has no version for Minecraft {mc}{loader}.",
+        name = card.title.clone(),
+        mc = t.mc_version.clone(),
+        loader = loader
+    );
     Ok((None, Some(problem(PlanProblemKind::NoVersion, m, true))))
 }
 
@@ -441,7 +498,13 @@ async fn follow(
             let name = d.name.clone().unwrap_or_default();
             out.problems.push(PlanProblem {
                 kind: PlanProblemKind::External,
-                message: text!("content.plan.external", "{parent} needs {name}, which is not on {provider}.", parent = card.title.clone(), name = name.clone(), provider = v.provider.clone()),
+                message: text!(
+                    "content.plan.external",
+                    "{parent} needs {name}, which is not on {provider}.",
+                    parent = card.title.clone(),
+                    name = name.clone(),
+                    provider = v.provider.clone()
+                ),
                 subject: name,
                 url: d.url.clone(),
                 serious: false,
@@ -457,7 +520,8 @@ fn incompatibilities(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], chose
     let mut add = |a: &str, b: &str, why: &str| {
         let subject = a.to_string();
         // Reported once, whichever side declares it.
-        let known = out.problems.iter().any(|p| p.kind == PlanProblemKind::Incompatible && p.message.en.contains(a) && p.message.en.contains(b));
+        let known =
+            out.problems.iter().any(|p| p.kind == PlanProblemKind::Incompatible && p.message.en.contains(a) && p.message.en.contains(b));
         if !known {
             out.problems.push(PlanProblem {
                 kind: PlanProblemKind::Incompatible,
@@ -497,7 +561,13 @@ fn incompatibilities(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], chose
             }
         }
         for (a, b, why) in curated::INCOMPATIBLE {
-            let other = if slug == *a { b } else if slug == *b { a } else { continue };
+            let other = if slug == *a {
+                b
+            } else if slug == *b {
+                a
+            } else {
+                continue;
+            };
             for e in staying.iter().filter(|e| e.mod_ids.iter().any(|i| squash(i) == *other)) {
                 add(&c.card.title, &e.name, why);
             }
@@ -529,7 +599,13 @@ async fn suggest(ctx: &Ctx, entries: &[ContentEntry], chosen: &[Chosen], wanted:
                 continue;
             }
             let by = list.iter().find(|(p, _)| *p == card.project_id).map(|(_, b)| b.clone()).unwrap_or_default();
-            out.optional.push(OptionalStep { provider: provider.clone(), project_id: card.project_id, title: card.title, icon_url: card.icon_url, suggested_by: by });
+            out.optional.push(OptionalStep {
+                provider: provider.clone(),
+                project_id: card.project_id,
+                title: card.title,
+                icon_url: card.icon_url,
+                suggested_by: by,
+            });
         }
     }
     out.optional.sort_by(|a, b| a.title.cmp(&b.title));

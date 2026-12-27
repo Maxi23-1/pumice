@@ -116,10 +116,7 @@ fn ensure_tray(app: &AppHandle) {
     let build = || -> tauri::Result<TrayIcon> {
         let menu = Menu::with_items(
             app,
-            &[
-                &MenuItem::with_id(app, "open", "Pumice", true, None::<&str>)?,
-                &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
-            ],
+            &[&MenuItem::with_id(app, "open", "Pumice", true, None::<&str>)?, &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?],
         )?;
         let mut b = TrayIconBuilder::new()
             .tooltip("Pumice")

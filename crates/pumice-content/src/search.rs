@@ -226,7 +226,8 @@ async fn fill(ctx: &Ctx, s: &dyn Source, q: &SearchQuery, lane: &mut Lane) -> Re
         lane.report.total = total;
         lane.report.note = note.or(lane.report.note.take());
         let left: Vec<Filter> = q.active().into_iter().filter(|f| !applied.contains(f)).collect();
-        let hits = if left.iter().any(|f| matches!(f, Filter::MaxSize | Filter::NoDependencies)) { s.enrich(ctx, hits).await? } else { hits };
+        let hits =
+            if left.iter().any(|f| matches!(f, Filter::MaxSize | Filter::NoDependencies)) { s.enrich(ctx, hits).await? } else { hits };
         // A filter counts as ignored when nothing in the answer could be judged by it.
         for f in &left {
             if !known.contains(f) && hits.iter().any(|h| judge(&q, h, *f).is_some()) {
@@ -253,7 +254,8 @@ async fn fill(ctx: &Ctx, s: &dyn Source, q: &SearchQuery, lane: &mut Lane) -> Re
 
 /// Does a hit meet one criterion? `None` when it does not say.
 fn judge(q: &SearchQuery, h: &SearchHit, f: Filter) -> Option<bool> {
-    let any = |want: &[String], have: &[String]| (!have.is_empty()).then(|| want.iter().any(|w| have.iter().any(|x| x.eq_ignore_ascii_case(w))));
+    let any =
+        |want: &[String], have: &[String]| (!have.is_empty()).then(|| want.iter().any(|w| have.iter().any(|x| x.eq_ignore_ascii_case(w))));
     match f {
         Filter::GameVersions => any(&q.game_versions, &h.game_versions),
         Filter::Loaders => any(&q.loaders, &h.loaders),
@@ -311,7 +313,14 @@ pub(crate) fn same(a: &SearchHit, b: &SearchHit) -> bool {
 }
 
 /// Take turns between the sources, or follow the sort order when its values can be compared.
-fn merge(mut lanes: Vec<Lane>, sort: SortBy, limit: usize, text: &str, hide_installed: bool, mark: &dyn Fn(SearchHit) -> SearchHit) -> SearchResult {
+fn merge(
+    mut lanes: Vec<Lane>,
+    sort: SortBy,
+    limit: usize,
+    text: &str,
+    hide_installed: bool,
+    mark: &dyn Fn(SearchHit) -> SearchHit,
+) -> SearchResult {
     let mut out: Vec<SearchHit> = Vec::new();
     let comparable = !matches!(sort, SortBy::Relevance | SortBy::Follows);
     let mut turn = 0;
@@ -422,7 +431,10 @@ impl Target {
 
 /// Whether the source mixes kinds under one project, in which case versions must be told apart.
 pub fn suits_kind(v: &Version, kind: ContentKind) -> bool {
-    let mod_loader = |l: &String| !modfile::accepts(l).is_empty() || matches!(l.as_str(), "liteloader" | "legacy-fabric" | "ornithe" | "babric" | "rift" | "modloader");
+    let mod_loader = |l: &String| {
+        !modfile::accepts(l).is_empty()
+            || matches!(l.as_str(), "liteloader" | "legacy-fabric" | "ornithe" | "babric" | "rift" | "modloader")
+    };
     match kind {
         ContentKind::Mod => v.loaders.is_empty() || v.loaders.iter().any(mod_loader),
         ContentKind::Datapack => v.loaders.is_empty() || v.loaders.iter().any(|l| l == "datapack"),
@@ -546,7 +558,9 @@ pub async fn categories(ctx: &Ctx, p: CategoriesParams) -> Result<Vec<Category>>
         .into_iter()
         .filter(|s| {
             let i = s.info(ctx);
-            i.status == SourceStatus::Ready && i.kinds.contains(&p.kind) && (p.providers.is_empty() || p.providers.iter().any(|x| x == s.id()))
+            i.status == SourceStatus::Ready
+                && i.kinds.contains(&p.kind)
+                && (p.providers.is_empty() || p.providers.iter().any(|x| x == s.id()))
         })
         .collect();
     let answers = join_all(list.iter().map(|s| s.categories(ctx, p.kind))).await;
@@ -615,8 +629,16 @@ pub mod tests {
 
     #[test]
     fn merging_is_fair_and_resumable() {
-        let a = || lane_of("a", 0, true, vec![blank("a", "1", "JEI", "mezz"), blank("a", "2", "Sodium", "jelly"), blank("a", "3", "X", "x")]);
-        let b = || lane_of("b", 0, false, vec![blank("b", "9", "Other", "o"), blank("b", "8", "jei", "Mezz"), blank("b", "7", "Sodium", "someone else")]);
+        let a =
+            || lane_of("a", 0, true, vec![blank("a", "1", "JEI", "mezz"), blank("a", "2", "Sodium", "jelly"), blank("a", "3", "X", "x")]);
+        let b = || {
+            lane_of(
+                "b",
+                0,
+                false,
+                vec![blank("b", "9", "Other", "o"), blank("b", "8", "jei", "Mezz"), blank("b", "7", "Sodium", "someone else")],
+            )
+        };
         let r = merge(vec![a(), b()], SortBy::Relevance, 4, "", false, &|h| h);
         let ids: Vec<_> = r.hits.iter().map(|h| h.project_id.as_str()).collect();
         assert_eq!(ids, ["1", "9", "2", "3"], "one from each in turn, without the copy");
@@ -634,7 +656,17 @@ pub mod tests {
     #[test]
     fn sorted_merge_compares_values() {
         let d = |p: &str, id: &str, n| SearchHit { downloads: n, ..blank(p, id, id, p) };
-        let r = merge(vec![lane_of("a", 0, false, vec![d("a", "a1", 50), d("a", "a2", 1)]), lane_of("b", 0, false, vec![d("b", "b1", 90), d("b", "b2", 20)])], SortBy::Downloads, 3, "", false, &|h| h);
+        let r = merge(
+            vec![
+                lane_of("a", 0, false, vec![d("a", "a1", 50), d("a", "a2", 1)]),
+                lane_of("b", 0, false, vec![d("b", "b1", 90), d("b", "b2", 20)]),
+            ],
+            SortBy::Downloads,
+            3,
+            "",
+            false,
+            &|h| h,
+        );
         assert_eq!(r.hits.iter().map(|h| h.downloads).collect::<Vec<_>>(), [90, 50, 20]);
         assert_eq!(r.next.as_deref(), Some("a:1"));
     }
@@ -663,14 +695,34 @@ pub mod tests {
     #[test]
     fn choosing_a_version() {
         let v = |id: &str, loader: &str, channel, at| Version {
-            provider: "x".into(), project_id: "p".into(), id: id.into(), name: id.into(), number: id.into(), channel, published_at: at, downloads: 0,
-            game_versions: vec!["1.20.1".into()], loaders: vec![loader.into()], environment: None, files: vec![VersionFile::default()],
-            dependencies: vec![], changelog: None, url: None,
+            provider: "x".into(),
+            project_id: "p".into(),
+            id: id.into(),
+            name: id.into(),
+            number: id.into(),
+            channel,
+            published_at: at,
+            downloads: 0,
+            game_versions: vec!["1.20.1".into()],
+            loaders: vec![loader.into()],
+            environment: None,
+            files: vec![VersionFile::default()],
+            dependencies: vec![],
+            changelog: None,
+            url: None,
         };
         let t = Target { mc_version: "1.20.1".into(), mod_loaders: vec!["quilt".into(), "fabric".into()] };
         let pick = |l: Vec<Version>| t.choose(l).map(|v| v.id);
         assert_eq!(pick(vec![v("f", "fabric", Channel::Release, 9), v("q", "quilt", Channel::Beta, 1)]).as_deref(), Some("q"));
-        assert_eq!(pick(vec![v("old", "fabric", Channel::Release, 1), v("new", "fabric", Channel::Release, 2), v("beta", "fabric", Channel::Beta, 3)]).as_deref(), Some("new"));
+        assert_eq!(
+            pick(vec![
+                v("old", "fabric", Channel::Release, 1),
+                v("new", "fabric", Channel::Release, 2),
+                v("beta", "fabric", Channel::Beta, 3)
+            ])
+            .as_deref(),
+            Some("new")
+        );
         assert_eq!(pick(vec![]), None);
     }
 }

@@ -136,14 +136,7 @@ pub async fn start(
     on_exit: impl FnOnce(Exit) + Send + 'static,
 ) -> Result<Handle> {
     let (tx, rx) = mpsc::channel();
-    let handle = Handle {
-        tx: tx.clone(),
-        stop: Arc::default(),
-        dead: Arc::default(),
-        queued: Arc::default(),
-        limits,
-        host: host.clone(),
-    };
+    let handle = Handle { tx: tx.clone(), stop: Arc::default(), dead: Arc::default(), queued: Arc::default(), limits, host: host.clone() };
     let (ready_tx, ready_rx) = oneshot::channel();
     let worker = Worker {
         host: host.clone(),
@@ -343,7 +336,11 @@ impl Worker {
                 Ok(m) => m,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     let s = shared.borrow();
-                    let busy = ready.is_some() || !s.timers.is_empty() || !s.replies.is_empty() || self.host.has_listeners() || self.host.in_flight() > 0;
+                    let busy = ready.is_some()
+                        || !s.timers.is_empty()
+                        || !s.replies.is_empty()
+                        || self.host.has_listeners()
+                        || self.host.in_flight() > 0;
                     if busy {
                         continue;
                     }

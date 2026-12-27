@@ -1,0 +1,44 @@
+{
+  "pumiceTheme": 1,
+  "id": "cherry-grove",
+  "name": "Cherry Grove",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Pink petals on a clear spring morning. Light, round and airy.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "light"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#d6447f",
+    "tint": 0.8,
+    "contrast": 0.45,
+    "hue": 350
+  },
+  "tokens": {
+    "all": {
+      "--p-density": "1.1",
+      "--p-radius-s": "12px",
+      "--p-radius-m": "18px",
+      "--p-radius-l": "28px"
+    },
+    "light": {
+      "--p-bg": "#fbe6ee",
+      "--p-sheet": "#fff4f8",
+      "--p-card": "#ffffff",
+      "--p-raise": "#fdebf2",
+      "--p-side": "#f8dbe6",
+      "--p-line": "#f3d3df",
+      "--p-line-strong": "#e2a6bd",
+      "--p-accent": "#c53572",
+      "--p-accent-ink": "#ffffff",
+      "--p-ink": "#37202a",
+      "--p-ink-2": "#6a4654",
+      "--p-ink-3": "#7e5968",
+      "--p-ok": "#3f7d3a",
+      "--p-shadow": "140 50 84"
+    }
+  }
+}

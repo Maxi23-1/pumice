@@ -382,17 +382,20 @@ pub mod tests {
     fn sample() -> Class {
         Class {
             name: "a/b/MixinX".into(),
-            annotations: vec![ann("Lorg/spongepowered/asm/mixin/Mixin;", &[
-                ("value", Element::Array(vec![Element::Class("Lnet/minecraft/class_310;".into())])),
-                ("priority", Element::Int(1100)),
-            ])],
+            annotations: vec![ann(
+                "Lorg/spongepowered/asm/mixin/Mixin;",
+                &[("value", Element::Array(vec![Element::Class("Lnet/minecraft/class_310;".into())])), ("priority", Element::Int(1100))],
+            )],
             methods: vec![Method {
                 name: "onTick".into(),
                 descriptor: "()V".into(),
-                annotations: vec![ann("Lx/Inject;", &[
-                    ("method", Element::Array(vec![Element::Text("tick".into())])),
-                    ("at", Element::Annotation(ann("Lx/At;", &[("value", Element::Text("HEAD".into()))]))),
-                ])],
+                annotations: vec![ann(
+                    "Lx/Inject;",
+                    &[
+                        ("method", Element::Array(vec![Element::Text("tick".into())])),
+                        ("at", Element::Annotation(ann("Lx/At;", &[("value", Element::Text("HEAD".into()))]))),
+                    ],
+                )],
             }],
         }
     }

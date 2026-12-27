@@ -26,10 +26,11 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
         drop(f);
         rename_retry(&tmp, path)
     };
-    run().inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
-    .with_ctx(|| format!("Writing {}", path.display()))
+    run()
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+        })
+        .with_ctx(|| format!("Writing {}", path.display()))
 }
 
 /// Antivirus scanners on Windows briefly hold new files open; a few retries hide that.
@@ -105,10 +106,7 @@ fn is_reserved_windows_name(name: &str) -> bool {
 
 /// Turn any text into a file name that is valid on every platform.
 pub fn sanitize_filename(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c })
-        .collect();
+    let cleaned: String = name.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c }).collect();
     let trimmed = cleaned.trim().trim_end_matches(['.', ' ']).trim_start_matches('.');
     let mut out: String = trimmed.chars().take(120).collect();
     if out.is_empty() || is_reserved_windows_name(&out) {
@@ -129,7 +127,13 @@ pub fn slug(name: &str) -> String {
     }
     let out: String = out.trim_matches(['-', '.']).chars().take(48).collect();
     let out = out.trim_matches(['-', '.']).to_string();
-    if out.is_empty() { "instance".into() } else if is_reserved_windows_name(&out) { format!("{out}-1") } else { out }
+    if out.is_empty() {
+        "instance".into()
+    } else if is_reserved_windows_name(&out) {
+        format!("{out}-1")
+    } else {
+        out
+    }
 }
 
 /// Copy a tree. Returns the number of bytes copied. Symlinks are followed only for files.
@@ -209,7 +213,11 @@ pub fn remove_all(path: &Path) -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(e.into()),
     };
-    if meta.is_dir() { std::fs::remove_dir_all(path)? } else { std::fs::remove_file(path)? }
+    if meta.is_dir() {
+        std::fs::remove_dir_all(path)?
+    } else {
+        std::fs::remove_file(path)?
+    }
     Ok(())
 }
 

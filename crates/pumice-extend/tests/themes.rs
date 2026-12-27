@@ -45,7 +45,11 @@ async fn problems_name_their_place() {
         assert_eq!(got, [path], "{patch}");
     }
     let r = e.call("themes.validate", json!({ "theme": theme(json!({"tokens": {"dark": {"--p-ink": "#333333", "--p-bg": "#222222"}}, "css": "body{display:none}", "x": 1})) })).await.unwrap();
-    assert_eq!((r["ok"].as_bool(), r["warnings"].as_array().unwrap().len(), r["cssRemoved"].as_array().unwrap().len()), (Some(true), 2, 1), "{r}");
+    assert_eq!(
+        (r["ok"].as_bool(), r["warnings"].as_array().unwrap().len(), r["cssRemoved"].as_array().unwrap().len()),
+        (Some(true), 2, 1),
+        "{r}"
+    );
 }
 
 #[tokio::test]

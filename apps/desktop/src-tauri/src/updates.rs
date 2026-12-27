@@ -29,11 +29,8 @@ pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>> {
 
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<()> {
-    let u = updater(&app)?
-        .check()
-        .await
-        .map_err(|e| Error::network(e.to_string()))?
-        .ok_or_else(|| Error::not_found("There is no update"))?;
+    let u =
+        updater(&app)?.check().await.map_err(|e| Error::network(e.to_string()))?.ok_or_else(|| Error::not_found("There is no update"))?;
     u.download_and_install(|_, _| {}, || {}).await.map_err(|e| Error::external(e.to_string()))?;
     app.restart();
 }

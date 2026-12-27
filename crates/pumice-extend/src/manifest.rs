@@ -141,9 +141,7 @@ impl SettingDef {
             SettingType::Text => v.as_str().is_some_and(|s| s.len() <= 4000),
             SettingType::Switch => v.is_boolean(),
             SettingType::Select => self.options.iter().any(|o| v.as_str() == Some(&o.value)),
-            SettingType::Number => {
-                v.as_f64().is_some_and(|n| self.min.is_none_or(|m| n >= m) && self.max.is_none_or(|m| n <= m))
-            }
+            SettingType::Number => v.as_f64().is_some_and(|n| self.min.is_none_or(|m| n >= m) && self.max.is_none_or(|m| n <= m)),
         };
         if ok { Ok(()) } else { Err(format!("this is not a valid value for \"{}\"", self.title)) }
     }
@@ -216,7 +214,12 @@ pub fn version_cmp(a: &str, b: &str) -> Ordering {
 fn is_plugin_id(id: &str) -> bool {
     id.len() <= 80
         && id.contains('.')
-        && id.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') && !p.starts_with('-') && !p.ends_with('-'))
+        && id.split('.').all(|p| {
+            !p.is_empty()
+                && p.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                && !p.starts_with('-')
+                && !p.ends_with('-')
+        })
         && fsx::safe_join(Path::new("x"), id).is_ok()
 }
 
@@ -225,8 +228,23 @@ fn is_name(id: &str) -> bool {
 }
 
 const KEYS: &[&str] = &[
-    "pumicePlugin", "id", "name", "version", "apiVersion", "minLauncher", "author", "description", "license",
-    "homepage", "icon", "main", "publicKey", "activation", "permissions", "contributes", "$schema",
+    "pumicePlugin",
+    "id",
+    "name",
+    "version",
+    "apiVersion",
+    "minLauncher",
+    "author",
+    "description",
+    "license",
+    "homepage",
+    "icon",
+    "main",
+    "publicKey",
+    "activation",
+    "permissions",
+    "contributes",
+    "$schema",
 ];
 
 /// Deserialise each element on its own, so that a mistake names its place.
@@ -533,7 +551,11 @@ impl Permissions {
         for n in &self.net {
             let local = NetPattern::parse(n).is_ok_and(|p| p.is_private());
             if local {
-                add(format!("net:{n}"), Risk::High, text!("plugin.perm.netLocal", "Talk to a program or device on your own network: {address}", address = n));
+                add(
+                    format!("net:{n}"),
+                    Risk::High,
+                    text!("plugin.perm.netLocal", "Talk to a program or device on your own network: {address}", address = n),
+                );
             } else {
                 add(format!("net:{n}"), Risk::Medium, text!("plugin.perm.net", "Send and receive data at {address}", address = n));
             }
@@ -636,11 +658,8 @@ impl NetPattern {
     pub fn matches(&self, u: &url::Url) -> bool {
         let Some(host) = u.host_str() else { return false };
         let host = host.to_ascii_lowercase();
-        let host_ok = if self.wildcard {
-            host.strip_suffix(&self.host).is_some_and(|h| h.ends_with('.') && h.len() > 1)
-        } else {
-            host == self.host
-        };
+        let host_ok =
+            if self.wildcard { host.strip_suffix(&self.host).is_some_and(|h| h.ends_with('.') && h.len() > 1) } else { host == self.host };
         host_ok
             && (u.scheme() == "https") == self.https
             && matches!(u.scheme(), "http" | "https")
@@ -739,9 +758,7 @@ impl Grants {
             instance_fs: p
                 .fs
                 .iter()
-                .filter(|f| {
-                    has(format!("fs:{}:{}", if f.access == FsAccess::Write { "write" } else { "read" }, f.path))
-                })
+                .filter(|f| has(format!("fs:{}:{}", if f.access == FsAccess::Write { "write" } else { "read" }, f.path)))
                 .filter_map(|f| split_fs(&f.path).ok().map(|(r, s)| (r, s, f.access)))
                 .filter(|(r, ..)| *r == FsRoot::Instance)
                 .map(|(_, s, a)| (s, a))
@@ -826,9 +843,26 @@ mod tests {
     #[test]
     fn private_addresses() {
         for ip in [
-            "127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "255.255.255.255",
-            "224.0.0.1", "::1", "::", "fe80::1", "fc00::1", "fd12::1", "ff02::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1",
-            "64:ff9b::7f00:1", "2002:7f00:1::", "2001:0:1::",
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "255.255.255.255",
+            "224.0.0.1",
+            "::1",
+            "::",
+            "fe80::1",
+            "fc00::1",
+            "fd12::1",
+            "ff02::1",
+            "::ffff:127.0.0.1",
+            "::ffff:10.0.0.1",
+            "64:ff9b::7f00:1",
+            "2002:7f00:1::",
+            "2001:0:1::",
         ] {
             assert!(is_private_ip(ip.parse().unwrap()), "{ip}");
         }

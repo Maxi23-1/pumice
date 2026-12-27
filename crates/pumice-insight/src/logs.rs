@@ -280,8 +280,7 @@ impl TraceBuilder {
         let done = self.finish();
         if let Some((class, message)) = Throwable::head(text) {
             let (level, context) = if headed { (line.level, String::new()) } else { self.last.clone() };
-            self.current =
-                Some(Trace { chain: vec![Throwable { class, message, frames: vec![], line: no }], level, context });
+            self.current = Some(Trace { chain: vec![Throwable { class, message, frames: vec![], line: no }], level, context });
             self.slack = 12;
         }
         if headed {
@@ -320,7 +319,8 @@ mod tests {
         assert_eq!((l.logger, l.msg), (Some("FML"), "Loading"));
         let l = parse_line("2013-07-01 12:34:56 [INFO] [Minecraft-Client] Hi");
         assert_eq!((l.level, l.msg), (Some(LogLevel::Info), "[Minecraft-Client] Hi"));
-        for odd in ["\tat a.b.c(D.java)", "[", "[x] y", "", "2013", "[12:34", "ñandú ñandú ñandú ñandú", "1234-ñññññññññññññññññ"] {
+        for odd in ["\tat a.b.c(D.java)", "[", "[x] y", "", "2013", "[12:34", "ñandú ñandú ñandú ñandú", "1234-ñññññññññññññññññ"]
+        {
             assert_eq!(parse_line(odd).msg, odd);
         }
     }
@@ -328,7 +328,10 @@ mod tests {
     #[test]
     fn frames() {
         let f = Frame::parse("\tat TRANSFORMER/create@0.5.1/com.simibubi.create.Foo.tick(Foo.java:12) ~[create-1.20.1-0.5.1.jar%23210!/:0.5.1] {re:classloading}").unwrap();
-        assert_eq!((f.class.as_str(), f.method.as_str(), f.jar.as_deref()), ("com.simibubi.create.Foo", "tick", Some("create-1.20.1-0.5.1.jar")));
+        assert_eq!(
+            (f.class.as_str(), f.method.as_str(), f.jar.as_deref()),
+            ("com.simibubi.create.Foo", "tick", Some("create-1.20.1-0.5.1.jar"))
+        );
         let f = Frame::parse("at knot//net.minecraft.class_310.method_1574(class_310.java:1)").unwrap();
         assert_eq!(f.class, "net.minecraft.class_310");
         assert!(Frame::parse("at home").is_none());

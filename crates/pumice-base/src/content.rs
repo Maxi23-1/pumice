@@ -144,9 +144,7 @@ impl ContentLock {
     }
 
     pub fn by_project(&self, provider: &str, project_id: &str) -> Option<&ContentEntry> {
-        self.entries
-            .iter()
-            .find(|e| e.origin.as_ref().is_some_and(|o| o.provider == provider && o.project_id == project_id))
+        self.entries.iter().find(|e| e.origin.as_ref().is_some_and(|o| o.provider == provider && o.project_id == project_id))
     }
 }
 

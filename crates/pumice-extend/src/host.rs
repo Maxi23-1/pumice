@@ -11,8 +11,8 @@ use pumice_base::reqwest::{self, Method, header};
 use serde_json::Map;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 const LOG_LINES: usize = 500;
@@ -337,7 +337,9 @@ impl Host {
                 if a.text.len() > 256 * 1024 {
                     return Err(Error::invalid("The text is too long for the clipboard"));
                 }
-                self.ctx.events.emit(Event::Custom { topic: "plugin.clipboard".into(), payload: json!({ "plugin": self.id, "text": a.text }) });
+                self.ctx
+                    .events
+                    .emit(Event::Custom { topic: "plugin.clipboard".into(), payload: json!({ "plugin": self.id, "text": a.text }) });
                 Value::Null
             }
             _ => return Err(Error::not_found(format!("There is no operation called \"{op}\""))),
@@ -395,12 +397,15 @@ impl Host {
         let mut headers = header::HeaderMap::new();
         for (k, v) in &a.headers {
             let name = header::HeaderName::from_bytes(k.as_bytes()).map_err(|_| Error::invalid(format!("Invalid header {k}")))?;
-            let blocked = matches!(name.as_str(), "host" | "content-length" | "connection" | "transfer-encoding" | "upgrade" | "te" | "trailer" | "expect")
-                || name.as_str().starts_with("proxy-");
+            let blocked = matches!(
+                name.as_str(),
+                "host" | "content-length" | "connection" | "transfer-encoding" | "upgrade" | "te" | "trailer" | "expect"
+            ) || name.as_str().starts_with("proxy-");
             if blocked {
                 return Err(Error::invalid(format!("The header {k} cannot be set")));
             }
-            headers.insert(name, header::HeaderValue::from_str(v).map_err(|_| Error::invalid(format!("Invalid value for the header {k}")))?);
+            headers
+                .insert(name, header::HeaderValue::from_str(v).map_err(|_| Error::invalid(format!("Invalid value for the header {k}")))?);
         }
         let timeout = Duration::from_millis(a.timeout_ms.unwrap_or(20_000).clamp(100, 60_000));
         let work = async {
@@ -463,7 +468,8 @@ impl Host {
             FsRoot::Package if access == FsAccess::Read => (self.package.clone(), String::new()),
             FsRoot::Package => return Err(self.refuse("Plugins cannot change their own package")),
             FsRoot::Instance => {
-                let inside = |folder: &str| folder.is_empty() || rel == folder || rel.strip_prefix(folder).is_some_and(|r| r.starts_with('/'));
+                let inside =
+                    |folder: &str| folder.is_empty() || rel == folder || rel.strip_prefix(folder).is_some_and(|r| r.starts_with('/'));
                 let grant = self.grants.read().instance_fs.iter().find(|(f, g)| *g >= access && inside(f)).map(|(f, _)| f.clone());
                 let Some(grant) = grant else {
                     let verb = if access == FsAccess::Write { "change" } else { "read" };
@@ -497,7 +503,11 @@ impl Host {
             }
             "fs.write" => {
                 let data = a.data.as_deref().unwrap_or_default();
-                let bytes = if a.base64 { b64.decode(data).map_err(|_| Error::invalid("The data is not valid base64"))? } else { data.as_bytes().to_vec() };
+                let bytes = if a.base64 {
+                    b64.decode(data).map_err(|_| Error::invalid("The data is not valid base64"))?
+                } else {
+                    data.as_bytes().to_vec()
+                };
                 if bytes.len() as u64 > MAX_FILE {
                     return Err(Error::invalid("The file is too large for a plugin"));
                 }
@@ -531,7 +541,11 @@ impl Host {
                 if rel.is_empty() {
                     return Err(self.refuse("Plugins cannot remove a whole folder root"));
                 }
-                if root == FsRoot::Instance { fsx::trash_or_remove(&path)? } else { fsx::remove_all(&path)? }
+                if root == FsRoot::Instance {
+                    fsx::trash_or_remove(&path)?
+                } else {
+                    fsx::remove_all(&path)?
+                }
                 Value::Null
             }
         })
@@ -549,7 +563,12 @@ impl Host {
             }
             s.insert(id.to_string(), Instant::now());
         }
-        pumice_base::hooks::before_change(&self.ctx, id, text!("timeline.reason.plugin", "Before the plugin {name} changed files", name = self.name)).await;
+        pumice_base::hooks::before_change(
+            &self.ctx,
+            id,
+            text!("timeline.reason.plugin", "Before the plugin {name} changed files", name = self.name),
+        )
+        .await;
         Ok(())
     }
 }
@@ -614,12 +633,39 @@ fn real(path: &Path) -> Result<PathBuf> {
 
 /// Parameters that equal running code or reading any file, whatever method takes them. A plugin
 /// with `instances:write` may rename an instance, not make it run a command.
-const FORBIDDEN_KEYS: &[&str] =
-    &["jvmargs", "javaargs", "gameargs", "serverargs", "extraargs", "prelaunch", "postexit", "wrapper", "env", "dirs", "modules", "javapath", "executable"];
+const FORBIDDEN_KEYS: &[&str] = &[
+    "jvmargs",
+    "javaargs",
+    "gameargs",
+    "serverargs",
+    "extraargs",
+    "prelaunch",
+    "postexit",
+    "wrapper",
+    "env",
+    "dirs",
+    "modules",
+    "javapath",
+    "executable",
+];
 
 /// Fields with free text, where a leading slash is a chat command and not a path.
 const TEXT_KEYS: &[&str] = &[
-    "command", "line", "text", "message", "motd", "notes", "query", "search", "css", "description", "name", "title", "lore", "value", "input",
+    "command",
+    "line",
+    "text",
+    "message",
+    "motd",
+    "notes",
+    "query",
+    "search",
+    "css",
+    "description",
+    "name",
+    "title",
+    "lore",
+    "value",
+    "input",
 ];
 
 /// Check the parameters of a call made by a plugin, or on its behalf.

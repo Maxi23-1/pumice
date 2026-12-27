@@ -164,7 +164,9 @@ async fn connect(host: &str, port: u16) -> Result<TcpStream> {
     let stream = match timeout(CONNECT, TcpStream::connect(&addrs[..])).await {
         Ok(Ok(s)) => s,
         Ok(Err(e)) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
-            return Err(Error::network("The server is offline").key("error.servers.refused").hint("Nothing is listening at that address and port."));
+            return Err(Error::network("The server is offline")
+                .key("error.servers.refused")
+                .hint("Nothing is listening at that address and port."));
         }
         Ok(Err(e)) => return Err(Error::network(format!("Could not connect: {e}"))),
         Err(_) => return Err(no_answer()),
@@ -340,16 +342,13 @@ fn mods(v: &Value) -> Option<ServerMods> {
     }
     if let Some(m) = v.get("modinfo") {
         let list = m.get("modList").and_then(Value::as_array).into_iter().flatten().take(MAX_MODS);
-        let mods = list
-            .filter_map(|m| Some(ServerMod { id: field(m, "modid")?, version: field(m, "version").unwrap_or_default() }))
-            .collect();
+        let mods =
+            list.filter_map(|m| Some(ServerMod { id: field(m, "modid")?, version: field(m, "version").unwrap_or_default() })).collect();
         return Some(ServerMods { loader: "fml".into(), mods, truncated: false });
     }
     // NeoForge only says that it is there.
-    (v.get("isModded").and_then(Value::as_bool) == Some(true))
-        .then(|| ServerMods { loader: "neoforge".into(), ..Default::default() })
+    (v.get("isModded").and_then(Value::as_bool) == Some(true)).then(|| ServerMods { loader: "neoforge".into(), ..Default::default() })
 }
-
 
 /// Forge since 1.18.2 packs its mod list as bytes, 15 bits per character: two characters of
 /// length, then the data.
@@ -415,9 +414,7 @@ async fn legacy(s: &mut TcpStream, host: &str, port: u16) -> Result<ServerStatus
 }
 
 fn parse_legacy(s: &str) -> Option<ServerStatus> {
-    let count = |online: &str, max: &str| {
-        Some(PlayerCount { online: online.parse().ok()?, max: max.parse().ok()?, sample: vec![] })
-    };
+    let count = |online: &str, max: &str| Some(PlayerCount { online: online.parse().ok()?, max: max.parse().ok()?, sample: vec![] });
     let base = ServerStatus { legacy: true, ..Default::default() };
     if let Some(rest) = s.strip_prefix("§1\0") {
         let mut f = rest.split('\0');

@@ -49,9 +49,7 @@ pub fn category(path: &str) -> Category {
             "environment" | "colormap" | "misc" | "effect" => Category::Environment,
             _ => Category::Other,
         },
-        "optifine" | "mcpatcher" | "citresewn" | "continuity" | "etf" | "emf" | "animatica" | "fabricskyboxes" => {
-            Category::Optifine
-        }
+        "optifine" | "mcpatcher" | "citresewn" | "continuity" | "etf" | "emf" | "animatica" | "fabricskyboxes" => Category::Optifine,
         "models" | "items" | "equipment" => Category::Models,
         "blockstates" => Category::Blockstates,
         "lang" => Category::Lang,
@@ -99,9 +97,7 @@ pub fn merge_kind(path: &str, major: u32) -> MergeKind {
         "font" if json => MergeKind::Font,
         "blockstates" if json => MergeKind::Blockstates,
         "items" if json => MergeKind::ItemDefinition,
-        "models" if json && rest.starts_with("models/item/") && major < ITEM_DEFINITIONS_SINCE => {
-            MergeKind::ItemOverrides
-        }
+        "models" if json && rest.starts_with("models/item/") && major < ITEM_DEFINITIONS_SINCE => MergeKind::ItemOverrides,
         "texts" if ns == "minecraft" && rest == "texts/splashes.txt" => MergeKind::Splashes,
         _ => MergeKind::Override,
     }
@@ -206,8 +202,7 @@ impl Patterns {
             }
         }
         if !regexes.is_empty() {
-            let set = RegexSet::new(&regexes)
-                .map_err(|e| Error::invalid(format!("The file patterns are too complex: {e}")))?;
+            let set = RegexSet::new(&regexes).map_err(|e| Error::invalid(format!("The file patterns are too complex: {e}")))?;
             out.set = Some(set);
         }
         Ok(out)
@@ -282,21 +277,13 @@ mod tests {
         for bad in ["../a", "a/../b", "/etc/passwd", "C:/x", "a//b", "a\0b", "", "a/./b", "..", "..\\x"] {
             assert!(clean(bad).is_none(), "{bad:?}");
         }
-        assert!(
-            is_junk("assets/minecraft/textures/Thumbs.db") && is_junk("__MACOSX/assets/a.png") && is_junk("a/b.PSD")
-        );
+        assert!(is_junk("assets/minecraft/textures/Thumbs.db") && is_junk("__MACOSX/assets/a.png") && is_junk("a/b.PSD"));
         assert!(!is_junk("assets/minecraft/textures/block/stone.png"));
     }
 
     #[test]
     fn patterns() {
-        let list = [
-            "assets/minecraft/textures/block/",
-            "assets/*/textures/item/*.png",
-            "**/stone*.png",
-            "assets/a.json",
-            "**/*_n.png",
-        ];
+        let list = ["assets/minecraft/textures/block/", "assets/*/textures/item/*.png", "**/stone*.png", "assets/a.json", "**/*_n.png"];
         let p = Patterns::new(list.into_iter()).unwrap();
         assert_eq!(p.find("assets/minecraft/textures/block/x/y.png"), Some(Hit::Glob(0)));
         assert_eq!(p.find("assets/foo/textures/item/a.png"), Some(Hit::Glob(1)));

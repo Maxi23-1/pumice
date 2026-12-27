@@ -33,30 +33,18 @@ impl Format {
 
     /// The smallest format after this one.
     pub fn successor(self) -> Self {
-        if self.minor >= ANY_MINOR {
-            Self::new(self.major.saturating_add(1), 0)
-        } else {
-            Self::new(self.major, self.minor + 1)
-        }
+        if self.minor >= ANY_MINOR { Self::new(self.major.saturating_add(1), 0) } else { Self::new(self.major, self.minor + 1) }
     }
 
     /// The biggest format before this one.
     pub fn predecessor(self) -> Self {
-        if self.minor == 0 {
-            Self::new(self.major.saturating_sub(1), ANY_MINOR)
-        } else {
-            Self::new(self.major, self.minor - 1)
-        }
+        if self.minor == 0 { Self::new(self.major.saturating_sub(1), ANY_MINOR) } else { Self::new(self.major, self.minor - 1) }
     }
 }
 
 impl std::fmt::Display for Format {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.minor == 0 || self.minor >= ANY_MINOR {
-            write!(f, "{}", self.major)
-        } else {
-            write!(f, "{}.{}", self.major, self.minor)
-        }
+        if self.minor == 0 || self.minor >= ANY_MINOR { write!(f, "{}", self.major) } else { write!(f, "{}.{}", self.major, self.minor) }
     }
 }
 
@@ -175,8 +163,7 @@ fn nearest(version: &str) -> Option<Lookup> {
 }
 
 fn release_part(version: &str) -> &str {
-    let end =
-        ["-pre", "-rc", " Pre-", " Release"].iter().filter_map(|p| version.find(p)).min().unwrap_or(version.len());
+    let end = ["-pre", "-rc", " Pre-", " Release"].iter().filter_map(|p| version.find(p)).min().unwrap_or(version.len());
     &version[..end]
 }
 
@@ -304,11 +291,8 @@ pub fn releases() -> Vec<FormatInfo> {
 
 /// `1.21.2 - 1.21.4`, or nothing when no release falls in the range.
 pub fn versions_text(range: &FormatRange) -> Option<String> {
-    let mut hits: Vec<_> = TABLE
-        .iter()
-        .filter(|r| range.contains(r.format))
-        .filter_map(|r| Some((numbers(r.version)?, r.version)))
-        .collect();
+    let mut hits: Vec<_> =
+        TABLE.iter().filter(|r| range.contains(r.format)).filter_map(|r| Some((numbers(r.version)?, r.version))).collect();
     hits.sort();
     let (first, last) = (hits.first()?.1, hits.last()?.1);
     Some(match first.cmp(last) {
@@ -374,8 +358,7 @@ mod tests {
         w.add_bytes("version.json", br#"{"pack_version":{"resource_major":120,"resource_minor":3}}"#).unwrap();
         w.finish().unwrap();
         assert_eq!(format_of(&ctx, "26.9").unwrap(), Lookup { format: Format::new(120, 3), guessed: false });
-        fsx::write_json(&ctx.paths.root().join("respack-formats.json"), &json!({"27.0": [130, 1], "27.1": 131}))
-            .unwrap();
+        fsx::write_json(&ctx.paths.root().join("respack-formats.json"), &json!({"27.0": [130, 1], "27.1": 131})).unwrap();
         assert_eq!(format_of(&ctx, "27.0").unwrap().format, Format::new(130, 1));
         assert_eq!(format_of(&ctx, "27.1").unwrap().format, Format::new(131, 0));
     }

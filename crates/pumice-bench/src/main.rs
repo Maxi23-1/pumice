@@ -119,7 +119,9 @@ async fn main() {
             app::measure(&app::Plan { name, exe, args: arg, env, runs, settle: Duration::from_secs(settle), min_width })
         }
         Command::Install { version, loader, runs, dir } => core::install(&version, loader.as_deref(), runs, dir).await,
-        Command::Launch { home, instance, world, runs, limit } => core::launch(home, &instance, world, runs, Duration::from_secs(limit)).await,
+        Command::Launch { home, instance, world, runs, limit } => {
+            core::launch(home, &instance, world, runs, Duration::from_secs(limit)).await
+        }
         Command::Core { instances } => core::operations(instances).await,
     };
     match result {

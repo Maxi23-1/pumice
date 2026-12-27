@@ -38,19 +38,30 @@ pub struct PerfRecording {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("perf.startup", Scope::GameLogs, "Split the start-up time into stages, with the longest silences and the slowest mods.", |ctx, p: PerfRunParams| async move {
-        fsx::blocking(move || -> Result<StartupReport> {
-            crate::store::ensure(&ctx)?;
-            startup::load(&ctx, &ctx.instances.find(&p.instance)?.id, p.session.as_deref())
-        })
-        .await
-    });
-    r.add("perf.recording", Scope::GameLogs, "Frame rate history and memory cleaning of one run, with a recommended memory size.", |ctx, p: PerfRunParams| async move {
-        fsx::blocking(move || recording(&ctx, &p)).await
-    });
-    r.add("perf.compare", Scope::GameLogs, "Compare two runs, or the runs of two sets of mods: start-up, frame rate, memory and pauses.", |ctx, p: PerfCompareParams| async move {
-        fsx::blocking(move || -> Result<Comparison> { compare::compare(&ctx, &p) }).await
-    });
+    r.add(
+        "perf.startup",
+        Scope::GameLogs,
+        "Split the start-up time into stages, with the longest silences and the slowest mods.",
+        |ctx, p: PerfRunParams| async move {
+            fsx::blocking(move || -> Result<StartupReport> {
+                crate::store::ensure(&ctx)?;
+                startup::load(&ctx, &ctx.instances.find(&p.instance)?.id, p.session.as_deref())
+            })
+            .await
+        },
+    );
+    r.add(
+        "perf.recording",
+        Scope::GameLogs,
+        "Frame rate history and memory cleaning of one run, with a recommended memory size.",
+        |ctx, p: PerfRunParams| async move { fsx::blocking(move || recording(&ctx, &p)).await },
+    );
+    r.add(
+        "perf.compare",
+        Scope::GameLogs,
+        "Compare two runs, or the runs of two sets of mods: start-up, frame rate, memory and pauses.",
+        |ctx, p: PerfCompareParams| async move { fsx::blocking(move || -> Result<Comparison> { compare::compare(&ctx, &p) }).await },
+    );
 }
 
 /// Folder with the recordings of a run.
@@ -173,7 +184,8 @@ pub fn record(ctx: &App, instance: &str, session: &str) -> Result<()> {
 
 /// Recordings are large and their summary is already in the database.
 fn prune(runs: &Path) {
-    let mut all: Vec<_> = std::fs::read_dir(runs).into_iter().flatten().flatten().map(|d| (fsx::mtime_ms(&d.path()).unwrap_or(0), d.path())).collect();
+    let mut all: Vec<_> =
+        std::fs::read_dir(runs).into_iter().flatten().flatten().map(|d| (fsx::mtime_ms(&d.path()).unwrap_or(0), d.path())).collect();
     all.sort();
     for (_, p) in all.iter().take(all.len().saturating_sub(KEEP_RUNS)) {
         let _ = fsx::remove_all(p);
@@ -187,7 +199,8 @@ fn recording(ctx: &App, p: &PerfRunParams) -> Result<PerfRecording> {
         None => sessions::select(ctx, "WHERE instance = ?1 ORDER BY started_at DESC LIMIT 20", &[&id])?,
     };
     let row = rows.into_iter().find(|r| run_dir(ctx, &id, &r.session).is_dir()).ok_or_else(|| {
-        Error::not_found("There are no recordings for this instance").hint("Turn on \"Record performance\" in the instance settings and play for a while.")
+        Error::not_found("There are no recordings for this instance")
+            .hint("Turn on \"Record performance\" in the instance settings and play for a while.")
     })?;
     let dir = run_dir(ctx, &id, &row.session);
     let gc = match std::fs::File::open(dir.join("gc.log")) {

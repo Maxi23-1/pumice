@@ -1,12 +1,12 @@
 //! Who needs whom: the dependency graph of an instance and what is wrong with it.
 
 use crate::curated;
+use crate::icons;
 use crate::model::squash;
 use crate::modfile::{ModDep, ModFile, ModMeta, Relation};
 use crate::ranges::{Dialect, cmp_any, normal_mc, satisfies};
 use crate::scan;
 use crate::state::State;
-use crate::icons;
 use pumice_base::content::{ContentEntry, ContentKind, Side};
 use pumice_base::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -176,7 +176,13 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
             continue;
         }
         if meta.warnings.iter().any(|w| w.starts_with("The file is damaged")) {
-            g.problems.push(problem(ProblemKind::Damaged, Severity::Error, text!("graph.damaged", "{file} is damaged. Download it again.", file = file_name(s.entry)), &[], &[s.entry]));
+            g.problems.push(problem(
+                ProblemKind::Damaged,
+                Severity::Error,
+                text!("graph.damaged", "{file} is damaged. Download it again.", file = file_name(s.entry)),
+                &[],
+                &[s.entry],
+            ));
         }
         if let Some(l) = loader
             && meta.runs_on(l) == Some(false)
@@ -184,7 +190,13 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
         {
             let made = meta.loaders().join(", ");
             let ids: Vec<&str> = mods.iter().map(|m| m.id.as_str()).collect();
-            let m = text!("graph.wrongLoader", "{name} is made for {made}, not for {loader}.", name = s.entry.name.clone(), made = made, loader = l);
+            let m = text!(
+                "graph.wrongLoader",
+                "{name} is made for {made}, not for {loader}.",
+                name = s.entry.name.clone(),
+                made = made,
+                loader = l
+            );
             g.problems.push(problem(ProblemKind::WrongLoader, Severity::Error, m, &ids, &[s.entry]));
             // Its dependencies mean nothing here.
             continue;
@@ -239,9 +251,28 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
                 if d.relation == Relation::Depends && inside == Some(false) {
                     let have = version.clone().unwrap_or_default();
                     let (kind, m) = if *key == "minecraft" {
-                        (ProblemKind::WrongMinecraft, text!("graph.wrongMinecraft", "{name} needs Minecraft {wanted}, and this is {have}.", name = u.meta.name.clone(), wanted = d.ranges.join(" / "), have = inst.mc_version.clone()))
+                        (
+                            ProblemKind::WrongMinecraft,
+                            text!(
+                                "graph.wrongMinecraft",
+                                "{name} needs Minecraft {wanted}, and this is {have}.",
+                                name = u.meta.name.clone(),
+                                wanted = d.ranges.join(" / "),
+                                have = inst.mc_version.clone()
+                            ),
+                        )
                     } else {
-                        (ProblemKind::OutOfRange, text!("graph.outOfRange", "{name} needs {other} {wanted}, and {have} is installed.", name = u.meta.name.clone(), other = *key, wanted = d.ranges.join(" / "), have = have))
+                        (
+                            ProblemKind::OutOfRange,
+                            text!(
+                                "graph.outOfRange",
+                                "{name} needs {other} {wanted}, and {have} is installed.",
+                                name = u.meta.name.clone(),
+                                other = *key,
+                                wanted = d.ranges.join(" / "),
+                                have = have
+                            ),
+                        )
                     };
                     g.problems.push(GraphProblem { wanted: d.ranges.clone(), ..problem(kind, Severity::Error, m, &[id, key], &[u.entry]) });
                 }
@@ -254,12 +285,29 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
                         g.edges.push(edge(&d.id, EdgeKind::Missing, Some(false)));
                         let disabled = off.get(d.id.as_str());
                         let (kind, m) = match disabled {
-                            Some(e) => (ProblemKind::Disabled, text!("graph.disabled", "{name} needs {other}, which is switched off.", name = u.meta.name.clone(), other = e.name.clone())),
-                            None => (ProblemKind::Missing, text!("graph.missing", "{name} needs {other}, which is not installed.", name = u.meta.name.clone(), other = d.id.clone())),
+                            Some(e) => (
+                                ProblemKind::Disabled,
+                                text!(
+                                    "graph.disabled",
+                                    "{name} needs {other}, which is switched off.",
+                                    name = u.meta.name.clone(),
+                                    other = e.name.clone()
+                                ),
+                            ),
+                            None => (
+                                ProblemKind::Missing,
+                                text!(
+                                    "graph.missing",
+                                    "{name} needs {other}, which is not installed.",
+                                    name = u.meta.name.clone(),
+                                    other = d.id.clone()
+                                ),
+                            ),
                         };
                         let mut paths = vec![u.entry];
                         paths.extend(disabled);
-                        g.problems.push(GraphProblem { wanted: d.ranges.clone(), ..problem(kind, Severity::Error, m, &[id, &d.id], &paths) });
+                        g.problems
+                            .push(GraphProblem { wanted: d.ranges.clone(), ..problem(kind, Severity::Error, m, &[id, &d.id], &paths) });
                     }
                     Relation::Recommends => {
                         missing.insert(&d.id);
@@ -279,16 +327,42 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
             let paths = [u.entry, other.entry];
             match (d.relation, inside) {
                 // Forge refuses optional mods of the wrong version too; Fabric only mentions it.
-                (Relation::Depends, Some(false)) | (Relation::Suggests, Some(false)) if d.relation == Relation::Depends || d.dialect == Dialect::Maven => {
-                    let m = text!("graph.outOfRange", "{name} needs {other} {wanted}, and {have} is installed.", name = names.0, other = names.1, wanted = d.ranges.join(" / "), have = other.meta.version.clone());
-                    g.problems.push(GraphProblem { wanted: d.ranges.clone(), ..problem(ProblemKind::OutOfRange, Severity::Error, m, &[id, &other.meta.id], &paths) });
+                (Relation::Depends, Some(false)) | (Relation::Suggests, Some(false))
+                    if d.relation == Relation::Depends || d.dialect == Dialect::Maven =>
+                {
+                    let m = text!(
+                        "graph.outOfRange",
+                        "{name} needs {other} {wanted}, and {have} is installed.",
+                        name = names.0,
+                        other = names.1,
+                        wanted = d.ranges.join(" / "),
+                        have = other.meta.version.clone()
+                    );
+                    g.problems.push(GraphProblem {
+                        wanted: d.ranges.clone(),
+                        ..problem(ProblemKind::OutOfRange, Severity::Error, m, &[id, &other.meta.id], &paths)
+                    });
                 }
                 (Relation::Breaks, Some(true)) => {
-                    let m = text!("graph.breaks", "{name} does not work with {other} {have}. {reason}", name = names.0, other = names.1, have = other.meta.version.clone(), reason = d.reason.clone().unwrap_or_default());
+                    let m = text!(
+                        "graph.breaks",
+                        "{name} does not work with {other} {have}. {reason}",
+                        name = names.0,
+                        other = names.1,
+                        have = other.meta.version.clone(),
+                        reason = d.reason.clone().unwrap_or_default()
+                    );
                     g.problems.push(problem(ProblemKind::Breaks, Severity::Error, m, &[id, &other.meta.id], &paths));
                 }
                 (Relation::Conflicts, Some(true)) => {
-                    let m = text!("graph.conflicts", "{name} may have problems with {other} {have}. {reason}", name = names.0, other = names.1, have = other.meta.version.clone(), reason = d.reason.clone().unwrap_or_default());
+                    let m = text!(
+                        "graph.conflicts",
+                        "{name} may have problems with {other} {have}. {reason}",
+                        name = names.0,
+                        other = names.1,
+                        have = other.meta.version.clone(),
+                        reason = d.reason.clone().unwrap_or_default()
+                    );
                     g.problems.push(problem(ProblemKind::Breaks, Severity::Warning, m, &[id, &other.meta.id], &paths));
                 }
                 _ => {}
@@ -299,10 +373,17 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
     let by_squash: HashMap<String, &str> = units.keys().map(|id| (squash(id), *id)).collect();
     for (a, b, why) in curated::INCOMPATIBLE {
         let (Some(x), Some(y)) = (by_squash.get(*a), by_squash.get(*b)) else { continue };
-        let told = g.problems.iter().any(|p| p.kind == ProblemKind::Breaks && p.mods.iter().any(|m| m == x) && p.mods.iter().any(|m| m == y));
+        let told =
+            g.problems.iter().any(|p| p.kind == ProblemKind::Breaks && p.mods.iter().any(|m| m == x) && p.mods.iter().any(|m| m == y));
         let (ux, uy) = (&units[x], &units[y]);
         if !told {
-            let m = text!("graph.knownIncompatible", "{a} and {b} do not work together. {why}", a = ux.meta.name.clone(), b = uy.meta.name.clone(), why = *why);
+            let m = text!(
+                "graph.knownIncompatible",
+                "{a} and {b} do not work together. {why}",
+                a = ux.meta.name.clone(),
+                b = uy.meta.name.clone(),
+                why = *why
+            );
             g.problems.push(problem(ProblemKind::KnownIncompatible, Severity::Error, m, &[x, y], &[ux.entry, uy.entry]));
         }
     }
@@ -320,7 +401,16 @@ pub fn build(inst: &Instance, files: &[Source]) -> Graph {
             icon_url: icon.then(|| icons::local_url(&inst.id, &u.entry.sha1)),
         });
     }
-    let bare = |id: &str, version: String, kind| GraphNode { id: id.into(), name: id.into(), version, kind, path: None, parent: None, side: Side::Both, icon_url: None };
+    let bare = |id: &str, version: String, kind| GraphNode {
+        id: id.into(),
+        name: id.into(),
+        version,
+        kind,
+        path: None,
+        parent: None,
+        side: Side::Both,
+        icon_url: None,
+    };
     for id in used_builtin {
         let version = builtin.iter().find(|(k, _)| *k == id).and_then(|(_, v)| v.clone()).unwrap_or_default();
         g.nodes.push(bare(id, version, NodeKind::Builtin));
@@ -470,11 +560,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), Some(LoaderKind::Fabric));
         let mods = ctx.paths.game_dir("i").join("mods");
-        fabric_jar(&mods.join("good.jar"), "good", "1.0", r#","depends":{"minecraft":">=1.20","fabricloader":">=0.15","java":">=17","fabric":"*","lib-a":">=2"}"#);
+        fabric_jar(
+            &mods.join("good.jar"),
+            "good",
+            "1.0",
+            r#","depends":{"minecraft":">=1.20","fabricloader":">=0.15","java":">=17","fabric":"*","lib-a":">=2"}"#,
+        );
         fabric_jar(&mods.join("api.jar"), "fabric-api", "0.92.0+1.20.1", r#","provides":["fabric"]"#);
         fabric_jar(&mods.join("lib.jar"), "lib-a", "1.5.0", r#","breaks":{"good":"<2"},"conflicts":{"bad-mc":"*"}"#);
         std::fs::copy(mods.join("lib.jar"), mods.join("lib copy.jar")).unwrap();
-        fabric_jar(&mods.join("mc.jar"), "bad-mc", "1", r#","depends":{"minecraft":"~1.19.2","gone":"1.x","sleeping":"*"},"recommends":{"nice":"*"}"#);
+        fabric_jar(
+            &mods.join("mc.jar"),
+            "bad-mc",
+            "1",
+            r#","depends":{"minecraft":"~1.19.2","gone":"1.x","sleeping":"*"},"recommends":{"nice":"*"}"#,
+        );
         fabric_jar(&mods.join("sleep.jar.disabled"), "sleeping", "1", "");
         fabric_jar(&mods.join("sodium.jar"), "sodium", "0.5", "");
         fabric_jar(&mods.join("emb.jar"), "embeddium", "0.3", "");
@@ -509,10 +609,13 @@ mod tests {
         let mods = ctx.paths.game_dir("i").join("mods");
         let inner = dir.path().join("inner.jar");
         fabric_jar(&inner, "core", "3.0", "");
-        jar(&mods.join("big.jar"), &[
-            ("fabric.mod.json", br#"{"id":"big","version":"1","jars":[{"file":"core.jar"}],"depends":{"core":"^3.0"}}"#),
-            ("core.jar", &std::fs::read(&inner).unwrap()),
-        ]);
+        jar(
+            &mods.join("big.jar"),
+            &[
+                ("fabric.mod.json", br#"{"id":"big","version":"1","jars":[{"file":"core.jar"}],"depends":{"core":"^3.0"}}"#),
+                ("core.jar", &std::fs::read(&inner).unwrap()),
+            ],
+        );
         fabric_jar(&mods.join("user.jar"), "user", "1", r#","depends":{"core":">=3"}"#);
         let g = check(&ctx).await;
         assert!(g.problems.is_empty(), "{:?}", g.problems);
@@ -523,15 +626,26 @@ mod tests {
 
         let dir = tempfile::tempdir().unwrap();
         let ctx = app(dir.path(), Some(LoaderKind::Neoforge));
-        ctx.instances.update("i", |i| {
-            i.mc_version = "1.21.1".into();
-            i.loader.as_mut().unwrap().version = "21.1.90".into();
-        }).unwrap();
+        ctx.instances
+            .update("i", |i| {
+                i.mc_version = "1.21.1".into();
+                i.loader.as_mut().unwrap().version = "21.1.90".into();
+            })
+            .unwrap();
         let mods = ctx.paths.game_dir("i").join("mods");
-        let dep = |id: &str, range: &str, ty: &str| format!("[[dependencies.a]]\nmodId=\"{id}\"\nversionRange=\"{range}\"\ntype=\"{ty}\"\n");
-        let toml = format!("[[mods]]\nmodId=\"a\"\nversion=\"1\"\n{}{}{}", dep("neoforge", "[21.1.100,)", "required"), dep("minecraft", "[1.21,1.22)", "required"), dep("b", "[2,)", "optional"));
+        let dep =
+            |id: &str, range: &str, ty: &str| format!("[[dependencies.a]]\nmodId=\"{id}\"\nversionRange=\"{range}\"\ntype=\"{ty}\"\n");
+        let toml = format!(
+            "[[mods]]\nmodId=\"a\"\nversion=\"1\"\n{}{}{}",
+            dep("neoforge", "[21.1.100,)", "required"),
+            dep("minecraft", "[1.21,1.22)", "required"),
+            dep("b", "[2,)", "optional")
+        );
         jar(&mods.join("a.jar"), &[("META-INF/neoforge.mods.toml", toml.as_bytes())]);
         jar(&mods.join("b.jar"), &[("META-INF/neoforge.mods.toml", b"[[mods]]\nmodId=\"b\"\nversion=\"1.9\"")]);
-        assert_eq!(kinds(&check(&ctx).await), [(ProblemKind::OutOfRange, vec!["a", "b"]), (ProblemKind::OutOfRange, vec!["a", "neoforge"])]);
+        assert_eq!(
+            kinds(&check(&ctx).await),
+            [(ProblemKind::OutOfRange, vec!["a", "b"]), (ProblemKind::OutOfRange, vec!["a", "neoforge"])]
+        );
     }
 }

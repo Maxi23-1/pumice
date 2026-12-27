@@ -170,8 +170,23 @@ pub struct ThemeDetail {
 // ---- validation -------------------------------------------------------------------------------
 
 const KEYS: &[&str] = &[
-    "pumiceTheme", "id", "name", "author", "version", "description", "license", "homepage", "modes", "style", "seed",
-    "tokens", "layout", "fonts", "css", "preview", "$schema",
+    "pumiceTheme",
+    "id",
+    "name",
+    "author",
+    "version",
+    "description",
+    "license",
+    "homepage",
+    "modes",
+    "style",
+    "seed",
+    "tokens",
+    "layout",
+    "fonts",
+    "css",
+    "preview",
+    "$schema",
 ];
 
 /// Read a theme from untrusted JSON. The theme is `None` when there is any error.
@@ -475,7 +490,9 @@ fn read(at: &Located, id: &str) -> Result<(Theme, Check)> {
 fn list(ctx: &Ctx) -> Result<ThemeList> {
     let mut out = ThemeList { themes: vec![], broken: vec![] };
     let mut ids: Vec<String> = std::fs::read_dir(ctx.paths.themes())
-        .map(|d| d.flatten().filter(|e| e.path().join("theme.json").is_file()).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+        .map(|d| {
+            d.flatten().filter(|e| e.path().join("theme.json").is_file()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+        })
         .unwrap_or_default();
     ids.sort();
     for (plugin, file) in crate::store::contributed_themes(ctx) {
@@ -511,7 +528,9 @@ fn check_template(t: &str) -> Result<()> {
     let ok = t.len() < 300
         && t.contains("{path}")
         && t.chars().all(|c| c.is_ascii_alphanumeric() || "/:.-_?=&%{}~".contains(c))
-        && ["/", "http://pumice-asset.localhost/", "pumice-asset://", "http://127.0.0.1:", "http://localhost:"].iter().any(|p| t.starts_with(p));
+        && ["/", "http://pumice-asset.localhost/", "pumice-asset://", "http://127.0.0.1:", "http://localhost:"]
+            .iter()
+            .any(|p| t.starts_with(p));
     if ok { Ok(()) } else { Err(Error::invalid("The asset address template is not valid")) }
 }
 
@@ -610,7 +629,8 @@ pub fn install_bytes(ctx: &Ctx, bytes: Vec<u8>, overwrite: bool) -> Result<Strin
     let dir = ctx.paths.themes().join(&theme.id);
     if dir.exists() {
         if !overwrite {
-            return Err(Error::conflict(format!("A theme called \"{}\" is already installed", theme.id)).hint("Replace it, or change the id of the new one."));
+            return Err(Error::conflict(format!("A theme called \"{}\" is already installed", theme.id))
+                .hint("Replace it, or change the id of the new one."));
         }
         fsx::trash_or_remove(&dir)?;
     }
@@ -764,9 +784,12 @@ struct ThemeInstall {
 
 pub fn register(r: &mut Registry) {
     let s = Scope::Themes;
-    r.add("themes.list", s, "List user themes and themes that come with enabled plugins. Built-in themes live in the UI.", |ctx, _: NoParams| async move {
-        fsx::blocking(move || list(&ctx)).await
-    });
+    r.add(
+        "themes.list",
+        s,
+        "List user themes and themes that come with enabled plugins. Built-in themes live in the UI.",
+        |ctx, _: NoParams| async move { fsx::blocking(move || list(&ctx)).await },
+    );
     r.add("themes.get", s, "Read one theme with its cleaned CSS.", |ctx, p: ThemeGet| async move {
         fsx::blocking(move || detail(&ctx, &p.id, p.asset_template.as_deref())).await
     });

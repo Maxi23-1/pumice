@@ -8,3 +8,7 @@
 *.mca binary
 *.nbt binary
 *.zip binary
+*.pumiceplugin binary
+themes/index.json* -text
+plugins/index.json* -text
+themes/packages/* -text

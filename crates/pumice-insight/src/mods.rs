@@ -125,12 +125,8 @@ impl ModIndex {
         }
         let mut best: (usize, Vec<&ModInfo>) = (0, vec![]);
         for m in self.mods.iter().filter(|m| m.enabled) {
-            let hit = m
-                .packages
-                .iter()
-                .filter(|p| class.strip_prefix(p.as_str()).is_some_and(|r| r.starts_with('.')))
-                .map(String::len)
-                .max();
+            let hit =
+                m.packages.iter().filter(|p| class.strip_prefix(p.as_str()).is_some_and(|r| r.starts_with('.'))).map(String::len).max();
             match hit {
                 Some(n) if n > best.0 => best = (n, vec![m]),
                 Some(n) if n == best.0 => best.1.push(m),
@@ -153,10 +149,36 @@ pub fn mixin_owner(config: &str) -> Option<String> {
 /// Packages that belong to the game, Java, the loaders or libraries that many mods bundle.
 pub fn is_common_package(class: &str) -> bool {
     const ROOTS: &[&str] = &[
-        "net.minecraft.", "com.mojang.", "java.", "javax.", "jdk.", "sun.", "com.sun.", "org.lwjgl.", "io.netty.", "com.google.",
-        "net.fabricmc.", "org.spongepowered.", "com.llamalad7.mixinextras.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.", "org.quiltmc.",
-        "it.unimi.", "org.apache.", "kotlin.", "kotlinx.", "org.objectweb.", "oshi.", "joptsimple.", "org.slf4j.", "org.joml.",
-        "com.electronwill.", "scala.", "com.ibm.", "org.jetbrains.",
+        "net.minecraft.",
+        "com.mojang.",
+        "java.",
+        "javax.",
+        "jdk.",
+        "sun.",
+        "com.sun.",
+        "org.lwjgl.",
+        "io.netty.",
+        "com.google.",
+        "net.fabricmc.",
+        "org.spongepowered.",
+        "com.llamalad7.mixinextras.",
+        "net.minecraftforge.",
+        "net.neoforged.",
+        "cpw.mods.",
+        "org.quiltmc.",
+        "it.unimi.",
+        "org.apache.",
+        "kotlin.",
+        "kotlinx.",
+        "org.objectweb.",
+        "oshi.",
+        "joptsimple.",
+        "org.slf4j.",
+        "org.joml.",
+        "com.electronwill.",
+        "scala.",
+        "com.ibm.",
+        "org.jetbrains.",
     ];
     !class.contains('.') || ROOTS.iter().any(|r| class.starts_with(r))
 }
@@ -361,7 +383,10 @@ pub(crate) mod tests {
         jar(
             &p,
             &[
-                ("META-INF/neoforge.mods.toml", "[[mods]]\nmodId=\"beta\"\ndisplayName=\"Beta\"\nversion=\"${file.jarVersion}\"\n[[mixins]]\nconfig=\"beta.mixins.json\"\n[[dependencies.beta]]\nmodId=\"neoforge\"\ntype=\"required\"\n[[dependencies.beta]]\nmodId=\"curios\"\ntype=\"required\"\nversionRange=\"[9,)\"\n[[dependencies.beta]]\nmodId=\"jei\"\ntype=\"optional\""),
+                (
+                    "META-INF/neoforge.mods.toml",
+                    "[[mods]]\nmodId=\"beta\"\ndisplayName=\"Beta\"\nversion=\"${file.jarVersion}\"\n[[mixins]]\nconfig=\"beta.mixins.json\"\n[[dependencies.beta]]\nmodId=\"neoforge\"\ntype=\"required\"\n[[dependencies.beta]]\nmodId=\"curios\"\ntype=\"required\"\nversionRange=\"[9,)\"\n[[dependencies.beta]]\nmodId=\"jei\"\ntype=\"optional\"",
+                ),
                 ("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nImplementation-Version: 2.5\r\n"),
             ],
         );
@@ -378,12 +403,18 @@ pub(crate) mod tests {
         let d = tempfile::tempdir().unwrap();
         let ctx = App::for_tests(d.path());
         let mods = ctx.paths.game_dir("x").join("mods");
-        jar(&mods.join("alpha.jar"), &[("fabric.mod.json", r#"{"id":"alpha","name":"Alpha Mod"}"#), ("dev/alpha/A.class", ""), ("shared/lib/L.class", "")]);
+        jar(
+            &mods.join("alpha.jar"),
+            &[("fabric.mod.json", r#"{"id":"alpha","name":"Alpha Mod"}"#), ("dev/alpha/A.class", ""), ("shared/lib/L.class", "")],
+        );
         jar(&mods.join("beta.jar.disabled"), &[("fabric.mod.json", r#"{"id":"beta"}"#), ("dev/beta/B.class", "")]);
         jar(&mods.join("gamma.jar"), &[("fabric.mod.json", r#"{"id":"gamma"}"#), ("shared/lib/L.class", "")]);
         for _ in 0..2 {
             let i = ModIndex::load(&ctx, "x").unwrap();
-            assert_eq!(i.mods.iter().map(|m| (m.path.as_str(), m.enabled)).collect::<Vec<_>>(), [("mods/alpha.jar", true), ("mods/beta.jar", false), ("mods/gamma.jar", true)]);
+            assert_eq!(
+                i.mods.iter().map(|m| (m.path.as_str(), m.enabled)).collect::<Vec<_>>(),
+                [("mods/alpha.jar", true), ("mods/beta.jar", false), ("mods/gamma.jar", true)]
+            );
             for t in ["ALPHA", "Alpha Mod", "alpha.jar", "alpha.mixins.json", "mixins.alpha.json", "alpha-common.mixins.json:FooMixin"] {
                 assert_eq!(i.resolve(t).map(|m| m.id.as_str()), Some("alpha"), "{t}");
             }

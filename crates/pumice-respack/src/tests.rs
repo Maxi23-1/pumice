@@ -135,8 +135,7 @@ fn companions_follow_their_texture() {
     let w = World::new();
     let m = meta(46);
     let f = |n: &str| format!("{T}{n}");
-    let (stone, stone_meta, stone_n, stone_e) =
-        (f("stone.png"), f("stone.png.mcmeta"), f("stone_n.png"), f("stone_e.png"));
+    let (stone, stone_meta, stone_n, stone_e) = (f("stone.png"), f("stone.png.mcmeta"), f("stone_n.png"), f("stone_e.png"));
     let (lava, lava_meta) = (f("lava.png"), f("lava.png.mcmeta"));
     // The top pack replaces the stone without its extras, and only animates the lava of the other.
     let a = w.zip("A.zip", &[("pack.mcmeta", &m), (&stone, b"a"), (&lava_meta, b"{\"animation\":{}}")]);
@@ -223,10 +222,7 @@ fn shared_files_are_combined() {
     assert_eq!(doc(&out, atlas), json!({"sources": ["b", "a"]}));
     assert_eq!(read(&out, "assets/minecraft/texts/splashes.txt"), "A!\nB!\n");
     assert_eq!(report.merged, 4);
-    assert!(
-        report.skipped.len() == 1 && report.skipped[0].reason.starts_with("C: "),
-        "the unreadable file is reported"
-    );
+    assert!(report.skipped.len() == 1 && report.skipped[0].reason.starts_with("C: "), "the unreadable file is reported");
     assert_eq!(doc(&out, PROVENANCE)["assets"][lang], json!([0, 1, 2]));
 
     // A rule for a folder only changes who goes first; an exact path takes one file as it is.
@@ -248,30 +244,22 @@ fn custom_items_of_two_packs_work_together() {
     let new = "assets/minecraft/items/stick.json";
     let plain = "assets/minecraft/items/bone.json";
     let make = |name: &str, format: u32, number: u32| {
-        let model = json!({"parent": "item/handheld", "overrides": [{"predicate": {"custom_model_data": number}, "model": name}]}).to_string();
+        let model =
+            json!({"parent": "item/handheld", "overrides": [{"predicate": {"custom_model_data": number}, "model": name}]}).to_string();
         let entry = json!({"threshold": number, "model": {"type": "model", "model": name}});
         let item = json!({"model": {"type": "range_dispatch", "property": "custom_model_data", "entries": [entry], "fallback": {"type": "model", "model": "minecraft:item/stick"}}}).to_string();
         let bone = json!({"model": {"type": "model", "model": name}}).to_string();
         w.zip(
             &format!("{name}{format}.zip"),
-            &[
-                ("pack.mcmeta", &meta(format)),
-                (old, model.as_bytes()),
-                (new, item.as_bytes()),
-                (plain, bone.as_bytes()),
-            ],
+            &[("pack.mcmeta", &meta(format)), (old, model.as_bytes()), (new, item.as_bytes()), (plain, bone.as_bytes())],
         )
     };
     let p = w.project("1.21.1", &[make("a", 34, 7), make("b", 34, 3)]);
     let plan = w.plan(&p);
     assert_eq!(outcome(&plan, old), Outcome::Merged(vec![0, 1]));
     let (out, _) = w.build(&p, "old.zip");
-    let numbers: Vec<_> = doc(&out, old)["overrides"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|o| o["predicate"]["custom_model_data"].clone())
-        .collect();
+    let numbers: Vec<_> =
+        doc(&out, old)["overrides"].as_array().unwrap().iter().map(|o| o["predicate"]["custom_model_data"].clone()).collect();
     assert_eq!(numbers, [3, 7]);
 
     let mut p = w.project("1.21.4", &[make("a", 46, 7), make("b", 46, 3)]);
@@ -289,7 +277,8 @@ fn custom_items_of_two_packs_work_together() {
 fn filters_hide_lower_packs_and_survive() {
     let w = World::new();
     let block = json!({"namespace": "minecraft", "path": "textures/block/.*"});
-    let m = json!({"pack": {"pack_format": 46, "description": ""}, "filter": {"block": [block]}, "language": {"xx": {"name": "X"}}}).to_string();
+    let m = json!({"pack": {"pack_format": 46, "description": ""}, "filter": {"block": [block]}, "language": {"xx": {"name": "X"}}})
+        .to_string();
     let a = w.zip("A.zip", &[("pack.mcmeta", m.as_bytes()), (&format!("{T}own.png"), b"a")]);
     let b = w.zip(
         "B.zip",
@@ -322,8 +311,7 @@ fn seen(p: &Pack, path: &str, format: u32) -> Option<String> {
 #[test]
 fn overlays_flattened_or_kept() {
     let w = World::new();
-    let (x, y, z, lang) =
-        (format!("{T}x.png"), format!("{T}y.png"), format!("{T}z.png"), "assets/minecraft/lang/en_us.json");
+    let (x, y, z, lang) = (format!("{T}x.png"), format!("{T}y.png"), format!("{T}z.png"), "assets/minecraft/lang/en_us.json");
     let over = |dir: &str, path: &str| format!("{dir}/{path}");
     let m = |entries: Value| {
         json!({"pack": {"pack_format": 34, "supported_formats": [34, 64], "description": ""}, "overlays": {"entries": entries}}).to_string()
@@ -363,10 +351,7 @@ fn overlays_flattened_or_kept() {
     );
     assert_eq!(doc(&out, lang), json!({"k": "a-new", "j": "b"}));
     assert!(out.meta.overlays.is_empty() && report.overlays.is_empty());
-    assert_eq!(
-        (out.meta.compat(Format::new(46, 0)), out.meta.compat(Format::new(42, 0))),
-        (Compat::Compatible, Compat::TooNew)
-    );
+    assert_eq!((out.meta.compat(Format::new(46, 0)), out.meta.compat(Format::new(42, 0))), (Compat::Compatible, Compat::TooNew));
 
     p.output.overlays = OverlayMode::Keep;
     let (out, report) = w.build(&p, "keep.zip");
@@ -397,10 +382,7 @@ fn connected_textures_stay_together() {
     let m = meta(46);
     let d = "assets/minecraft/optifine/ctm/glass/";
     let f = |n: &str| format!("{d}{n}");
-    let a = w.zip(
-        "A.zip",
-        &[("pack.mcmeta", &m), (&f("clear.properties"), b"tiles=0-1"), (&f("0.png"), b"a0"), (&f("1.png"), b"a1")],
-    );
+    let a = w.zip("A.zip", &[("pack.mcmeta", &m), (&f("clear.properties"), b"tiles=0-1"), (&f("0.png"), b"a0"), (&f("1.png"), b"a1")]);
     let b = w.zip(
         "B.zip",
         &[
@@ -515,10 +497,7 @@ fn builds_are_repeatable_and_careful() {
     let (one, r1) = w.build(&p, "one.zip");
     let (_, r2) = w.build(&p, "two.zip");
     assert_eq!(r1.sha1, r2.sha1);
-    assert_eq!(
-        std::fs::read(w.dir.path().join("one.zip")).unwrap(),
-        std::fs::read(w.dir.path().join("two.zip")).unwrap()
-    );
+    assert_eq!(std::fs::read(w.dir.path().join("one.zip")).unwrap(), std::fs::read(w.dir.path().join("two.zip")).unwrap());
     assert!(r1.saved > 0);
     assert_eq!(read(&one, "assets/minecraft/models/block/a.json"), r#"{"parent":"x","n":1.0}"#);
     assert_eq!(doc(&one, "pack.mcmeta")["pack"]["min_format"], 104);
@@ -532,21 +511,15 @@ fn builds_are_repeatable_and_careful() {
     std::fs::write(&other, b"precious").unwrap();
     assert_eq!(go(&other, false).unwrap_err().code, ErrorCode::Conflict);
     assert_eq!(std::fs::read(&other).unwrap(), b"precious");
-    let left: Vec<_> = std::fs::read_dir(w.dir.path())
-        .unwrap()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
-        .collect();
+    let left: Vec<_> =
+        std::fs::read_dir(w.dir.path()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".tmp")).collect();
     assert!(left.is_empty(), "no temporary files stay behind");
 }
 
 #[test]
 fn damaged_files_are_reported_not_fatal() {
     let w = World::new();
-    let a = w.zip(
-        "A.zip",
-        &[("pack.mcmeta", &meta(46)), (&format!("{T}good.png"), b"fine"), (&format!("{T}bad.png"), &[7; 4000])],
-    );
+    let a = w.zip("A.zip", &[("pack.mcmeta", &meta(46)), (&format!("{T}good.png"), b"fine"), (&format!("{T}bad.png"), &[7; 4000])]);
     let mut bytes = std::fs::read(&a).unwrap();
     // Destroy the compressed data right after the local header of the bad file.
     let name = format!("{T}bad.png");
@@ -582,28 +555,23 @@ async fn the_whole_flow_through_the_registry() {
             ("pack.png", &strip),
         ],
     );
-    zip(
-        &packs.join("Top [x] #1.zip"),
-        &[("pack.mcmeta", &meta(46)), (&block, &solid(4, 4, [1, 2, 3, 255])), ("pack.png", &strip)],
-    );
+    zip(&packs.join("Top [x] #1.zip"), &[("pack.mcmeta", &meta(46)), (&block, &solid(4, 4, [1, 2, 3, 255])), ("pack.png", &strip)]);
     let options = game.join("options.txt");
-    std::fs::write(&options, "lang:es_es\nresourcePacks:[\"vanilla\",\"file/Low.zip\",\"mod/x\",\"file/Top [x] #1.zip\",\"file/gone.zip\"]\nfov:1\n").unwrap();
+    std::fs::write(
+        &options,
+        "lang:es_es\nresourcePacks:[\"vanilla\",\"file/Low.zip\",\"mod/x\",\"file/Top [x] #1.zip\",\"file/gone.zip\"]\nfov:1\n",
+    )
+    .unwrap();
 
     let made = call(&w, "respack.fromInstance", json!({"instance": "play"})).await.unwrap();
     assert_eq!(made["skipped"], json!(["file/gone.zip", "mod/x"]));
     let project = &made["project"];
-    assert_eq!(
-        (project["sources"][0]["name"].as_str(), project["sources"][1]["name"].as_str()),
-        (Some("Top [x] #1"), Some("Low"))
-    );
+    assert_eq!((project["sources"][0]["name"].as_str(), project["sources"][1]["name"].as_str()), (Some("Top [x] #1"), Some("Low")));
     let id = project["id"].as_str().unwrap();
 
     let plan = call(&w, "respack.plan", json!({"id": id, "filter": {"onlyConflicts": true}})).await.unwrap();
     let row = &plan["assets"][0];
-    assert_eq!(
-        (row["path"].as_str(), &row["winners"], &row["state"]),
-        (Some(block.as_str()), &json!([0]), &json!("conflict"))
-    );
+    assert_eq!((row["path"].as_str(), &row["winners"], &row["state"]), (Some(block.as_str()), &json!([0]), &json!("conflict")));
     assert_eq!((&row["candidates"][1]["frames"], &row["candidates"][1]["width"]), (&json!(2), &json!(2)));
 
     // Images of both sides, the icon and the result.
@@ -613,11 +581,7 @@ async fn the_whole_flow_through_the_registry() {
     let image = assets.serve(&w.ctx, &format!("{url}&frame=0")).await.unwrap();
     assert!(image.immutable && image.mime == "image/png");
     let pixels = image::load_from_memory(&image.bytes).unwrap().to_rgba8();
-    assert_eq!(
-        (pixels.dimensions(), pixels.get_pixel(0, 0).0),
-        ((2, 2), [0, 255, 0, 255]),
-        "the first frame shown is number 1"
-    );
+    assert_eq!((pixels.dimensions(), pixels.get_pixel(0, 0).0), ((2, 2), [0, 255, 0, 255]), "the first frame shown is number 1");
     assert_eq!(assets.serve(&w.ctx, plan["sources"][0]["iconUrl"].as_str().unwrap()).await.unwrap().bytes, strip);
     let merged = assets.serve(&w.ctx, &format!("/respack/{id}/merged/{block}")).await.unwrap();
     assert_eq!(merged.bytes, solid(4, 4, [1, 2, 3, 255]));
@@ -631,10 +595,7 @@ async fn the_whole_flow_through_the_registry() {
     }
 
     let info = call(&w, "respack.inspect", json!({"path": "Top [x] #1.zip", "instance": "play"})).await.unwrap();
-    assert_eq!(
-        (&info["compat"], &info["versions"], &info["resolution"]),
-        (&json!("compatible"), &json!("1.21.4"), &json!(4))
-    );
+    assert_eq!((&info["compat"], &info["versions"], &info["resolution"]), (&json!("compatible"), &json!("1.21.4"), &json!(4)));
     assert_eq!(assets.serve(&w.ctx, info["iconUrl"].as_str().unwrap()).await.unwrap().bytes, strip);
     let full = packs.join("Low.zip");
     let info = call(&w, "respack.inspect", json!({"path": full, "mcVersion": "26.4"})).await.unwrap();
@@ -653,19 +614,11 @@ async fn the_whole_flow_through_the_registry() {
 
     assert_eq!(call(&w, "respack.projects", json!({})).await.unwrap().as_array().unwrap().len(), 1);
     assert!(
-        call(
-            &w,
-            "respack.create",
-            json!({"name": "Bad", "target": {"mcVersion": "1.21.4"}, "sources": [packs.join("no.zip")]})
-        )
-        .await
-        .is_err()
+        call(&w, "respack.create", json!({"name": "Bad", "target": {"mcVersion": "1.21.4"}, "sources": [packs.join("no.zip")]}))
+            .await
+            .is_err()
     );
-    assert_eq!(
-        call(&w, "respack.projects", json!({})).await.unwrap().as_array().unwrap().len(),
-        1,
-        "a failed creation leaves nothing"
-    );
+    assert_eq!(call(&w, "respack.projects", json!({})).await.unwrap().as_array().unwrap().len(), 1, "a failed creation leaves nothing");
     assert!(call(&w, "respack.formats", json!({})).await.unwrap()[0]["versions"].as_array().is_some());
     call(&w, "respack.delete", json!({"id": id})).await.unwrap();
 }
@@ -709,16 +662,20 @@ fn plans_big_packs_quickly() {
             files.push((format!("{T}t{i}.png.mcmeta"), b"{\"animation\":{\"frametime\":2}}".to_vec()));
         }
         for i in 0..4_000u32 {
-            files.push((format!("assets/minecraft/models/block/m{i}.json"), format!("{{\"parent\":\"block/cube_all\",\"textures\":{{\"all\":\"block/t{i}\",\"x\":\"block/t{}\"}},\"s\":{seed}}}", i + 1).into_bytes()));
+            files.push((
+                format!("assets/minecraft/models/block/m{i}.json"),
+                format!(
+                    "{{\"parent\":\"block/cube_all\",\"textures\":{{\"all\":\"block/t{i}\",\"x\":\"block/t{}\"}},\"s\":{seed}}}",
+                    i + 1
+                )
+                .into_bytes(),
+            ));
         }
         for i in 0..1_000u32 {
             files.push((
                 format!("assets/minecraft/blockstates/b{i}.json"),
-                format!(
-                    "{{\"variants\":{{\"a=1\":{{\"model\":\"block/m{i}\"}},\"a={}\":{{\"model\":\"x{seed}\"}}}}}}",
-                    seed + 2
-                )
-                .into_bytes(),
+                format!("{{\"variants\":{{\"a=1\":{{\"model\":\"block/m{i}\"}},\"a={}\":{{\"model\":\"x{seed}\"}}}}}}", seed + 2)
+                    .into_bytes(),
             ));
         }
         let borrowed: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
@@ -737,10 +694,7 @@ fn plans_big_packs_quickly() {
     // Printed with `--nocapture`; the limit below is generous because tests run unoptimised.
     let _ = std::io::Write::write_fmt(
         &mut std::io::stderr(),
-        format_args!(
-            "plan of 2 x 15,001 files: {first:?}, next page: {paged:?}, build of {} files: {built:?}\n",
-            report.files
-        ),
+        format_args!("plan of 2 x 15,001 files: {first:?}, next page: {paged:?}, build of {} files: {built:?}\n", report.files),
     );
     assert_eq!(plan.resolved.assets.len(), 15_000);
     assert_eq!((page.totals.conflicts, page.totals.merged), (6_000 + 4_000, 1_000));
@@ -761,22 +715,14 @@ fn live_sample_packs() {
         std::fs::create_dir_all(&to).unwrap();
         std::fs::copy(jar, to.join(format!("{version}.jar"))).unwrap();
     }
-    let mut sources: Vec<PathBuf> = std::fs::read_dir(dir)
-        .unwrap()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "zip"))
-        .collect();
+    let mut sources: Vec<PathBuf> =
+        std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "zip")).collect();
     sources.sort();
     let say = |s: String| drop(std::io::Write::write_all(&mut std::io::stderr(), format!("{s}\n").as_bytes()));
     for s in &sources {
         let started = Instant::now();
         let pack = Pack::open(s).unwrap();
-        let i = crate::inspect::describe(
-            &pack,
-            Some(project::target(&w.ctx, Some(&version), None).unwrap().format),
-            String::new(),
-        );
+        let i = crate::inspect::describe(&pack, Some(project::target(&w.ctx, Some(&version), None).unwrap().format), String::new());
         say(format!(
             "{} | {:?} | {:?} | {:?} | {:?}x | {} files | {:?} | {:?}",
             i.name,
@@ -790,11 +736,9 @@ fn live_sample_packs() {
         ));
     }
     let mut p = w.project(&version, &sources);
-    for (name, png, mode) in [
-        ("flat.zip", false, OverlayMode::Flatten),
-        ("small.zip", true, OverlayMode::Flatten),
-        ("keep.zip", false, OverlayMode::Keep),
-    ] {
+    for (name, png, mode) in
+        [("flat.zip", false, OverlayMode::Flatten), ("small.zip", true, OverlayMode::Flatten), ("keep.zip", false, OverlayMode::Keep)]
+    {
         p.output.optimize_png = png;
         p.output.overlays = mode;
         let started = Instant::now();

@@ -46,9 +46,7 @@ pub enum TagKind {
 impl TagKind {
     pub fn from_id(id: u8) -> Option<Self> {
         use TagKind::*;
-        [End, Byte, Short, Int, Long, Float, Double, ByteArray, String, List, Compound, IntArray, LongArray]
-            .get(id as usize)
-            .copied()
+        [End, Byte, Short, Int, Long, Float, Double, ByteArray, String, List, Compound, IntArray, LongArray].get(id as usize).copied()
     }
     pub fn is_container(self) -> bool {
         matches!(self, Self::List | Self::Compound | Self::ByteArray | Self::IntArray | Self::LongArray)

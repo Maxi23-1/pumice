@@ -60,16 +60,14 @@ fn info(st: &State, file: &AccountsFile, r: &Record, offline_ok: &Result<()>) ->
                 Some(Text { key: e.key.clone().unwrap_or_default(), en: e.message.clone(), args: Default::default() }),
             ),
         },
-        (_, Some(p)) => (
-            if p.kind == ProblemKind::SignIn { AccountStatus::Expired } else { AccountStatus::NeedsAttention },
-            Some(p.reason.clone()),
-        ),
+        (_, Some(p)) => {
+            (if p.kind == ProblemKind::SignIn { AccountStatus::Expired } else { AccountStatus::NeedsAttention }, Some(p.reason.clone()))
+        }
         // Saved by a process that is gone, or by another one that is still running.
         _ if r.volatile && !st.vault.is_volatile() => (AccountStatus::Expired, Some(session::reason_volatile())),
-        _ if r.token_expires_at.unwrap_or(0) - now_ms() < RENEW_BEFORE => (
-            AccountStatus::Expiring,
-            Some(text!("accounts.reason.expiring", "Pumice renews this sign-in the next time you play.")),
-        ),
+        _ if r.token_expires_at.unwrap_or(0) - now_ms() < RENEW_BEFORE => {
+            (AccountStatus::Expiring, Some(text!("accounts.reason.expiring", "Pumice renews this sign-in the next time you play.")))
+        }
         _ => (AccountStatus::Ok, None),
     };
     AccountInfo {
@@ -384,20 +382,15 @@ pub fn register(r: &mut Registry) {
             one(&ctx, &id)
         },
     );
-    r.add(
-        "accounts.reorder",
-        Scope::AccountsWrite,
-        "Change the order of the account list.",
-        |ctx: Ctx, p: ReorderParams| async move {
-            state(&ctx).records.update(|f| {
-                let rank = |r: &Record| p.ids.iter().position(|id| *id == r.id).unwrap_or(usize::MAX);
-                f.accounts.sort_by_key(rank);
-                Ok(())
-            })?;
-            changed(&ctx);
-            list(&ctx)
-        },
-    );
+    r.add("accounts.reorder", Scope::AccountsWrite, "Change the order of the account list.", |ctx: Ctx, p: ReorderParams| async move {
+        state(&ctx).records.update(|f| {
+            let rank = |r: &Record| p.ids.iter().position(|id| *id == r.id).unwrap_or(usize::MAX);
+            f.accounts.sort_by_key(rank);
+            Ok(())
+        })?;
+        changed(&ctx);
+        list(&ctx)
+    });
     r.add(
         "accounts.remove",
         Scope::AccountsWrite,
@@ -407,26 +400,27 @@ pub fn register(r: &mut Registry) {
     .destructive();
     r.add("accounts.addOffline", Scope::AccountsWrite, "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.", |ctx: Ctx, p: AddOfflineParams| async move { add_offline(&ctx, &p) });
     r.add("accounts.login", Scope::AccountsWrite, "Start signing in with Microsoft, in the browser or with a code. Follow the task whose id is `loginId`. Replaces a sign-in that is still waiting.", login);
+    r.add("accounts.loginCancel", Scope::AccountsWrite, "Stop waiting for a sign-in.", |ctx: Ctx, p: LoginCancelParams| async move {
+        login_cancel(&ctx, &p.login_id)?;
+        Ok(Ok_::Yes)
+    });
     r.add(
-        "accounts.loginCancel",
+        "accounts.refresh",
         Scope::AccountsWrite,
-        "Stop waiting for a sign-in.",
-        |ctx: Ctx, p: LoginCancelParams| async move {
-            login_cancel(&ctx, &p.login_id)?;
-            Ok(Ok_::Yes)
+        "Renew the sign-in of a Microsoft account now, and update its name, skin and capes. The result of the task is the `AccountInfo`.",
+        |ctx: Ctx, p: OptionalAccountParams| async move {
+            let r = pick(&ctx, p.account.as_deref())?;
+            let spec = TaskSpec::new("accounts.refresh", text!("task.accounts.refresh", "Renewing the sign-in of {name}", name = r.name))
+                .subject(r.id.clone());
+            Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
+                if r.kind == AccountKind::Microsoft {
+                    session::renew(&ctx, &r.id, &t).await?;
+                    skins::adopt_quietly(&ctx, &r.id).await;
+                }
+                one(&ctx, &r.id)
+            }))
         },
     );
-    r.add("accounts.refresh", Scope::AccountsWrite, "Renew the sign-in of a Microsoft account now, and update its name, skin and capes. The result of the task is the `AccountInfo`.", |ctx: Ctx, p: OptionalAccountParams| async move {
-        let r = pick(&ctx, p.account.as_deref())?;
-        let spec = TaskSpec::new("accounts.refresh", text!("task.accounts.refresh", "Renewing the sign-in of {name}", name = r.name)).subject(r.id.clone());
-        Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
-            if r.kind == AccountKind::Microsoft {
-                session::renew(&ctx, &r.id, &t).await?;
-                skins::adopt_quietly(&ctx, &r.id).await;
-            }
-            one(&ctx, &r.id)
-        }))
-    });
 }
 
 /// The account named by the caller, or the active one.
@@ -434,8 +428,9 @@ pub fn pick(ctx: &Ctx, account: Option<&str>) -> Result<Record> {
     let file = state(ctx).records.get()?;
     match account {
         Some(a) => file.find(a).cloned(),
-        None => file.active().cloned().ok_or_else(|| {
-            Error::not_found("There is no active account").key("error.accounts.none").hint("Add an account first.")
-        }),
+        None => file
+            .active()
+            .cloned()
+            .ok_or_else(|| Error::not_found("There is no active account").key("error.accounts.none").hint("Add an account first.")),
     }
 }

@@ -27,7 +27,10 @@ fn game(ctx: &App) {
 }
 
 fn log(session: &str, lines: &[(i64, &str)]) -> Event {
-    let lines = lines.iter().map(|(t, m)| LogLine { t: *t, level: LogLevel::Info, src: Some("Render thread".into()), msg: m.to_string() }).collect();
+    let lines = lines
+        .iter()
+        .map(|(t, m)| LogLine { t: *t, level: LogLevel::Info, src: Some("Render thread".into()), msg: m.to_string() })
+        .collect();
     Event::GameLog { session: session.into(), instance: "pack".into(), lines: Arc::new(lines) }
 }
 
@@ -38,7 +41,8 @@ async fn send(ctx: &Ctx, now: i64, e: Event) -> Option<tracker::Ended> {
 /// The work after a run is detached; its last step is an event.
 async fn settled(rx: &mut tokio::sync::broadcast::Receiver<Event>) {
     loop {
-        if let Event::Custom { topic, .. } = tokio::time::timeout(std::time::Duration::from_secs(20), rx.recv()).await.expect("no end").unwrap()
+        if let Event::Custom { topic, .. } =
+            tokio::time::timeout(std::time::Duration::from_secs(20), rx.recv()).await.expect("no end").unwrap()
             && topic == "insight.session"
         {
             return;
@@ -65,7 +69,12 @@ async fn accounts_for_a_whole_run() {
     send(&ctx, t0 + 2000, log("s1", &[(t0 + 2000, "Loading Minecraft 1.21.1 with Fabric Loader 0.16")])).await;
     send(&ctx, t0 + 21_000, g(GamePhase::Running, |s, t| (s.spawned_at, s.ready_at) = (Some(t + 1000), Some(t + 21_000)))).await;
     for (cpu, rss) in [(10.0, 1000), (30.0, 3000)] {
-        send(&ctx, t0 + 22_000, Event::GameMetrics { session: "s1".into(), instance: "pack".into(), cpu, rss, heap_used: Some(rss / 2), heap_max: Some(4000) }).await;
+        send(
+            &ctx,
+            t0 + 22_000,
+            Event::GameMetrics { session: "s1".into(), instance: "pack".into(), cpu, rss, heap_used: Some(rss / 2), heap_max: Some(4000) },
+        )
+        .await;
     }
     // A world, whose folder is found through level.dat.
     send(&ctx, t0 + 30_000, log("s1", &[(t0 + 30_000, "Starting integrated minecraft server version 1.21.1")])).await;
@@ -75,7 +84,18 @@ async fn accounts_for_a_whole_run() {
     fsx::write_atomic(&ctx.paths.game_dir("pack").join("saves/New World (2)/level.dat"), b"x").unwrap();
     // The computer sleeps for half an hour: not play time.
     let wake = t0 + 330_000 + 1_800_000;
-    send(&ctx, wake, log("s1", &[(wake, "Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld"), (wake, "Stopping singleplayer server as player logged out")])).await;
+    send(
+        &ctx,
+        wake,
+        log(
+            "s1",
+            &[
+                (wake, "Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld"),
+                (wake, "Stopping singleplayer server as player logged out"),
+            ],
+        ),
+    )
+    .await;
     handle(&ctx, None, wake).await.unwrap();
     send(&ctx, wake + 10_000, log("s1", &[(wake + 10_000, "Connecting to Play.Example.net., 25565")])).await;
     let end = wake + 60_000;
@@ -89,7 +109,10 @@ async fn accounts_for_a_whole_run() {
 
     let r = db::get(&ctx, "s1").unwrap().unwrap();
     assert_eq!(r.active_secs, (330_000 - 1000 + 90_000 + 60_000) / 1000);
-    assert_eq!((r.startup_ms, r.rss_peak, r.rss_avg, r.heap_avg, r.cpu_avg), (Some(20_000), Some(3000), Some(2000), Some(1000), Some(20.0)));
+    assert_eq!(
+        (r.startup_ms, r.rss_peak, r.rss_avg, r.heap_avg, r.cpu_avg),
+        (Some(20_000), Some(3000), Some(2000), Some(1000), Some(20.0))
+    );
     assert_eq!((r.exit_code, r.crashed, r.ended_at, r.repaired), (Some(0), false, Some(end), false));
     let i = ctx.instances.get("pack").unwrap();
     assert_eq!((i.play_time_secs, i.launches, i.last_played), (r.active_secs, 1, Some(end)));
@@ -99,7 +122,10 @@ async fn accounts_for_a_whole_run() {
     assert_eq!(v, [("world", "New World (2)", 2_100_000), ("server", "play.example.net", 50_000)]);
     assert!(crate::perf::startup::load(&ctx, "pack", Some("s1")).unwrap().complete);
     let o = overview(&ctx, StatsOverviewParams { days: 30 }).unwrap();
-    assert_eq!((o.totals.sessions, o.worlds[0].instance.as_deref(), o.servers[0].id.as_str(), o.instances[0].name.as_str()), (1, Some("pack"), "play.example.net", "Pack"));
+    assert_eq!(
+        (o.totals.sessions, o.worlds[0].instance.as_deref(), o.servers[0].id.as_str(), o.instances[0].name.as_str()),
+        (1, Some("pack"), "play.example.net", "Pack")
+    );
     assert_eq!(o.streaks.current.min(1), 1);
 }
 
@@ -130,7 +156,11 @@ async fn a_crash_is_diagnosed_from_the_console() {
     (s.spawned_at, s.ended_at, s.exit_code, s.killed) = (Some(t0 + 1000), Some(t0 + 9000), Some(1), true);
     send(&ctx, t0 + 9000, Event::Game { state: s }).await;
     settled(&mut rx).await;
-    let a = crate::crash::analyze(&ctx, &CrashAnalyzeParams { instance: Some("pack".into()), session: Some("s2".into()), ..Default::default() }).unwrap();
+    let a = crate::crash::analyze(
+        &ctx,
+        &CrashAnalyzeParams { instance: Some("pack".into()), session: Some("s2".into()), ..Default::default() },
+    )
+    .unwrap();
     assert_eq!(a.diagnoses[0].rule_id, "killed-by-user");
 }
 
@@ -160,7 +190,12 @@ fn insert(ctx: &App, n: usize, hash: &str, startup: i64) {
     let t = 1_700_000_000_000 + n as i64 * 86_400_000;
     let id = format!("r{n}");
     db::begin(ctx, &id, &i, t, Some(t), t).unwrap();
-    db::beat(ctx, &id, &db::Beat { at: t + 600_000, active_ms: 600_000, ready_at: Some(t + startup), rss: (Some(1 << 30), None), ..Default::default() }).unwrap();
+    db::beat(
+        ctx,
+        &id,
+        &db::Beat { at: t + 600_000, active_ms: 600_000, ready_at: Some(t + startup), rss: (Some(1 << 30), None), ..Default::default() },
+    )
+    .unwrap();
     db::finish(ctx, &id, &db::End { at: t + 600_000, exit_code: Some(0), ..Default::default() }).unwrap();
     ctx.db.with(|c| Ok(c.execute("UPDATE insight_sessions SET content_hash = ?2 WHERE session = ?1", (&id, hash))?)).unwrap();
 }
@@ -177,7 +212,9 @@ fn trends_name_the_guilty_change() {
         insert(&ctx, n, "h2", 34_000 + (n as i64 * 7919) % 900);
     }
     let item = |n: &str, v: &str| ContentItem { path: format!("mods/{n}-{v}.jar"), name: n.into(), version: v.into(), mark: v.into() };
-    let put = |h: &str, i: &[ContentItem]| ctx.db.with(|c| Ok(c.execute("INSERT INTO insight_content VALUES(?1, ?2)", (h, serde_json::to_string(i).unwrap()))?)).unwrap();
+    let put = |h: &str, i: &[ContentItem]| {
+        ctx.db.with(|c| Ok(c.execute("INSERT INTO insight_content VALUES(?1, ?2)", (h, serde_json::to_string(i).unwrap()))?)).unwrap()
+    };
     put("h1", &[item("Sodium", "1"), item("Gone", "1")]);
     put("h2", &[item("Sodium", "2"), item("Heavy", "1")]);
     let t = trends(&ctx, StatsTrendsParams { instance: "pack".into(), limit: None }).unwrap().trends;
@@ -185,13 +222,23 @@ fn trends_name_the_guilty_change() {
     assert_eq!((s.verdict, s.points.len()), (trends::Verdict::Worse, 16));
     let r = s.regression.as_ref().unwrap();
     assert_eq!(r.session, "r8");
-    assert_eq!((r.content.added.as_slice(), r.content.removed.as_slice(), r.content.updated.as_slice()), (&["Heavy 1".to_string()][..], &["Gone 1".to_string()][..], &["Sodium 1 → 2".to_string()][..]));
+    assert_eq!(
+        (r.content.added.as_slice(), r.content.removed.as_slice(), r.content.updated.as_slice()),
+        (&["Heavy 1".to_string()][..], &["Gone 1".to_string()][..], &["Sodium 1 → 2".to_string()][..])
+    );
     assert_eq!(t[1].verdict, trends::Verdict::NotEnoughData);
     assert_eq!((t[2].verdict, t[2].regression.is_none()), (trends::Verdict::Stable, true));
 
     let side = |h: &str| crate::perf::compare::CompareSide { content_hash: Some(h.into()), session: None };
-    let c = crate::perf::compare::compare(&ctx, &crate::perf::compare::PerfCompareParams { instance: "pack".into(), a: side("h1"), b: side("h2") }).unwrap();
-    assert_eq!((c.sessions_a, c.rows[0].verdict, c.rows[1].verdict), (8, crate::perf::compare::CompareVerdict::ABetter, crate::perf::compare::CompareVerdict::NotEnoughData));
+    let c = crate::perf::compare::compare(
+        &ctx,
+        &crate::perf::compare::PerfCompareParams { instance: "pack".into(), a: side("h1"), b: side("h2") },
+    )
+    .unwrap();
+    assert_eq!(
+        (c.sessions_a, c.rows[0].verdict, c.rows[1].verdict),
+        (8, crate::perf::compare::CompareVerdict::ABetter, crate::perf::compare::CompareVerdict::NotEnoughData)
+    );
 }
 
 #[test]

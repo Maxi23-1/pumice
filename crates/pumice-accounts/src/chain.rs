@@ -41,9 +41,10 @@ struct Claim {
 
 impl XboxToken {
     fn claim(&self) -> Result<&Claim> {
-        self.display_claims.xui.first().ok_or_else(|| {
-            Error::external("Xbox Live sent an answer Pumice does not understand").key("error.accounts.badAnswer")
-        })
+        self.display_claims
+            .xui
+            .first()
+            .ok_or_else(|| Error::external("Xbox Live sent an answer Pumice does not understand").key("error.accounts.badAnswer"))
     }
 }
 
@@ -211,9 +212,7 @@ fn minecraft_refusal(r: &Reply) -> Error {
     let reason = r.json::<Value>().and_then(|v| v["details"]["reason"].as_str().map(str::to_owned));
     match r.status {
         403 if reason.as_deref() == Some("ACCOUNT_SUSPENDED") => {
-            Error::auth("This account is suspended from Minecraft")
-                .key("error.accounts.suspended")
-                .hint("Mojang support can tell why.")
+            Error::auth("This account is suspended from Minecraft").key("error.accounts.suspended").hint("Mojang support can tell why.")
         }
         403 if r.mentions("app registration") || r.mentions("appreginfo") => {
             Error::auth("Mojang has not approved this build of Pumice yet, so Microsoft accounts cannot play with it")
@@ -221,9 +220,9 @@ fn minecraft_refusal(r: &Reply) -> Error {
                 .hint("Your account is fine. Use an official build, or see docs/microsoft-login.md.")
                 .details(json!({ "url": crate::msa::DOCS }))
         }
-        401 | 403 => Error::auth("Minecraft did not accept the sign-in")
-            .key("error.accounts.minecraftRejected")
-            .hint("Try again in a few minutes."),
+        401 | 403 => {
+            Error::auth("Minecraft did not accept the sign-in").key("error.accounts.minecraftRejected").hint("Try again in a few minutes.")
+        }
         _ => r.failure(MINECRAFT),
     }
 }
@@ -272,16 +271,17 @@ struct RawTexture {
 impl Profile {
     pub fn parse(r: &Reply) -> Result<Self> {
         let raw: RawProfile = r.parse(MINECRAFT)?;
-        let id = uuid::Uuid::try_parse(&raw.id).map_err(|_| {
-            Error::external("Minecraft services sent an invalid player id").key("error.accounts.badAnswer")
-        })?;
+        let id = uuid::Uuid::try_parse(&raw.id)
+            .map_err(|_| Error::external("Minecraft services sent an invalid player id").key("error.accounts.badAnswer"))?;
         let active = |t: &&RawTexture| t.state.eq_ignore_ascii_case("active");
         Ok(Self {
             id: id.hyphenated().to_string(),
             name: raw.name,
-            skin: raw.skins.iter().find(active).and_then(|t| {
-                Some(WornSkin { texture: texture_id(&t.url)?, variant: SkinVariant::from_api(&t.variant), sha1: None })
-            }),
+            skin: raw
+                .skins
+                .iter()
+                .find(active)
+                .and_then(|t| Some(WornSkin { texture: texture_id(&t.url)?, variant: SkinVariant::from_api(&t.variant), sha1: None })),
             capes: raw
                 .capes
                 .iter()

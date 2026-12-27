@@ -98,10 +98,18 @@ impl Reader {
             self.last = self.last.max(t);
         }
         if self.collector.is_none() {
-            self.collector = [("Using G1", "G1"), ("Using The Z", "ZGC"), ("Using ZGC", "ZGC"), ("Initializing The Z", "ZGC"), ("Using Shenandoah", "Shenandoah"), ("Using Parallel", "Parallel"), ("Using Serial", "Serial")]
-                .iter()
-                .find(|(k, _)| l.contains(k))
-                .map(|(_, v)| *v);
+            self.collector = [
+                ("Using G1", "G1"),
+                ("Using The Z", "ZGC"),
+                ("Using ZGC", "ZGC"),
+                ("Initializing The Z", "ZGC"),
+                ("Using Shenandoah", "Shenandoah"),
+                ("Using Parallel", "Parallel"),
+                ("Using Serial", "Serial"),
+            ]
+            .iter()
+            .find(|(k, _)| l.contains(k))
+            .map(|(_, v)| *v);
         }
         if self.max.is_none()
             && let Some(c) = p.max.captures(l)
@@ -191,23 +199,40 @@ impl Reader {
             let mb = ((want / 512.0).ceil() * 512.0) as u32;
             (
                 GcVerdict::HeapTooSmall,
-                text!("perf.gc.small", "The game is short of memory: after cleaning, {used}% of it is still in use. {mb} MB would let it breathe.", used = (used * 100.0).round() as u32, mb = mb),
+                text!(
+                    "perf.gc.small",
+                    "The game is short of memory: after cleaning, {used}% of it is still in use. {mb} MB would let it breathe.",
+                    used = (used * 100.0).round() as u32,
+                    mb = mb
+                ),
                 Some(mb),
             )
         } else if max >= 6144.0 && want * 2.0 <= max {
             (
                 GcVerdict::HeapTooLarge,
-                text!("perf.gc.large", "The game only needs a part of the memory it has. {mb} MB is enough and leaves more for the rest of the computer.", mb = want as u32),
+                text!(
+                    "perf.gc.large",
+                    "The game only needs a part of the memory it has. {mb} MB is enough and leaves more for the rest of the computer.",
+                    mb = want as u32
+                ),
                 Some(want as u32),
             )
         } else if r.p99_ms > 50.0 {
             (
                 GcVerdict::LongPauses,
-                text!("perf.gc.long", "There is enough memory, but cleaning it stops the game for up to {ms} ms, which you can see as a small freeze. A low-pause Java preset helps.", ms = r.max_ms.round() as u32),
+                text!(
+                    "perf.gc.long",
+                    "There is enough memory, but cleaning it stops the game for up to {ms} ms, which you can see as a small freeze. A low-pause Java preset helps.",
+                    ms = r.max_ms.round() as u32
+                ),
                 None,
             )
         } else {
-            (GcVerdict::Healthy, text!("perf.gc.healthy", "Memory is fine. Cleaning it takes {pct}% of the time and nobody notices.", pct = r.pause_pct), None)
+            (
+                GcVerdict::Healthy,
+                text!("perf.gc.healthy", "Memory is fine. Cleaning it takes {pct}% of the time and nobody notices.", pct = r.pause_pct),
+                None,
+            )
         };
         r
     }
@@ -233,7 +258,9 @@ mod tests {
             let t = 1.0 + i as f64 * 5.0;
             s.push_str(&format!("[{t:.3}s][info][gc,start    ] GC({i}) Pause Young (Normal) (G1 Evacuation Pause)\n"));
             s.push_str(&format!("[{t:.3}s][info][gc,phases   ] GC({i})   Evacuate Collection Set: {ms:.1}ms\n"));
-            s.push_str(&format!("[{t:.3}s][info][gc          ] GC({i}) Pause Young (Normal) (G1 Evacuation Pause) {before}M->{after}M({max}M) {ms:.3}ms\n"));
+            s.push_str(&format!(
+                "[{t:.3}s][info][gc          ] GC({i}) Pause Young (Normal) (G1 Evacuation Pause) {before}M->{after}M({max}M) {ms:.3}ms\n"
+            ));
         }
         s
     }
@@ -262,7 +289,9 @@ mod tests {
 
     #[test]
     fn zgc_generational_and_old() {
-        let mut s = String::from("[2026-12-27T10:00:00.000+0100][0.010s][info][gc,init] Initializing The Z Garbage Collector\n[2026-12-27T10:00:00.000+0100][0.010s][info][gc,init] Max Capacity: 4096M\n");
+        let mut s = String::from(
+            "[2026-12-27T10:00:00.000+0100][0.010s][info][gc,init] Initializing The Z Garbage Collector\n[2026-12-27T10:00:00.000+0100][0.010s][info][gc,init] Max Capacity: 4096M\n",
+        );
         for i in 0..20 {
             let t = 5.0 * (i + 1) as f64;
             s.push_str(&format!("[2026-12-27T10:00:00.000+0100][{t:.3}s][info][gc,phases] GC({i}) y: Pause Mark Start 0.010ms\n"));

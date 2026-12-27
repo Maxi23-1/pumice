@@ -113,34 +113,20 @@ pub fn register(r: &mut Registry) {
         "Resource pack formats and the game versions that use them, newest first.",
         |_, _: NoParams| async { Ok::<Vec<FormatInfo>, Error>(formats::releases()) },
     );
-    r.add(
-        "respack.projects",
-        Scope::ContentRead,
-        "Saved merge projects, last edited first.",
-        |ctx, _: NoParams| async move { fsx::blocking(move || Ok(project::list(&ctx))).await },
-    );
+    r.add("respack.projects", Scope::ContentRead, "Saved merge projects, last edited first.", |ctx, _: NoParams| async move {
+        fsx::blocking(move || Ok(project::list(&ctx))).await
+    });
     // Sources can be anywhere on the disk, so plugins may not choose them.
-    r.add(
-        "respack.create",
-        Scope::System,
-        "Create a merge project from resource packs.",
-        |ctx, p: CreateParams| async move { fsx::blocking(move || create(&ctx, p)).await },
-    );
-    r.add(
-        "respack.update",
-        Scope::System,
-        "Change the packs, rules or settings of a merge project.",
-        |ctx, p: UpdateParams| async move { fsx::blocking(move || update(&ctx, p)).await },
-    );
-    r.add(
-        "respack.delete",
-        Scope::ContentWrite,
-        "Move a merge project to the trash. The packs stay.",
-        |ctx, p: ProjectId| async move {
-            fsx::blocking(move || project::delete(&ctx, &p.id)).await?;
-            Ok(Ok_::Yes)
-        },
-    )
+    r.add("respack.create", Scope::System, "Create a merge project from resource packs.", |ctx, p: CreateParams| async move {
+        fsx::blocking(move || create(&ctx, p)).await
+    });
+    r.add("respack.update", Scope::System, "Change the packs, rules or settings of a merge project.", |ctx, p: UpdateParams| async move {
+        fsx::blocking(move || update(&ctx, p)).await
+    });
+    r.add("respack.delete", Scope::ContentWrite, "Move a merge project to the trash. The packs stay.", |ctx, p: ProjectId| async move {
+        fsx::blocking(move || project::delete(&ctx, &p.id)).await?;
+        Ok(Ok_::Yes)
+    })
     .destructive();
     r.add(
         "respack.plan",
@@ -180,13 +166,7 @@ fn create(ctx: &Ctx, p: CreateParams) -> Result<Project> {
 }
 
 /// The project file is only created once the packs are known to be good.
-fn create_with(
-    ctx: &Ctx,
-    name: &str,
-    target: project::Target,
-    instance: Option<String>,
-    sources: &[PathBuf],
-) -> Result<Project> {
+fn create_with(ctx: &Ctx, name: &str, target: project::Target, instance: Option<String>, sources: &[PathBuf]) -> Result<Project> {
     let mut p = project::create(ctx, name, target)?;
     p.instance = instance;
     match project::set_sources(&mut p, sources).and_then(|()| project::save(ctx, &mut p)) {
@@ -266,8 +246,7 @@ fn from_instance(ctx: &Ctx, p: &FromInstanceParams) -> Result<FromInstance> {
     let mut sources = Vec::new();
     // The file lists the lowest priority first.
     for id in options::active(&text).into_iter().rev() {
-        let file = options::file_name(&id, target.format.major)
-            .and_then(|n| fsx::safe_join(&game.join("resourcepacks"), n).ok());
+        let file = options::file_name(&id, target.format.major).and_then(|n| fsx::safe_join(&game.join("resourcepacks"), n).ok());
         match file.filter(|f| cache::open(ctx, f).is_ok()) {
             Some(f) => sources.push(f),
             None if id == "vanilla" => {}

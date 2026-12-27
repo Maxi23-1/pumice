@@ -118,14 +118,28 @@ impl NbtValue {
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum NbtEdit {
     /// Replace a value, or add a name to a compound.
-    Set { path: String, value: NbtValue },
+    Set {
+        path: String,
+        value: NbtValue,
+    },
     /// Add a new name to a compound, or an item before a position of a list.
-    Insert { path: String, value: NbtValue },
+    Insert {
+        path: String,
+        value: NbtValue,
+    },
     /// Add an item at the end of the list at `path`.
-    Append { path: String, value: NbtValue },
-    Remove { path: String },
+    Append {
+        path: String,
+        value: NbtValue,
+    },
+    Remove {
+        path: String,
+    },
     /// Give an entry of a compound another name, keeping its place.
-    Rename { path: String, name: String },
+    Rename {
+        path: String,
+        name: String,
+    },
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -196,12 +210,9 @@ fn children(path: &NbtPath, tag: &Tag, offset: usize, limit: usize, depth: u32) 
         };
     }
     match tag {
-        Tag::Compound(c) => c
-            .iter()
-            .skip(offset)
-            .take(limit)
-            .map(|(k, v)| node(path.child(Seg::Key(k.to_str().into_owned())), v, depth, limit))
-            .collect(),
+        Tag::Compound(c) => {
+            c.iter().skip(offset).take(limit).map(|(k, v)| node(path.child(Seg::Key(k.to_str().into_owned())), v, depth, limit)).collect()
+        }
         Tag::List(l) => l.items().iter().enumerate().skip(offset).take(limit).map(|(i, t)| item(i, t)).collect(),
         Tag::ByteArray(a) => array!(a, Byte),
         Tag::IntArray(a) => array!(a, Int),
@@ -308,10 +319,14 @@ fn put(root: &mut Tag, path: &str, value: Tag, insert: bool) -> Result<()> {
             c.set(k, value);
             Ok(())
         }
-        (Tag::List(l), Seg::Index(i)) => if insert { l.insert(*i, value) } else { l.set(*i, value) },
-        (slot @ (Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_)), Seg::Index(i)) => {
-            array_put(slot, *i, &value, insert)
+        (Tag::List(l), Seg::Index(i)) => {
+            if insert {
+                l.insert(*i, value)
+            } else {
+                l.set(*i, value)
+            }
         }
+        (slot @ (Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_)), Seg::Index(i)) => array_put(slot, *i, &value, insert),
         (other, _) => Err(Error::invalid(format!("\"{path}\" does not fit in a {}", other.kind().label()))),
     }
 }
@@ -379,36 +394,23 @@ pub fn register(r: &mut Registry) {
         "Open an NBT file, a world's level.dat, a player or a chunk as a lazy tree.",
         |ctx, p: NbtReadParams| fsx::blocking(move || read(&ctx, &p)),
     );
-    r.add(
-        "nbt.children",
-        Scope::WorldsRead,
-        "List children of a tag, page by page.",
-        |ctx, p: NbtChildrenParams| {
-            fsx::blocking(move || {
-                let doc = Located::find(&ctx, &p.target)?.load()?;
-                let at = NbtPath::parse(&p.at)?;
-                let tag = at.get(&doc.root)?;
-                Ok(NbtChildren {
-                    total: tag.child_count().unwrap_or(0),
-                    items: children(&at, tag, p.offset as usize, cap(p.limit, 200), 0),
-                })
-            })
-        },
-    );
-    r.add(
-        "nbt.search",
-        Scope::WorldsRead,
-        "Find tags by name or value.",
-        |ctx, p: NbtSearchParams| {
-            fsx::blocking(move || {
-                if p.query.trim().is_empty() {
-                    return Ok(vec![]);
-                }
-                let doc = Located::find(&ctx, &p.target)?.load()?;
-                Ok(search(&doc.root, &p.query, cap(p.limit, 200)))
-            })
-        },
-    );
+    r.add("nbt.children", Scope::WorldsRead, "List children of a tag, page by page.", |ctx, p: NbtChildrenParams| {
+        fsx::blocking(move || {
+            let doc = Located::find(&ctx, &p.target)?.load()?;
+            let at = NbtPath::parse(&p.at)?;
+            let tag = at.get(&doc.root)?;
+            Ok(NbtChildren { total: tag.child_count().unwrap_or(0), items: children(&at, tag, p.offset as usize, cap(p.limit, 200), 0) })
+        })
+    });
+    r.add("nbt.search", Scope::WorldsRead, "Find tags by name or value.", |ctx, p: NbtSearchParams| {
+        fsx::blocking(move || {
+            if p.query.trim().is_empty() {
+                return Ok(vec![]);
+            }
+            let doc = Located::find(&ctx, &p.target)?.load()?;
+            Ok(search(&doc.root, &p.query, cap(p.limit, 200)))
+        })
+    });
     r.add(
         "nbt.apply",
         Scope::WorldsWrite,
@@ -444,26 +446,18 @@ pub fn register(r: &mut Registry) {
             })
         },
     );
-    r.add(
-        "nbt.backups",
-        Scope::WorldsRead,
-        "Automatic backups of an NBT file, newest first.",
-        |ctx, p: NbtTarget| fsx::blocking(move || Ok(Located::find(&ctx, &p)?.backups(&ctx))),
-    );
-    r.add(
-        "nbt.diff",
-        Scope::WorldsRead,
-        "What changed between a backup and the current file.",
-        |ctx, p: NbtDiffParams| {
-            fsx::blocking(move || {
-                let loc = Located::find(&ctx, &p.target)?;
-                let backup = loc.backup(&ctx, p.backup.as_deref())?;
-                let old = loc.read_backup(&ctx, &backup)?;
-                let (changes, more) = diff(&old.root, &loc.load()?.root, cap(p.limit, 500));
-                Ok(NbtDiff { backup, changes, more })
-            })
-        },
-    );
+    r.add("nbt.backups", Scope::WorldsRead, "Automatic backups of an NBT file, newest first.", |ctx, p: NbtTarget| {
+        fsx::blocking(move || Ok(Located::find(&ctx, &p)?.backups(&ctx)))
+    });
+    r.add("nbt.diff", Scope::WorldsRead, "What changed between a backup and the current file.", |ctx, p: NbtDiffParams| {
+        fsx::blocking(move || {
+            let loc = Located::find(&ctx, &p.target)?;
+            let backup = loc.backup(&ctx, p.backup.as_deref())?;
+            let old = loc.read_backup(&ctx, &backup)?;
+            let (changes, more) = diff(&old.root, &loc.load()?.root, cap(p.limit, 500));
+            Ok(NbtDiff { backup, changes, more })
+        })
+    });
 }
 
 #[cfg(test)]

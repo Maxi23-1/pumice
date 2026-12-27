@@ -153,22 +153,32 @@ struct Saved {
 struct Guard(Mutex<()>);
 
 pub fn register(r: &mut Registry) {
-    r.add("bisect.start", Scope::ContentWrite, "Search for the mod that breaks an instance by switching halves of the mods on and off.", |ctx, p: BisectStartParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        fsx::blocking({
-            let (ctx, id) = (ctx.clone(), inst.id.clone());
-            move || check_can_start(&ctx, &id)
-        })
-        .await?;
-        pumice_base::hooks::before_change(&ctx, &inst.id, text!("bisect.reason", "Before searching for a broken mod")).await;
-        fsx::blocking(move || start(&ctx, &inst.id, &p)).await
-    });
+    r.add(
+        "bisect.start",
+        Scope::ContentWrite,
+        "Search for the mod that breaks an instance by switching halves of the mods on and off.",
+        |ctx, p: BisectStartParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            fsx::blocking({
+                let (ctx, id) = (ctx.clone(), inst.id.clone());
+                move || check_can_start(&ctx, &id)
+            })
+            .await?;
+            pumice_base::hooks::before_change(&ctx, &inst.id, text!("bisect.reason", "Before searching for a broken mod")).await;
+            fsx::blocking(move || start(&ctx, &inst.id, &p)).await
+        },
+    );
     r.add("bisect.next", Scope::ContentWrite, "Prepare the current test again and say what to do.", |ctx, p: BisectParams| async move {
         fsx::blocking(move || next(&ctx, &ctx.instances.find(&p.instance)?.id)).await
     });
-    r.add("bisect.answer", Scope::ContentWrite, "Say whether the problem is still there, and prepare the next test.", |ctx, p: BisectAnswerParams| async move {
-        fsx::blocking(move || answer(&ctx, &ctx.instances.find(&p.instance)?.id, p.bad, false)).await
-    });
+    r.add(
+        "bisect.answer",
+        Scope::ContentWrite,
+        "Say whether the problem is still there, and prepare the next test.",
+        |ctx, p: BisectAnswerParams| async move {
+            fsx::blocking(move || answer(&ctx, &ctx.instances.find(&p.instance)?.id, p.bad, false)).await
+        },
+    );
     r.add("bisect.stop", Scope::ContentWrite, "End the search and put every mod back as it was.", |ctx, p: BisectParams| async move {
         fsx::blocking(move || stop(&ctx, &ctx.instances.find(&p.instance)?.id)).await
     });
@@ -223,11 +233,8 @@ pub fn start(ctx: &App, instance: &str, p: &BisectStartParams) -> Result<BisectS
     let mods = ctx.paths.game_dir(instance).join("mods");
     let on: Vec<_> = index.mods.iter().filter(|m| m.enabled).collect();
     let provider = |id: &str| on.iter().position(|m| m.ids.iter().any(|i| i == id));
-    let deps: Vec<Vec<usize>> = on
-        .iter()
-        .enumerate()
-        .map(|(i, m)| m.depends.iter().filter_map(|d| provider(&d.id)).filter(|j| *j != i).collect())
-        .collect();
+    let deps: Vec<Vec<usize>> =
+        on.iter().enumerate().map(|(i, m)| m.depends.iter().filter_map(|d| provider(&d.id)).filter(|j| *j != i).collect()).collect();
     let all = Problem { count: on.len(), deps };
     let wanted: Set = on
         .iter()
@@ -242,7 +249,8 @@ pub fn start(ctx: &App, instance: &str, p: &BisectStartParams) -> Result<BisectS
     let kept = all.closure(&wanted);
     let suspects: Vec<usize> = (0..on.len()).filter(|i| !kept.contains(i)).collect();
     if suspects.is_empty() {
-        return Err(Error::invalid("There are no mods to search in").hint("Turn on the mods you had when the problem appeared, and do not keep all of them."));
+        return Err(Error::invalid("There are no mods to search in")
+            .hint("Turn on the mods you had when the problem appeared, and do not keep all of them."));
     }
     let number = |i: &usize| suspects.binary_search(i).ok();
     let entry = |i: &usize| BisectMod { path: on[*i].path.clone(), name: on[*i].name.clone() };
@@ -293,11 +301,7 @@ pub fn answer(ctx: &App, instance: &str, bad: bool, automatic: bool) -> Result<B
 pub fn state(ctx: &App, instance: &str) -> Result<BisectState> {
     Ok(match load(ctx, instance)? {
         Some(s) => view(ctx, instance, &s),
-        None => BisectState {
-            instance: instance.into(),
-            instruction: text!("bisect.idle", "No search is running."),
-            ..Default::default()
-        },
+        None => BisectState { instance: instance.into(), instruction: text!("bisect.idle", "No search is running."), ..Default::default() },
     })
 }
 
@@ -322,8 +326,7 @@ fn advance(ctx: &App, instance: &str, s: &mut Saved) -> Result<()> {
     match s.step() {
         Step::Test { on, .. } => {
             let on_paths: Vec<&str> = on.iter().map(|i| s.suspects[*i].path.as_str()).collect();
-            let plan: Vec<(String, bool)> =
-                s.suspects.iter().map(|m| (m.path.clone(), on_paths.contains(&m.path.as_str()))).collect();
+            let plan: Vec<(String, bool)> = s.suspects.iter().map(|m| (m.path.clone(), on_paths.contains(&m.path.as_str()))).collect();
             if let Err(e) = apply(ctx, instance, &plan) {
                 let _ = restore(ctx, instance, s);
                 return Err(e.hint("Your mods were put back. Try again with bisect.next."));
@@ -348,11 +351,17 @@ fn advance(ctx: &App, instance: &str, s: &mut Saved) -> Result<()> {
             s.result = Some(BisectResult {
                 mods_to_blame: false,
                 culprits: vec![],
-                explanation: text!("bisect.notMods", "The problem is still there with the mods off, so they are not to blame. Repairing the game files is the next thing to try."),
+                explanation: text!(
+                    "bisect.notMods",
+                    "The problem is still there with the mods off, so they are not to blame. Repairing the game files is the next thing to try."
+                ),
                 fixes: vec![Fix {
                     id: "repair".into(),
                     label: text!("crash.fix.repair", "Repair the game files"),
-                    detail: text!("crash.fix.repair.detail", "Checks every file and downloads the broken ones again. Worlds and mods are not touched."),
+                    detail: text!(
+                        "crash.fix.repair.detail",
+                        "Checks every file and downloads the broken ones again. Worlds and mods are not touched."
+                    ),
                     action: FixAction::Call { method: "game.install".into(), params: json!({"instance": instance, "repair": true}) },
                     safe: true,
                     auto: true,
@@ -374,7 +383,11 @@ fn found(instance: &str, culprits: Vec<CulpritGroup>) -> BisectResult {
     let explanation = match &culprits[..] {
         [one] if one.mods.len() == 1 => text!("bisect.one", "{mod} causes the problem. Without it, everything works.", mod = names(one)),
         [one] => text!("bisect.together", "These mods only fail together: {mods}. Turning one of them off is enough.", mods = names(one)),
-        many => text!("bisect.several", "More than one mod causes the problem: {mods}.", mods = many.iter().map(names).collect::<Vec<_>>().join(", ")),
+        many => text!(
+            "bisect.several",
+            "More than one mod causes the problem: {mods}.",
+            mods = many.iter().map(names).collect::<Vec<_>>().join(", ")
+        ),
     };
     let fixes = culprits
         .iter()
@@ -469,8 +482,13 @@ fn view(ctx: &App, instance: &str, s: &Saved) -> BisectState {
                 "Start the game and do what made it crash. If it holds for {secs} seconds in the menu or a world, close it normally.",
                 secs = s.survive_secs
             ),
-            Symptom::Visual => text!("bisect.playVisual", "Start the game and look whether the problem is still there. Then close it and answer."),
-            Symptom::Performance => text!("bisect.playPerformance", "Start the game, play in the same place for a minute and see whether it is still slow. Then close it and answer."),
+            Symptom::Visual => {
+                text!("bisect.playVisual", "Start the game and look whether the problem is still there. Then close it and answer.")
+            }
+            Symptom::Performance => text!(
+                "bisect.playPerformance",
+                "Start the game, play in the same place for a minute and see whether it is still slow. Then close it and answer."
+            ),
         }
     };
     v
@@ -498,7 +516,12 @@ pub async fn on_session(ctx: &Ctx, e: &Ended) -> Result<()> {
             return Ok(());
         }
         let notice = |level, body: Text| {
-            c.events.emit(Event::Notice { level, title: text!("bisect.title", "Search for the broken mod"), body: Some(body), action: None });
+            c.events.emit(Event::Notice {
+                level,
+                title: text!("bisect.title", "Search for the broken mod"),
+                body: Some(body),
+                action: None,
+            });
         };
         match verdict(&s, &e) {
             Some(bad) => {
@@ -507,7 +530,11 @@ pub async fn on_session(ctx: &Ctx, e: &Ended) -> Result<()> {
             }
             None => notice(
                 LogLevel::Warn,
-                text!("bisect.inconclusive", "That run was too short to tell. Start the game again and leave it open for {secs} seconds.", secs = s.survive_secs),
+                text!(
+                    "bisect.inconclusive",
+                    "That run was too short to tell. Start the game again and leave it open for {secs} seconds.",
+                    secs = s.survive_secs
+                ),
             ),
         }
         Ok(())

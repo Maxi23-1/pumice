@@ -64,10 +64,7 @@ impl AssetRegistry {
             return Err(Error::invalid("Empty asset address"));
         }
         let name = path.remove(0);
-        let h = self
-            .providers
-            .get(name.as_str())
-            .ok_or_else(|| Error::not_found(format!("No asset provider called {name}")))?;
+        let h = self.providers.get(name.as_str()).ok_or_else(|| Error::not_found(format!("No asset provider called {name}")))?;
         let query = u.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
         h(ctx.clone(), AssetRequest { path, query }).await
     }

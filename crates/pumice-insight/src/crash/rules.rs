@@ -91,7 +91,10 @@ pub fn disable_mod() -> FixTemplate {
             "content.toggle",
             json!({"instance": "{instance}", "paths": ["{path}"], "enabled": false}),
             text!("crash.fix.disableMod", "Turn off {mod}"),
-            text!("crash.fix.disableMod.detail", "The mod stays in the folder but does not load. You can turn it on again at any time. If another mod needs it, turn that one off too."),
+            text!(
+                "crash.fix.disableMod.detail",
+                "The mod stays in the folder but does not load. You can turn it on again at any time. If another mod needs it, turn that one off too."
+            ),
         )
     }
 }
@@ -103,7 +106,10 @@ pub fn bisect() -> FixTemplate {
             "bisect.start",
             json!({"instance": "{instance}", "symptom": "crash"}),
             text!("crash.fix.bisect", "Find the guilty mod for me"),
-            text!("crash.fix.bisect.detail", "The launcher turns off half of the mods, you start the game, and it repeats until only one mod is left. Your mods go back to how they were at the end."),
+            text!(
+                "crash.fix.bisect.detail",
+                "The launcher turns off half of the mods, you start the game, and it repeats until only one mod is left. Your mods go back to how they were at the end."
+            ),
         )
     }
 }
@@ -138,7 +144,10 @@ fn close_programs() -> FixTemplate {
     manual(
         "close-programs",
         text!("crash.fix.closePrograms", "Close other programs"),
-        text!("crash.fix.closePrograms.detail", "Browsers with many tabs, other games and video editors use a lot of memory. Close them and try again."),
+        text!(
+            "crash.fix.closePrograms.detail",
+            "Browsers with many tabs, other games and video editors use a lot of memory. Close them and try again."
+        ),
     )
 }
 fn repair() -> FixTemplate {
@@ -190,7 +199,10 @@ fn update_mods() -> FixTemplate {
     manual(
         "update-mods",
         text!("crash.fix.updateMods", "Update your mods"),
-        text!("crash.fix.updateMods.detail", "Open the Mods tab and update everything. Mods made for the same Minecraft version and up to date rarely break each other."),
+        text!(
+            "crash.fix.updateMods.detail",
+            "Open the Mods tab and update everything. Mods made for the same Minecraft version and up to date rarely break each other."
+        ),
     )
 }
 fn update_driver(url: &str) -> FixTemplate {
@@ -211,7 +223,10 @@ fn repair_world(fix: &str) -> FixTemplate {
             "worlds.repair",
             json!({"instance": "{instance}", "world": "{world}", "fixes": [fix]}),
             text!("crash.fix.repairWorld", "Try to repair the world"),
-            text!("crash.fix.repairWorld.detail", "Make a backup first. Parts that cannot be read are created again, so buildings there can be lost."),
+            text!(
+                "crash.fix.repairWorld.detail",
+                "Make a backup first. Parts that cannot be read are created again, so buildings there can be lost."
+            ),
         )
     }
 }
@@ -233,7 +248,10 @@ fn close_overlays() -> FixTemplate {
     manual(
         "close-overlays",
         text!("crash.fix.closeOverlays", "Close recording and overlay programs"),
-        text!("crash.fix.closeOverlays.detail", "Close RivaTuner, MSI Afterburner, Medal, OBS game capture and the Discord overlay, then start the game again. If it works, open them one by one to find which one it was."),
+        text!(
+            "crash.fix.closeOverlays.detail",
+            "Close RivaTuner, MSI Afterburner, Medal, OBS game capture and the Discord overlay, then start the game again. If it works, open them one by one to find which one it was."
+        ),
     )
 }
 

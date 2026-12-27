@@ -3,8 +3,8 @@
 use crate::graph;
 use crate::icons;
 use crate::install::{self, Item, Pick, discard};
-use crate::model::*;
 use crate::mixins::file_on_disk;
+use crate::model::*;
 use crate::resolve::{self, InstallItem, InstallOutcome, StepReason};
 use crate::scan::{self, scan_held};
 use crate::search::Target;
@@ -227,7 +227,8 @@ pub struct IdentifyResult {
 
 pub fn identify(ctx: &Ctx, p: IdentifyParams) -> Result<TaskInfo> {
     let inst = ctx.instances.find(&p.instance)?;
-    let spec = TaskSpec::new("content.identify", text!("task.content.identify", "Recognising files in {name}", name = inst.name)).subject(&inst.id);
+    let spec = TaskSpec::new("content.identify", text!("task.content.identify", "Recognising files in {name}", name = inst.name))
+        .subject(&inst.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, task| async move { identify_now(&ctx, &inst, &p.paths, &task).await }))
 }
 
@@ -341,7 +342,8 @@ pub async fn check_updates(ctx: &Ctx, p: CheckUpdatesParams) -> Result<UpdateRep
     let lock = scan::scan(ctx, &inst.id).await?;
     must_have(&lock, &paths)?;
     let target = Target::of(&inst);
-    let entries: Vec<&ContentEntry> = lock.entries.iter().filter(|e| e.origin.is_some() && (paths.is_empty() || paths.contains(&e.path))).collect();
+    let entries: Vec<&ContentEntry> =
+        lock.entries.iter().filter(|e| e.origin.is_some() && (paths.is_empty() || paths.contains(&e.path))).collect();
     let mut groups: HashMap<&str, Vec<&ContentEntry>> = HashMap::new();
     for e in &entries {
         if let Some(o) = &e.origin {
@@ -401,7 +403,8 @@ pub struct UpdateParams {
 
 pub fn update(ctx: &Ctx, p: UpdateParams) -> Result<TaskInfo> {
     let inst = ctx.instances.find(&p.instance)?;
-    let spec = TaskSpec::new("content.update", text!("task.content.update", "Updating content in {name}", name = inst.name)).subject(&inst.id);
+    let spec =
+        TaskSpec::new("content.update", text!("task.content.update", "Updating content in {name}", name = inst.name)).subject(&inst.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, task| async move { update_now(&ctx, &inst, p.paths, &task).await }))
 }
 
@@ -409,7 +412,9 @@ pub async fn update_now(ctx: &Ctx, inst: &Instance, paths: Vec<String>, task: &T
     task.stage(text!("task.content.checkUpdates", "Checking for updates"));
     let all = paths.is_empty();
     let report = check_updates(ctx, CheckUpdatesParams { instance: inst.id.clone(), paths }).await?;
-    if report.checked == 0 && let Some(e) = report.errors.into_iter().next() {
+    if report.checked == 0
+        && let Some(e) = report.errors.into_iter().next()
+    {
         return Err(e);
     }
     let updates: Vec<ContentUpdate> = report.updates.into_iter().filter(|u| !(all && u.pinned)).collect();
@@ -420,7 +425,13 @@ pub async fn update_now(ctx: &Ctx, inst: &Instance, paths: Vec<String>, task: &T
     // New versions can need something the old ones did not.
     let wants: Vec<InstallItem> = updates
         .iter()
-        .map(|u| InstallItem::from(Pick { provider: u.version.provider.clone(), project_id: u.version.project_id.clone(), version_id: u.version.id.clone() }))
+        .map(|u| {
+            InstallItem::from(Pick {
+                provider: u.version.provider.clone(),
+                project_id: u.version.project_id.clone(),
+                version_id: u.version.id.clone(),
+            })
+        })
         .collect();
     let (mut plan, items) = resolve::plan(ctx, inst, &wants, false).await?;
     // Files that cannot be downloaded here are skipped; the rest is updated.
@@ -460,7 +471,9 @@ pub struct SwitchVersionParams {
 /// deliberate choice.
 pub fn switch_version(ctx: &Ctx, p: SwitchVersionParams) -> Result<TaskInfo> {
     let inst = ctx.instances.find(&p.instance)?;
-    let spec = TaskSpec::new("content.switchVersion", text!("task.content.switchVersion", "Changing a version in {name}", name = inst.name)).subject(&inst.id);
+    let spec =
+        TaskSpec::new("content.switchVersion", text!("task.content.switchVersion", "Changing a version in {name}", name = inst.name))
+            .subject(&inst.id);
     Ok(ctx.tasks.spawn(ctx, spec, move |ctx, task| async move {
         let path = normal(&[p.path]).remove(0);
         let lock = scan::scan(&ctx, &inst.id).await?;
@@ -476,7 +489,12 @@ pub fn switch_version(ctx: &Ctx, p: SwitchVersionParams) -> Result<TaskInfo> {
         for i in &mut items {
             i.replaces = Some(path.clone());
         }
-        hooks::before_change(&ctx, &inst.id, text!("timeline.content.switchVersion", "Before changing the version of {name}", name = entry.name)).await;
+        hooks::before_change(
+            &ctx,
+            &inst.id,
+            text!("timeline.content.switchVersion", "Before changing the version of {name}", name = entry.name),
+        )
+        .await;
         install::apply(&ctx, &inst.id, items, &task).await?.pop().ctx("Nothing was installed")
     }))
 }

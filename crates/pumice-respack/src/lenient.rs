@@ -142,8 +142,7 @@ mod tests {
     fn repairs_common_mistakes() {
         let text = "\u{feff}{ // pack\n \"a\": [1, 2, /* x, */ ], # old\n \"b\": \"line\nbreak // not a comment, \\\" ok\",\n}\n trailing";
         assert_eq!(parse(text.as_bytes()).unwrap(), json!({"a": [1, 2], "b": "line\nbreak // not a comment, \" ok"}));
-        let utf16: Vec<u8> =
-            [0xff, 0xfe].into_iter().chain("{\"a\":\"ñ\"}".encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        let utf16: Vec<u8> = [0xff, 0xfe].into_iter().chain("{\"a\":\"ñ\"}".encode_utf16().flat_map(u16::to_le_bytes)).collect();
         assert_eq!(parse(&utf16).unwrap()["a"], "ñ");
         for bad in ["", "{", "{\"a\"", "/*", "\"\\", "{,}"] {
             let _ = parse(bad.as_bytes());

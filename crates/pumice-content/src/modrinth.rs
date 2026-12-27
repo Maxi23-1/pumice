@@ -20,9 +20,36 @@ const TAG_TTL: Duration = Duration::from_secs(24 * 3600);
 const BULK: usize = 400;
 
 const LOADERS: &[&str] = &[
-    "fabric", "forge", "neoforge", "quilt", "legacy-fabric", "ornithe", "babric", "bta-babric", "nilloader", "java-agent", "liteloader",
-    "modloader", "rift", "paper", "purpur", "folia", "spigot", "bukkit", "bungeecord", "velocity", "waterfall", "sponge", "geyser", "iris",
-    "optifine", "canvas", "vanilla", "datapack", "minecraft", "mrpack",
+    "fabric",
+    "forge",
+    "neoforge",
+    "quilt",
+    "legacy-fabric",
+    "ornithe",
+    "babric",
+    "bta-babric",
+    "nilloader",
+    "java-agent",
+    "liteloader",
+    "modloader",
+    "rift",
+    "paper",
+    "purpur",
+    "folia",
+    "spigot",
+    "bukkit",
+    "bungeecord",
+    "velocity",
+    "waterfall",
+    "sponge",
+    "geyser",
+    "iris",
+    "optifine",
+    "canvas",
+    "vanilla",
+    "datapack",
+    "minecraft",
+    "mrpack",
 ];
 
 pub struct Modrinth;
@@ -316,7 +343,9 @@ fn card(p: &RawProject) -> SearchHit {
         if has(&["paper", "spigot", "bukkit", "purpur", "folia", "velocity", "bungeecord", "waterfall", "sponge"]) {
             kinds.push(ContentKind::Plugin);
         }
-        if !has(&["fabric", "forge", "neoforge", "quilt", "legacy-fabric", "ornithe", "babric", "liteloader", "modloader", "rift"]) && kinds.len() > 1 {
+        if !has(&["fabric", "forge", "neoforge", "quilt", "legacy-fabric", "ornithe", "babric", "liteloader", "modloader", "rift"])
+            && kinds.len() > 1
+        {
             kinds.remove(0);
         }
     }
@@ -471,7 +500,8 @@ impl From<RawVersion> for Version {
 pub async fn project(ctx: &Ctx, id: &str) -> Result<Project> {
     let p: RawProject = ctx.net.get_json_cached(&url(&format!("/project/{}", seg(id)?), &[])?, PROJECT_TTL).await?;
     // The page is complete without the team, so do not fail for it.
-    let members: Vec<Value> = ctx.net.get_json_cached(&url(&format!("/project/{}/members", seg(id)?), &[])?, PROJECT_TTL).await.unwrap_or_default();
+    let members: Vec<Value> =
+        ctx.net.get_json_cached(&url(&format!("/project/{}/members", seg(id)?), &[])?, PROJECT_TTL).await.unwrap_or_default();
     let team: Vec<Member> = members
         .iter()
         .filter(|m| m["accepted"] != false)
@@ -562,8 +592,7 @@ pub async fn project_versions(ctx: &Ctx, project: &str, q: &VersionQuery) -> Res
     if !q.game_versions.is_empty() {
         params.push(("game_versions", serde_json::to_string(&q.game_versions)?));
     }
-    let list: Vec<RawVersion> =
-        ctx.net.get_json_cached(&url(&format!("/project/{}/version", seg(project)?), &params)?, SEARCH_TTL).await?;
+    let list: Vec<RawVersion> = ctx.net.get_json_cached(&url(&format!("/project/{}/version", seg(project)?), &params)?, SEARCH_TTL).await?;
     let mut out: Vec<Version> = list.into_iter().map(Version::from).collect();
     out.sort_by_key(|v| std::cmp::Reverse(v.published_at));
     Ok(out)
@@ -821,8 +850,10 @@ mod tests {
         assert_eq!((v.channel, v.environment, v.dependencies.len()), (Channel::Beta, Some(Environment::Client), 1));
         assert_eq!(download(&v).urls, ["https://cdn.modrinth.com/a%2Bb.jar"]);
 
-        let h: RawHit = serde_json::from_value(json!({"project_id":"a","project_type":"mod","all_project_types":["mod","datapack"],"title":"T",
-            "slug":null,"categories":["fabric","optimization"],"environment":["unknown_new_value"],"color":255,"license":"MIT"})).unwrap();
+        let h: RawHit =
+            serde_json::from_value(json!({"project_id":"a","project_type":"mod","all_project_types":["mod","datapack"],"title":"T",
+            "slug":null,"categories":["fabric","optimization"],"environment":["unknown_new_value"],"color":255,"license":"MIT"}))
+            .unwrap();
         let h = hit(h, ContentKind::Datapack);
         assert_eq!((h.kind, h.loaders.len(), h.slug.as_str()), (ContentKind::Datapack, 1, "a"));
         assert_eq!((h.color.as_deref(), h.performance, h.open_source), (Some("#0000ff"), Some(PerformanceImpact::Improves), Some(true)));

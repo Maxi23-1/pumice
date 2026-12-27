@@ -217,12 +217,8 @@ impl<'a> Reader<'a> {
             TagKind::Double => Tag::Double(f64::from_be_bytes(self.arr()?)),
             TagKind::ByteArray => Tag::ByteArray(self.array(1)?.iter().map(|b| *b as i8).collect()),
             TagKind::String => Tag::String(self.string()?),
-            TagKind::IntArray => {
-                Tag::IntArray(self.array(4)?.as_chunks::<4>().0.iter().map(|c| i32::from_be_bytes(*c)).collect())
-            }
-            TagKind::LongArray => {
-                Tag::LongArray(self.array(8)?.as_chunks::<8>().0.iter().map(|c| i64::from_be_bytes(*c)).collect())
-            }
+            TagKind::IntArray => Tag::IntArray(self.array(4)?.as_chunks::<4>().0.iter().map(|c| i32::from_be_bytes(*c)).collect()),
+            TagKind::LongArray => Tag::LongArray(self.array(8)?.as_chunks::<8>().0.iter().map(|c| i64::from_be_bytes(*c)).collect()),
             TagKind::End | TagKind::List | TagKind::Compound => return Err(Error::corrupt("Unexpected end tag")),
         })
     }
@@ -346,8 +342,7 @@ pub fn find_long(raw: &[u8], path: &[&str]) -> Result<Option<i64>> {
 }
 
 fn write_str(out: &mut Vec<u8>, s: &NbtStr) -> Result<()> {
-    let n = u16::try_from(s.raw().len())
-        .map_err(|_| Error::invalid("A text is too long for NBT").hint("The limit is 65,535 bytes."))?;
+    let n = u16::try_from(s.raw().len()).map_err(|_| Error::invalid("A text is too long for NBT").hint("The limit is 65,535 bytes."))?;
     out.extend(n.to_be_bytes());
     out.extend(s.raw());
     Ok(())
@@ -466,7 +461,10 @@ mod tests {
         assert_eq!(f.to_raw().unwrap(), edge);
         assert!(snbt::print_pretty(&f.root).contains("5b"));
         assert!(crate::nbt::diff::diff(&f.root, &NbtFile::parse_raw(&edge).unwrap().root, 10).0.is_empty());
-        assert_eq!(find_long(&[&[10, 0, 0, 9, 0, 1, b'a'][..], &edge[3..], &[4, 0, 1, b'b', 0, 0, 0, 0, 0, 0, 0, 3, 0]].concat(), &["b"]).unwrap(), Some(3));
+        assert_eq!(
+            find_long(&[&[10, 0, 0, 9, 0, 1, b'a'][..], &edge[3..], &[4, 0, 1, b'b', 0, 0, 0, 0, 0, 0, 0, 3, 0]].concat(), &["b"]).unwrap(),
+            Some(3)
+        );
         let long = "x".repeat(70_000);
         assert!(NbtFile::new(Compound(vec![("a".into(), Tag::from(&*long))]), Compression::None).to_raw().is_err());
     }

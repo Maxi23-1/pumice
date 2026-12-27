@@ -100,10 +100,7 @@ pub fn of_pack(pack: &Pack, target: Option<Format>, source: Option<usize>) -> Ve
                 C::BedrockPack,
                 S::Error,
                 source,
-                text!(
-                    "respack.warn.bedrock",
-                    "This pack is for Minecraft: Bedrock Edition and does not work in Java Edition."
-                ),
+                text!("respack.warn.bedrock", "This pack is for Minecraft: Bedrock Edition and does not work in Java Edition."),
             ));
             return out;
         }
@@ -136,10 +133,7 @@ pub fn of_pack(pack: &Pack, target: Option<Format>, source: Option<usize>) -> Ve
                 C::FormatRejected,
                 S::Info,
                 source,
-                text!(
-                    "respack.warn.rejected",
-                    "The game does not accept the version numbers of this pack and lists it as incompatible."
-                ),
+                text!("respack.warn.rejected", "The game does not accept the version numbers of this pack and lists it as incompatible."),
             )),
             Compat::Compatible | Compat::Unknown => {}
         }
@@ -218,9 +212,7 @@ const MOVED: &[Moved] = &[
 ];
 
 fn is_read_by(rest: &str, major: u32) -> bool {
-    !MOVED
-        .iter()
-        .any(|m| rest.starts_with(m.prefix) && rest.ends_with(m.suffix) && !(m.since..m.until).contains(&major))
+    !MOVED.iter().any(|m| rest.starts_with(m.prefix) && rest.ends_with(m.suffix) && !(m.since..m.until).contains(&major))
 }
 
 /// Problems that come from the combination.
@@ -247,10 +239,7 @@ pub fn of_result(r: &Resolver<'_>, res: &Resolved) -> Vec<Warning> {
             continue;
         }
         for &s in a.used() {
-            if a.path.starts_with("assets/minecraft/")
-                && !is_read_by(rest, target.major)
-                && !referenced.contains(&*a.path)
-            {
+            if a.path.starts_with("assets/minecraft/") && !is_read_by(rest, target.major) && !referenced.contains(&*a.path) {
                 unused.entry(s).or_default().push(a.path.to_string());
             }
             // Mods and the oldest versions read other names, the rest of the game does not.
@@ -315,7 +304,19 @@ pub fn of_result(r: &Resolver<'_>, res: &Resolved) -> Vec<Warning> {
         }
     }
     for (s, files) in companions {
-        out.push(Warning::new(C::CompanionsLeftOut, S::Info, Some(s), text!("respack.warn.companions", "{count} animation, normal, specular or emissive files were left out because their texture comes from another pack.", count = files.len())).files(files));
+        out.push(
+            Warning::new(
+                C::CompanionsLeftOut,
+                S::Info,
+                Some(s),
+                text!(
+                    "respack.warn.companions",
+                    "{count} animation, normal, specular or emissive files were left out because their texture comes from another pack.",
+                    count = files.len()
+                ),
+            )
+            .files(files),
+        );
     }
     for (fixed, code, severity) in [(true, C::SetsMoved, S::Info), (false, C::SetsSplit, S::Warning)] {
         let files: Vec<_> = res.split_sets.iter().filter(|s| s.fixed == fixed).map(|s| s.path.to_string()).collect();
@@ -347,11 +348,7 @@ pub fn of_result(r: &Resolver<'_>, res: &Resolved) -> Vec<Warning> {
                 C::BrokenFiles,
                 S::Warning,
                 Some(s),
-                text!(
-                    "respack.warn.broken",
-                    "{count} files could not be read and are skipped when merging.",
-                    count = files.len()
-                ),
+                text!("respack.warn.broken", "{count} files could not be read and are skipped when merging.", count = files.len()),
             )
             .files(files),
         );
@@ -490,11 +487,7 @@ pub fn missing_source(source: usize, name: &str) -> Warning {
         WarningCode::SourceMissing,
         Severity::Error,
         Some(source),
-        text!(
-            "respack.warn.sourceMissing",
-            "{name} is no longer where it was. Add it again or remove it from the project.",
-            name = name
-        ),
+        text!("respack.warn.sourceMissing", "{name} is no longer where it was. Add it again or remove it from the project.", name = name),
     )
 }
 

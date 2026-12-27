@@ -1,0 +1,58 @@
+{
+  "pumiceTheme": 1,
+  "id": "copper-age",
+  "name": "Copper Age",
+  "author": "Pumice contributors",
+  "version": "1.0.0",
+  "description": "Fresh copper that turns to verdigris: warm buttons, green details.",
+  "license": "MIT",
+  "homepage": "https://github.com/Maxi23-1/pumice",
+  "modes": [
+    "dark",
+    "light"
+  ],
+  "style": "classic",
+  "seed": {
+    "accent": "#e0794a",
+    "tint": 0.5,
+    "contrast": 0.5,
+    "hue": 45
+  },
+  "tokens": {
+    "all": {
+      "--p-radius-s": "5px",
+      "--p-radius-m": "8px",
+      "--p-radius-l": "12px"
+    },
+    "dark": {
+      "--p-bg": "#14100d",
+      "--p-sheet": "#1c1713",
+      "--p-card": "#261f1a",
+      "--p-raise": "#322923",
+      "--p-line": "#3d3129",
+      "--p-line-strong": "#66513f",
+      "--p-ink": "#f7ede4",
+      "--p-ink-2": "#d3c0b0",
+      "--p-ink-3": "#ab9685",
+      "--p-accent-ink": "#2a1206",
+      "--p-ok": "#5fc2a0",
+      "--p-info": "#6bbfb0"
+    },
+    "light": {
+      "--p-bg": "#e9e4dc",
+      "--p-sheet": "#f5f1eb",
+      "--p-card": "#ffffff",
+      "--p-raise": "#eee8df",
+      "--p-line": "#ddd3c6",
+      "--p-line-strong": "#b9a48f",
+      "--p-accent": "#b4532a",
+      "--p-accent-ink": "#ffffff",
+      "--p-accent-text": "#9a4320",
+      "--p-ink": "#2b211a",
+      "--p-ink-2": "#5c4b3f",
+      "--p-ink-3": "#736052",
+      "--p-ok": "#1f7560",
+      "--p-info": "#22706a"
+    }
+  }
+}

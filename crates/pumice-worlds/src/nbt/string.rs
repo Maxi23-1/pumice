@@ -74,10 +74,7 @@ fn decode(b: &[u8]) -> String {
             0xC0..0xE0 => (cont(i + 1).map(|a| (c & 0x1F) << 6 | a), 2),
             0xE0..0xF0 => (cont(i + 1).zip(cont(i + 2)).map(|(a, d)| (c & 0x0F) << 12 | a << 6 | d), 3),
             // Not legal here, but some tools write plain UTF-8.
-            0xF0..0xF8 => (
-                cont(i + 1).zip(cont(i + 2)).zip(cont(i + 3)).map(|((a, d), e)| (c & 7) << 18 | a << 12 | d << 6 | e),
-                4,
-            ),
+            0xF0..0xF8 => (cont(i + 1).zip(cont(i + 2)).zip(cont(i + 3)).map(|((a, d), e)| (c & 7) << 18 | a << 12 | d << 6 | e), 4),
             _ => (None, 1),
         };
         match cp.and_then(|cp| if cp < 0x10000 { Some(Err(cp as u16)) } else { char::from_u32(cp).map(Ok) }) {

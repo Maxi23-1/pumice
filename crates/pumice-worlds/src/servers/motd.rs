@@ -227,7 +227,12 @@ mod tests {
         assert_eq!(m.plain, "Green bold plain red");
         assert_eq!(
             show(&m),
-            [("Green ", Some("#55ff55"), false), ("bold", Some("#55ff55"), true), (" plain ", None, false), ("red", Some("#ff5555"), false)]
+            [
+                ("Green ", Some("#55ff55"), false),
+                ("bold", Some("#55ff55"), true),
+                (" plain ", None, false),
+                ("red", Some("#ff5555"), false)
+            ]
         );
         let m = Motd::from_legacy("§l§x§F§f§0§0§1§1hex");
         assert_eq!(show(&m), [("hex", Some("#ff0011"), false)]);

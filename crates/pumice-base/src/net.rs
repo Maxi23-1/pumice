@@ -243,12 +243,7 @@ impl Net {
 
     /// Same as [`Self::get_text_cached`], with a hook to add headers such as an API key.
     /// Headers are not part of the cache key and are never stored.
-    pub async fn text_cached(
-        &self,
-        url: &str,
-        ttl: Duration,
-        with: impl Fn(RequestBuilder) -> RequestBuilder,
-    ) -> Result<String> {
+    pub async fn text_cached(&self, url: &str, ttl: Duration, with: impl Fn(RequestBuilder) -> RequestBuilder) -> Result<String> {
         let cached = self.db.cache_get(url)?;
         if let Some((text, _, true)) = &cached {
             return Ok(text.clone());
@@ -303,10 +298,7 @@ impl Net {
     pub async fn fetch_all_with(&self, items: Vec<Download>, task: &TaskCtx, verify: bool) -> Result<()> {
         let mut missing = fsx::blocking(move || {
             // Checking thousands of small asset files is quick, but not free: keep it off the runtime.
-            Ok(items
-                .into_iter()
-                .filter(|d| if verify { !d.is_intact() } else { !d.is_present() })
-                .collect::<Vec<_>>())
+            Ok(items.into_iter().filter(|d| if verify { !d.is_intact() } else { !d.is_present() }).collect::<Vec<_>>())
         })
         .await?;
         missing.sort_by(|a, b| a.dest.cmp(&b.dest));
@@ -342,8 +334,7 @@ impl Net {
                 Ok(()) => return Ok(()),
                 Err(e) => {
                     task.retreat(credited);
-                    let hopeless = d.urls.len() == 1
-                        && matches!(e.code, ErrorCode::NotFound | ErrorCode::AuthRequired | ErrorCode::Io);
+                    let hopeless = d.urls.len() == 1 && matches!(e.code, ErrorCode::NotFound | ErrorCode::AuthRequired | ErrorCode::Io);
                     tracing::debug!(%url, attempt, "download failed: {e}");
                     last = e;
                     if hopeless {
@@ -355,10 +346,7 @@ impl Net {
                 }
             }
         }
-        Err(last.context(format!(
-            "Downloading {}",
-            d.dest.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
-        )))
+        Err(last.context(format!("Downloading {}", d.dest.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())))
     }
 
     async fn fetch_once(&self, d: &Download, url: &str, task: &TaskCtx, credited: &mut u64) -> Result<()> {
@@ -473,8 +461,9 @@ impl Net {
         };
         if bad {
             let _ = tokio::fs::remove_file(&part).await;
-            return Err(Error::corrupt("The downloaded file does not match its checksum")
-                .hint("A proxy or antivirus may be changing downloads."));
+            return Err(
+                Error::corrupt("The downloaded file does not match its checksum").hint("A proxy or antivirus may be changing downloads.")
+            );
         }
         #[cfg(unix)]
         if d.executable {
@@ -482,10 +471,7 @@ impl Net {
             tokio::fs::set_permissions(&part, std::fs::Permissions::from_mode(0o755)).await?;
         }
         let (from, to) = (part, d.dest.clone());
-        fsx::blocking(move || {
-            fsx::rename_retry(&from, &to).with_ctx(|| format!("Finishing {}", to.display()))
-        })
-        .await
+        fsx::blocking(move || fsx::rename_retry(&from, &to).with_ctx(|| format!("Finishing {}", to.display()))).await
     }
 }
 

@@ -105,13 +105,18 @@ pub fn register(r: &mut Registry) {
         "Explain a crash in plain language, name the suspects and offer fixes. Looks at the last run unless told otherwise.",
         |ctx, p: CrashAnalyzeParams| async move { fsx::blocking(move || analyze(&ctx, &p)).await },
     );
-    r.add("crash.list", Scope::GameLogs, "List crash reports and JVM error files of an instance, newest first.", |ctx, p: CrashListParams| async move {
-        fsx::blocking(move || {
-            let id = ctx.instances.find(&p.instance)?.id.clone();
-            Ok(list(&ctx, &id))
-        })
-        .await
-    });
+    r.add(
+        "crash.list",
+        Scope::GameLogs,
+        "List crash reports and JVM error files of an instance, newest first.",
+        |ctx, p: CrashListParams| async move {
+            fsx::blocking(move || {
+                let id = ctx.instances.find(&p.instance)?.id.clone();
+                Ok(list(&ctx, &id))
+            })
+            .await
+        },
+    );
 }
 
 /// Where the last console lines of a run are kept. The JVM prints its own start-up errors there
@@ -206,7 +211,10 @@ impl LogFacts {
         }
         if self.loader.is_none()
             && l.contains("--fml.")
-            && let Some((name, r)) = l.split_once("--fml.neoForgeVersion, ").map(|(_, r)| ("NeoForge", r)).or_else(|| l.split_once("--fml.forgeVersion, ").map(|(_, r)| ("Forge", r)))
+            && let Some((name, r)) = l
+                .split_once("--fml.neoForgeVersion, ")
+                .map(|(_, r)| ("NeoForge", r))
+                .or_else(|| l.split_once("--fml.forgeVersion, ").map(|(_, r)| ("Forge", r)))
         {
             self.loader = Some(format!("{name} {}", r.split([',', ']']).next().unwrap_or_default().trim()));
         }
@@ -286,11 +294,16 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
         sources(ctx, id, p, row.as_ref())?
     };
     if files.is_empty() && row.is_none() && p.exit_code.is_none() {
-        return Err(Error::not_found("This instance has no crash report and no log yet").hint("Start the game once, or paste the text of the crash."));
+        return Err(Error::not_found("This instance has no crash report and no log yet")
+            .hint("Start the game once, or paste the text of the crash."));
     }
 
     let rules = engine::rule_set(ctx)?;
-    let mut input = Input { exit_code: p.exit_code.or(row.as_ref().and_then(|r| r.exit_code)), killed: row.as_ref().is_some_and(|r| r.killed), ..Default::default() };
+    let mut input = Input {
+        exit_code: p.exit_code.or(row.as_ref().and_then(|r| r.exit_code)),
+        killed: row.as_ref().is_some_and(|r| r.killed),
+        ..Default::default()
+    };
     if let Some(i) = &inst {
         input.mods = ModIndex::load(ctx, &i.id).unwrap_or_default();
         input.loader = i.loader.as_ref().map(|l| l.kind.as_str().to_string());
@@ -301,7 +314,9 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
     }
     // The console repeats the log; the same error must not count as two.
     let mut seen = std::collections::HashSet::new();
-    input.traces.retain(|t| seen.insert(t.trace.root().map(|r| (r.class.clone(), r.message.clone(), r.frames.first().map(|f| f.raw.clone())))));
+    input
+        .traces
+        .retain(|t| seen.insert(t.trace.root().map(|r| (r.class.clone(), r.message.clone(), r.frames.first().map(|f| f.raw.clone())))));
 
     let facts = key_facts(&input, facts, inst.as_deref());
     input.java = facts.java.as_deref().and_then(java_major);
@@ -319,9 +334,10 @@ pub fn analyze(ctx: &App, p: &CrashAnalyzeParams) -> Result<CrashAnalysis> {
     fallback(&input, &mut diagnoses, inst.as_deref());
     diagnoses.truncate(6);
 
-    let stack_trace = input.main_trace().map(|t| trim_trace(&t.trace)).unwrap_or_else(|| {
-        input.hs.as_ref().map(|h| h.frames.iter().take(20).cloned().collect::<Vec<_>>().join("\n")).unwrap_or_default()
-    });
+    let stack_trace = input
+        .main_trace()
+        .map(|t| trim_trace(&t.trace))
+        .unwrap_or_else(|| input.hs.as_ref().map(|h| h.frames.iter().take(20).cloned().collect::<Vec<_>>().join("\n")).unwrap_or_default());
     let mut a = CrashAnalysis {
         instance: inst.map(|i| i.id.clone()),
         session: row.map(|r| r.session),
@@ -395,7 +411,13 @@ fn key_facts(input: &Input, log: LogFacts, inst: Option<&Instance>) -> KeyFacts 
     let get = |k: &str| r.and_then(|r| r.detail(k)).filter(|s| !s.is_empty()).map(str::to_string);
     let root = input.main_trace().and_then(|t| t.trace.root());
     let gpu = r
-        .and_then(|r| r.sections.iter().flat_map(|s| &s.details).find(|(k, _)| k.starts_with("Graphics card #") && k.ends_with("name")).map(|(_, v)| v.clone()))
+        .and_then(|r| {
+            r.sections
+                .iter()
+                .flat_map(|s| &s.details)
+                .find(|(k, _)| k.starts_with("Graphics card #") && k.ends_with("name"))
+                .map(|(_, v)| v.clone())
+        })
         .or_else(|| get("Backend API"))
         .or(log.gpu);
     let count = r.map(|r| r.mods.len()).filter(|n| *n > 0).unwrap_or(input.mods.mods.iter().filter(|m| m.enabled).count());
@@ -419,8 +441,13 @@ fn key_facts(input: &Input, log: LogFacts, inst: Option<&Instance>) -> KeyFacts 
         time: r.map(|r| r.time.clone()).filter(|s| !s.is_empty()),
         mc_version: get("Minecraft Version").or(log.mc).or_else(|| inst.map(|i| i.mc_version.clone())),
         java: get("Java Version").or_else(|| hs.and_then(|h| h.java.clone())).or(log.java),
-        loader: log.loader.or_else(|| inst.and_then(|i| i.loader.as_ref()).map(|l| format!("{} {}", l.kind.as_str(), l.version).trim().to_string())),
-        max_memory_mb: up_to.or_else(|| get("JVM Flags").as_deref().and_then(xmx)).or_else(|| hs.and_then(|h| xmx(&h.command))).or(log.max_mb),
+        loader: log
+            .loader
+            .or_else(|| inst.and_then(|i| i.loader.as_ref()).map(|l| format!("{} {}", l.kind.as_str(), l.version).trim().to_string())),
+        max_memory_mb: up_to
+            .or_else(|| get("JVM Flags").as_deref().and_then(xmx))
+            .or_else(|| hs.and_then(|h| xmx(&h.command)))
+            .or(log.max_mb),
         memory,
         gpu,
         cpu: get("Processor Name").or_else(|| hs.and_then(|h| h.cpu.clone())),
@@ -507,11 +534,21 @@ fn fallback(input: &Input, out: &mut Vec<Diagnosis>, inst: Option<&Instance>) {
         all: vec![],
         any: vec![],
         none: vec![],
-        title: if known { text!("crash.modInTrace.title", "{mod} probably caused it") } else { text!("crash.unknown.title", "The cause is not clear") },
-        explanation: if known {
-            text!("crash.modInTrace.why", "The code of {mod} was running when the game stopped. That makes it the first suspect, although another mod may have confused it.")
+        title: if known {
+            text!("crash.modInTrace.title", "{mod} probably caused it")
         } else {
-            text!("crash.unknown.why", "This crash does not look like any that the launcher knows. If you use mods, let the launcher look for the guilty one. If not, repair the game files.")
+            text!("crash.unknown.title", "The cause is not clear")
+        },
+        explanation: if known {
+            text!(
+                "crash.modInTrace.why",
+                "The code of {mod} was running when the game stopped. That makes it the first suspect, although another mod may have confused it."
+            )
+        } else {
+            text!(
+                "crash.unknown.why",
+                "This crash does not look like any that the launcher knows. If you use mods, let the launcher look for the guilty one. If not, repair the game files."
+            )
         },
         suspects: vec![],
         fixes: {
@@ -605,7 +642,11 @@ fn markdown(a: &CrashAnalysis, input: &Input) -> String {
         mods = input.report.iter().flat_map(|r| &r.mods).map(|m| format!("{} {}", m.name, m.version)).collect();
     }
     if !mods.is_empty() {
-        s.push_str(&format!("\n<details><summary>{} mods</summary>\n\n{}\n\n</details>\n", mods.len(), mods.iter().take(400).map(|m| format!("- {m}")).collect::<Vec<_>>().join("\n")));
+        s.push_str(&format!(
+            "\n<details><summary>{} mods</summary>\n\n{}\n\n</details>\n",
+            mods.len(),
+            mods.iter().take(400).map(|m| format!("- {m}")).collect::<Vec<_>>().join("\n")
+        ));
     }
     redact(&s)
 }

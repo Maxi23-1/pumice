@@ -268,16 +268,13 @@ impl InstanceStore {
 
     pub fn list(&self) -> Vec<Arc<Instance>> {
         let mut v: Vec<_> = self.loaded(|m| m.values().cloned().collect());
-        v.sort_by(|a, b| {
-            b.last_played.unwrap_or(b.created_at).cmp(&a.last_played.unwrap_or(a.created_at)).then(a.name.cmp(&b.name))
-        });
+        v.sort_by(|a, b| b.last_played.unwrap_or(b.created_at).cmp(&a.last_played.unwrap_or(a.created_at)).then(a.name.cmp(&b.name)));
         v
     }
 
     pub fn get(&self, id: &str) -> Result<Arc<Instance>> {
-        self.loaded(|m| m.get(id).cloned()).ok_or_else(|| {
-            Error::not_found(format!("There is no instance called \"{id}\"")).key("error.instance.notFound")
-        })
+        self.loaded(|m| m.get(id).cloned())
+            .ok_or_else(|| Error::not_found(format!("There is no instance called \"{id}\"")).key("error.instance.notFound"))
     }
 
     /// Accept an id, or an exact name (case-insensitive). Used by the CLI.
@@ -285,8 +282,7 @@ impl InstanceStore {
         if let Ok(i) = self.get(id_or_name) {
             return Ok(i);
         }
-        let hits: Vec<_> =
-            self.loaded(|m| m.values().filter(|i| i.name.eq_ignore_ascii_case(id_or_name)).cloned().collect());
+        let hits: Vec<_> = self.loaded(|m| m.values().filter(|i| i.name.eq_ignore_ascii_case(id_or_name)).cloned().collect());
         match hits.as_slice() {
             [one] => Ok(one.clone()),
             [] => self.get(id_or_name),
@@ -390,8 +386,7 @@ mod tests {
 
     #[test]
     fn old_files_still_load() {
-        let i: Instance =
-            serde_json::from_str(r#"{"id":"a","name":"A","mcVersion":"1.8.9","createdAt":1,"future":true}"#).unwrap();
+        let i: Instance = serde_json::from_str(r#"{"id":"a","name":"A","mcVersion":"1.8.9","createdAt":1,"future":true}"#).unwrap();
         assert_eq!(i.java, JavaChoice::Auto);
         assert_eq!(i.overrides, Overrides::default());
     }

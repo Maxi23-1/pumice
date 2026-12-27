@@ -395,8 +395,9 @@ fn apply(ctx: &App, live: &Live, session: &str, moves: Vec<Move>) -> Result<()> 
 /// The folder of the world being left: the one whose `level.dat` was written last, provided that
 /// this happened during the visit. Works in every version, unlike the log.
 fn world_folder(ctx: &App, instance: &str, visit: i64) -> Result<Option<String>> {
-    let (kind, started): (String, i64) =
-        ctx.db.with(|c| Ok(c.query_row("SELECT kind, started_at FROM insight_visits WHERE id = ?1", [visit], |r| Ok((r.get(0)?, r.get(1)?)))?))?;
+    let (kind, started): (String, i64) = ctx
+        .db
+        .with(|c| Ok(c.query_row("SELECT kind, started_at FROM insight_visits WHERE id = ?1", [visit], |r| Ok((r.get(0)?, r.get(1)?)))?))?;
     if kind != "world" {
         return Ok(None);
     }
@@ -472,7 +473,8 @@ async fn game(ctx: &Ctx, live: &Arc<Live>, s: GameState, now: i64) -> Result<Opt
     let run = live.runs.lock().remove(&s.session);
     done?;
     let Some((run, _)) = run else { return Ok(None) };
-    let ended = Ended { session: s.session.clone(), instance: s.instance.clone(), crashed, killed: s.killed, ready_at: run.ready_at, ended_at: at };
+    let ended =
+        Ended { session: s.session.clone(), instance: s.instance.clone(), crashed, killed: s.killed, ready_at: run.ready_at, ended_at: at };
 
     let failed = crashed || s.exit_code.is_some_and(|c| c != 0) && !s.killed;
     let console = failed.then(|| run.console());
@@ -506,7 +508,8 @@ pub fn after_run(ctx: &App, e: &Ended, console: Option<String>) -> Result<()> {
                 let _ = std::fs::remove_file(p);
             }
         }
-        let p = crate::crash::CrashAnalyzeParams { instance: Some(e.instance.clone()), session: Some(e.session.clone()), ..Default::default() };
+        let p =
+            crate::crash::CrashAnalyzeParams { instance: Some(e.instance.clone()), session: Some(e.session.clone()), ..Default::default() };
         let a = crate::crash::analyze(ctx, &p)?;
         if let Some(d) = a.diagnoses.first().filter(|d| d.confidence >= 0.4) {
             ctx.db.with(|c| Ok(c.execute("UPDATE insight_sessions SET rule_id = ?2 WHERE session = ?1", (&e.session, &d.rule_id))?))?;

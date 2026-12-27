@@ -40,11 +40,17 @@ impl HsErr {
                     want_problem = true;
                 } else if c.contains("insufficient memory") {
                     h.insufficient_memory = true;
-                } else if h.signal.is_empty() && (c.starts_with("EXCEPTION_") || c.starts_with("SIG") || c.starts_with("Internal Error") || c.contains("(0x")) {
+                } else if h.signal.is_empty()
+                    && (c.starts_with("EXCEPTION_") || c.starts_with("SIG") || c.starts_with("Internal Error") || c.contains("(0x"))
+                {
                     h.signal = c.split([' ', '(']).next().unwrap_or(c).to_string();
                 } else if let Some(v) = c.strip_prefix("JRE version:") {
                     // `Java(TM) SE Runtime Environment (25.0.2+10) (build 25.0.2+10-LTS-69)`
-                    h.java = v.split('(').find(|p| p.starts_with(|c: char| c.is_ascii_digit())).and_then(|p| p.split(')').next()).map(str::to_string);
+                    h.java = v
+                        .split('(')
+                        .find(|p| p.starts_with(|c: char| c.is_ascii_digit()))
+                        .and_then(|p| p.split(')').next())
+                        .map(str::to_string);
                 }
                 continue;
             }

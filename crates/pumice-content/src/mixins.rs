@@ -231,7 +231,13 @@ fn patch_kind(annotation: &str) -> Option<PatchKind> {
         "Overwrite" => PatchKind::Overwrite,
         "Redirect" => PatchKind::Redirect,
         "Inject" => PatchKind::Inject,
-        "ModifyArg" | "ModifyArgs" | "ModifyVariable" | "ModifyConstant" | "ModifyExpressionValue" | "ModifyReturnValue" | "ModifyReceiver" => PatchKind::Modify,
+        "ModifyArg"
+        | "ModifyArgs"
+        | "ModifyVariable"
+        | "ModifyConstant"
+        | "ModifyExpressionValue"
+        | "ModifyReturnValue"
+        | "ModifyReceiver" => PatchKind::Modify,
         "WrapOperation" | "WrapWithCondition" | "WrapMethod" => PatchKind::Wrap,
         _ => return None,
     })
@@ -639,7 +645,11 @@ pub mod tests {
         if let Some(t) = at {
             values.push(("at", Element::Annotation(ann("Lx/At;", &[("target", Element::Text(t.into()))]))));
         }
-        Method { name: format!("h_{method}").replace(['(', ')'], ""), descriptor: "()V".into(), annotations: vec![ann(&format!("{INJ}{kind};"), &values)] }
+        Method {
+            name: format!("h_{method}").replace(['(', ')'], ""),
+            descriptor: "()V".into(),
+            annotations: vec![ann(&format!("{INJ}{kind};"), &values)],
+        }
     }
 
     fn overwrite(name: &str) -> Method {
@@ -665,11 +675,30 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mc = "Lnet/minecraft/class_310;";
         let p = |n: &str| dir.path().join(n);
-        mod_jar(&p("a.jar"), "a", &mixin_class("a/mixin/X", mc, vec![overwrite("method_1"), hook("Inject", "tick", None), hook("Redirect", "render", Some("foo()V"))]), Some(r#"{"mappings":{"a/mixin/X":{"tick":"Lnet/minecraft/class_310;method_2()V"}}}"#));
-        mod_jar(&p("b.jar"), "b", &mixin_class("b/mixin/X", mc, vec![overwrite("method_1"), hook("Inject", "method_2()V", None), hook("Redirect", "render", Some("bar()V"))]), None);
+        mod_jar(
+            &p("a.jar"),
+            "a",
+            &mixin_class(
+                "a/mixin/X",
+                mc,
+                vec![overwrite("method_1"), hook("Inject", "tick", None), hook("Redirect", "render", Some("foo()V"))],
+            ),
+            Some(r#"{"mappings":{"a/mixin/X":{"tick":"Lnet/minecraft/class_310;method_2()V"}}}"#),
+        );
+        mod_jar(
+            &p("b.jar"),
+            "b",
+            &mixin_class(
+                "b/mixin/X",
+                mc,
+                vec![overwrite("method_1"), hook("Inject", "method_2()V", None), hook("Redirect", "render", Some("bar()V"))],
+            ),
+            None,
+        );
         mod_jar(&p("c.jar"), "c", &mixin_class("c/mixin/X", mc, vec![hook("Inject", "method_1", None)]), None);
         mod_jar(&p("d.jar"), "d", &mixin_class("d/mixin/X", "Lother/Thing;", vec![overwrite("z")]), None);
-        let files: Vec<_> = ["a", "b", "c", "d"].iter().map(|n| (format!("mods/{n}.jar"), Arc::new(read_jar(&p(&format!("{n}.jar"))).unwrap()))).collect();
+        let files: Vec<_> =
+            ["a", "b", "c", "d"].iter().map(|n| (format!("mods/{n}.jar"), Arc::new(read_jar(&p(&format!("{n}.jar"))).unwrap()))).collect();
 
         let (mods, overlaps, pairs) = compare(&files, Some("fabric"));
         assert_eq!(mods.len(), 4);
@@ -684,7 +713,15 @@ pub mod tests {
 
     #[test]
     fn overloads_are_kept_apart() {
-        let p = |d: Option<&str>, k| Patch { target: "T".into(), method: "m".into(), descriptor: d.map(Into::into), kind: k, at: None, mixin: "X".into(), priority: 1000 };
+        let p = |d: Option<&str>, k| Patch {
+            target: "T".into(),
+            method: "m".into(),
+            descriptor: d.map(Into::into),
+            kind: k,
+            at: None,
+            mixin: "X".into(),
+            priority: 1000,
+        };
         let (a, b, c) = (p(Some("(I)V"), PatchKind::Overwrite), p(Some("(F)V"), PatchKind::Overwrite), p(None, PatchKind::Inject));
         let g = group(&[("a", &a), ("b", &b), ("c", &c)]);
         assert_eq!(g.len(), 2);

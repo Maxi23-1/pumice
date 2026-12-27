@@ -252,9 +252,7 @@ impl Pack {
                         }
                     }
                     other => {
-                        return Err(
-                            Error::unsupported(format!("The game cannot read {other} compression")).context(what())
-                        );
+                        return Err(Error::unsupported(format!("The game cannot read {other} compression")).context(what()));
                     }
                 }
             }
@@ -280,9 +278,7 @@ impl Pack {
             let (stem, ext) = lower.rsplit_once('.').unwrap_or((&lower, ""));
             !lower.contains('/')
                 && matches!(ext, "txt" | "md" | "")
-                && ["licen", "credit", "readme", "read me", "author", "copying", "terms", "about"]
-                    .iter()
-                    .any(|w| stem.contains(w))
+                && ["licen", "credit", "readme", "read me", "author", "copying", "terms", "about"].iter().any(|w| stem.contains(w))
         })
     }
 
@@ -292,10 +288,7 @@ impl Pack {
             let all: Vec<usize> = (0..self.entries.len())
                 .filter(|&i| {
                     let p = &self.entries[i].path;
-                    p.ends_with(".png")
-                        && !p.ends_with("_n.png")
-                        && !p.ends_with("_s.png")
-                        && dirs.iter().any(|d| p.contains(d))
+                    p.ends_with(".png") && !p.ends_with("_n.png") && !p.ends_with("_s.png") && dirs.iter().any(|d| p.contains(d))
                 })
                 .collect();
             all.iter().step_by((all.len() / 48).max(1)).copied().collect()
@@ -330,9 +323,8 @@ fn list_zip(path: &Path) -> Result<(Listing, File)> {
     let name = || path.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let file = File::open(path).with_ctx(|| format!("Opening {}", path.display()))?;
     let len = file.metadata()?.len();
-    let archive = zip::ZipArchive::new(At::new(&file, len)).map_err(|e| {
-        Error::corrupt(format!("{} is not a valid zip file ({e})", name())).hint("Download the pack again.")
-    })?;
+    let archive = zip::ZipArchive::new(At::new(&file, len))
+        .map_err(|e| Error::corrupt(format!("{} is not a valid zip file ({e})", name())).hint("Download the pack again."))?;
     if archive.len() > MAX_ENTRIES {
         return Err(Error::corrupt(format!("{} lists too many files", name())));
     }
@@ -467,18 +459,14 @@ impl Seek for At<'_> {
 /// The folder that really holds the pack. Checked before walking, so that choosing a whole drive
 /// by mistake fails at once.
 fn folder_root(path: &Path) -> Result<PathBuf> {
-    let looks_right = |p: &Path| {
-        ["pack.mcmeta", "assets", "pack.txt", "terrain.png", "manifest.json"].iter().any(|n| p.join(n).exists())
-    };
+    let looks_right = |p: &Path| ["pack.mcmeta", "assets", "pack.txt", "terrain.png", "manifest.json"].iter().any(|n| p.join(n).exists());
     if looks_right(path) {
         return Ok(path.to_path_buf());
     }
-    let mut inner: Vec<PathBuf> =
-        std::fs::read_dir(path)?.flatten().map(|e| e.path()).filter(|p| p.is_dir() && looks_right(p)).collect();
+    let mut inner: Vec<PathBuf> = std::fs::read_dir(path)?.flatten().map(|e| e.path()).filter(|p| p.is_dir() && looks_right(p)).collect();
     inner.sort();
     inner.into_iter().next().ok_or_else(|| {
-        Error::invalid(format!("{} is not a resource pack", path.display()))
-            .hint("Choose the folder that contains pack.mcmeta.")
+        Error::invalid(format!("{} is not a resource pack", path.display())).hint("Choose the folder that contains pack.mcmeta.")
     })
 }
 
@@ -530,17 +518,14 @@ fn find_root(entries: &[Entry], problems: &mut Vec<String>) -> (String, Layout) 
         }
         return (first.to_string(), Layout::Resource);
     }
-    let mut assets: Vec<&str> = entries
-        .iter()
-        .filter(|e| !e.path.starts_with("__MACOSX/"))
-        .filter_map(|e| {
-            if e.path.starts_with("assets/") {
-                Some("")
-            } else {
-                e.path.split_once("/assets/").map(|(d, _)| &e.path[..=d.len()])
-            }
-        })
-        .collect();
+    let mut assets: Vec<&str> =
+        entries
+            .iter()
+            .filter(|e| !e.path.starts_with("__MACOSX/"))
+            .filter_map(|e| {
+                if e.path.starts_with("assets/") { Some("") } else { e.path.split_once("/assets/").map(|(d, _)| &e.path[..=d.len()]) }
+            })
+            .collect();
     assets.sort_by_key(|d| (d.matches('/').count(), *d));
     if let Some(dir) = assets.first() {
         return (dir.to_string(), Layout::Resource);
@@ -698,9 +683,7 @@ mod tests {
                 assert_eq!(p.resolve(path, t), Some(*i), "both ways of looking agree");
             }
             v.iter()
-                .map(|(n, i)| {
-                    (n.trim_start_matches("assets/minecraft/").into(), String::from_utf8(p.read(*i).unwrap()).unwrap())
-                })
+                .map(|(n, i)| (n.trim_start_matches("assets/minecraft/").into(), String::from_utf8(p.read(*i).unwrap()).unwrap()))
                 .collect()
         };
         let own = |l: &[(&str, &str)]| l.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();

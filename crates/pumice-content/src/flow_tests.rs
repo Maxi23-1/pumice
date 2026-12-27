@@ -90,7 +90,14 @@ impl Fake {
             game_versions: vec![mc.into()],
             loaders: vec![loader.into()],
             environment: None,
-            files: vec![VersionFile { url: Some(format!("{}/{name}", self.base)), name, size, primary: true, sha1: Some(sha1), ..Default::default() }],
+            files: vec![VersionFile {
+                url: Some(format!("{}/{name}", self.base)),
+                name,
+                size,
+                primary: true,
+                sha1: Some(sha1),
+                ..Default::default()
+            }],
             dependencies: deps
                 .iter()
                 .map(|(kind, p)| Dependency { kind: *kind, project_id: Some(p.to_string()), version_id: None, name: None, url: None })
@@ -109,8 +116,14 @@ impl Source for Fake {
     }
     fn info(&self, _: &Ctx) -> SourceInfo {
         SourceInfo {
-            id: self.id.into(), name: self.id.into(), website: String::new(), status: SourceStatus::Ready, kinds: vec![ContentKind::Datapack],
-            search_url: String::new(), reason: None, plugin: true,
+            id: self.id.into(),
+            name: self.id.into(),
+            website: String::new(),
+            status: SourceStatus::Ready,
+            kinds: vec![ContentKind::Datapack],
+            search_url: String::new(),
+            reason: None,
+            plugin: true,
         }
     }
     fn download_hosts(&self) -> Vec<String> {
@@ -210,7 +223,10 @@ async fn installs_with_dependencies() {
     let inst = ctx.instances.get("i").unwrap();
     let (plan, _) = resolve::plan(&ctx, &inst, &[want("fake", "main")], false).await.unwrap();
     let steps: Vec<_> = plan.steps.iter().map(|s| (s.version_id.as_str(), s.reason)).collect();
-    assert_eq!(steps, [("main@1.0.0", StepReason::Requested), ("liba@1.0.0", StepReason::Dependency), ("libb@2.0.0", StepReason::Dependency)]);
+    assert_eq!(
+        steps,
+        [("main@1.0.0", StepReason::Requested), ("liba@1.0.0", StepReason::Dependency), ("libb@2.0.0", StepReason::Dependency)]
+    );
     assert_eq!(plan.steps[2].required_by, ["main", "liba"]);
     assert_eq!(plan.optional[0].project_id, "extra");
     assert!(plan.problems.is_empty() && plan.download_size > 0);
@@ -235,12 +251,25 @@ async fn installs_with_dependencies() {
     assert!(mods(&ctx).contains(&"liba-1.0.0.jar".to_string()));
 
     // Removing the only users leaves the libraries over, even though they need each other.
-    let r = manage::remove(&ctx, manage::RemoveParams {
-        instance: "i".into(), paths: vec!["mods/main-1.0.0.jar".into(), "mods/other-1.0.0.jar".into()], orphans: false, dry_run: true,
-    }).await.unwrap();
+    let r = manage::remove(
+        &ctx,
+        manage::RemoveParams {
+            instance: "i".into(),
+            paths: vec!["mods/main-1.0.0.jar".into(), "mods/other-1.0.0.jar".into()],
+            orphans: false,
+            dry_run: true,
+        },
+    )
+    .await
+    .unwrap();
     assert_eq!(r.orphans.len(), 2, "a circle does not keep itself alive");
     std::fs::remove_file(ctx.paths.game_dir("i").join("mods/libb-2.0.0.jar")).unwrap();
-    let r = manage::remove(&ctx, manage::RemoveParams { instance: "i".into(), paths: vec!["mods/liba-1.0.0.jar".into()], orphans: false, dry_run: true }).await.unwrap();
+    let r = manage::remove(
+        &ctx,
+        manage::RemoveParams { instance: "i".into(), paths: vec!["mods/liba-1.0.0.jar".into()], orphans: false, dry_run: true },
+    )
+    .await
+    .unwrap();
     assert_eq!(r.needed_by.len(), 2);
 }
 
@@ -310,7 +339,10 @@ async fn updates_keep_the_state() {
 
     let r = manage::check_updates(&ctx, manage::CheckUpdatesParams { instance: "i".into(), paths: vec![] }).await.unwrap();
     assert_eq!(r.checked, 3);
-    assert_eq!(r.updates.iter().map(|u| (u.version.id.as_str(), u.pinned)).collect::<Vec<_>>(), [("off@2.0", false), ("on@2.0", false), ("pinned@2.0", true)]);
+    assert_eq!(
+        r.updates.iter().map(|u| (u.version.id.as_str(), u.pinned)).collect::<Vec<_>>(),
+        [("off@2.0", false), ("on@2.0", false), ("pinned@2.0", true)]
+    );
 
     let inst = ctx.instances.get("i").unwrap();
     manage::update_now(&ctx, &inst, vec![], &TaskCtx::silent()).await.unwrap();
@@ -325,7 +357,11 @@ async fn updates_keep_the_state() {
     assert!(scan::scan(&ctx, "i").await.unwrap().get("mods/pinned-2.0.jar").unwrap().pinned);
 
     // Back to an old one, through the task.
-    let t = manage::switch_version(&ctx, manage::SwitchVersionParams { instance: "i".into(), path: "mods/on-2.0.jar".into(), version_id: "on@0.9".into() }).unwrap();
+    let t = manage::switch_version(
+        &ctx,
+        manage::SwitchVersionParams { instance: "i".into(), path: "mods/on-2.0.jar".into(), version_id: "on@0.9".into() },
+    )
+    .unwrap();
     ctx.tasks.wait_ok(&t.id).await.unwrap();
     assert!(mods(&ctx).contains(&"on-0.9.jar".to_string()) && !mods(&ctx).contains(&"on-2.0.jar".to_string()));
 }
@@ -373,7 +409,10 @@ async fn local_files_of_every_kind() {
     assert_eq!(r.iter().map(|x| x.outcome).collect::<Vec<_>>(), [Installed, Installed, Handoff, Handoff, Failed, Installed]);
     assert_eq!(r[2].method.as_deref(), Some("worlds.import"));
     let lock = scan::scan(&ctx, "i").await.unwrap();
-    assert_eq!(lock.entries.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["mods/mod.jar", "resourcepacks/Textures", "shaderpacks/shader.zip"]);
+    assert_eq!(
+        lock.entries.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(),
+        ["mods/mod.jar", "resourcepacks/Textures", "shaderpacks/shader.zip"]
+    );
 
     // A newer file of the same mod replaces it.
     fabric_jar(&d.join("mod-2.jar"), "x", "2", "");
@@ -413,7 +452,10 @@ async fn one_broken_source_does_not_spoil_a_search() {
     assert_eq!((r.hits.len(), r.next), (10, None));
     let r = search("", None, 1).await.unwrap();
     assert!(r.hits.is_empty());
-    assert_eq!((r.providers[0].filtered_here.clone(), r.providers[0].ignored.clone()), (vec![Filter::MinDownloads], vec![Filter::Language]));
+    assert_eq!(
+        (r.providers[0].filtered_here.clone(), r.providers[0].ignored.clone()),
+        (vec![Filter::MinDownloads], vec![Filter::Language])
+    );
     let r = search("fail", None, 0).await.unwrap();
     assert!(r.hits.is_empty() && r.providers[0].error.is_some());
 }

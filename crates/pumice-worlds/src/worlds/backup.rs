@@ -275,8 +275,7 @@ mod tests {
         let w = testing::old_world(&ctx, &id, "w");
         ctx.settings.set_module("worlds", &WorldSettings { keep_backups: 2, ..Default::default() }).unwrap();
         let named = create(&ctx, &w, BackupReason::Manual, Some("before the dragon".into()), &t).unwrap();
-        let ids: Vec<_> =
-            (0..4).map(|_| create(&ctx, &w, BackupReason::Manual, None, &t).unwrap().id).collect();
+        let ids: Vec<_> = (0..4).map(|_| create(&ctx, &w, BackupReason::Manual, None, &t).unwrap().id).collect();
         let left: Vec<_> = list(&ctx, &id, Some("w")).unwrap().into_iter().map(|b| b.id).collect();
         assert_eq!(left.len(), 3);
         assert!(left.contains(&named.id) && left.contains(&ids[3]) && left.contains(&ids[2]));

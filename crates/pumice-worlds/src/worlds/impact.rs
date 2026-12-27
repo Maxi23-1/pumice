@@ -478,9 +478,11 @@ pub fn scan(ctx: &App, instance: &str, p: &ImpactParams, task: &TaskCtx) -> Resu
         }
         r.players = carriers.len();
         r.chunks = chunks.len();
-        r.dimensions = w.dimensions().into_iter().map(|d| d.id).filter(|d| d.split_once(':').is_some_and(|(ns, _)| wanted.contains(ns))).collect();
+        r.dimensions =
+            w.dimensions().into_iter().map(|d| d.id).filter(|d| d.split_once(':').is_some_and(|(ns, _)| wanted.contains(ns))).collect();
         let step = (chunks.len() / 5).max(1);
-        r.places = chunks.iter().step_by(step).take(5).map(|(d, x, z)| Place { dimension: d.to_string(), x: x * 16 + 8, z: z * 16 + 8 }).collect();
+        r.places =
+            chunks.iter().step_by(step).take(5).map(|(d, x, z)| Place { dimension: d.to_string(), x: x * 16 + 8, z: z * 16 + 8 }).collect();
         (r.blocks, r.entities, r.items, r.biomes) = (top(b), top(e), top(it), top(m));
         if r.chunks > 0 || r.players > 0 || !r.dimensions.is_empty() {
             report.worlds.push(r);
@@ -544,7 +546,17 @@ mod tests {
     fn owned_namespaces_only() {
         let d = tempfile::tempdir().unwrap();
         let f = d.path().join("mods/create.jar");
-        jar(&f, &["assets/create/blockstates/shaft.json", "assets/minecraft/lang/en_us.json", "assets/jei/textures/x.png", "data/c/tags/a.json", "data/create_dim/dimension/x.json", "a.class"]);
+        jar(
+            &f,
+            &[
+                "assets/create/blockstates/shaft.json",
+                "assets/minecraft/lang/en_us.json",
+                "assets/jei/textures/x.png",
+                "data/c/tags/a.json",
+                "data/create_dim/dimension/x.json",
+                "a.class",
+            ],
+        );
         assert_eq!(namespaces_of(&f).unwrap().into_iter().collect::<Vec<_>>(), ["create", "create_dim"]);
     }
 

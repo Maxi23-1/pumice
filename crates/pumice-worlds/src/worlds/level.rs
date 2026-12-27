@@ -245,10 +245,7 @@ pub fn details(ctx: &App, w: &World) -> Result<WorldDetails> {
             .or_else(|| d.bool("DifficultyLocked"))
             .unwrap_or(false),
         time,
-        day_time: clocks
-            .and_then(|c| c.compound(OVERWORLD)?.int("total_ticks"))
-            .or_else(|| d.int("DayTime"))
-            .or(time),
+        day_time: clocks.and_then(|c| c.compound(OVERWORLD)?.int("total_ticks")).or_else(|| d.int("DayTime")).or(time),
         raining: weather.bool("raining").unwrap_or(false),
         thundering: weather.bool("thundering").unwrap_or(false),
         spawn: spawn(d),
@@ -323,8 +320,7 @@ fn players(ctx: &App, w: &World, d: &Compound) -> Vec<WorldPlayer> {
         name: String,
         uuid: String,
     }
-    let names: Vec<Cached> =
-        fsx::read_json_opt(&ctx.paths.game_dir(&w.instance).join("usercache.json")).ok().flatten().unwrap_or_default();
+    let names: Vec<Cached> = fsx::read_json_opt(&ctx.paths.game_dir(&w.instance).join("usercache.json")).ok().flatten().unwrap_or_default();
     let owner = owner_id(d);
     let make = |id: Option<String>, p: &Compound, seen: Option<i64>, is_owner: bool| WorldPlayer {
         name: id.as_ref().and_then(|id| names.iter().find(|c| c.uuid.eq_ignore_ascii_case(id)).map(|c| c.name.clone())),
@@ -405,9 +401,7 @@ pub(super) fn edit_level(ctx: &App, w: &World, label: &str, f: impl FnOnce(&mut 
 }
 
 fn edit_side(ctx: &App, w: &World, name: &str, label: &str, f: impl FnOnce(&mut Compound) -> Result<()>) -> Result<()> {
-    Located::in_world(w.clone(), side_path(w, name), None)
-        .edit(ctx, label, |doc| f(doc.compound_mut()?.compound_or_new("data")))
-        .map(drop)
+    Located::in_world(w.clone(), side_path(w, name), None).edit(ctx, label, |doc| f(doc.compound_mut()?.compound_or_new("data"))).map(drop)
 }
 
 pub fn rename(ctx: &App, w: &World, name: &str) -> Result<()> {

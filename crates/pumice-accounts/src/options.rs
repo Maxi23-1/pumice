@@ -12,8 +12,7 @@ impl Options {
     pub fn parse(bytes: &[u8]) -> Self {
         // The game writes the line endings of the platform.
         let windows = if bytes.is_empty() { cfg!(windows) } else { bytes.windows(2).any(|w| w == b"\r\n") };
-        let mut lines: Vec<Vec<u8>> =
-            bytes.split(|b| *b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l).to_vec()).collect();
+        let mut lines: Vec<Vec<u8>> = bytes.split(|b| *b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l).to_vec()).collect();
         if lines.last().is_some_and(Vec::is_empty) {
             lines.pop();
         }
@@ -91,8 +90,7 @@ mod tests {
 
     #[test]
     fn other_lines_survive() {
-        let before =
-            b"version:3955\r\nfov:0.5\r\nresourcePacks:[\"vanilla\",\"file/Faithful.zip\"]\r\nkey_x:a:b\r\nodd\xff\r\n";
+        let before = b"version:3955\r\nfov:0.5\r\nresourcePacks:[\"vanilla\",\"file/Faithful.zip\"]\r\nkey_x:a:b\r\nodd\xff\r\n";
         let mut o = Options::parse(before);
         assert_eq!(o.render(), before);
         assert_eq!(o.get("key_x"), Some("a:b"));

@@ -53,8 +53,7 @@ fn dir_bytes(dim: &Dimension) -> u64 {
 }
 
 pub fn stats(dim: &Dimension, detailed: bool) -> DimensionStats {
-    let mut s =
-        DimensionStats { id: dim.id.clone(), chunks: 0, bytes: dir_bytes(dim), last_saved: None, regions: vec![] };
+    let mut s = DimensionStats { id: dim.id.clone(), chunks: 0, bytes: dir_bytes(dim), last_saved: None, regions: vec![] };
     for (x, z, path) in regions(dim) {
         let opened = Region::open(&path);
         let chunks = opened.as_ref().map_or(0, |r| r.chunks().count());
@@ -158,11 +157,7 @@ pub(super) fn plan(ctx: &App, w: &World, p: &PruneParams, task: &TaskCtx) -> Res
     let marks = level::landmarks(ctx, w)?;
     let radius = i64::from(p.keep_radius.unwrap_or(12));
     let limit = i64::from(p.max_inhabited_secs) * 20;
-    let dims = if p.dimensions.is_empty() {
-        w.dimensions()
-    } else {
-        p.dimensions.iter().map(|d| w.dimension(d)).collect::<Result<_>>()?
-    };
+    let dims = if p.dimensions.is_empty() { w.dimensions() } else { p.dimensions.iter().map(|d| w.dimension(d)).collect::<Result<_>>()? };
     let mut out = PruneResult { dry_run: p.dry_run, ..Default::default() };
     let mut plans = vec![];
     let all: Vec<_> = dims.iter().map(regions).collect();
@@ -249,8 +244,7 @@ pub fn remove(dim: &Dimension, chunks: &[(i32, i32)], task: &TaskCtx) -> Result<
                 continue;
             }
             let r = Region::open(&path)?;
-            let present: BTreeMap<_, _> =
-                r.chunks().filter(|c| gone.contains(&(c.x, c.z))).map(|c| ((c.x, c.z), None)).collect();
+            let present: BTreeMap<_, _> = r.chunks().filter(|c| gone.contains(&(c.x, c.z))).map(|c| ((c.x, c.z), None)).collect();
             if !present.is_empty() {
                 freed += r.write(present)?.max(0) as u64;
             }

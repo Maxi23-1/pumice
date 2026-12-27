@@ -20,18 +20,32 @@ fn params(v: Value) -> SearchParams {
 async fn live_modrinth_catalogue() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = app(dir.path(), Some(LoaderKind::Fabric));
-    let r = search::search(&ctx, params(json!({"query": "sodium", "gameVersions": ["1.20.1"], "loaders": ["fabric"], "environment": "client", "openSource": false}))).await.unwrap();
+    let r = search::search(
+        &ctx,
+        params(json!({"query": "sodium", "gameVersions": ["1.20.1"], "loaders": ["fabric"], "environment": "client", "openSource": false})),
+    )
+    .await
+    .unwrap();
     assert_eq!(r.hits[0].project_id, "AANobbMI");
     assert!(r.providers[0].error.is_none() && r.next.is_some());
     let r = search::search(&ctx, params(json!({"sort": "downloads", "dependsOn": "fabric-api", "excludeCategories": ["library"], "maxSize": 2000000, "noDependencies": false, "limit": 10}))).await.unwrap();
-    assert!(!r.hits.is_empty() && r.hits.iter().all(|h| h.size.is_some_and(|s| s <= 2_000_000) && !h.categories.iter().any(|c| c == "library")));
+    assert!(
+        !r.hits.is_empty() && r.hits.iter().all(|h| h.size.is_some_and(|s| s <= 2_000_000) && !h.categories.iter().any(|c| c == "library"))
+    );
     eprintln!("depends on fabric-api: {} of {}", r.hits.len(), r.providers[0].total);
-    let r = search::search(&ctx, params(json!({"kind": "shaderpack", "shaderLoaders": ["iris"], "performance": ["low"], "licenses": [], "limit": 5}))).await.unwrap();
+    let r = search::search(
+        &ctx,
+        params(json!({"kind": "shaderpack", "shaderLoaders": ["iris"], "performance": ["low"], "licenses": [], "limit": 5})),
+    )
+    .await
+    .unwrap();
     assert!(!r.hits.is_empty() && r.hits.iter().all(|h| h.performance == Some(PerformanceImpact::Low)));
 
     let p = modrinth::project(&ctx, "iris").await.unwrap();
     assert!(!p.body.is_empty() && !p.team.is_empty() && !p.links.is_empty() && !p.gallery.is_empty());
-    let v = search::versions(&ctx, serde_json::from_value(json!({"provider": "modrinth", "projectId": "iris", "instance": "i"})).unwrap()).await.unwrap();
+    let v = search::versions(&ctx, serde_json::from_value(json!({"provider": "modrinth", "projectId": "iris", "instance": "i"})).unwrap())
+        .await
+        .unwrap();
     assert!(v.recommended.is_some() && v.compatible.len() < v.versions.len());
     assert!(!search::categories(&ctx, serde_json::from_value(json!({"kind": "shaderpack"})).unwrap()).await.unwrap().is_empty());
     assert!(!source::get(&ctx, "modrinth").unwrap().changelog(&ctx, "AANobbMI", "P6SEPTir").await.unwrap().is_empty());
@@ -68,7 +82,13 @@ async fn live_modrinth_install_and_analyse() {
     let m = mixins::report(&ctx, serde_json::from_value(json!({"instance": "i"})).unwrap()).await.unwrap();
     eprintln!("{} mods with mixins, {} shared classes, {} ms", m.mods.len(), m.overlaps.len(), m.elapsed_ms);
     for o in m.overlaps.iter().take(4) {
-        eprintln!("  {} {:?} {:?} {:?}", o.label, o.risk, o.mods, o.methods.iter().take(2).map(|m| (&m.method, m.risk)).collect::<Vec<_>>());
+        eprintln!(
+            "  {} {:?} {:?} {:?}",
+            o.label,
+            o.risk,
+            o.mods,
+            o.methods.iter().take(2).map(|m| (&m.method, m.risk)).collect::<Vec<_>>()
+        );
     }
     assert!(m.mods.iter().any(|x| x.id == "sodium") && !m.overlaps.is_empty() && m.skipped.is_empty());
     assert!(shaders::support(&ctx, shaders::ShaderParams { instance: "i".into() }).await.unwrap().ready);
@@ -81,7 +101,10 @@ async fn live_modrinth_install_and_analyse() {
     assert!(r.unknown.is_empty() && r.errors.is_empty(), "{r:?}");
     let u = manage::check_updates(&ctx, manage::CheckUpdatesParams { instance: "i".into(), paths: vec![] }).await.unwrap();
     // Iris asks for one exact Sodium, which need not be the newest.
-    assert!(u.updates.iter().all(|x| x.name == "Sodium" && x.version.changelog.is_none()) && u.errors.is_empty() && u.checked == 7, "{u:?}");
+    assert!(
+        u.updates.iter().all(|x| x.name == "Sodium" && x.version.changelog.is_none()) && u.errors.is_empty() && u.checked == 7,
+        "{u:?}"
+    );
 }
 
 /// The vector of the research document: the JEI jar on Modrinth and its fingerprint on CurseForge.
@@ -101,7 +124,12 @@ async fn live_murmur2_vector() {
 async fn live_hangar() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = app(dir.path(), None);
-    let r = search::search(&ctx, params(json!({"kind": "plugin", "providers": ["hangar"], "query": "viaversion", "loaders": ["paper"], "gameVersions": ["1.21.1"]}))).await.unwrap();
+    let r = search::search(
+        &ctx,
+        params(json!({"kind": "plugin", "providers": ["hangar"], "query": "viaversion", "loaders": ["paper"], "gameVersions": ["1.21.1"]})),
+    )
+    .await
+    .unwrap();
     let via = r.hits.iter().find(|h| h.slug == "ViaVersion").expect("ViaVersion is on Hangar");
     let h = hangar::Hangar;
     let p = h.project(&ctx, &via.project_id).await.unwrap();

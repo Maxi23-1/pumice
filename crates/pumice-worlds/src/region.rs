@@ -378,21 +378,13 @@ mod lz4 {
         let round = |a: u32, w: u32| a.wrapping_add(w.wrapping_mul(P[1])).rotate_left(13).wrapping_mul(P[0]);
         let (stripes, tail) = data.as_chunks::<16>();
         let mut h = if data.len() >= 16 {
-            let mut v = [
-                seed.wrapping_add(P[0]).wrapping_add(P[1]),
-                seed.wrapping_add(P[1]),
-                seed,
-                seed.wrapping_sub(P[0]),
-            ];
+            let mut v = [seed.wrapping_add(P[0]).wrapping_add(P[1]), seed.wrapping_add(P[1]), seed, seed.wrapping_sub(P[0])];
             for s in stripes {
                 for (lane, w) in v.iter_mut().zip(s.as_chunks::<4>().0) {
                     *lane = round(*lane, u32::from_le_bytes(*w));
                 }
             }
-            v[0].rotate_left(1)
-                .wrapping_add(v[1].rotate_left(7))
-                .wrapping_add(v[2].rotate_left(12))
-                .wrapping_add(v[3].rotate_left(18))
+            v[0].rotate_left(1).wrapping_add(v[1].rotate_left(7)).wrapping_add(v[2].rotate_left(12)).wrapping_add(v[3].rotate_left(18))
         } else {
             seed.wrapping_add(P[4])
         };

@@ -82,27 +82,60 @@ pub enum QuickPlay {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Event {
     /// A task changed state or progressed. Throttled to 10 updates per second per task.
-    Task { task: TaskInfo },
+    Task {
+        task: TaskInfo,
+    },
     /// Instances were added, removed or edited. Empty list means "reload everything".
-    InstancesChanged { ids: Vec<String> },
+    InstancesChanged {
+        ids: Vec<String>,
+    },
     /// Mods, packs, shaders or data packs of an instance changed.
-    ContentChanged { instance: String },
-    WorldsChanged { instance: String },
-    ServersChanged { instance: Option<String> },
+    ContentChanged {
+        instance: String,
+    },
+    WorldsChanged {
+        instance: String,
+    },
+    ServersChanged {
+        instance: Option<String>,
+    },
     ScreenshotsChanged,
     AccountsChanged,
     SettingsChanged,
     ThemesChanged,
     PluginsChanged,
-    HostingChanged { server: String },
-    Game { state: GameState },
+    HostingChanged {
+        server: String,
+    },
+    Game {
+        state: GameState,
+    },
     /// Batched log lines of a running game.
-    GameLog { session: String, instance: String, lines: Arc<Vec<LogLine>> },
+    GameLog {
+        session: String,
+        instance: String,
+        lines: Arc<Vec<LogLine>>,
+    },
     /// One-second samples of a running game.
-    GameMetrics { session: String, instance: String, cpu: f32, rss: u64, heap_used: Option<u64>, heap_max: Option<u64> },
-    Notice { level: LogLevel, title: Text, body: Option<Text>, action: Option<NoticeAction> },
+    GameMetrics {
+        session: String,
+        instance: String,
+        cpu: f32,
+        rss: u64,
+        heap_used: Option<u64>,
+        heap_max: Option<u64>,
+    },
+    Notice {
+        level: LogLevel,
+        title: Text,
+        body: Option<Text>,
+        action: Option<NoticeAction>,
+    },
     /// Anything that does not deserve its own variant.
-    Custom { topic: String, payload: Value },
+    Custom {
+        topic: String,
+        payload: Value,
+    },
 }
 
 /// A button on a notification that calls an API method.

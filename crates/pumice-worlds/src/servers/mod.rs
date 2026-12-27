@@ -171,11 +171,7 @@ async fn ping_one(ctx: &App, address: &str, protocol: Option<i32>, inline: bool)
 }
 
 /// Run an edit and return the new list.
-async fn change(
-    ctx: Ctx,
-    instance: String,
-    f: impl FnOnce(&App, &str) -> Result<()> + Send + 'static,
-) -> Result<Vec<ServerEntry>> {
+async fn change(ctx: Ctx, instance: String, f: impl FnOnce(&App, &str) -> Result<()> + Send + 'static) -> Result<Vec<ServerEntry>> {
     fsx::blocking(move || {
         let id = ctx.instances.find(&instance)?.id.clone();
         f(&ctx, &id)?;

@@ -193,17 +193,10 @@ impl<'a> Resolver<'a> {
                 let below = filters.iter().find(|(_, p)| p.meta.filters.iter().any(|f| f.hides(path))).map(|(i, _)| *i);
                 let candidates = group
                     .iter()
-                    .map(|&(_, source, entry)| Candidate {
-                        source,
-                        entry,
-                        hidden: below.is_some_and(|b| source > b),
-                        same: true,
-                    })
+                    .map(|&(_, source, entry)| Candidate { source, entry, hidden: below.is_some_and(|b| source > b), same: true })
                     .collect();
                 let kind = match paths::merge_kind(path, major) {
-                    MergeKind::ItemDefinition | MergeKind::ItemOverrides if !settings.combine_items => {
-                        MergeKind::Override
-                    }
+                    MergeKind::ItemDefinition | MergeKind::ItemOverrides if !settings.combine_items => MergeKind::Override,
                     MergeKind::Splashes if !settings.combine_splashes => MergeKind::Override,
                     kind => kind,
                 };
@@ -359,9 +352,7 @@ impl<'a> Resolver<'a> {
         for (i, base, _) in list {
             let (a, b) = (&out.assets[i], &out.assets[base]);
             // A rule written for the companion itself is a decision of the user.
-            if matches!(a.outcome, Outcome::Out(LeftOut::Excluded | LeftOut::Junk))
-                || (a.rule.is_some() && a.rule != b.rule)
-            {
+            if matches!(a.outcome, Outcome::Out(LeftOut::Excluded | LeftOut::Junk)) || (a.rule.is_some() && a.rule != b.rule) {
                 continue;
             }
             let next = match b.outcome {
@@ -430,28 +421,20 @@ impl<'a> Resolver<'a> {
     fn check_set(&self, out: &Resolved, a: &Asset, source: usize) -> Option<Vec<Moved>> {
         let (dir, name) = a.path.rsplit_once('/')?;
         let text = self.read(source, a.candidate(source)?.entry).ok()?;
-        let (tiles, movable) =
-            set_files(&lenient::decode(&text), name.trim_end_matches(".properties"), a.path.contains("/cit/"));
+        let (tiles, movable) = set_files(&lenient::decode(&text), name.trim_end_matches(".properties"), a.path.contains("/cit/"));
         let own = |path: &str| -> Option<(&Asset, usize)> {
             let asset = out.find(path)?;
             Some((asset, asset.candidate(source)?.entry))
         };
-        let mut files =
-            vec![Moved { from: a.path.clone(), to: String::new(), source, entry: a.candidate(source)?.entry }];
+        let mut files = vec![Moved { from: a.path.clone(), to: String::new(), source, entry: a.candidate(source)?.entry }];
         let mut stolen = false;
         for tile in tiles {
             let Some((asset, entry)) = own(&format!("{dir}/{tile}")) else { continue };
-            let same =
-                |s: usize| asset.candidate(s).zip(asset.candidate(source)).is_some_and(|(x, y)| x.same && y.same);
+            let same = |s: usize| asset.candidate(s).zip(asset.candidate(source)).is_some_and(|(x, y)| x.same && y.same);
             stolen |= asset.used().first().is_some_and(|s| *s != source && !same(*s));
             files.push(Moved { from: asset.path.clone(), to: String::new(), source, entry });
             let stem = asset.path.trim_end_matches(".png");
-            for extra in [
-                format!("{stem}_n.png"),
-                format!("{stem}_s.png"),
-                format!("{stem}_e.png"),
-                format!("{stem}.png.mcmeta"),
-            ] {
+            for extra in [format!("{stem}_n.png"), format!("{stem}_s.png"), format!("{stem}_e.png"), format!("{stem}.png.mcmeta")] {
                 if let Some((asset, entry)) = own(&extra) {
                     files.push(Moved { from: asset.path.clone(), to: String::new(), source, entry });
                 }
@@ -521,12 +504,9 @@ fn set_files(text: &str, name: &str, is_cit: bool) -> (Vec<String>, bool) {
         let key = key.trim();
         if !is_cit && key == "tiles" {
             for part in value.split([' ', ',', '\t']).filter(|p| !p.is_empty()) {
-                let range =
-                    part.split_once('-').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?)));
+                let range = part.split_once('-').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?)));
                 match range {
-                    Some((a, b)) if a <= b && b - a < 4096 => {
-                        (a..=b).for_each(|n| add(&n.to_string(), ".png", &mut movable))
-                    }
+                    Some((a, b)) if a <= b && b - a < 4096 => (a..=b).for_each(|n| add(&n.to_string(), ".png", &mut movable)),
                     _ => add(part, ".png", &mut movable),
                 }
             }
@@ -551,19 +531,12 @@ mod tests {
 
     #[test]
     fn files_of_a_set() {
-        let (t, ok) = set_files(
-            "# tiles=9\nmatchTiles=glass\ntiles = 0-2 frame.png, <skip> ~/x textures/y sub/z\n",
-            "glass",
-            false,
-        );
+        let (t, ok) = set_files("# tiles=9\nmatchTiles=glass\ntiles = 0-2 frame.png, <skip> ~/x textures/y sub/z\n", "glass", false);
         assert_eq!(t, ["0.png", "1.png", "2.png", "frame.png", "sub/z.png"]);
         assert!(ok);
         assert_eq!(set_files("items=stick", "wand", true).0, ["wand.png"]);
         assert_eq!(set_files("texture.bow_pulling_0=./a\nitems=bow", "wand", true).0, ["a.png"]);
         assert!(!set_files("model=x", "wand", true).1);
-        assert!(
-            set_files("tiles=0-99999999", "x", false).0.is_empty()
-                || set_files("tiles=0-99999999", "x", false).0.len() == 1
-        );
+        assert!(set_files("tiles=0-99999999", "x", false).0.is_empty() || set_files("tiles=0-99999999", "x", false).0.len() == 1);
     }
 }

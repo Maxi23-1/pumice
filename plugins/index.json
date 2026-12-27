@@ -1,0 +1,70 @@
+{
+ "serial": 1,
+ "expires": 1861434310391,
+ "items": [
+  {
+   "id": "io.github.maxi23-1.crash-rules-pack",
+   "name": "Extra Crash Rules",
+   "author": "Pumice contributors",
+   "description": "A pack of crash rules without any code. Copy it to share explanations for the mods you know.",
+   "homepage": "https://github.com/Maxi23-1/pumice",
+   "license": "MIT",
+   "tags": [],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/plugins/packages/io.github.maxi23-1.crash-rules-pack-1.0.0.pumiceplugin",
+     "sha256": "e3c42969f82ec9979e57937e39572b65ca0e775a28f09c1fa219cdb2c12f2693",
+     "size": 2334,
+     "permissions": [],
+     "publishedAt": 1798362310391
+    }
+   ]
+  },
+  {
+   "id": "io.github.maxi23-1.playtime-goals",
+   "name": "Playtime Goals",
+   "author": "Pumice contributors",
+   "description": "Set a weekly limit or goal for your play time and see each day in a chart.",
+   "homepage": "https://github.com/Maxi23-1/pumice",
+   "license": "MIT",
+   "tags": [],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/plugins/packages/io.github.maxi23-1.playtime-goals-1.0.0.pumiceplugin",
+     "sha256": "29f7741b77a9da82a4bfd9e80d0dec78ada039d2839c56c70e2dcf973e265758",
+     "size": 5156,
+     "permissions": [
+      "api:instances:read",
+      "notifications"
+     ],
+     "publishedAt": 1798362310391
+    }
+   ]
+  },
+  {
+   "id": "io.github.maxi23-1.server-watch",
+   "name": "Server Watch",
+   "author": "Pumice contributors",
+   "description": "Keeps an eye on a few servers and tells you when one comes online.",
+   "homepage": "https://github.com/Maxi23-1/pumice",
+   "license": "MIT",
+   "tags": [],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "url": "https://raw.githubusercontent.com/Maxi23-1/pumice/main/plugins/packages/io.github.maxi23-1.server-watch-1.0.0.pumiceplugin",
+     "sha256": "36722acfeee7484b6362e7229a024b4887fa5b92b321e11c14280f887ca87afd",
+     "size": 4439,
+     "permissions": [
+      "net:https://api.mcsrvstat.us/3/*",
+      "notifications"
+     ],
+     "publishedAt": 1798362310391
+    }
+   ]
+  }
+ ],
+ "revoked": []
+}

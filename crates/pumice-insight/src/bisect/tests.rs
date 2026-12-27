@@ -40,7 +40,11 @@ fn setup(root: &Path) -> Ctx {
 }
 
 fn files(ctx: &App) -> Vec<String> {
-    let mut v: Vec<_> = std::fs::read_dir(ctx.paths.game_dir("pack").join("mods")).unwrap().flatten().map(|f| f.file_name().to_string_lossy().into_owned()).collect();
+    let mut v: Vec<_> = std::fs::read_dir(ctx.paths.game_dir("pack").join("mods"))
+        .unwrap()
+        .flatten()
+        .map(|f| f.file_name().to_string_lossy().into_owned())
+        .collect();
     v.sort();
     v
 }
@@ -80,7 +84,10 @@ fn finds_one_a_pair_and_nothing() {
     assert!(start(&ctx, "pack", &params(Symptom::Visual, &[])).is_err(), "one at a time");
     let r = play(&ctx, |c| is_on(c, "b"));
     assert_eq!((r.culprits.len(), r.culprits[0].mods[0].name.as_str()), (1, "b"));
-    assert_eq!(r.fixes[0].action, FixAction::Call { method: "content.toggle".into(), params: json!({"instance": "pack", "paths": ["mods/b.jar"], "enabled": false}) });
+    assert_eq!(
+        r.fixes[0].action,
+        FixAction::Call { method: "content.toggle".into(), params: json!({"instance": "pack", "paths": ["mods/b.jar"], "enabled": false}) }
+    );
     assert_eq!(files(&ctx), before);
     assert_eq!(state(&ctx, "pack").unwrap().phase, BisectPhase::Done);
 
@@ -139,7 +146,9 @@ async fn crashes_answer_by_themselves() {
         ended_at: t + lived.unwrap_or(0),
     };
     // Too short, stopped by the player, or from before the test: no verdict.
-    for (n, (crashed, killed, lived, offset)) in [(false, false, Some(5_000), 0), (true, true, None, 0), (true, false, None, -60_000)].into_iter().enumerate() {
+    for (n, (crashed, killed, lived, offset)) in
+        [(false, false, Some(5_000), 0), (true, true, None, 0), (true, false, None, -60_000)].into_iter().enumerate()
+    {
         let (s, t) = run(100 + n);
         crate::stats::db::begin(&ctx, &s, &inst, t + offset, None, t).unwrap();
         on_session(&ctx, &ended(&s, t, crashed, killed, lived)).await.unwrap();

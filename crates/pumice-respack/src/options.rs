@@ -100,10 +100,7 @@ mod tests {
         assert_eq!(enable(b"", 46, "M.zip", &[]), b"resourcePacks:[\"vanilla\",\"file/M.zip\"]\n");
         assert_eq!(enable(b"fov:1", 3, "M.zip", &[]), b"fov:1\nresourcePacks:[\"M.zip\"]\n");
         assert_eq!(enable(b"resourcePacks:\nx:1\n", 3, "M.zip", &[]), b"resourcePacks:[\"M.zip\"]\nx:1\n");
-        assert_eq!(
-            enable(b"resourcePacks:[\"A.zip\",\"B.zip\"]", 1, "M.zip", &["B.zip".into()]),
-            b"resourcePacks:[\"A.zip\",\"M.zip\"]"
-        );
+        assert_eq!(enable(b"resourcePacks:[\"A.zip\",\"B.zip\"]", 1, "M.zip", &["B.zip".into()]), b"resourcePacks:[\"A.zip\",\"M.zip\"]");
         assert_eq!(file_name("programmer_art", 46), None);
     }
 }

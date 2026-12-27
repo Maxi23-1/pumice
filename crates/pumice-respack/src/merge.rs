@@ -178,8 +178,7 @@ fn atlas(docs: Vec<(usize, Map<String, Value>)>) -> Value {
 /// Glyphs are looked up provider by provider, those of the top pack first.
 fn font(docs: Vec<(usize, Map<String, Value>)>) -> Value {
     let mut seen = HashSet::new();
-    let providers: Vec<Value> =
-        docs.into_iter().flat_map(|(_, d)| list(d, "providers")).filter(|v| seen.insert(v.to_string())).collect();
+    let providers: Vec<Value> = docs.into_iter().flat_map(|(_, d)| list(d, "providers")).filter(|v| seen.insert(v.to_string())).collect();
     json!({ "providers": providers })
 }
 
@@ -232,11 +231,7 @@ fn overlap(a: &[(String, String)], b: &[(String, String)]) -> bool {
 
 /// Chain the definitions: where the higher pack falls back to the normal look of the item, the
 /// lower pack decides.
-fn item_definitions(
-    docs: Vec<(usize, Map<String, Value>)>,
-    path: &str,
-    vanilla: Option<&Value>,
-) -> (Value, Vec<usize>) {
+fn item_definitions(docs: Vec<(usize, Map<String, Value>)>, path: &str, vanilla: Option<&Value>) -> (Value, Vec<usize>) {
     let mut docs = docs.into_iter();
     let Some((top, mut out)) = docs.next() else { return (Value::Null, vec![]) };
     let mut used = vec![top];
@@ -297,13 +292,10 @@ fn chain(node: &mut Value, lower: &Value, normal: &Normal<'_>, root: bool) -> bo
                 (Some(a), Some(b)) => strip_ns(a) == strip_ns(b),
                 _ => node[*k] == lower[*k],
             };
-            let fields =
-                ["property", "index", "scale", "target", "source", "period", "remaining", "normalize", "wobble"];
+            let fields = ["property", "index", "scale", "target", "source", "period", "remaining", "normalize", "wobble"];
             let same = kind_of(lower) == "range_dispatch" && fields.iter().all(same_field);
             let mut changed = false;
-            if same
-                && let (Some(mine), Some(theirs)) = (node["entries"].as_array().cloned(), lower["entries"].as_array())
-            {
+            if same && let (Some(mine), Some(theirs)) = (node["entries"].as_array().cloned(), lower["entries"].as_array()) {
                 let threshold = |e: &Value| e["threshold"].as_f64().unwrap_or(0.0);
                 let mut all = mine.clone();
                 all.extend(theirs.iter().filter(|t| !mine.iter().any(|m| threshold(m) == threshold(t))).cloned());
@@ -346,10 +338,8 @@ fn item_overrides(docs: Vec<(usize, Map<String, Value>)>) -> (Value, Vec<usize>)
     let mut all: Vec<Value> = out.get("overrides").and_then(Value::as_array).cloned().unwrap_or_default();
     for (source, doc) in docs {
         let theirs = doc.get("overrides").and_then(Value::as_array).into_iter().flatten();
-        let new: Vec<Value> = theirs
-            .filter(|t| number(t).is_some() && !all.iter().any(|m| m["predicate"] == t["predicate"]))
-            .cloned()
-            .collect();
+        let new: Vec<Value> =
+            theirs.filter(|t| number(t).is_some() && !all.iter().any(|m| m["predicate"] == t["predicate"])).cloned().collect();
         if !new.is_empty() {
             all.extend(new);
             used.push(source);
@@ -367,24 +357,19 @@ mod tests {
     use super::*;
 
     fn run(kind: MergeKind, path: &str, docs: &[Value]) -> (Value, Vec<usize>) {
-        let inputs =
-            docs.iter().enumerate().map(|(source, d)| Input { source, bytes: d.to_string().into_bytes() }).collect();
+        let inputs = docs.iter().enumerate().map(|(source, d)| Input { source, bytes: d.to_string().into_bytes() }).collect();
         let m = merge(kind, path, inputs, None).unwrap();
         (serde_json::from_slice(&m.bytes).unwrap(), m.used)
     }
 
     #[test]
     fn languages_union_with_the_top_pack_winning() {
-        let (v, used) = run(
-            MergeKind::LangJson,
-            "l",
-            &[json!({"a": "top"}), json!({"a": "low", "b": "low"}), json!({"c": "lowest", "b": "x"})],
-        );
+        let (v, used) =
+            run(MergeKind::LangJson, "l", &[json!({"a": "top"}), json!({"a": "low", "b": "low"}), json!({"c": "lowest", "b": "x"})]);
         assert_eq!((v, used), (json!({"a": "top", "b": "low", "c": "lowest"}), vec![0, 1, 2]));
 
         let i = |source, s: &str| Input { source, bytes: s.as_bytes().to_vec() };
-        let m =
-            merge(MergeKind::LangLines, "l", vec![i(0, "a=1=1\r\n#x=y\n"), i(1, "a=2\nb=3\n\njunk\n")], None).unwrap();
+        let m = merge(MergeKind::LangLines, "l", vec![i(0, "a=1=1\r\n#x=y\n"), i(1, "a=2\nb=3\n\njunk\n")], None).unwrap();
         assert_eq!(String::from_utf8(m.bytes).unwrap(), "a=1=1\nb=3\n");
         let m = merge(MergeKind::LangLines, "l", vec![i(0, "a=1"), i(1, "#PARSE_ESCAPES\nb=3")], None).unwrap();
         assert_eq!((m.bytes, m.used), (b"a=1".to_vec(), vec![0]));
@@ -396,11 +381,7 @@ mod tests {
         let low = json!({"x": {"sounds": ["l"], "subtitle": "kept"}, "y": {"sounds": ["l"]}, "z": {"replace": true, "sounds": ["l"]}});
         let (v, _) = run(MergeKind::Sounds, "s", &[top.clone(), low.clone()]);
         assert_eq!(v["x"], json!({"sounds": ["l", "t"], "subtitle": "kept"}));
-        assert_eq!(
-            v["y"],
-            json!({"replace": true, "sounds": ["t"], "subtitle": "s"}),
-            "still replaces the game's sounds"
-        );
+        assert_eq!(v["y"], json!({"replace": true, "sounds": ["t"], "subtitle": "s"}), "still replaces the game's sounds");
         assert_eq!(v["z"], json!({"replace": true, "sounds": ["l"]}));
         assert_eq!(v["new"], top["new"]);
         // Adding on top of an event that replaces keeps the replacement.
@@ -412,35 +393,22 @@ mod tests {
     fn atlases_and_fonts_keep_their_order() {
         let s = |n: &str| json!({"type": "single", "resource": n});
         let filter = json!({"type": "filter", "pattern": {}});
-        let (v, _) =
-            run(MergeKind::Atlas, "a", &[json!({"sources": [filter, s("a")]}), json!({"sources": [s("a"), s("b")]})]);
-        assert_eq!(
-            v,
-            json!({"sources": [s("b"), filter, s("a")]}),
-            "bottom first, repeated entries keep their last run"
-        );
+        let (v, _) = run(MergeKind::Atlas, "a", &[json!({"sources": [filter, s("a")]}), json!({"sources": [s("a"), s("b")]})]);
+        assert_eq!(v, json!({"sources": [s("b"), filter, s("a")]}), "bottom first, repeated entries keep their last run");
 
         let p = |n: &str| json!({"type": "bitmap", "file": n});
-        let (v, _) = run(
-            MergeKind::Font,
-            "f",
-            &[json!({"providers": [p("t1"), p("t2")]}), json!({"providers": [p("l"), p("t1")]})],
-        );
+        let (v, _) = run(MergeKind::Font, "f", &[json!({"providers": [p("t1"), p("t2")]}), json!({"providers": [p("l"), p("t1")]})]);
         assert_eq!(v, json!({"providers": [p("t1"), p("t2"), p("l")]}), "top first");
     }
 
     #[test]
     fn blockstates_fill_in_missing_states_only() {
         let v = |m: Value| json!({ "variants": m });
-        let (r, used) = run(
-            MergeKind::Blockstates,
-            "b",
-            &[v(json!({"facing=north": 1})), v(json!({"facing=north": 2, "facing=south": 3}))],
-        );
+        let (r, used) =
+            run(MergeKind::Blockstates, "b", &[v(json!({"facing=north": 1})), v(json!({"facing=north": 2, "facing=south": 3}))]);
         assert_eq!((r, used), (v(json!({"facing=north": 1, "facing=south": 3})), vec![0, 1]));
         // Same states written in another order, or with fewer properties, would clash.
-        let (r, used) =
-            run(MergeKind::Blockstates, "b", &[v(json!({"a=1,b=2": 1})), v(json!({"b=2,a=1": 2, "a=1": 3, "a=2": 4}))]);
+        let (r, used) = run(MergeKind::Blockstates, "b", &[v(json!({"a=1,b=2": 1})), v(json!({"b=2,a=1": 2, "a=1": 3, "a=2": 4}))]);
         assert_eq!((r, used), (v(json!({"a=1,b=2": 1, "a=2": 4})), vec![0, 1]));
         for top in [v(json!({"": 1})), json!({"multipart": []}), json!({"forge_marker": 1, "variants": {}})] {
             assert_eq!(run(MergeKind::Blockstates, "b", &[top.clone(), v(json!({"a=1": 2}))]), (top, vec![0]));
@@ -458,25 +426,15 @@ mod tests {
     fn item_definitions_chain_through_the_normal_look() {
         let select = |name: &str, fallback: Value| json!({"model": {"type": "select", "property": "component", "cases": [{"when": name, "model": model(name)}], "fallback": fallback}});
         let normal = model("minecraft:item/diamond_sword");
-        let (v, used) =
-            run(MergeKind::ItemDefinition, SWORD, &[select("a", normal.clone()), select("b", normal.clone())]);
+        let (v, used) = run(MergeKind::ItemDefinition, SWORD, &[select("a", normal.clone()), select("b", normal.clone())]);
         assert_eq!(used, [0, 1]);
         assert_eq!(v["model"]["fallback"], select("b", normal.clone())["model"]);
         // The top pack gives the item another look: nothing to chain.
-        assert_eq!(
-            run(MergeKind::ItemDefinition, SWORD, &[select("a", model("my:sword")), select("b", normal.clone())]).1,
-            [0]
-        );
-        assert_eq!(
-            run(MergeKind::ItemDefinition, SWORD, &[json!({"model": normal}), select("b", normal.clone())]).1,
-            [0]
-        );
+        assert_eq!(run(MergeKind::ItemDefinition, SWORD, &[select("a", model("my:sword")), select("b", normal.clone())]).1, [0]);
+        assert_eq!(run(MergeKind::ItemDefinition, SWORD, &[json!({"model": normal}), select("b", normal.clone())]).1, [0]);
         // A plain retexture below becomes the normal look.
-        let (v, _) = run(
-            MergeKind::ItemDefinition,
-            SWORD,
-            &[select("a", model("item/diamond_sword")), json!({"model": model("my:sword")})],
-        );
+        let (v, _) =
+            run(MergeKind::ItemDefinition, SWORD, &[select("a", model("item/diamond_sword")), json!({"model": model("my:sword")})]);
         assert_eq!(v["model"]["fallback"], model("my:sword"));
     }
 
@@ -492,8 +450,7 @@ mod tests {
             &[range(&[(1.0, "a1"), (5.0, "a5")]), range(&[(3.0, "b3"), (5.0, "b5"), (100.0, "b100")])],
         );
         assert_eq!(used, [0, 1]);
-        let got: Vec<_> =
-            v["model"]["entries"].as_array().unwrap().iter().map(|e| e["model"]["model"].as_str().unwrap()).collect();
+        let got: Vec<_> = v["model"]["entries"].as_array().unwrap().iter().map(|e| e["model"]["model"].as_str().unwrap()).collect();
         assert_eq!(got, ["a1", "b3", "a5", "b100"]);
         assert_eq!(v["model"]["fallback"], model("item/diamond_sword"));
     }
@@ -503,18 +460,8 @@ mod tests {
         let bow = json!({"model": {"type": "condition", "property": "using_item", "on_false": model("item/bow"), "on_true": model("item/bow_pulling")}});
         let top = json!({"model": {"type": "select", "property": "p", "cases": [], "fallback": bow["model"]}});
         let low = json!({"model": {"type": "select", "property": "q", "cases": [1], "fallback": bow["model"]}});
-        let inputs = [&top, &low]
-            .iter()
-            .enumerate()
-            .map(|(source, d)| Input { source, bytes: d.to_string().into_bytes() })
-            .collect();
-        let m = merge(
-            MergeKind::ItemDefinition,
-            "assets/minecraft/items/bow.json",
-            inputs,
-            Some(bow.to_string().as_bytes()),
-        )
-        .unwrap();
+        let inputs = [&top, &low].iter().enumerate().map(|(source, d)| Input { source, bytes: d.to_string().into_bytes() }).collect();
+        let m = merge(MergeKind::ItemDefinition, "assets/minecraft/items/bow.json", inputs, Some(bow.to_string().as_bytes())).unwrap();
         let v: Value = serde_json::from_slice(&m.bytes).unwrap();
         assert_eq!(v["model"]["fallback"], low["model"]);
     }

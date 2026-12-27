@@ -23,9 +23,20 @@ enum Node {
     Str(String),
     Url(String),
     Delim(char),
-    Num { v: f32, int: Option<i32>, sign: bool },
-    Pct { v: f32, sign: bool },
-    Dim { v: f32, unit: String, sign: bool },
+    Num {
+        v: f32,
+        int: Option<i32>,
+        sign: bool,
+    },
+    Pct {
+        v: f32,
+        sign: bool,
+    },
+    Dim {
+        v: f32,
+        unit: String,
+        sign: bool,
+    },
     Ws,
     Colon,
     Semi,
@@ -412,9 +423,7 @@ fn is_color(n: &[Node]) -> bool {
                     _ => false,
                 })
         }
-        [Func(f, a)]
-            if matches!(f.as_str(), "rgb" | "rgba" | "hsl" | "hsla" | "hwb" | "lab" | "lch" | "oklab" | "oklch") =>
-        {
+        [Func(f, a)] if matches!(f.as_str(), "rgb" | "rgba" | "hsl" | "hsla" | "hwb" | "lab" | "lch" | "oklab" | "oklch") => {
             let a = trim(a);
             // `rgb(var(--p-shadow) / 0.2)`
             if let Some(first) = a.first()
@@ -510,21 +519,101 @@ pub struct Sanitized {
 /// Functions that can appear in a value. Anything able to load, read or draw foreign data is absent:
 /// `src()`, `image()`, `image-set()`, `attr()`, `element()`, `paint()`, `env()`, `expression()`.
 const FUNCTIONS: &[&str] = &[
-    "var", "calc", "min", "max", "clamp", "round", "mod", "rem", "abs", "sign", "sin", "cos", "tan", "asin", "acos",
-    "atan", "atan2", "pow", "sqrt", "hypot", "log", "exp", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab",
-    "oklch", "color", "color-mix", "light-dark", "linear-gradient", "radial-gradient", "conic-gradient",
-    "repeating-linear-gradient", "repeating-radial-gradient", "repeating-conic-gradient", "matrix", "matrix3d",
-    "translate", "translatex", "translatey", "translatez", "translate3d", "scale", "scalex", "scaley", "scalez",
-    "scale3d", "rotate", "rotatex", "rotatey", "rotatez", "rotate3d", "skew", "skewx", "skewy", "perspective", "blur",
-    "brightness", "contrast", "drop-shadow", "grayscale", "hue-rotate", "invert", "opacity", "saturate", "sepia",
-    "cubic-bezier", "steps", "linear", "minmax", "repeat", "fit-content", "inset", "circle", "ellipse", "polygon",
-    "rect", "xywh", "path", "stylistic", "styleset", "character-variant", "swash", "ornaments", "annotation",
+    "var",
+    "calc",
+    "min",
+    "max",
+    "clamp",
+    "round",
+    "mod",
+    "rem",
+    "abs",
+    "sign",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "pow",
+    "sqrt",
+    "hypot",
+    "log",
+    "exp",
+    "rgb",
+    "rgba",
+    "hsl",
+    "hsla",
+    "hwb",
+    "lab",
+    "lch",
+    "oklab",
+    "oklch",
+    "color",
+    "color-mix",
+    "light-dark",
+    "linear-gradient",
+    "radial-gradient",
+    "conic-gradient",
+    "repeating-linear-gradient",
+    "repeating-radial-gradient",
+    "repeating-conic-gradient",
+    "matrix",
+    "matrix3d",
+    "translate",
+    "translatex",
+    "translatey",
+    "translatez",
+    "translate3d",
+    "scale",
+    "scalex",
+    "scaley",
+    "scalez",
+    "scale3d",
+    "rotate",
+    "rotatex",
+    "rotatey",
+    "rotatez",
+    "rotate3d",
+    "skew",
+    "skewx",
+    "skewy",
+    "perspective",
+    "blur",
+    "brightness",
+    "contrast",
+    "drop-shadow",
+    "grayscale",
+    "hue-rotate",
+    "invert",
+    "opacity",
+    "saturate",
+    "sepia",
+    "cubic-bezier",
+    "steps",
+    "linear",
+    "minmax",
+    "repeat",
+    "fit-content",
+    "inset",
+    "circle",
+    "ellipse",
+    "polygon",
+    "rect",
+    "xywh",
+    "path",
+    "stylistic",
+    "styleset",
+    "character-variant",
+    "swash",
+    "ornaments",
+    "annotation",
 ];
 
 /// Pseudo-classes and pseudo-elements that take arguments.
-const PSEUDO_FUNCTIONS: &[&str] = &[
-    "is", "not", "where", "has", "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "lang", "dir",
-];
+const PSEUDO_FUNCTIONS: &[&str] =
+    &["is", "not", "where", "has", "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "lang", "dir"];
 
 /// Attributes whose value is user input or an address. Matching on them can leak it.
 const PRIVATE_ATTRIBUTES: &[&str] =
@@ -563,10 +652,7 @@ pub fn sanitize(css: &str, asset: &dyn Fn(&str) -> Option<String>) -> Sanitized 
     let css = if body.is_empty() && s.keyframes_css.is_empty() {
         String::new()
     } else {
-        format!(
-            "@layer theme{{\n{}@scope (body > :not([data-secure])) to ([data-secure]){{\n{body}}}\n}}\n",
-            s.keyframes_css
-        )
+        format!("@layer theme{{\n{}@scope (body > :not([data-secure])) to ([data-secure]){{\n{body}}}\n}}\n", s.keyframes_css)
     };
     Sanitized { css, removed: s.removed }
 }
@@ -742,8 +828,7 @@ impl Sanitizer<'_> {
             return Err("this property is not allowed in themes".into());
         }
         match (prop.as_str(), value) {
-            ("position", [Ident(v)])
-                if matches!(v.to_ascii_lowercase().as_str(), "static" | "relative" | "absolute" | "sticky") => {}
+            ("position", [Ident(v)]) if matches!(v.to_ascii_lowercase().as_str(), "static" | "relative" | "absolute" | "sticky") => {}
             ("position", _) => return Err("only static, relative, absolute and sticky are allowed".into()),
             ("z-index", [Ident(v)]) if v.eq_ignore_ascii_case("auto") => {}
             ("z-index", [Num { int: Some(v), .. }]) if (-MAX_Z_INDEX..=MAX_Z_INDEX).contains(v) => {}
@@ -773,8 +858,7 @@ impl Sanitizer<'_> {
         for n in nodes {
             match n {
                 Url(u) => {
-                    *u = (self.asset)(u)
-                        .ok_or("url() may only point at an image inside the theme package")?;
+                    *u = (self.asset)(u).ok_or("url() may only point at an image inside the theme package")?;
                 }
                 Str(_) if !strings => return Err("text is not allowed here".into()),
                 Func(f, a) => {
@@ -963,7 +1047,23 @@ mod tests {
             assert!(!s.removed.is_empty(), "nothing reported for {a}: {}", s.css);
             let low = s.css.to_ascii_lowercase().replace("([data-secure]) {", "");
             let body = low.split_once("to ([data-secure]){").map_or("", |x| x.1);
-            for bad in ["evil", "position", "z-index", "[value", "data-secure", "script", "</", "javascript", "data:", "import", "href", "attr(", "allow", "display", "drag"] {
+            for bad in [
+                "evil",
+                "position",
+                "z-index",
+                "[value",
+                "data-secure",
+                "script",
+                "</",
+                "javascript",
+                "data:",
+                "import",
+                "href",
+                "attr(",
+                "allow",
+                "display",
+                "drag",
+            ] {
                 assert!(!body.contains(bad), "{bad} survived in {a}: {}", s.css);
             }
         }

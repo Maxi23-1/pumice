@@ -100,7 +100,9 @@ fn json_headers() -> HeaderMap {
 }
 
 async fn rpc(State(s): State<Srv>, Path(method): Path<String>, body: Bytes) -> Response {
-    let params = if body.is_empty() { Value::Null } else {
+    let params = if body.is_empty() {
+        Value::Null
+    } else {
         match serde_json::from_slice(&body) {
             Ok(v) => v,
             Err(e) => return error(Error::invalid(format!("The body is not JSON: {e}"))),

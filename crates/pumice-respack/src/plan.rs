@@ -47,14 +47,8 @@ pub fn compute(ctx: &Ctx, project: Project) -> Result<Arc<Plan>> {
     let started = Instant::now();
     let mut warnings = Vec::new();
     let mut packs: Vec<Option<Arc<Pack>>> = Vec::with_capacity(project.sources.len());
-    let mut key = serde_json::to_string(&(
-        &project.id,
-        &project.target,
-        &project.sources,
-        &project.overrides,
-        &project.excluded,
-        &project.output,
-    ))?;
+    let mut key =
+        serde_json::to_string(&(&project.id, &project.target, &project.sources, &project.overrides, &project.excluded, &project.output))?;
     let found: Vec<_> = project.sources.iter().map(|s| locate(ctx, s)).collect();
     let opened = par::map(&found, par::readers(), 1, |p| p.as_ref().map(|p| cache::open(ctx, p)));
     for (i, (s, pack)) in project.sources.iter().zip(opened).enumerate() {
@@ -84,8 +78,7 @@ pub fn compute(ctx: &Ctx, project: Project) -> Result<Arc<Plan>> {
         return Ok(plan);
     }
     let jar = project.target.mc_version.as_deref().and_then(|v| client_jar(ctx, v));
-    let vanilla =
-        jar.and_then(|j| cache::open(ctx, &j).inspect_err(|e| tracing::warn!("client jar not readable: {e}")).ok());
+    let vanilla = jar.and_then(|j| cache::open(ctx, &j).inspect_err(|e| tracing::warn!("client jar not readable: {e}")).ok());
     let mut plan = Plan { project, packs, vanilla, resolved: Resolved::default(), warnings };
     let resolver = plan.resolver()?;
     let resolved = resolver.resolve(Some(plan.project.target.format))?;
@@ -304,13 +297,10 @@ pub fn page(plan: &Plan, f: &PlanFilter, started: Instant) -> PlanPage {
             formats: p.as_ref().and_then(|p| p.meta.declared()),
             files: files[index],
             used: used[index],
-            overlays: p
+            overlays: p.as_ref().map(|p| p.overlays_for(target).into_iter().map(str::to_owned).collect()).unwrap_or_default(),
+            icon_url: p
                 .as_ref()
-                .map(|p| p.overlays_for(target).into_iter().map(str::to_owned).collect())
-                .unwrap_or_default(),
-            icon_url: p.as_ref().and_then(|p| {
-                Some(url(&plan.project.id, index, "pack.png", p.entry(p.find("pack.png")?).size, s.modified_at))
-            }),
+                .and_then(|p| Some(url(&plan.project.id, index, "pack.png", p.entry(p.find("pack.png")?).size, s.modified_at))),
         })
         .collect();
     PlanPage {
@@ -318,10 +308,7 @@ pub fn page(plan: &Plan, f: &PlanFilter, started: Instant) -> PlanPage {
         target: plan.project.target.clone(),
         sources,
         totals,
-        categories: categories
-            .into_iter()
-            .map(|(category, (files, conflicts))| CategoryCount { category, files, conflicts })
-            .collect(),
+        categories: categories.into_iter().map(|(category, (files, conflicts))| CategoryCount { category, files, conflicts }).collect(),
         warnings: plan.warnings.clone(),
         total: hits.len(),
         offset: f.offset,

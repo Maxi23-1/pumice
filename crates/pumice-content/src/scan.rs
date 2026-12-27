@@ -39,8 +39,20 @@ fn suits(kind: ContentKind, name: &str, dir: bool, path: &Path) -> bool {
     match kind {
         ContentKind::Mod => !dir && [".jar", ".litemod", ".zip"].iter().any(|e| lower.ends_with(e)),
         ContentKind::Plugin => !dir && lower.ends_with(".jar"),
-        ContentKind::Shaderpack => if dir { path.join("shaders").is_dir() } else { lower.ends_with(".zip") },
-        _ => if dir { path.join("pack.mcmeta").is_file() } else { lower.ends_with(".zip") || lower.ends_with(".jar") },
+        ContentKind::Shaderpack => {
+            if dir {
+                path.join("shaders").is_dir()
+            } else {
+                lower.ends_with(".zip")
+            }
+        }
+        _ => {
+            if dir {
+                path.join("pack.mcmeta").is_file()
+            } else {
+                lower.ends_with(".zip") || lower.ends_with(".jar")
+            }
+        }
     }
 }
 
@@ -191,10 +203,10 @@ fn read_all<'a>(ctx: &Ctx, state: &State, todo: &[&'a Found]) -> Vec<(&'a Found,
                     };
                     let meta = match state.meta(ctx, &key) {
                         Ok(Some(_)) => None,
-                        _ => Some(Arc::new(modfile::inspect(&f.disk).unwrap_or_else(|e| ModFile {
-                            warnings: vec![format!("The file is damaged: {e}")],
-                            ..Default::default()
-                        }))),
+                        _ => Some(Arc::new(
+                            modfile::inspect(&f.disk)
+                                .unwrap_or_else(|e| ModFile { warnings: vec![format!("The file is damaged: {e}")], ..Default::default() }),
+                        )),
                     };
                     // The picture is read again when it is asked for.
                     let meta = meta.map(|m| Arc::new(ModFile { icon: None, ..Arc::unwrap_or_clone(m) }));
@@ -296,11 +308,8 @@ pub async fn list(ctx: &Ctx, p: ListParams) -> Result<Vec<ContentItem>> {
 fn item(instance: &str, entry: ContentEntry, meta: Option<&ModFile>, loader: Option<&str>) -> ContentItem {
     let main = meta.and_then(|m| m.primary(loader));
     let own_icon = meta.is_some_and(|m| m.icon_path.is_some()) && !entry.sha1.is_empty();
-    let icon_url = if own_icon {
-        Some(icons::local_url(instance, &entry.sha1))
-    } else {
-        entry.icon.as_deref().map(|u| icons::remote_url(u, 96))
-    };
+    let icon_url =
+        if own_icon { Some(icons::local_url(instance, &entry.sha1)) } else { entry.icon.as_deref().map(|u| icons::remote_url(u, 96)) };
     ContentItem {
         icon_url,
         description: main.map(|m| m.description.clone()).or_else(|| Some(meta?.pack.as_ref()?.description.clone())).unwrap_or_default(),
@@ -365,7 +374,8 @@ pub mod tests {
 
         // Known facts survive a rename and a switch-off, but not a change of content.
         let mut lock = ContentLock::load(&ctx, "i").unwrap();
-        lock.entries[0].origin = Some(Origin { provider: "x".into(), project_id: "p".into(), version_id: "v".into(), slug: None, url: None });
+        lock.entries[0].origin =
+            Some(Origin { provider: "x".into(), project_id: "p".into(), version_id: "v".into(), slug: None, url: None });
         lock.entries[0].pinned = true;
         lock.save(&ctx, "i").unwrap();
         std::fs::rename(mods.join("a.jar"), mods.join("renamed.jar.disabled")).unwrap();

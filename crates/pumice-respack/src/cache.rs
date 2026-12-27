@@ -42,9 +42,7 @@ pub fn open(ctx: &Ctx, path: &Path) -> Result<Arc<Pack>> {
     let now = Instant::now();
     {
         let mut s = cache.0.lock();
-        s.packs.retain(|o| {
-            o.path != path || (o.stamp == stamp && (o.pack.kind() == PackKind::Zip || o.opened.elapsed() < FOLDER_TTL))
-        });
+        s.packs.retain(|o| o.path != path || (o.stamp == stamp && (o.pack.kind() == PackKind::Zip || o.opened.elapsed() < FOLDER_TTL)));
         if let Some(o) = s.packs.iter_mut().find(|o| o.path == path) {
             o.used = now;
             return Ok(o.pack.clone());

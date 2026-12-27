@@ -93,7 +93,9 @@ static P: LazyLock<Patterns> = LazyLock::new(|| {
     let re = |s: &str| Regex::new(s).expect("built-in pattern");
     Patterns {
         // `Mod create took 1.234 s`, `create : 1234 ms`, `Loading mod create took 120ms`
-        took_mod: re(r"(?i)\bmod(?:id)?:? '?([a-z][a-z0-9_-]+)'? (?:took|loaded in|initiali[sz]ed in|finished in)[: ]+([0-9]+(?:\.[0-9]+)?) ?(ms|s\b|seconds?|milliseconds?)"),
+        took_mod: re(
+            r"(?i)\bmod(?:id)?:? '?([a-z][a-z0-9_-]+)'? (?:took|loaded in|initiali[sz]ed in|finished in)[: ]+([0-9]+(?:\.[0-9]+)?) ?(ms|s\b|seconds?|milliseconds?)",
+        ),
         duration: re(r"(?i)\b(?:took|in|after)[: ]+([0-9]+(?:\.[0-9]+)?) ?(ms|s\b|seconds?|milliseconds?)"),
     }
 });
@@ -113,13 +115,51 @@ fn opens(msg: &str) -> Option<Stage> {
         Stage::SoundEngine
     } else if any(&["Reloading ResourceManager", "Reloading resource manager"]) {
         Stage::ResourceReload
-    } else if any(&["Backend library: ", "LWJGL Version", "LWJGL version", "Using graphics backend", "OpenGL Vendor", "GL info", "Setting user: "]) {
+    } else if any(&[
+        "Backend library: ",
+        "LWJGL Version",
+        "LWJGL version",
+        "Using graphics backend",
+        "OpenGL Vendor",
+        "GL info",
+        "Setting user: ",
+    ]) {
         Stage::Window
-    } else if any(&["Datafixer optimizations", "Bootstrap", "Initializing mods", "Registering", "ModLoader", "Early Window", "FMLCommonSetup", "Constructing mods", "Configuring", "Forge mod loading, version", "NeoForge mod loading"]) {
+    } else if any(&[
+        "Datafixer optimizations",
+        "Bootstrap",
+        "Initializing mods",
+        "Registering",
+        "ModLoader",
+        "Early Window",
+        "FMLCommonSetup",
+        "Constructing mods",
+        "Configuring",
+        "Forge mod loading, version",
+        "NeoForge mod loading",
+    ]) {
         Stage::Registries
-    } else if any(&["Compatibility level set to", "SpongePowered MIXIN", "Successfully started async appender", "LaunchTarget", "Launching target", "Mixing ", "MixinExtras"]) {
+    } else if any(&[
+        "Compatibility level set to",
+        "SpongePowered MIXIN",
+        "Successfully started async appender",
+        "LaunchTarget",
+        "Launching target",
+        "Mixing ",
+        "MixinExtras",
+    ]) {
         Stage::Transform
-    } else if any(&["Loading Minecraft ", "ModLauncher running", "ModLauncher ", "Loading Quilt Loader", "Quilt Loader", "FMLTweaker", "Found mod file", "Loading ", "mods:"]) {
+    } else if any(&[
+        "Loading Minecraft ",
+        "ModLauncher running",
+        "ModLauncher ",
+        "Loading Quilt Loader",
+        "Quilt Loader",
+        "FMLTweaker",
+        "Found mod file",
+        "Loading ",
+        "mods:",
+    ]) {
         Stage::LoaderDiscovery
     } else {
         return None;
@@ -229,7 +269,11 @@ fn attribute(e: &Entry, wait: i64, resolution: u32, mods: &ModIndex, out: &mut B
 pub fn from_lines(batches: &[Arc<Vec<LogLine>>], spawned_at: i64, ready_at: i64, mods: &ModIndex) -> StartupReport {
     let mut b = Builder { entries: vec![] };
     for l in batches.iter().flat_map(|b| b.iter()) {
-        let p = if l.msg.starts_with('[') { logs::parse_line(&l.msg) } else { logs::Line { time: None, level: None, thread: None, logger: None, msg: &l.msg } };
+        let p = if l.msg.starts_with('[') {
+            logs::parse_line(&l.msg)
+        } else {
+            logs::Line { time: None, level: None, thread: None, logger: None, msg: &l.msg }
+        };
         if p.msg.trim_start().starts_with("at ") {
             continue;
         }
@@ -308,8 +352,23 @@ mod tests {
     fn index() -> ModIndex {
         ModIndex {
             mods: vec![
-                ModInfo { path: "mods/a.jar".into(), enabled: true, id: "alpha".into(), name: "Alpha".into(), ids: vec!["alpha".into()], packages: vec!["dev.alpha".into()], ..Default::default() },
-                ModInfo { path: "mods/b.jar".into(), enabled: true, id: "beta".into(), name: "Beta".into(), ids: vec!["beta".into()], ..Default::default() },
+                ModInfo {
+                    path: "mods/a.jar".into(),
+                    enabled: true,
+                    id: "alpha".into(),
+                    name: "Alpha".into(),
+                    ids: vec!["alpha".into()],
+                    packages: vec!["dev.alpha".into()],
+                    ..Default::default()
+                },
+                ModInfo {
+                    path: "mods/b.jar".into(),
+                    enabled: true,
+                    id: "beta".into(),
+                    name: "Beta".into(),
+                    ids: vec!["beta".into()],
+                    ..Default::default()
+                },
             ],
         }
     }
@@ -344,7 +403,12 @@ mod tests {
 
     #[test]
     fn live_lines_and_measured_mods() {
-        let l = |t: i64, src: &str, msg: &str| LogLine { t, level: pumice_base::events::LogLevel::Info, src: Some(src.into()), msg: msg.into() };
+        let l = |t: i64, src: &str, msg: &str| LogLine {
+            t,
+            level: pumice_base::events::LogLevel::Info,
+            src: Some(src.into()),
+            msg: msg.into(),
+        };
         let lines = Arc::new(vec![
             l(1500, "main", "Loading Minecraft 1.21.1 with Fabric Loader 0.16.0"),
             l(2000, "dev.alpha.Main", "warming up"),
@@ -359,7 +423,12 @@ mod tests {
 
     #[test]
     fn midnight_and_empty() {
-        let r = from_log(&b"[23:59:59] [main/INFO]: Loading Minecraft 1.21\n[00:00:03] [Render thread/INFO]: Sound engine started\n"[..], None, &index()).unwrap();
+        let r = from_log(
+            &b"[23:59:59] [main/INFO]: Loading Minecraft 1.21\n[00:00:03] [Render thread/INFO]: Sound engine started\n"[..],
+            None,
+            &index(),
+        )
+        .unwrap();
         assert_eq!(r.total_ms, 4000);
         let r = from_log(&b""[..], None, &index()).unwrap();
         assert_eq!((r.total_ms, r.complete), (0, false));

@@ -71,10 +71,7 @@ pub struct Challenge {
 
 impl Challenge {
     pub fn new() -> Result<Self> {
-        Ok(Self {
-            verifier: URL_SAFE_NO_PAD.encode(random::<32>()?).into(),
-            state: URL_SAFE_NO_PAD.encode(random::<16>()?),
-        })
+        Ok(Self { verifier: URL_SAFE_NO_PAD.encode(random::<32>()?).into(), state: URL_SAFE_NO_PAD.encode(random::<16>()?) })
     }
 
     pub fn authorize_url(&self, wiring: &Wiring, client_id: &str, redirect: &str) -> Result<String> {
@@ -133,9 +130,7 @@ fn refusal(r: &http::Reply) -> Refusal {
         "slow_down" => Refusal::SlowDown,
         "authorization_declined" | "access_denied" => Refusal::Declined,
         "expired_token" | "code_expired" => Refusal::Expired,
-        "invalid_grant" | "interaction_required" | "consent_required" | "login_required" | "bad_verification_code" => {
-            Refusal::NeedsSignIn
-        }
+        "invalid_grant" | "interaction_required" | "consent_required" | "login_required" | "bad_verification_code" => Refusal::NeedsSignIn,
         "temporarily_unavailable" | "server_error" => Refusal::Failed(
             Error::network("Microsoft is having problems right now")
                 .key("error.accounts.serviceDown")
@@ -144,8 +139,7 @@ fn refusal(r: &http::Reply) -> Refusal {
         // The rest means that the application registration is wrong. Players cannot fix that, so
         // name the Azure code for whoever can. The description itself is not quoted.
         other => {
-            let name =
-                !other.is_empty() && other.len() < 40 && other.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
+            let name = !other.is_empty() && other.len() < 40 && other.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
             let code = body["error_description"]
                 .as_str()
                 .and_then(azure_code)
@@ -165,13 +159,7 @@ fn azure_code(description: &str) -> Option<String> {
     (!digits.is_empty()).then(|| format!("AADSTS{digits}"))
 }
 
-pub async fn redeem_code(
-    ctx: &Ctx,
-    client_id: &str,
-    redirect: &str,
-    code: &Secret<String>,
-    challenge: &Challenge,
-) -> Result<MsTokens> {
+pub async fn redeem_code(ctx: &Ctx, client_id: &str, redirect: &str, code: &Secret<String>, challenge: &Challenge) -> Result<MsTokens> {
     let form = [
         ("client_id", client_id),
         ("grant_type", "authorization_code"),
@@ -182,19 +170,12 @@ pub async fn redeem_code(
     // A code works once, so there is no second attempt.
     token(ctx, &form, 1).await.map_err(|r| match r {
         Refusal::Failed(e) => e,
-        _ => {
-            Error::auth("Microsoft did not accept this sign-in").key("error.accounts.codeRejected").hint("Start again.")
-        }
+        _ => Error::auth("Microsoft did not accept this sign-in").key("error.accounts.codeRejected").hint("Start again."),
     })
 }
 
 pub async fn refresh(ctx: &Ctx, client_id: &str, refresh: &Secret<String>) -> Result<MsTokens, Refusal> {
-    let form = [
-        ("client_id", client_id),
-        ("grant_type", "refresh_token"),
-        ("refresh_token", refresh.expose()),
-        ("scope", SCOPE),
-    ];
+    let form = [("client_id", client_id), ("grant_type", "refresh_token"), ("refresh_token", refresh.expose()), ("scope", SCOPE)];
     // The previous refresh token stays valid, so repeating the request is safe.
     token(ctx, &form, 2).await
 }
@@ -237,11 +218,8 @@ pub async fn poll_device(ctx: &Ctx, client_id: &str, code: &DeviceCode, task: &T
     let second = ctx.ext::<Wiring>().poll_second;
     let mut interval = code.interval.clamp(1, 60);
     let deadline = tokio::time::Instant::now() + second * u32::try_from(code.expires_in).unwrap_or(900);
-    let expired = || {
-        Error::auth("The code expired before it was used")
-            .key("error.accounts.codeExpired")
-            .hint("Start again to get a new code.")
-    };
+    let expired =
+        || Error::auth("The code expired before it was used").key("error.accounts.codeExpired").hint("Start again to get a new code.");
     loop {
         tokio::select! {
             _ = tokio::time::sleep(second * interval as u32) => {}
@@ -255,9 +233,7 @@ pub async fn poll_device(ctx: &Ctx, client_id: &str, code: &DeviceCode, task: &T
             Err(Refusal::Pending) => {}
             Err(Refusal::SlowDown) => interval += 5,
             Err(Refusal::Declined) => {
-                return Err(
-                    Error::auth("The sign-in was declined on the Microsoft page").key("error.accounts.declined")
-                );
+                return Err(Error::auth("The sign-in was declined on the Microsoft page").key("error.accounts.declined"));
             }
             Err(Refusal::Expired | Refusal::NeedsSignIn) => return Err(expired()),
             // A dropped connection must not lose a code the user may be typing right now.

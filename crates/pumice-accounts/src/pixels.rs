@@ -34,14 +34,7 @@ const LEFT_LEG: Part = Part { base: (16, 48), overlay: (0, 48), w: 4, h: 12, d: 
 
 /// Top, bottom, right, front, left, back.
 fn faces((u, v): (u32, u32), w: u32, h: u32, d: u32) -> [Rect; 6] {
-    [
-        (u + d, v, w, d),
-        (u + d + w, v, w, d),
-        (u, v + d, d, h),
-        (u + d, v + d, w, h),
-        (u + d + w, v + d, d, h),
-        (u + 2 * d + w, v + d, w, h),
-    ]
+    [(u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h), (u + d + w, v + d, d, h), (u + 2 * d + w, v + d, w, h)]
 }
 
 fn arm(p: Part, variant: SkinVariant) -> Part {
@@ -67,8 +60,7 @@ impl Default for Layers {
 }
 
 impl Layers {
-    pub const ALL: Self =
-        Self { hat: true, jacket: true, left_sleeve: true, right_sleeve: true, left_pants: true, right_pants: true };
+    pub const ALL: Self = Self { hat: true, jacket: true, left_sleeve: true, right_sleeve: true, left_pants: true, right_pants: true };
 
     fn parts(self) -> [(bool, Part); 6] {
         [
@@ -84,11 +76,7 @@ impl Layers {
 
 /// Read a skin file. The result is always 64x64.
 pub fn decode(bytes: &[u8]) -> Result<RgbaImage> {
-    let not_png = || {
-        Error::invalid("This is not a PNG picture")
-            .key("error.skins.notPng")
-            .hint("Skins are PNG files of 64x64 pixels.")
-    };
+    let not_png = || Error::invalid("This is not a PNG picture").key("error.skins.notPng").hint("Skins are PNG files of 64x64 pixels.");
     let reader = || ImageReader::with_format(Cursor::new(bytes), ImageFormat::Png);
     // Dimensions first: they are in the header, so a picture bomb is never unpacked.
     let (w, h) = reader().into_dimensions().map_err(|_| not_png())?;
@@ -105,18 +93,13 @@ pub fn decode(bytes: &[u8]) -> Result<RgbaImage> {
                 .hint("Export it as 64x64, or 64x32 for the old format."));
         }
     }
-    let image = reader()
-        .decode()
-        .map_err(|_| Error::corrupt("The skin file is damaged").key("error.skins.damaged"))?
-        .to_rgba8();
+    let image = reader().decode().map_err(|_| Error::corrupt("The skin file is damaged").key("error.skins.damaged"))?.to_rgba8();
     Ok(if h == 32 { from_legacy(&image) } else { image })
 }
 
 pub fn encode(image: &RgbaImage) -> Result<Vec<u8>> {
     let mut out = Cursor::new(Vec::new());
-    image
-        .write_to(&mut out, ImageFormat::Png)
-        .map_err(|e| Error::internal(format!("Writing the picture failed: {e}")))?;
+    image.write_to(&mut out, ImageFormat::Png).map_err(|e| Error::internal(format!("Writing the picture failed: {e}")))?;
     Ok(out.into_inner())
 }
 
@@ -184,9 +167,7 @@ pub fn detect_variant(image: &RgbaImage) -> SkinVariant {
 
 /// Which outer parts have something drawn on them.
 pub fn used_layers(image: &RgbaImage) -> Layers {
-    let used = |p: Part| {
-        faces(p.overlay, p.w, p.h, p.d).into_iter().flat_map(pixels).any(|(x, y)| image.get_pixel(x, y)[3] > 0)
-    };
+    let used = |p: Part| faces(p.overlay, p.w, p.h, p.d).into_iter().flat_map(pixels).any(|(x, y)| image.get_pixel(x, y)[3] > 0);
     Layers {
         hat: used(HEAD),
         jacket: used(BODY),
@@ -286,29 +267,18 @@ pub fn body(skin: &RgbaImage, variant: SkinVariant, height: u32) -> RgbaImage {
 /// A plain original skin for players without a known one, always the same for the same UUID.
 pub fn generated(uuid: uuid::Uuid) -> RgbaImage {
     use sha1::{Digest, Sha1};
-    const SKIN: [[u8; 3]; 6] =
-        [[244, 208, 177], [226, 178, 138], [198, 142, 100], [160, 107, 72], [118, 76, 51], [84, 54, 40]];
-    const HAIR: [[u8; 3]; 7] =
-        [[38, 32, 34], [74, 50, 36], [122, 80, 46], [181, 131, 68], [156, 70, 40], [120, 122, 130], [66, 72, 104]];
+    const SKIN: [[u8; 3]; 6] = [[244, 208, 177], [226, 178, 138], [198, 142, 100], [160, 107, 72], [118, 76, 51], [84, 54, 40]];
+    const HAIR: [[u8; 3]; 7] = [[38, 32, 34], [74, 50, 36], [122, 80, 46], [181, 131, 68], [156, 70, 40], [120, 122, 130], [66, 72, 104]];
     const EYES: [[u8; 3]; 5] = [[52, 84, 140], [58, 110, 78], [88, 60, 40], [44, 48, 58], [104, 74, 130]];
-    const TOP: [[u8; 3]; 8] = [
-        [186, 84, 60],
-        [64, 118, 134],
-        [92, 126, 72],
-        [204, 156, 70],
-        [122, 90, 150],
-        [78, 88, 110],
-        [170, 88, 118],
-        [86, 82, 80],
-    ];
+    const TOP: [[u8; 3]; 8] =
+        [[186, 84, 60], [64, 118, 134], [92, 126, 72], [204, 156, 70], [122, 90, 150], [78, 88, 110], [170, 88, 118], [86, 82, 80]];
     const LEGS: [[u8; 3]; 5] = [[52, 60, 86], [70, 62, 58], [44, 72, 74], [92, 78, 62], [40, 40, 48]];
 
     let h = Sha1::digest(uuid.as_bytes());
     let rgb = |c: [u8; 3]| Rgba([c[0], c[1], c[2], 255]);
     let darker = |c: [u8; 3]| rgb(c.map(|v| (u16::from(v) * 4 / 5) as u8));
     let (skin, hair) = (SKIN[h[0] as usize % SKIN.len()], HAIR[h[1] as usize % HAIR.len()]);
-    let (eyes, top, legs) =
-        (EYES[h[2] as usize % EYES.len()], TOP[h[3] as usize % TOP.len()], LEGS[h[4] as usize % LEGS.len()]);
+    let (eyes, top, legs) = (EYES[h[2] as usize % EYES.len()], TOP[h[3] as usize % TOP.len()], LEGS[h[4] as usize % LEGS.len()]);
 
     let mut out = RgbaImage::new(64, 64);
     let mut paint = |p: Part, c: [u8; 3]| {
@@ -380,10 +350,7 @@ pub(crate) mod tests {
         let e = decode(&encode(&RgbaImage::new(128, 128)).unwrap()).unwrap_err();
         assert_eq!((e.code, e.key.as_deref()), (ErrorCode::Unsupported, Some("error.skins.hd")));
         for (w, h) in [(64, 63), (32, 32), (100, 100), (1, 1)] {
-            assert_eq!(
-                decode(&encode(&RgbaImage::new(w, h)).unwrap()).unwrap_err().key.as_deref(),
-                Some("error.skins.size")
-            );
+            assert_eq!(decode(&encode(&RgbaImage::new(w, h)).unwrap()).unwrap_err().key.as_deref(), Some("error.skins.size"));
         }
         assert_eq!(decode(b"GIF89a").unwrap_err().key.as_deref(), Some("error.skins.notPng"));
         let mut cut = encode(&numbered(64, 64)).unwrap();
@@ -432,8 +399,7 @@ pub(crate) mod tests {
         let s = numbered(64, 64);
         assert_eq!(with_layers(&s, Layers::ALL), s);
         let out = with_layers(&s, Layers { hat: false, left_sleeve: false, ..Layers::ALL });
-        let changed: Vec<_> =
-            pixels((0, 0, 64, 64)).filter(|&(x, y)| s.get_pixel(x, y) != out.get_pixel(x, y)).collect();
+        let changed: Vec<_> = pixels((0, 0, 64, 64)).filter(|&(x, y)| s.get_pixel(x, y) != out.get_pixel(x, y)).collect();
         assert!(changed.iter().all(|&(x, y)| (x >= 32 && y < 16) || (x >= 48 && y >= 48)));
         assert_eq!(changed.len(), 32 * 16 + 16 * 16);
         assert_eq!(used_layers(&out), Layers { hat: false, left_sleeve: false, ..Layers::ALL });

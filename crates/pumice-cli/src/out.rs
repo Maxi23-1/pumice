@@ -140,10 +140,13 @@ pub fn table(rows: &[Value], columns: &[Column]) {
     let width = |i: usize| cells.iter().map(|r| r[i].chars().count()).chain([columns[i].0.len()]).max().unwrap_or(0).min(60);
     let widths: Vec<usize> = (0..columns.len()).map(width).collect();
     let row = |cells: &mut dyn Iterator<Item = &str>| {
-        let line: Vec<String> = cells.zip(&widths).map(|(c, w)| {
-            let c: String = if c.chars().count() > *w { c.chars().take(w - 1).chain(['…']).collect() } else { c.to_string() };
-            format!("{c:<w$}")
-        }).collect();
+        let line: Vec<String> = cells
+            .zip(&widths)
+            .map(|(c, w)| {
+                let c: String = if c.chars().count() > *w { c.chars().take(w - 1).chain(['…']).collect() } else { c.to_string() };
+                format!("{c:<w$}")
+            })
+            .collect();
         text(line.join("  ").trim_end());
     };
     row(&mut columns.iter().map(|(n, _)| *n));

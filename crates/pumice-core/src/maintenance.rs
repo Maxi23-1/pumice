@@ -49,44 +49,59 @@ pub fn register(r: &mut Registry) {
         fsx::open_path(ctx.paths.root())?;
         Ok(Ok_::Yes)
     });
-    r.add("app.storage", Scope::System, "Measure the disk space used by each area. Files shared between instances count once per place they appear in.", |ctx, _: NoParams| async move {
-        let p = ctx.paths.clone();
-        fsx::blocking(move || {
-            let areas = [
-                ("instances", p.instances().to_path_buf()),
-                ("store", p.store()),
-                ("assets", p.assets()),
-                ("libraries", p.libraries()),
-                ("versions", p.versions()),
-                ("java", p.java()),
-                ("cache", p.cache()),
-                ("backups", p.backups()),
-                ("servers", p.servers()),
-            ];
-            Ok(areas.into_iter().map(|(id, path)| Area { id: id.into(), bytes: fsx::dir_size(&path), path }).collect::<Vec<_>>())
-        })
-        .await
-    });
-    r.add("app.clearCache", Scope::System, "Delete cached downloads, images and catalogue answers. Nothing you installed is touched.", |ctx, _: NoParams| async move {
-        if ctx.tasks.list().iter().any(|t| t.state == pumice_base::tasks::TaskState::Running) {
-            return Err(Error::conflict("Wait until running tasks finish"));
-        }
-        let c = ctx.clone();
-        fsx::blocking(move || {
-            let mut bytes = 0;
-            for dir in [c.paths.cache(), c.paths.tmp()] {
-                bytes += fsx::dir_size(&dir);
-                fsx::remove_all(&dir)?;
+    r.add(
+        "app.storage",
+        Scope::System,
+        "Measure the disk space used by each area. Files shared between instances count once per place they appear in.",
+        |ctx, _: NoParams| async move {
+            let p = ctx.paths.clone();
+            fsx::blocking(move || {
+                let areas = [
+                    ("instances", p.instances().to_path_buf()),
+                    ("store", p.store()),
+                    ("assets", p.assets()),
+                    ("libraries", p.libraries()),
+                    ("versions", p.versions()),
+                    ("java", p.java()),
+                    ("cache", p.cache()),
+                    ("backups", p.backups()),
+                    ("servers", p.servers()),
+                ];
+                Ok(areas.into_iter().map(|(id, path)| Area { id: id.into(), bytes: fsx::dir_size(&path), path }).collect::<Vec<_>>())
+            })
+            .await
+        },
+    );
+    r.add(
+        "app.clearCache",
+        Scope::System,
+        "Delete cached downloads, images and catalogue answers. Nothing you installed is touched.",
+        |ctx, _: NoParams| async move {
+            if ctx.tasks.list().iter().any(|t| t.state == pumice_base::tasks::TaskState::Running) {
+                return Err(Error::conflict("Wait until running tasks finish"));
             }
-            c.db.cache_clear()?;
-            Ok(Cleared { bytes })
-        })
-        .await
-    });
-    r.add("app.diagnostics", Scope::System, "Text for a bug report: version, hardware, instances and recent launcher warnings. Names, addresses and tokens are removed.", |ctx, _: NoParams| async move {
-        let c = ctx.clone();
-        fsx::blocking(move || Ok(report(&c))).await
-    });
+            let c = ctx.clone();
+            fsx::blocking(move || {
+                let mut bytes = 0;
+                for dir in [c.paths.cache(), c.paths.tmp()] {
+                    bytes += fsx::dir_size(&dir);
+                    fsx::remove_all(&dir)?;
+                }
+                c.db.cache_clear()?;
+                Ok(Cleared { bytes })
+            })
+            .await
+        },
+    );
+    r.add(
+        "app.diagnostics",
+        Scope::System,
+        "Text for a bug report: version, hardware, instances and recent launcher warnings. Names, addresses and tokens are removed.",
+        |ctx, _: NoParams| async move {
+            let c = ctx.clone();
+            fsx::blocking(move || Ok(report(&c))).await
+        },
+    );
 }
 
 fn report(ctx: &Ctx) -> String {

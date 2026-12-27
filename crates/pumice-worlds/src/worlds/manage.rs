@@ -194,7 +194,11 @@ pub fn import(ctx: &App, instance: &str, source: &Path, name: Option<&str>, task
         }
     } else {
         let mut zip = zipx::open(source).map_err(|e| {
-            if e.code == ErrorCode::Corrupt { e.hint("Only .zip archives and folders can be imported. Extract other formats first.") } else { e }
+            if e.code == ErrorCode::Corrupt {
+                e.hint("Only .zip archives and folders can be imported. Extract other formats first.")
+            } else {
+                e
+            }
         })?;
         let mut found = vec![];
         for i in 0..zip.len() {

@@ -91,29 +91,13 @@ async fn serve(mut stream: TcpStream, state: &str) -> Option<Result<Secret<Strin
         .await;
     }
     if let Some(code) = param("code").filter(|c| !c.is_empty()) {
-        reply(
-            &mut stream,
-            "200 OK",
-            "You can go back to Pumice",
-            "Pumice is finishing the sign-in. This tab can be closed.",
-        )
-        .await;
+        reply(&mut stream, "200 OK", "You can go back to Pumice", "Pumice is finishing the sign-in. This tab can be closed.").await;
         return Some(Ok(code.into()));
     }
-    reply(
-        &mut stream,
-        "200 OK",
-        "The sign-in did not finish",
-        "Go back to Pumice to try again. This tab can be closed.",
-    )
-    .await;
+    reply(&mut stream, "200 OK", "The sign-in did not finish", "Go back to Pumice to try again. This tab can be closed.").await;
     Some(Err(match param("error").as_deref() {
-        Some("access_denied") => {
-            Error::auth("The sign-in was cancelled on the Microsoft page").key("error.accounts.declined")
-        }
-        _ => Error::auth("Microsoft could not complete the sign-in")
-            .key("error.accounts.codeRejected")
-            .hint("Start again."),
+        Some("access_denied") => Error::auth("The sign-in was cancelled on the Microsoft page").key("error.accounts.declined"),
+        _ => Error::auth("Microsoft could not complete the sign-in").key("error.accounts.codeRejected").hint("Start again."),
     }))
 }
 
@@ -155,8 +139,7 @@ mod tests {
         let redirect = l.redirect.clone();
         let wait = tokio::spawn(async move { l.wait("good").await });
         // A spare connection that never says anything must not block the real one.
-        let _idle =
-            TcpStream::connect(redirect.trim_start_matches("http://").replace("localhost", "127.0.0.1")).await.unwrap();
+        let _idle = TcpStream::connect(redirect.trim_start_matches("http://").replace("localhost", "127.0.0.1")).await.unwrap();
         assert!(get(&redirect, "/favicon.ico").await.starts_with("HTTP/1.1 404"));
         assert!(get(&redirect, "/?code=stolen&state=bad").await.starts_with("HTTP/1.1 400"));
         assert!(get(&redirect, "/?code=stolen").await.starts_with("HTTP/1.1 400"));

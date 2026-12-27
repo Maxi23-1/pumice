@@ -73,7 +73,11 @@ pub struct Comparison {
 fn side(ctx: &App, instance: &str, s: &CompareSide) -> Result<Vec<SessionRow>> {
     let rows = match (&s.session, &s.content_hash) {
         (Some(id), None) => db::select(ctx, "WHERE instance = ?1 AND session = ?2", &[&instance, id])?,
-        (None, Some(h)) => db::select(ctx, "WHERE instance = ?1 AND content_hash = ?2 AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 100", &[&instance, h])?,
+        (None, Some(h)) => db::select(
+            ctx,
+            "WHERE instance = ?1 AND content_hash = ?2 AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 100",
+            &[&instance, h],
+        )?,
         _ => return Err(Error::invalid("Each side needs either a session or a content hash")),
     };
     if rows.is_empty() {
@@ -92,8 +96,9 @@ fn blocks(series: &[f64]) -> Vec<f64> {
 
 fn fps_samples(ctx: &App, rows: &[SessionRow]) -> Result<Vec<f64>> {
     if let [one] = rows {
-        let json: Option<String> =
-            ctx.db.with(|c| Ok(c.query_row("SELECT fps_series FROM insight_sessions WHERE session = ?1", [&one.session], |r| r.get(0))?))?;
+        let json: Option<String> = ctx
+            .db
+            .with(|c| Ok(c.query_row("SELECT fps_series FROM insight_sessions WHERE session = ?1", [&one.session], |r| r.get(0))?))?;
         if let Some(j) = json {
             return Ok(blocks(&serde_json::from_str::<Vec<f64>>(&j)?));
         }
@@ -109,7 +114,11 @@ fn row(metric: CompareMetric, unit: &str, a: &[f64], b: &[f64]) -> CompareRow {
     let p = if enough { mann_whitney(a, b) } else { None };
     let verdict = match (p, change) {
         (Some(p), Some(c)) if p < 0.05 && c.abs() >= 0.03 => {
-            if (c < 0.0) == lower_is_better { CompareVerdict::BBetter } else { CompareVerdict::ABetter }
+            if (c < 0.0) == lower_is_better {
+                CompareVerdict::BBetter
+            } else {
+                CompareVerdict::ABetter
+            }
         }
         (Some(_), Some(_)) => CompareVerdict::Same,
         _ => CompareVerdict::NotEnoughData,

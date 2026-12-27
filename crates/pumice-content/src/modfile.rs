@@ -277,7 +277,9 @@ fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
     }
     if out.mods.is_empty() && shape.optifine {
         let version = entry(zip, "changelog.txt", &mut out.warnings)
-            .and_then(|b| String::from_utf8_lossy(&b[..b.len().min(200)]).lines().next().map(|l| l.replace("OptiFine", "").trim().to_string()))
+            .and_then(|b| {
+                String::from_utf8_lossy(&b[..b.len().min(200)]).lines().next().map(|l| l.replace("OptiFine", "").trim().to_string())
+            })
             .unwrap_or_default();
         out.mods.push(ModMeta {
             id: "optifine".into(),
@@ -311,9 +313,8 @@ fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
     };
 
     let candidates = out.mods.iter().filter_map(|m| m.icon_path.clone()).chain(["pack.png".into(), "logo.png".into()]);
-    out.icon_path = candidates
-        .map(|p| p.trim_start_matches("./").trim_start_matches('/').to_string())
-        .find(|p| zip.index_for_name(p).is_some());
+    out.icon_path =
+        candidates.map(|p| p.trim_start_matches("./").trim_start_matches('/').to_string()).find(|p| zip.index_for_name(p).is_some());
 
     if depth < MAX_DEPTH {
         jars.sort();
@@ -409,9 +410,7 @@ fn side_of(v: &Value) -> Side {
 /// `"icon.png"` or `{"32": "small.png", "256": "big.png"}`.
 fn icon_of(v: &Value) -> Option<String> {
     match v {
-        Value::Object(m) => {
-            m.iter().max_by_key(|(k, _)| k.parse::<u32>().unwrap_or(0)).and_then(|(_, v)| str_of(v))
-        }
+        Value::Object(m) => m.iter().max_by_key(|(k, _)| k.parse::<u32>().unwrap_or(0)).and_then(|(_, v)| str_of(v)),
         v => str_of(v),
     }
 }
@@ -809,10 +808,13 @@ pub mod tests {
         let inner = dir.path().join("i.jar");
         jar(&inner, &[("fabric.mod.json", br#"{"schemaVersion":1,"id":"lib","version":"2.0"}"#)]);
         let mid = dir.path().join("m.jar");
-        jar(&mid, &[
-            ("fabric.mod.json", br#"{"id":"mid","version":"1","jars":[{"file":"j/i.jar"}]}"#),
-            ("j/i.jar", &std::fs::read(&inner).unwrap()),
-        ]);
+        jar(
+            &mid,
+            &[
+                ("fabric.mod.json", br#"{"id":"mid","version":"1","jars":[{"file":"j/i.jar"}]}"#),
+                ("j/i.jar", &std::fs::read(&inner).unwrap()),
+            ],
+        );
         let f = make(&[
             (
                 "fabric.mod.json",
@@ -891,7 +893,10 @@ type="incompatible"
 reason="no"
 "#;
         let f = make(&[
-            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\nImplementation-Version: 3.\r\n 1\r\nMixinConfigs: a.json,n.mixins.json\r\n\r\n"),
+            (
+                "META-INF/MANIFEST.MF",
+                b"Manifest-Version: 1.0\r\nImplementation-Version: 3.\r\n 1\r\nMixinConfigs: a.json,n.mixins.json\r\n\r\n",
+            ),
             ("META-INF/neoforge.mods.toml", toml),
             ("META-INF/mods.toml", b"[[mods]]\nmodId=\"one\" garbage\nversion=\"9\"\n"),
             ("logo.png", b"P"),
@@ -911,7 +916,10 @@ reason="no"
 
     #[test]
     fn old_forge_plugins_and_packs() {
-        let f = make(&[("mcmod.info", b"[{\"modid\":\"jei\",\"name\":\"JEI\",\"version\":\"4.16\",\"authorList\":[\"mezz\"],\"requiredMods\":[\"forge@[14,)\"],}]")]);
+        let f = make(&[(
+            "mcmod.info",
+            b"[{\"modid\":\"jei\",\"name\":\"JEI\",\"version\":\"4.16\",\"authorList\":[\"mezz\"],\"requiredMods\":[\"forge@[14,)\"],}]",
+        )]);
         assert_eq!(f.mods[0].dependencies[0].ranges, ["[14,)"]);
         let f = make(&[("mcmod.info", br#"{"modListVersion":2,"modList":[{"modid":"x"}]}"#)]);
         assert_eq!(f.mods[0].id, "x");

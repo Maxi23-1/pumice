@@ -315,8 +315,7 @@ pub fn preview(png: &[u8], mcmeta: Option<&[u8]>, frame: Option<u32>, max: Optio
     let mut limits = Limits::default();
     limits.max_alloc = Some(512 * 1024 * 1024);
     reader.limits(limits);
-    let mut img: DynamicImage =
-        reader.decode().map_err(|e| Error::corrupt(format!("The image cannot be read: {e}")))?;
+    let mut img: DynamicImage = reader.decode().map_err(|e| Error::corrupt(format!("The image cannot be read: {e}")))?;
     if let Some(frame) = frame {
         let (fw, fh, first) = mcmeta.and_then(|m| frame_size(m, w, h)).unwrap_or_else(|| strip(w, h));
         let columns = (w / fw).max(1);
@@ -372,9 +371,7 @@ mod tests {
         let cases: [(&str, u32, u32, Color); 6] = [
             ("two colours", 16, 16, |x, y| if (x + y) % 2 == 0 { [255, 0, 0, 255] } else { [0, 0, 255, 255] }),
             ("hidden colours under full transparency", 16, 16, |x, y| [x as u8, y as u8, 7, 0]),
-            ("twelve colours, odd width", 17, 5, |x, _| {
-                [(x % 12) as u8 * 20, 0, 0, if x % 12 == 3 { 80 } else { 255 }]
-            }),
+            ("twelve colours, odd width", 17, 5, |x, _| [(x % 12) as u8 * 20, 0, 0, if x % 12 == 3 { 80 } else { 255 }]),
             ("smooth", 64, 64, |x, y| [x as u8 * 4, y as u8 * 4, (x + y) as u8, 255]),
             ("noise", 33, 40, |x, y| [noise(x, y), noise(y, x), noise(x + y, y), noise(x, x)]),
             ("one pixel", 1, 1, |_, _| [1, 2, 3, 4]),
@@ -395,14 +392,7 @@ mod tests {
     #[test]
     fn every_filter_is_reversible() {
         let raw: Vec<u8> = (0..40 * 12u32).map(|i| noise(i, i / 40)).collect();
-        for s in [
-            Strategy::Fixed(0),
-            Strategy::Fixed(1),
-            Strategy::Fixed(2),
-            Strategy::Fixed(3),
-            Strategy::Fixed(4),
-            Strategy::Adaptive,
-        ] {
+        for s in [Strategy::Fixed(0), Strategy::Fixed(1), Strategy::Fixed(2), Strategy::Fixed(3), Strategy::Fixed(4), Strategy::Adaptive] {
             assert_eq!(unfilter(&filter(&raw, 40, 4, s), 40, 4).unwrap(), raw);
         }
     }

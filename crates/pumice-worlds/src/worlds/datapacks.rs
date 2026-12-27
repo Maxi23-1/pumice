@@ -155,8 +155,7 @@ pub fn list(w: &World) -> Result<Vec<Datapack>> {
 fn place(ctx: &App, w: &World, label: &str, id: &str, enabled: Option<bool>) -> Result<()> {
     level::edit_level(ctx, w, label, |d| {
         if !d.contains("DataPacks") && d.int("DataVersion").is_none_or(|v| v < 1519) {
-            return Err(Error::unsupported("Data packs need Minecraft 1.13 or later")
-                .hint("Open the world once in a newer version first."));
+            return Err(Error::unsupported("Data packs need Minecraft 1.13 or later").hint("Open the world once in a newer version first."));
         }
         let packs = d.compound_or_new("DataPacks");
         for (key, wanted) in [("Enabled", Some(true)), ("Disabled", Some(false))] {
@@ -191,16 +190,12 @@ pub fn add(ctx: &App, w: &World, source: &Path) -> Result<String> {
     let name = source.file_name().and_then(|n| n.to_str()).ok_or_else(|| Error::invalid("Bad file name"))?;
     let dest = fsx::safe_join(&w.dir.join("datapacks"), &fsx::sanitize_filename(name))?;
     if dest.exists() {
-        return Err(Error::conflict(format!("The world already has a data pack called \"{name}\""))
-            .hint("Remove the old one first."));
+        return Err(Error::conflict(format!("The world already has a data pack called \"{name}\"")).hint("Remove the old one first."));
     }
     let id = format!("file/{}", dest.file_name().unwrap_or_default().to_string_lossy());
     std::fs::create_dir_all(w.dir.join("datapacks"))?;
-    let copied = if source.is_dir() {
-        fsx::copy_dir(source, &dest).map(drop)
-    } else {
-        fsx::copy_file(source, &dest).map(drop).map_err(Error::from)
-    };
+    let copied =
+        if source.is_dir() { fsx::copy_dir(source, &dest).map(drop) } else { fsx::copy_file(source, &dest).map(drop).map_err(Error::from) };
     copied.and_then(|()| place(ctx, w, "Add a data pack", &id, Some(true))).inspect_err(|_| {
         let _ = fsx::remove_all(&dest);
     })?;

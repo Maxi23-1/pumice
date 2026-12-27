@@ -219,13 +219,35 @@ macro_rules! method {
 }
 
 pub fn register(r: &mut Registry) {
-    method!(r, "stats.overview", GameLogs, "Play time totals, streaks, activity per day and most played instances, worlds and servers.", StatsOverviewParams, overview);
+    method!(
+        r,
+        "stats.overview",
+        GameLogs,
+        "Play time totals, streaks, activity per day and most played instances, worlds and servers.",
+        StatsOverviewParams,
+        overview
+    );
     method!(r, "stats.instance", GameLogs, "Statistics of one instance.", StatsInstanceParams, instance);
     method!(r, "stats.recent", GameLogs, "Worlds and servers played lately, newest first.", StatsRecentParams, recent);
     method!(r, "stats.sessions", GameLogs, "List recorded runs, newest first.", StatsSessionsParams, sessions);
-    method!(r, "stats.trends", GameLogs, "How start-up time, frame rate and memory change over the runs of an instance, and which change of mods made them worse.", StatsTrendsParams, trends);
+    method!(
+        r,
+        "stats.trends",
+        GameLogs,
+        "How start-up time, frame rate and memory change over the runs of an instance, and which change of mods made them worse.",
+        StatsTrendsParams,
+        trends
+    );
     method!(r, "stats.export", GameLogs, "Export recorded runs as JSON or CSV.", StatsExportParams, export);
-    method!(r, "stats.delete", GameLogs, "Delete recorded runs: one, those of an instance, those before a date, or all.", StatsDeleteParams, delete).destructive();
+    method!(
+        r,
+        "stats.delete",
+        GameLogs,
+        "Delete recorded runs: one, those of an instance, those before a date, or all.",
+        StatsDeleteParams,
+        delete
+    )
+    .destructive();
 }
 
 fn local(ms: i64) -> DateTime<Local> {
@@ -324,7 +346,8 @@ pub fn recent(ctx: &App, p: StatsRecentParams) -> Result<Vec<RecentTarget>> {
          WHERE v.name <> '' GROUP BY v.kind, v.name, CASE v.kind WHEN 'world' THEN s.instance END ORDER BY 4 DESC LIMIT ?1";
     ctx.db.with(|c| {
         let mut q = c.prepare(sql)?;
-        let rows = q.query_map([limit], |r| Ok(RecentTarget { instance: r.get(0)?, kind: r.get(1)?, target: r.get(2)?, last_at: r.get(3)? }))?;
+        let rows =
+            q.query_map([limit], |r| Ok(RecentTarget { instance: r.get(0)?, kind: r.get(1)?, target: r.get(2)?, last_at: r.get(3)? }))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     })
 }
@@ -386,7 +409,8 @@ pub fn instance(ctx: &App, p: StatsInstanceParams) -> Result<StatsInstance> {
 fn visits(ctx: &App, session: &str) -> Result<Vec<Visit>> {
     ctx.db.with(|c| {
         let mut q = c.prepare_cached("SELECT kind, name, started_at, ended_at FROM insight_visits WHERE session = ?1 ORDER BY id")?;
-        let rows = q.query_map([session], |r| Ok(Visit { kind: r.get(0)?, name: r.get(1)?, started_at: r.get(2)?, ended_at: r.get(3)? }))?;
+        let rows =
+            q.query_map([session], |r| Ok(Visit { kind: r.get(0)?, name: r.get(1)?, started_at: r.get(2)?, ended_at: r.get(3)? }))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     })
 }
@@ -395,8 +419,14 @@ pub fn sessions(ctx: &App, p: StatsSessionsParams) -> Result<SessionPage> {
     let id = p.instance.map(|i| ctx.instances.find(&i).map(|i| i.id.clone())).transpose()?;
     let filter = "(?1 IS NULL OR instance = ?1) AND (?2 = 0 OR crashed = 1)";
     let limit = p.limit.unwrap_or(50).min(500);
-    let rows = db::select(ctx, &format!("WHERE {filter} ORDER BY started_at DESC LIMIT ?3 OFFSET ?4"), &[&id, &p.crashed_only, &limit, &p.offset])?;
-    let total = ctx.db.with(|c| Ok(c.query_row(&format!("SELECT COUNT(*) FROM insight_sessions WHERE {filter}"), (&id, p.crashed_only), |r| r.get(0))?))?;
+    let rows = db::select(
+        ctx,
+        &format!("WHERE {filter} ORDER BY started_at DESC LIMIT ?3 OFFSET ?4"),
+        &[&id, &p.crashed_only, &limit, &p.offset],
+    )?;
+    let total = ctx.db.with(|c| {
+        Ok(c.query_row(&format!("SELECT COUNT(*) FROM insight_sessions WHERE {filter}"), (&id, p.crashed_only), |r| r.get(0))?)
+    })?;
     let items = rows.into_iter().map(|s| Ok(SessionItem { visits: visits(ctx, &s.session)?, session: s })).collect::<Result<_>>()?;
     Ok(SessionPage { total, items })
 }
@@ -406,7 +436,10 @@ pub fn trends(ctx: &App, p: StatsTrendsParams) -> Result<StatsTrends> {
     let limit = p.limit.unwrap_or(60).min(500);
     let mut rows = db::select(ctx, "WHERE instance = ?1 AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT ?2", &[&id, &limit])?;
     rows.reverse();
-    let trends = [TrendMetric::Startup, TrendMetric::Fps, TrendMetric::Memory].iter().map(|m| trends::trend(ctx, *m, &rows)).collect::<Result<_>>()?;
+    let trends = [TrendMetric::Startup, TrendMetric::Fps, TrendMetric::Memory]
+        .iter()
+        .map(|m| trends::trend(ctx, *m, &rows))
+        .collect::<Result<_>>()?;
     Ok(StatsTrends { instance: id, trends })
 }
 
@@ -416,7 +449,8 @@ pub fn export(ctx: &App, p: StatsExportParams) -> Result<StatsExport> {
     let count = rows.len() as u32;
     let (ext, data) = match p.format {
         ExportFormat::Json => {
-            let items = rows.into_iter().map(|s| Ok(SessionItem { visits: visits(ctx, &s.session)?, session: s })).collect::<Result<Vec<_>>>()?;
+            let items =
+                rows.into_iter().map(|s| Ok(SessionItem { visits: visits(ctx, &s.session)?, session: s })).collect::<Result<Vec<_>>>()?;
             ("json", serde_json::to_string_pretty(&items)?)
         }
         ExportFormat::Csv => ("csv", csv(&rows)?),

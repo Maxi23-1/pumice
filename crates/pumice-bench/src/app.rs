@@ -32,7 +32,10 @@ pub fn measure(p: &Plan) -> Result<Value> {
     let mut runs = vec![];
     for i in 0..=p.runs {
         let r = one(p)?;
-        eprintln!("{} {i}: window {:?} ms, ready {:?} ms, {:.0} MB in {} processes", p.name, r.window, r.ready, r.idle.private_mb, r.idle.processes);
+        eprintln!(
+            "{} {i}: window {:?} ms, ready {:?} ms, {:.0} MB in {} processes",
+            p.name, r.window, r.ready, r.idle.private_mb, r.idle.processes
+        );
         // The first start reads the program from the disk; the others from memory.
         if i > 0 {
             runs.push(r);
