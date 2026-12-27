@@ -12,6 +12,8 @@ pumice-accounts.workspace = true
 pumice-insight.workspace = true
 base64.workspace = true
 futures-util.workspace = true
+# Draws items from the models of the game. Already linked by pumice-accounts and pumice-respack.
+image.workspace = true
 parking_lot.workspace = true
 regex.workspace = true
 schemars.workspace = true

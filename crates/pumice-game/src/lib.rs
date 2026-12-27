@@ -1,6 +1,7 @@
 //! Game files: version metadata, loaders, Java runtimes, installation and launching.
 
 pub mod horizon;
+pub mod icons;
 pub mod install;
 pub mod java;
 pub mod launch;
@@ -30,11 +31,13 @@ pub fn register(r: &mut Registry) {
     launch::register(r);
     tuning::register(r);
     horizon::register(r);
+    icons::register(r);
 }
 
 /// Add this crate's binary asset providers.
 pub fn register_assets(a: &mut AssetRegistry) {
     textures::register(a);
+    icons::register_assets(a);
 }
 
 /// Called once after start-up, on the async runtime. Must return quickly.

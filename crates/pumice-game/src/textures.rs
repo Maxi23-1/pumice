@@ -25,18 +25,14 @@ struct Textures {
 fn allowed(path: &str) -> bool {
     const FOLDERS: [&str; 5] = ["gui/", "block/", "item/", "blocks/", "items/"];
     path.ends_with(".png")
-        && FOLDERS.iter().any(|f| path.starts_with(f))
+        && (FOLDERS.iter().any(|f| path.starts_with(f)) || path.starts_with("misc/enchanted_"))
         && !path.contains("..")
         && path.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-./".contains(c))
 }
 
-/// The jar of the newest version that is installed.
+/// The jar of the newest version on this computer.
 fn newest_jar(ctx: &Ctx, order: Option<&crate::meta::Manifest>) -> Option<PathBuf> {
-    let have = crate::versions::installed(ctx);
-    let jar = |id: &str| ctx.paths.versions().join(id).join(format!("{id}.jar"));
-    let by_date = order.and_then(|m| m.versions.iter().find(|v| have.contains(&v.id))).map(|v| jar(&v.id));
-    // Without the version list, the file written last is a good guess.
-    by_date.or_else(|| have.iter().map(|id| jar(id)).max_by_key(|p| fsx::mtime_ms(p)))
+    crate::icons::jars::all(ctx, order).into_iter().next().map(|j| j.path)
 }
 
 /// Before 1.13 the folders had other names, and most files too. Only the folder is translated.
