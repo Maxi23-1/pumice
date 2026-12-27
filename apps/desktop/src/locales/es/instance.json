@@ -520,5 +520,11 @@
   "pickOther": "Primero elige otra cosa",
   "versionChanged": "Ahora está en {version}",
   "seeMods": "Ver mods",
-  "versionNow": "Ahora"
+  "versionNow": "Ahora",
+  "createPack": "Crear un paquete",
+  "mergePacks": "Fusionar paquetes",
+  "mergeThese": "Fusionarlos",
+  "mergeWith": "Fusionar con otros",
+  "mergeCount": "Fusionar estos {count}",
+  "editCopy": "Editar una copia"
 }

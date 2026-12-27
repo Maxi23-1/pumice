@@ -1580,6 +1580,7 @@ export type TrendMetric =
    */
   | "memory"
 export type Verdict = "notEnoughData" | "stable" | "better" | "worse"
+export type StudioUseKind = "item" | "model"
 /**
  * Something the player chose to share.
  */
@@ -3475,6 +3476,13 @@ export interface Methods {
     result: RespackProject[];
   };
   /**
+   * Take a pack that was just built or installed out of its instance again.
+   */
+  "respack.undo": {
+    params: RespackUndoParams;
+    result: Ok_;
+  };
+  /**
    * Change the packs, rules or settings of a merge project.
    */
   "respack.update": {
@@ -3836,6 +3844,161 @@ export interface Methods {
     result: StatsTrends;
   };
   /**
+   * Change the speed of an animated texture.
+   */
+  "studio.animate": {
+    params: StudioAnimateParams;
+    result: StudioTexture;
+  };
+  /**
+   * Start an empty texture pack for a version of the game.
+   */
+  "studio.create": {
+    params: StudioCreateParams;
+    result: StudioDraftInfo;
+  };
+  /**
+   * Move a texture pack to the trash. Packs saved from it stay.
+   *
+   * Destructive.
+   */
+  "studio.delete": {
+    params: StudioDeleteParams;
+    result: Ok_;
+  };
+  /**
+   * Save a texture pack as a .zip file.
+   *
+   * Runs as a background task.
+   */
+  "studio.export": {
+    params: StudioExportParams;
+    result: TaskInfo;
+    yields: StudioBuilt;
+  };
+  /**
+   * Every texture that can be edited, and what the pack changes.
+   */
+  "studio.files": {
+    params: StudioIdParams;
+    result: StudioFiles;
+  };
+  /**
+   * One texture pack being made.
+   */
+  "studio.get": {
+    params: StudioIdParams;
+    result: StudioDraftInfo;
+  };
+  /**
+   * Use a drawn item as the icon of the pack.
+   */
+  "studio.icon": {
+    params: StudioIconParams;
+    result: StudioDraftInfo;
+  };
+  /**
+   * Put a texture pack into an instance and select it.
+   *
+   * Runs as a background task.
+   */
+  "studio.install": {
+    params: StudioInstallParams;
+    result: TaskInfo;
+    yields: StudioBuilt;
+  };
+  /**
+   * Texture packs being made, last edited first.
+   */
+  "studio.list": {
+    params: NoParams;
+    result: StudioDraftInfo[];
+  };
+  /**
+   * Copy an existing pack to edit it. The pack itself stays as it is.
+   */
+  "studio.open": {
+    params: StudioOpenParams;
+    result: StudioDraftInfo;
+  };
+  /**
+   * Open a texture in the program this computer uses for pictures.
+   */
+  "studio.openOutside": {
+    params: StudioPathParams;
+    result: Ok_;
+  };
+  /**
+   * Use a picture or sound from this computer.
+   */
+  "studio.replace": {
+    params: StudioReplaceParams;
+    result: Ok_;
+  };
+  /**
+   * Put files back to how the game has them.
+   */
+  "studio.reset": {
+    params: StudioResetParams;
+    result: StudioReset;
+  };
+  /**
+   * Undo `studio.reset`.
+   */
+  "studio.restore": {
+    params: StudioRestoreParams;
+    result: Ok_;
+  };
+  /**
+   * Save a painted texture.
+   */
+  "studio.save": {
+    params: StudioSaveParams;
+    result: StudioTexture;
+  };
+  /**
+   * Change one text of the game, or take the original again.
+   */
+  "studio.setText": {
+    params: StudioTextParams;
+    result: Ok_;
+  };
+  /**
+   * Sounds of the game and those the pack replaces.
+   */
+  "studio.sounds": {
+    params: StudioIdParams;
+    result: StudioSounds;
+  };
+  /**
+   * Take over what another program saved. True when something changed.
+   */
+  "studio.takeBack": {
+    params: StudioPathParams;
+    result: boolean;
+  };
+  /**
+   * Texts of the game in one language, with the changes of the pack.
+   */
+  "studio.texts": {
+    params: StudioTextsParams;
+    result: StudioTexts;
+  };
+  /**
+   * Size, animation and use of one texture.
+   */
+  "studio.texture": {
+    params: StudioPathParams;
+    result: StudioTexture;
+  };
+  /**
+   * Change the name, description or version of a texture pack.
+   */
+  "studio.update": {
+    params: StudioUpdateParams;
+    result: StudioDraftInfo;
+  };
+  /**
    * Sync a group now. The result is a SyncReport.
    *
    * Runs as a background task.
@@ -3945,6 +4108,22 @@ export interface Methods {
   "tasks.wait": {
     params: WaitParams;
     result: TaskInfo;
+  };
+  /**
+   * Download the client of a Minecraft version from Mojang, only for the pictures inside it.
+   *
+   * Runs as a background task.
+   */
+  "textures.download": {
+    params: TextureDownloadParams;
+    result: TaskInfo;
+  };
+  /**
+   * Which game files the pictures of items come from.
+   */
+  "textures.status": {
+    params: TextureStatusParams;
+    result: TextureStatus;
   };
   /**
    * Copy an image or a font into a user theme.
@@ -9597,6 +9776,10 @@ export interface RespackBuildReport {
    */
   wrongVersion: boolean;
   tookMs: number;
+  /**
+   * Pass it to `respack.undo` to take the pack out of the instance again.
+   */
+  undo?: string | null;
 }
 export interface RespackSkippedFile {
   path: string;
@@ -9777,6 +9960,11 @@ export interface RespackFromInstanceParams {
    * Name of the project. Defaults to the name of the instance.
    */
   name?: string | null;
+  /**
+   * Only these files of `resourcepacks`, also when they are not selected in the game. Their
+   * order is that of the game, followed by the others as given.
+   */
+  files?: string[] | null;
 }
 export interface RespackFromInstance {
   project: RespackProject;
@@ -10017,6 +10205,12 @@ export interface RespackCandidate {
    * Asset address of this version of the file.
    */
   url: string;
+}
+export interface RespackUndoParams {
+  /**
+   * `undo` from the result of a build or an installation.
+   */
+  token: string;
 }
 /**
  * Fields left out stay as they are.
@@ -11334,6 +11528,310 @@ export interface Regression {
   p: number;
   content: ContentDiff;
 }
+export interface StudioAnimateParams {
+  id: string;
+  path: string;
+  animation: StudioAnimation;
+}
+/**
+ * Settings of an animated texture.
+ */
+export interface StudioAnimation {
+  /**
+   * How long each picture stays, in game ticks. There are 20 in a second.
+   */
+  frametime: number;
+  /**
+   * Blend from one picture to the next.
+   */
+  interpolate?: boolean;
+}
+export interface StudioTexture {
+  path: string;
+  changed: boolean;
+  width: number;
+  height: number;
+  /**
+   * Size in the game. Null for textures that only this pack has.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  original?: [number, number] | null;
+  animation?: StudioAnimation | null;
+  /**
+   * Order of the pictures when it is not simply one after the other.
+   */
+  frames: number[];
+  frameHeight: number;
+  /**
+   * Time of the last change, for addresses.
+   */
+  stamp: string;
+  uses: StudioUse[];
+}
+/**
+ * Something that can be drawn with `/studio/<draft>/<kind>/<id>`.
+ */
+export interface StudioUse {
+  kind: StudioUseKind;
+  /**
+   * `minecraft/furnace` for items, `minecraft/block/furnace_on` for models.
+   */
+  id: string;
+}
+export interface StudioCreateParams {
+  name: string;
+  description?: string;
+  /**
+   * Defaults to the version of the instance.
+   */
+  mcVersion?: string | null;
+  /**
+   * Instance the pack is meant for.
+   */
+  instance?: string | null;
+}
+export interface StudioDraftInfo {
+  id: string;
+  name: string;
+  /**
+   * Shown below the name in the pack list of the game.
+   */
+  description: string;
+  /**
+   * Game version the pack is made for.
+   */
+  mcVersion: string;
+  format: PackFormat2;
+  /**
+   * Also declare every other version with the same kind of files.
+   */
+  wide?: boolean;
+  /**
+   * Instance it was made for.
+   */
+  instance?: string | null;
+  /**
+   * File it was opened from, relative to the `resourcepacks` folder of `instance`.
+   */
+  original?: string | null;
+  /**
+   * File name it got in each instance.
+   */
+  installed?: {
+    [k: string]: string;
+  };
+  createdAt: number;
+  updatedAt: number;
+  /**
+   * Number of changed files.
+   */
+  changes: number;
+  /**
+   * Address of the icon, when it has one.
+   */
+  iconUrl?: string | null;
+}
+export interface StudioDeleteParams {
+  id: string;
+  /**
+   * Delete for good instead of using the trash. Only after a person agreed to it.
+   */
+  permanent?: boolean;
+}
+export interface StudioExportParams {
+  id: string;
+  /**
+   * Full path of the `.zip` to write. An existing file is replaced.
+   */
+  path: string;
+}
+export interface StudioBuilt {
+  path: string;
+  size: number;
+  files: number;
+  /**
+   * Name inside `resourcepacks`, when it went into an instance.
+   */
+  file?: string | null;
+  enabled: boolean;
+  /**
+   * The instance has another version of the game, which may complain about the pack.
+   */
+  wrongVersion: boolean;
+  /**
+   * Pass it to `respack.undo` to take the pack out again.
+   */
+  undo?: string | null;
+}
+export interface StudioIdParams {
+  id: string;
+}
+export interface StudioFiles {
+  /**
+   * All textures of the version and of the pack, sorted by path.
+   */
+  textures: StudioFile[];
+  /**
+   * Other changed files, such as texts and sounds.
+   */
+  others: string[];
+  /**
+   * Version whose files are shown. Null when there are none on this computer.
+   */
+  version?: string | null;
+  exact: boolean;
+}
+export interface StudioFile {
+  /**
+   * Without `assets/`.
+   */
+  path: string;
+  category: PackCategory;
+  changed: boolean;
+  animated: boolean;
+}
+export interface StudioIconParams {
+  id: string;
+  /**
+   * Draw this item as the icon, such as `minecraft/grass_block`.
+   */
+  item: string;
+}
+export interface StudioInstallParams {
+  id: string;
+  instance: string;
+  /**
+   * Select it in the game, above the other packs.
+   */
+  enable?: boolean;
+}
+export interface StudioOpenParams {
+  /**
+   * Full path of a zip or folder, or the name inside `resourcepacks` when an instance is given.
+   */
+  path: string;
+  instance?: string | null;
+  /**
+   * Name of the copy. Defaults to the name of the pack.
+   */
+  name?: string;
+  mcVersion?: string | null;
+}
+export interface StudioPathParams {
+  id: string;
+  /**
+   * Such as `assets/minecraft/textures/block/stone.png`.
+   */
+  path: string;
+}
+export interface StudioReplaceParams {
+  id: string;
+  /**
+   * Texture, sound or `pack.png`.
+   */
+  path: string;
+  /**
+   * Full path of a picture or sound on this computer.
+   */
+  file: string;
+}
+export interface StudioResetParams {
+  id: string;
+  paths: string[];
+}
+export interface StudioReset {
+  /**
+   * For `studio.restore`.
+   */
+  token: string;
+}
+export interface StudioRestoreParams {
+  id: string;
+  token: string;
+}
+export interface StudioSaveParams {
+  id: string;
+  path: string;
+  /**
+   * The PNG file in base64.
+   */
+  data: string;
+}
+export interface StudioTextParams {
+  id: string;
+  language: string;
+  key: string;
+  /**
+   * Null for the original again.
+   */
+  text?: string | null;
+}
+export interface StudioSounds {
+  /**
+   * Paths such as `assets/minecraft/sounds/dig/stone1.ogg`, sorted.
+   */
+  items: string[];
+  /**
+   * Those that this pack replaces.
+   */
+  changed: string[];
+  /**
+   * The sounds of the game are on this computer. They come with a full installation.
+   */
+  available: boolean;
+}
+export interface StudioTextsParams {
+  id: string;
+  /**
+   * Language such as `es_es`.
+   */
+  language: string;
+  /**
+   * Look in the text, in the change and in the internal name.
+   */
+  search?: string;
+  /**
+   * Only texts this pack changes.
+   */
+  changed?: boolean;
+  offset?: number;
+  limit?: number;
+}
+export interface StudioTexts {
+  items: StudioText[];
+  total: number;
+  /**
+   * Languages whose texts are on this computer, or that this pack changes.
+   */
+  languages: string[];
+  /**
+   * The original texts are English, because those of the language are not on this computer.
+   */
+  english: boolean;
+}
+export interface StudioText {
+  key: string;
+  original: string;
+  /**
+   * What this pack says instead.
+   */
+  text?: string | null;
+}
+/**
+ * Fields left out stay as they are.
+ */
+export interface StudioUpdateParams {
+  id: string;
+  name?: string | null;
+  description?: string | null;
+  mcVersion?: string | null;
+  /**
+   * Also declare every other version with the same kind of files.
+   */
+  wide?: boolean | null;
+}
 export interface SyncGroupParams {
   /**
    * Id of the group.
@@ -11556,6 +12054,41 @@ export interface TaskIdParams {
 }
 export interface WaitParams {
   id: string;
+}
+export interface TextureDownloadParams {
+  /**
+   * Defaults to the newest release.
+   */
+  version?: string | null;
+}
+export interface TextureStatusParams {
+  /**
+   * Version of the world or pack. Defaults to that of the instance.
+   */
+  version?: string | null;
+  instance?: string | null;
+}
+export interface TextureStatus {
+  /**
+   * Version of the game whose pictures are used. Null when there is no game on this computer.
+   */
+  version?: string | null;
+  /**
+   * It is the version that was asked for.
+   */
+  exact: boolean;
+  /**
+   * The files belong to another launcher.
+   */
+  elsewhere: boolean;
+  /**
+   * Add it to addresses of pictures as `r`, so that they can be kept for good.
+   */
+  revision: string;
+  /**
+   * Version that `textures.download` would get.
+   */
+  offer?: string | null;
 }
 export interface ThemeAddFile {
   id: string;
