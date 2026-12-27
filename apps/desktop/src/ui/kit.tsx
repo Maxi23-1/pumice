@@ -771,7 +771,7 @@ function DialogBody(props: Parameters<typeof Dialog>[0]) {
   let el!: HTMLDivElement;
   const back = document.activeElement as HTMLElement | null;
   onMount(() => {
-    const first = el.querySelector<HTMLElement>("[autofocus], .body input, .body textarea, footer .btn[data-tone=primary]");
+    const first = el.querySelector<HTMLElement>("[autofocus], .body :is(input, textarea):not(:disabled), footer .btn[data-tone=primary]:not(:disabled)");
     (first ?? el).focus({ preventScroll: true });
     onCleanup(() => back?.focus?.({ preventScroll: true }));
   });

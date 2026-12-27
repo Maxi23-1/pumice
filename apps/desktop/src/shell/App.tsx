@@ -1,4 +1,4 @@
-import { type Component, createEffect, createMemo, createSignal, ErrorBoundary, lazy, Match, onMount, Show, Suspense, Switch, untrack } from "solid-js";
+import { type Component, createEffect, createMemo, createSignal, ErrorBoundary, lazy, Match, onMount, Show, Suspense, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { t } from "../lib/i18n";
 import { location_, pathname, segments } from "../lib/router";
@@ -74,12 +74,11 @@ function Shell() {
   const scrolls = new Map<string, number>();
   let scroller!: HTMLDivElement;
   let last = "";
-  // Return to where the user was when going back to a page.
+  // Return to where the user was when going back to a page. The position is kept while scrolling:
+  // by the time the address changes, the new page is already in place.
   createEffect(() => {
-    const now = location_();
-    if (last) scrolls.set(last, scroller.scrollTop);
-    last = now;
-    const y = untrack(() => scrolls.get(now)) ?? 0;
+    const y = scrolls.get(location_()) ?? 0;
+    last = location_();
     queueMicrotask(() => (scroller.scrollTop = y));
   });
   return (
@@ -87,7 +86,7 @@ function Shell() {
       <TitleBar />
       <Dock />
       <main class="main" data-part="main">
-        <div class="scroll" ref={scroller}>
+        <div class="scroll" ref={scroller} onScroll={() => scrolls.set(last, scroller.scrollTop)}>
           <ErrorBoundary
             fallback={(e, reset) => (
               <div class="page">

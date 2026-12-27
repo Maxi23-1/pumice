@@ -313,7 +313,9 @@ export type Filter =
   | "environment"
   | "author"
   | "minDownloads"
+  | "maxDownloads"
   | "updatedWithin"
+  | "createdWithin"
   | "maxSize"
   | "language"
   | "shaderLoaders"
@@ -2586,6 +2588,9 @@ export interface TaskInfo {
   error?: Error | null;
   result?: unknown;
 }
+/**
+ * Two fields are boxed to keep every `Result` small.
+ */
 export interface Error {
   code: ErrorCode;
   /**
@@ -2780,6 +2785,7 @@ export interface FavoriteParams {
   projectId: string;
   kind: ContentKind;
   title?: string;
+  author?: string;
 }
 export interface Favorite {
   provider: string;
@@ -2789,6 +2795,10 @@ export interface Favorite {
    * Shown while offline. Not kept for CurseForge, whose terms only allow storing ids.
    */
   title?: string;
+  /**
+   * Lists of projects come without their authors.
+   */
+  author?: string;
   addedAt?: number;
 }
 export interface CategoriesParams {
@@ -2953,6 +2963,10 @@ export interface SearchHit {
   openSource?: boolean | null;
   environment?: Environment | null;
   performance?: PerformanceImpact | null;
+  /**
+   * The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest.
+   */
+  performanceMax?: PerformanceImpact | null;
   /**
    * Page on the provider's website.
    */
@@ -3516,7 +3530,12 @@ export interface SearchParams {
   environment?: Environment | null;
   author?: string | null;
   minDownloads?: number;
+  /**
+   * Finds projects few people know about.
+   */
+  maxDownloads?: number | null;
   updatedWithinDays?: number | null;
+  createdWithinDays?: number | null;
   /**
    * Bytes, compared with the newest file.
    */

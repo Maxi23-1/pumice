@@ -6,8 +6,8 @@ activity align-left archive archive-restore arrow-down arrow-down-up arrow-left 
 arrow-up-down arrow-up-right badge-check ban bell binary blocks book-open bookmark box boxes braces brush bug cable
 calendar camera chart-column chart-line check check-check chevron-down chevron-left chevron-right chevron-up
 chevrons-up-down circle circle-alert circle-check circle-dot circle-help circle-play circle-stop circle-user circle-x
-clipboard clipboard-paste clock cloud cloud-off code coffee columns-2 command compass copy copy-check cpu crop crown
-database dices download droplet ellipsis ellipsis-vertical eraser external-link eye eye-off file file-archive file-code
+clipboard clipboard-paste clock cloud cloud-off code coffee columns-2 combine command compass copy copy-check cpu crop crown
+database dices download droplet drumstick ellipsis ellipsis-vertical eraser external-link eye eye-off file file-archive file-code
 file-down file-input file-plus file-text file-up fingerprint flag flame flask-conical folder folder-git-2 folder-input folder-open
 folder-output folder-plus folder-sync folder-tree funnel funnel-plus gamepad-2 gauge gem git-branch git-compare git-fork
 globe grid-2x2 grid-3x3 grip-vertical hammer hard-drive hash heart heart-pulse history house image image-down image-off image-plus
@@ -16,12 +16,12 @@ life-buoy lightbulb link link-2 list list-filter list-ordered list-tree loader-c
 maximize maximize-2 memory-stick menu message-square microscope minimize minus monitor moon mouse-pointer-click move
 network notebook-pen package package-check package-open package-plus package-search paint-bucket paintbrush palette
 panel-bottom panel-left panel-right panel-top paperclip pause pencil pickaxe pin pin-off pipette plane play plug plus power
-puzzle qr-code radar radio refresh-ccw refresh-cw repeat replace rocket rotate-3d rotate-ccw rotate-cw save scan-search
+puzzle qr-code radar radio redo-2 refresh-ccw refresh-cw repeat replace rocket rotate-3d rotate-ccw rotate-cw save scan-search
 scissors scroll-text search server server-cog server-off settings settings-2 share share-2 shapes shield shield-alert
 shield-check shirt shuffle signal sliders-horizontal smartphone sparkles split square square-check square-pen
 square-terminal star store sun sword swatch-book table tag tags target terminal test-tube thermometer timer toggle-left
 tornado trash trash-2 tree-pine trending-down trending-up triangle-alert trophy tv type undo-2 unlink unlock upload user
-user-check user-plus user-round user-round-plus users users-round variable wand wand-sparkles waypoints webhook wifi wifi-off
+user-check user-plus user-round user-round-plus users users-round variable volume-2 wand wand-sparkles waypoints webhook wifi wifi-off
 wind workflow worm wrench x zap zoom-in zoom-out
 `.trim().split(/\s+/);
 

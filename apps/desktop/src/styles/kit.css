@@ -179,6 +179,10 @@
     height: 100%;
     outline: none;
   }
+  /* The field draws its own clear button. */
+  .field input::-webkit-search-cancel-button {
+    display: none;
+  }
   .field input[type="number"] {
     appearance: textfield;
   }

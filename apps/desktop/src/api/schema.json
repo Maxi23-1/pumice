@@ -2860,7 +2860,8 @@
       "required": [
         "code",
         "message"
-      ]
+      ],
+      "description": "Two fields are boxed to keep every `Result` small."
     },
     "ErrorCode": {
       "type": "string",
@@ -3483,6 +3484,10 @@
         "title": {
           "type": "string",
           "default": ""
+        },
+        "author": {
+          "type": "string",
+          "default": ""
         }
       },
       "required": [
@@ -3530,6 +3535,11 @@
         "title": {
           "type": "string",
           "description": "Shown while offline. Not kept for CurseForge, whose terms only allow storing ids.",
+          "default": ""
+        },
+        "author": {
+          "type": "string",
+          "description": "Lists of projects come without their authors.",
           "default": ""
         },
         "addedAt": {
@@ -4112,6 +4122,17 @@
               "type": "null"
             }
           ]
+        },
+        "performanceMax": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerformanceImpact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The heaviest preset of a shader pack that covers several levels. `performance` is then the lightest."
         },
         "url": {
           "type": [
@@ -5928,7 +5949,26 @@
           "minimum": 0,
           "default": 0
         },
+        "maxDownloads": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Finds projects few people know about.",
+          "default": null
+        },
         "updatedWithinDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "createdWithinDays": {
           "type": [
             "integer",
             "null"
@@ -6109,7 +6149,9 @@
         "environment",
         "author",
         "minDownloads",
+        "maxDownloads",
         "updatedWithin",
+        "createdWithin",
         "maxSize",
         "language",
         "shaderLoaders",
