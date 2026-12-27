@@ -520,7 +520,7 @@
         "$ref": "#/$defs/TaskInfo"
       },
       "yields": {
-        "$ref": "#/$defs/InstallOutcome"
+        "$ref": "#/$defs/ContentEntry"
       }
     },
     "content.toggle": {

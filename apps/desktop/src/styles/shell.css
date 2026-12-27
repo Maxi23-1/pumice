@@ -185,6 +185,8 @@
   }
   .dock-item span {
     max-width: 100%;
+    /* Some languages need long words here. A smaller word is better than half of one. */
+    font-size: clamp(0.55rem, calc(7.3rem / var(--n)), 0.7rem);
   }
   .dock-item:hover {
     background: var(--p-hover);

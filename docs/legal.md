@@ -36,6 +36,9 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | Eclipse Adoptium, Azul | Java builds | |
 | playit.gg | Optional tunnel | You install their program and accept their terms |
 
+Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
+never from addresses of your own network. There is no telemetry: Pumice sends nothing about you to anybody.
+
 Planet Minecraft, ShaderLabs, SpigotMC, Aternos and several server lists do not allow automated access, or did not at the time
 of the review. Pumice links to them and does nothing else.
 

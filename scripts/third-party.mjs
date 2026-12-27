@@ -45,7 +45,6 @@ const table = (list) => {
   const rows = [...list].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
   return ["| Package | Version | Licence |", "|---|---|---|", ...rows.map((p) => `| [${p.name}](${p.url}) | ${p.version} | ${p.license.replaceAll("|", "\\|")} |`)].join("\n");
 };
-const fonts = join(app, "src/assets/fonts");
 const text = `# Third-party software
 
 Made by \`node scripts/third-party.mjs\`. Pumice itself is GPL-3.0-or-later; the plugin SDK in
@@ -54,7 +53,9 @@ installers, see [legal.md](legal.md).
 
 ## Fonts and drawings
 
-- Fonts: see ${existsSync(fonts) ? "the licence files in `apps/desktop/src/assets/fonts`" : "`apps/desktop/public/fonts`"}.
+- Text font: [Onest](https://github.com/simpals/onest), SIL Open Font License 1.1, packaged by Fontsource.
+- Pixel font of the Blocks style: our own drawing, in \`apps/desktop/scripts/blocks/glyphs.txt\`.
+- Textures and landscapes: made by our own code.
 - Icons: [Lucide](https://lucide.dev), ISC licence. The pixel icons of the Blocks style are our own redrawing of them.
 
 ## Rust packages (${crates.length})

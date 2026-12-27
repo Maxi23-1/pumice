@@ -51,7 +51,9 @@ export function Dock() {
     >
       <Icon name={p.icon} />
       <Show when={ui().dock.labels}>
-        <span class="truncate">{p.label}</span>
+        <span class="truncate" style={{ "--n": [...p.label].length }}>
+          {p.label}
+        </span>
       </Show>
     </button>
   );

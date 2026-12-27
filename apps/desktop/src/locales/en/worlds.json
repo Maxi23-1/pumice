@@ -12,7 +12,7 @@
   "noMatch": "No world matches “{text}”.",
   "emptyTitle": "No worlds yet",
   "emptyBody": "Create one inside the game, or bring one in from a zip file or a folder. You can also drop it here.",
-  "findMaps": "Find maps on Planet Minecraft",
+  "findMaps": "Find maps",
   "cannotRead": "This world needs repair",
   "fix": "Fix",
   "hardcore": "Hardcore",

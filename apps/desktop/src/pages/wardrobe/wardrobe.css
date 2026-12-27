@@ -1,0 +1,474 @@
+@layer page {
+  .wd {
+    display: grid;
+    grid-template-columns: clamp(296px, 34%, 390px) minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+  }
+  /* Title bar, page padding and gutter take 86 pixels. The stage fills the rest and stays put. */
+  .wd-stage {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    height: min(calc(100vh - 96px), 760px);
+    border-radius: var(--p-radius-l);
+    background: var(--p-card);
+    box-shadow: var(--p-elev-1);
+    overflow: hidden;
+  }
+  .wd-view {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background:
+      radial-gradient(ellipse 62% 16% at 50% 88%, color-mix(in srgb, var(--p-accent) 13%, transparent), transparent),
+      radial-gradient(ellipse 80% 60% at 50% 42%, color-mix(in srgb, var(--p-accent) 11%, transparent), transparent 78%);
+  }
+  .wd-canvas {
+    position: absolute;
+    inset: 38px 0 46px;
+    width: 100%;
+    height: calc(100% - 84px);
+    max-width: none;
+    cursor: grab;
+    touch-action: none;
+    border-radius: var(--p-radius-m);
+  }
+  .wd-canvas:active {
+    cursor: grabbing;
+  }
+  .wd-canvas:focus-visible {
+    outline-offset: -3px;
+  }
+  .wd-flat {
+    position: absolute;
+    inset: 24px 0 64px;
+    height: calc(100% - 88px);
+    margin: auto;
+    object-fit: contain;
+  }
+  .wd-turn {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+  }
+  .wd-who {
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-start: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 50%;
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-2);
+    pointer-events: none;
+  }
+  .wd-who .head {
+    border-radius: 5px;
+  }
+  .wd-pose {
+    position: absolute;
+    inset: auto 0 10px;
+    display: flex;
+    justify-content: center;
+  }
+  .wd-pose .segmented > button {
+    height: calc(var(--p-control-s) - 2px);
+    padding: 0 12px;
+  }
+  .wd-card-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--p-line);
+  }
+  .wd-card-foot h2 {
+    font-size: var(--p-text-xl);
+    font-weight: 660;
+    letter-spacing: -0.015em;
+    font-family: var(--p-font-display);
+  }
+  .wd-status {
+    display: flex;
+    min-height: 23px;
+    margin-top: -10px;
+    align-items: center;
+    font-size: var(--p-text-s);
+  }
+
+  .wd-fit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+    padding: 14px 16px;
+  }
+  .wd-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wd-field > span {
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-2);
+  }
+  .wd-field > .btn {
+    min-width: 178px;
+    justify-content: flex-start;
+  }
+  .wd-field > .btn > .icon:last-child {
+    margin-inline-start: auto;
+  }
+  .wd-switch {
+    display: flex;
+    align-items: center;
+  }
+  .wd-pop-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px;
+  }
+
+  .wd-side .page-head {
+    margin-bottom: 14px;
+  }
+  .wd-side .section {
+    margin-top: 24px;
+  }
+  .wd-tags {
+    margin-bottom: 14px;
+  }
+  .wd-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 12px;
+  }
+  .wd-skin {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: var(--p-radius-l);
+    background: var(--p-card);
+    box-shadow: var(--p-elev-1);
+    overflow: hidden;
+    contain: layout paint style;
+    transition: background-color var(--p-fast);
+  }
+  .wd-skin:hover {
+    background: var(--p-raise);
+  }
+  .wd-skin[data-on] {
+    background: var(--p-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--p-accent);
+  }
+  .wd-skin > .open {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .wd-skin > .open:focus-visible {
+    outline-offset: -4px;
+  }
+  .wd-thumb {
+    margin: 0 auto;
+    padding-top: 6px;
+    pointer-events: none;
+    transition: transform var(--p-med) var(--p-ease);
+  }
+  .wd-skin:hover .wd-thumb {
+    transform: translateY(-2px) scale(1.03);
+  }
+  .wd-name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0 12px 13px;
+    font-size: var(--p-text-s);
+    pointer-events: none;
+  }
+  .wd-heart {
+    fill: currentColor;
+    color: var(--p-danger);
+  }
+  .wd-worn {
+    color: var(--p-ok);
+  }
+  .wd-more {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 6px;
+    opacity: 0;
+    transition: opacity var(--p-fast);
+  }
+  .wd-skin:is(:hover, :focus-within) .wd-more {
+    opacity: 1;
+  }
+
+  .wd-capes {
+    display: flex;
+    gap: 10px;
+    padding-bottom: 6px;
+    overflow: auto hidden;
+  }
+  .wd-cape {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    width: 92px;
+    padding: 12px 8px 10px;
+    border-radius: var(--p-radius-m);
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-2);
+    background: var(--p-card);
+    box-shadow: inset 0 0 0 1px var(--p-line);
+  }
+  .wd-cape > .truncate {
+    max-width: 100%;
+  }
+  .wd-cape:hover {
+    background: var(--p-raise);
+  }
+  .wd-cape[aria-checked="true"] {
+    color: var(--p-ink);
+    background: var(--p-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--p-accent);
+  }
+  .wd-cloth {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 64px;
+    border-radius: 3px;
+    color: var(--p-ink-3);
+    background: var(--p-raise);
+    overflow: hidden;
+  }
+  /* The outside of the cape is 10 by 16 pixels at 1, 1 of a 64 by 32 picture. */
+  .wd-cloth > img {
+    position: absolute;
+    inset: -4px auto auto -4px;
+    width: 256px;
+    height: 128px;
+    max-width: none;
+    image-rendering: pixelated;
+  }
+
+  .wd-ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .wd-ways .dropzone {
+    padding: 22px 14px;
+  }
+  .wd-ways .dropzone:hover {
+    border-color: var(--p-accent);
+    background: var(--p-accent-soft);
+  }
+  .wd-ways .dropzone > .icon {
+    color: var(--p-accent-text);
+  }
+  .wd[data-over] .wd-lib {
+    border-radius: var(--p-radius-l);
+    outline: 2px dashed var(--p-accent);
+    outline-offset: 10px;
+  }
+  .wd-all {
+    align-self: flex-start;
+    padding: 4px 16px;
+    font-weight: var(--p-weight-strong);
+    font-size: var(--p-text-s);
+  }
+  .wd-picker {
+    max-height: 296px;
+    overflow: auto;
+  }
+  .wd-picker .list-row {
+    min-height: 46px;
+  }
+  .wd-picker .muted {
+    font-size: var(--p-text-s);
+  }
+  .wd-two {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .wd-two .list-row.wd-switch {
+    min-height: 44px;
+  }
+
+  /* ---- touch up ---- */
+  .wd-edit {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 218px;
+    gap: 12px;
+    height: calc(100vh - 176px);
+    min-height: 400px;
+  }
+  .wd-redo > .icon {
+    transform: scaleX(-1);
+  }
+  .wd-tools {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    gap: 4px;
+    padding: 7px;
+  }
+  .wd-tools .menu-sep {
+    margin: 4px 6px;
+  }
+  .wd-size > i {
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .wd-easel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .wd-easel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--p-line);
+  }
+  .wd-easel-bar .segmented {
+    margin-inline-end: auto;
+  }
+  .wd-views {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+  }
+  .wd-paint-3d {
+    position: relative;
+    border-inline-end: 1px solid var(--p-line);
+  }
+  .wd-paint-3d .wd-canvas {
+    inset: 0;
+    height: 100%;
+    border-radius: 0;
+  }
+  .wd-paint-3d .wd-canvas,
+  .wd-template {
+    cursor: crosshair;
+  }
+  .wd-paint-flat {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    padding: 16px;
+    container-type: size;
+  }
+  .wd-template {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+    max-width: none;
+    touch-action: none;
+  }
+  .wd-spot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-top: 1px solid var(--p-line);
+    font-size: var(--p-text-s);
+    color: var(--p-ink-3);
+  }
+  .wd-paints {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 14px;
+    overflow: auto;
+  }
+  .wd-paints > .wd-switch {
+    font-size: var(--p-text-s);
+    font-weight: var(--p-weight-strong);
+  }
+  .wd-colour {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* The rainbow and the shade square show colours, so they are the only literal ones here. */
+  .wd-shades {
+    position: relative;
+    height: 132px;
+    border-radius: var(--p-radius-s);
+    background:
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to right, #fff, var(--hue));
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .wd-hue {
+    position: relative;
+    height: 14px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00);
+    touch-action: none;
+  }
+  :is(.wd-shades, .wd-hue) > i {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin: -9px;
+    border-radius: 99px;
+    border: 3px solid #fff;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      inset 0 0 0 1px rgb(0 0 0 / 0.3);
+    pointer-events: none;
+  }
+  .wd-hue > i {
+    top: 50%;
+  }
+  .wd-dot {
+    width: 20px;
+    height: 20px;
+    margin-inline-end: -4px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+  .wd-swatches > span {
+    display: block;
+    margin-bottom: 6px;
+    font-size: var(--p-text-xs);
+    font-weight: var(--p-weight-strong);
+    color: var(--p-ink-3);
+  }
+  .wd-swatches > div {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .wd-swatches button {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+  }
+  .wd-swatches button[aria-pressed="true"] {
+    outline: 2px solid var(--p-accent-text);
+    outline-offset: 1px;
+  }
+}

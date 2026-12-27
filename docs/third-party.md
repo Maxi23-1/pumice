@@ -6,7 +6,9 @@ installers, see [legal.md](legal.md).
 
 ## Fonts and drawings
 
-- Fonts: see `apps/desktop/public/fonts`.
+- Text font: [Onest](https://github.com/simpals/onest), SIL Open Font License 1.1, packaged by Fontsource.
+- Pixel font of the Blocks style: our own drawing, in `apps/desktop/scripts/blocks/glyphs.txt`.
+- Textures and landscapes: made by our own code.
 - Icons: [Lucide](https://lucide.dev), ISC licence. The pixel icons of the Blocks style are our own redrawing of them.
 
 ## Rust packages (619)

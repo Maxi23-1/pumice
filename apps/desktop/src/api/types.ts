@@ -2005,7 +2005,7 @@ export interface Methods {
   "content.switchVersion": {
     params: SwitchVersionParams;
     result: TaskInfo;
-    yields: InstallOutcome;
+    yields: ContentEntry;
   };
   /**
    * Switch files on or off without deleting them.

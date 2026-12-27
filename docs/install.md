@@ -42,6 +42,13 @@ xattr -dr com.apple.quarantine /Applications/Pumice.app
   in an encrypted file.
 * With some NVIDIA drivers the window stays empty. Start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
 
+## CurseForge
+
+CurseForge only answers launchers that have a key, and each project has to ask for its own. Until Pumice has one in its
+official builds, you can use yours: get it for free at [console.curseforge.com](https://console.curseforge.com), then paste
+it in **Settings, Sources**. It is kept in the keychain of your system. Without a key, everything else works, CurseForge
+modpacks can still be imported from a file, and Pumice tells you which mods you have to download by hand.
+
 ## Portable
 
 Put an empty file called `pumice-portable` next to the program. Everything is then kept in a `data` folder
