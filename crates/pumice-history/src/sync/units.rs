@@ -148,6 +148,7 @@ impl SyncItem {
         for p in paths {
             fsx::safe_join(Path::new("x"), &p.replace(['*', '?'], "_"))?;
             let top = p.trim_matches('/').split('/').next().unwrap_or_default().to_ascii_lowercase();
+            // i18n-texts
             let better = match top.as_str() {
                 "options.txt" => "Choose settings instead.",
                 "servers.dat" => "Choose the server list instead.",

@@ -65,6 +65,7 @@ pub fn impact_of(slug: &str, categories: &[String]) -> (Option<PerformanceImpact
 }
 
 /// Pairs that do not work together although neither says so in its metadata.
+// i18n-texts
 pub const INCOMPATIBLE: &[(&str, &str, &str)] = &[
     ("optifine", "sodium", "Both replace the world renderer."),
     ("optifine", "embeddium", "Both replace the world renderer."),

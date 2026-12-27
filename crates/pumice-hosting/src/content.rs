@@ -34,6 +34,7 @@ pub fn check_jar(s: Software, file: &str, m: &ModFile) -> Result<()> {
         "neoforge" => "NeoForge".to_string(),
         other => other[..1].to_uppercase() + &other[1..],
     };
+    // i18n-texts
     let e = |message: String, hint: &str| {
         Err(Error::unsupported(message).key("error.hosting.wrongJar").hint(hint).details(json!({ "file": file, "loaders": loaders })))
     };

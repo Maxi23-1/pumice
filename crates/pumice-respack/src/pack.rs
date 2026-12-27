@@ -133,6 +133,7 @@ impl Pack {
                 Err(e) => pack.problems.push(e.message),
             },
             None if pack.layout == Layout::Resource => {
+                // i18n-texts
                 pack.problems.push("There is no pack.mcmeta, so the game will not list this pack".into())
             }
             None => {}
@@ -514,6 +515,7 @@ fn find_root(entries: &[Entry], problems: &mut Vec<String>) -> (String, Layout) 
     if let Some(first) = metas.first() {
         let depth = first.matches('/').count();
         if metas.iter().filter(|d| d.matches('/').count() == depth).count() > 1 {
+            // i18n-texts
             problems.push(format!("This archive holds several packs. Only {} is used", first.trim_end_matches('/')));
         }
         return (first.to_string(), Layout::Resource);

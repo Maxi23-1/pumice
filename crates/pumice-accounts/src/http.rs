@@ -84,6 +84,7 @@ pub async fn send(req: RequestBuilder, who: &str, attempts: u32) -> Result<Reply
 }
 
 async fn once(req: RequestBuilder, who: &str) -> Result<(Reply, Option<Duration>)> {
+    // i18n-texts
     let offline = |timeout: bool| {
         let message = if timeout { format!("{who} took too long to answer") } else { format!("Could not reach {who}") };
         Error::network(message).key("error.accounts.offline").hint("Check your internet connection and try again.")

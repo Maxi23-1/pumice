@@ -13,7 +13,7 @@ const walk = (dir) => {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) {
       if (!["target", "tests", "examples"].includes(f)) walk(p);
-    } else if (p.endsWith(".rs")) files.push(p);
+    } else if (f.endsWith(".rs") && !/^(.*_)?tests?\.rs$|testkit/.test(f)) files.push(p);
   }
 };
 walk(root);
@@ -35,8 +35,10 @@ const string = String.raw`"((?:[^"\\]|\\[\s\S])*)"`;
 const made = [
   new RegExp(String.raw`Error::\w+\(\s*(?:[\w:]+,\s*)?(?:format!\(\s*)?${string}`, "g"),
   new RegExp(String.raw`\.(?:hint|ctx|with_ctx|context)\(\s*(?:\|\|\s*)?(?:format!\(\s*)?${string}`, "g"),
-  new RegExp(String.raw`\b(?:refused?|invalid)\(\s*(?:format!\(\s*)?${string}`, "g"),
+  new RegExp(String.raw`\b(?:refused?|invalid|err)\(\s*(?:&\w+,\s*)?(?:format!\(\s*)?${string}`, "g"),
 ];
+// Sentences that reach an error through a variable: from this comment to the end of the item.
+const marked = /\/\/ i18n-texts\n[\s\S]*?\n[}\]]/g;
 // `{}`, `{name}` and `{name:?}` become `{1}`, `{name}` and `{name}`.
 const plain = (s) => {
   let n = 0;
@@ -46,6 +48,7 @@ for (const f of files) {
   if (/pumice-(cli|bench)/.test(f)) continue;
   const src = readFileSync(f, "utf8").split(/^\s*#\[cfg\(test\)\]/m)[0];
   for (const re of made) for (const m of src.matchAll(re)) if (/\p{L}{3}/u.test(m[1].replace(/\{.*?\}/g, ""))) errors.add(plain(m[1]));
+  for (const [part] of src.matchAll(marked)) for (const m of part.matchAll(new RegExp(string, "g"))) if (/^[A-Z{].* .*\p{L}{3}/u.test(m[1])) errors.add(plain(m[1]));
 }
 writeFileSync(new URL("error-texts.json", import.meta.url), JSON.stringify([...errors].sort(), null, 2) + "\n");
 console.log(`${errors.size} error texts`);

@@ -138,6 +138,7 @@ pub fn list(w: &World) -> Result<Vec<Datapack>> {
                 file: None,
                 size: None,
                 meta: None,
+                // i18n-texts
                 problem: gone.then(|| "The file of this pack is missing".to_string()),
             });
         }

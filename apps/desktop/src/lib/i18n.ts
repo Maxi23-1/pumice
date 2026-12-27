@@ -97,7 +97,10 @@ export function tx(text: { key: string; en: string; args?: Record<string, unknow
   if (!text) return "";
   if (typeof text === "string") return text;
   const tpl = text.key ? (dict()[`backend.${text.key}`] ?? en[`backend.${text.key}`]) : undefined;
-  return tpl ? format(tpl, text.args as Args) : text.en;
+  if (!tpl) return text.en;
+  // A value can be a sentence of the core too, such as the reason why two mods do not go together.
+  const args = Object.entries(text.args ?? {}).map(([k, v]) => [k, typeof v === "string" && v.includes(" ") ? sayError(v) : v]);
+  return format(tpl, Object.fromEntries(args) as Args);
 }
 
 /**

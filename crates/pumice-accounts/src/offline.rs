@@ -27,6 +27,7 @@ pub fn check_allowed(ctx: &Ctx, file: &AccountsFile) -> Result<()> {
 
 /// `any_name` allows what vanilla names do not, for servers with their own rules.
 pub fn check_name(name: &str, any_name: bool) -> Result<()> {
+    // i18n-texts
     let bad = |message: &str, hint: &str| Err(Error::invalid(message).key("error.accounts.badName").hint(hint));
     if any_name {
         // The login packet of the game cannot carry more than 16 characters.

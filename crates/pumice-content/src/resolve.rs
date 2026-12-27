@@ -576,6 +576,7 @@ fn incompatibilities(ctx: &Ctx, inst: &Instance, entries: &[ContentEntry], chose
             }
         }
         if inst.loader.as_ref().is_some_and(|l| l.kind == LoaderKind::Optifine) {
+            // i18n-texts
             add(&c.card.title, "OptiFine", "OptiFine on its own does not load mods.");
         }
     }

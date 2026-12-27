@@ -183,6 +183,7 @@ fn inspected(ctx: &Ctx, sha1: &str, path: &Path) -> Result<Arc<ModFile>> {
         return Ok(m);
     }
     // A pack may be something other than a zip; its catalogue entry still says what it is.
+    // i18n-texts
     let mut m =
         modfile::inspect(path).unwrap_or_else(|e| ModFile { warnings: vec![format!("The file is damaged: {e}")], ..Default::default() });
     m.icon = None;

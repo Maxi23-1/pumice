@@ -149,6 +149,7 @@ async fn xbox(ctx: &Ctx, microsoft: &Secret<String>) -> Result<(Secret<String>, 
 /// Community-known refusals of XSTS. The number is always shown: Microsoft documents none of them.
 pub fn xerr(code: u64) -> Error {
     let family = "https://account.microsoft.com/family/";
+    // i18n-texts
     let (key, message, hint, url) = match code {
         2148916227 => (
             "error.accounts.xbox.banned",

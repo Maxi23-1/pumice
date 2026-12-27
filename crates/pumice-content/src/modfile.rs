@@ -331,6 +331,7 @@ fn read<R: Read + Seek>(zip: &mut ZipArchive<R>, depth: u8) -> Result<ModFile> {
                     out.nested.push(NestedJar { path: path.clone(), mods: f.mods });
                     out.nested.extend(f.nested.into_iter().map(|n| NestedJar { path: format!("{path}!/{}", n.path), ..n }));
                 }
+                // i18n-texts
                 None => out.warnings.push(format!("The bundled file {path} is missing or damaged")),
             }
         }

@@ -17,6 +17,7 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 | The app itself, on Windows | First start with every step of the welcome, in Spanish and English; a world opened with one click in Fabric 26.4.1 with Sodium, Iris and six more; the window went away while the game ran, and came back to the same page when it closed |
 | Import from the Modrinth App | Two instances, one with 178 mods and 1.2 GB. The originals were identical afterwards, checked by a hash of every name, size and date |
 | The lab | Six runs of the real game in five minutes: 1,834 frames per second with Sodium and 1,232 without. With two runs per side it said, rightly, that this is too few to be sure |
+| The search for a bad change | Four mods were added one by one to a working instance, one of them without the mod it needs. The launcher started and closed the real game twice and named the right one after 32 seconds |
 | Horizon | Signature, download and preparation work, and its menu opened when started by hand. Not started with the Play button |
 | Servers | Paper 26.3, Fabric 26.4.1 and NeoForge 26.3 were created, started, backed up, restored and stopped. Vanilla, Quilt and Forge servers were started up to the question about the EULA |
 | Modrinth and Hangar | Search, filters, installation with dependencies, updates and modpacks against the real services |
@@ -37,7 +38,6 @@ x64), not only that there are automated tests. Automated tests run on Windows, L
 | Imports from Prism, MultiMC, CurseForge, ATLauncher, GDLauncher and others | Only the Modrinth App was imported for real. The importers follow their documented formats and are tested with files made after them |
 | Spigot servers (built with BuildTools), Purpur and Folia servers | Not started. Quilt and Forge servers were started only up to the question about the EULA |
 | OptiFine in a real game | Its file has to be downloaded by hand from its page, so only the installer was tested, with a stand-in |
-| The search for a bad change with a real game | Tested with a program that behaves like the game |
 | Opening an export of Pumice in other launchers | Checked against the format descriptions only |
 
 ## Known limits
