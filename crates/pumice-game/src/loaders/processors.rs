@@ -256,7 +256,10 @@ pub async fn run_java(java: &Path, args: &[String], cwd: &Path, task: &TaskCtx) 
     let mut child = tokio::process::Command::from(cmd).kill_on_drop(true).spawn().ctx("Starting Java")?;
     let tail = Arc::new(parking_lot::Mutex::new(std::collections::VecDeque::<String>::new()));
     let mut readers = vec![];
-    fn pump(r: impl tokio::io::AsyncRead + Unpin + Send + 'static, tail: Arc<parking_lot::Mutex<std::collections::VecDeque<String>>>) -> tokio::task::JoinHandle<()> {
+    fn pump(
+        r: impl tokio::io::AsyncRead + Unpin + Send + 'static,
+        tail: Arc<parking_lot::Mutex<std::collections::VecDeque<String>>>,
+    ) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
             let mut r = BufReader::new(r);
             let mut line = vec![];

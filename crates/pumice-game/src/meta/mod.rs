@@ -204,13 +204,19 @@ mod tests {
     #[test]
     fn april_fools_rule() {
         let m = sample_manifest();
-        let fools: Vec<&str> =
-            m.versions.iter().filter(|v| v.version_kind() == VersionKind::AprilFools).map(|v| v.id.as_str()).collect();
+        let fools: Vec<&str> = m.versions.iter().filter(|v| v.version_kind() == VersionKind::AprilFools).map(|v| v.id.as_str()).collect();
         assert_eq!(
             fools,
             [
-                "26w14a", "25w14craftmine", "24w14potato", "23w13a_or_b", "22w13oneblockatatime", "20w14infinite",
-                "3D Shareware v1.34", "1.RV-Pre1", "15w14a"
+                "26w14a",
+                "25w14craftmine",
+                "24w14potato",
+                "23w13a_or_b",
+                "22w13oneblockatatime",
+                "20w14infinite",
+                "3D Shareware v1.34",
+                "1.RV-Pre1",
+                "15w14a"
             ]
         );
         let kind = |id: &str| m.find(id).unwrap().version_kind();
@@ -224,8 +230,19 @@ mod tests {
     fn java_table_and_latest() {
         let m = sample_manifest();
         for (id, java) in [
-            ("26.4.1", 25), ("26.1-snapshot-1", 25), ("1.21.11", 21), ("24w14a", 21), ("24w14potato", 17), ("1.20.1", 17),
-            ("1.18-pre2", 17), ("1.18-pre1", 16), ("1.17.1", 16), ("21w19a", 16), ("21w18a", 8), ("1.12.2", 8), ("rd-132211", 8),
+            ("26.4.1", 25),
+            ("26.1-snapshot-1", 25),
+            ("1.21.11", 21),
+            ("24w14a", 21),
+            ("24w14potato", 17),
+            ("1.20.1", 17),
+            ("1.18-pre2", 17),
+            ("1.18-pre1", 16),
+            ("1.17.1", 16),
+            ("21w19a", 16),
+            ("21w18a", 8),
+            ("1.12.2", 8),
+            ("rd-132211", 8),
         ] {
             assert_eq!(m.find(id).unwrap().java_major(), java, "{id}");
         }

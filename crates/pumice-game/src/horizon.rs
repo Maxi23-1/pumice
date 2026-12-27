@@ -7,8 +7,8 @@
 
 use crate::install;
 use crate::java::{self, Need};
-use crate::launch::{Extra, LaunchRequest};
 use crate::launch::session::Session;
+use crate::launch::{Extra, LaunchRequest};
 use crate::platform::{Arch, Os, Platform};
 use pumice_accounts::LaunchAccount;
 use pumice_base::events::QuickPlay;
@@ -130,16 +130,16 @@ fn checksum(sums: &str, signatures: &str, keys: &[&str], file: &str) -> Result<S
     sums.lines()
         .find_map(|l| {
             let (hash, name) = l.split_once(char::is_whitespace)?;
-            (name.trim().trim_start_matches('*') == file && hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())).then(|| hash.to_ascii_lowercase())
+            (name.trim().trim_start_matches('*') == file && hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+                .then(|| hash.to_ascii_lowercase())
         })
         .ok_or_else(|| Error::unsupported("The newest Horizon build has no version for this computer").hint("Try again tomorrow."))
 }
 
 async fn latest(ctx: &Ctx, file: &str) -> Result<String> {
-    let (sums, signatures) = futures_util::try_join!(
-        async { ctx.net.get_text(&format!("{RELEASE}/SHA256SUMS")).await },
-        async { ctx.net.get_text(&format!("{RELEASE}/SHA256SUMS.sig")).await },
-    )
+    let (sums, signatures) = futures_util::try_join!(async { ctx.net.get_text(&format!("{RELEASE}/SHA256SUMS")).await }, async {
+        ctx.net.get_text(&format!("{RELEASE}/SHA256SUMS.sig")).await
+    },)
     .ctx("Looking for the newest Horizon build")?;
     checksum(&sums, &signatures, &KEYS, file)
 }
@@ -165,10 +165,17 @@ struct ApiOption {
 async fn ask<T: serde::de::DeserializeOwned>(program: &Path) -> Result<T> {
     let name = program.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     let mut cmd = std::process::Command::new(program);
-    cmd.arg("--launch-api").current_dir(program.parent().unwrap_or(Path::new("."))).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.arg("--launch-api")
+        .current_dir(program.parent().unwrap_or(Path::new(".")))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     crate::proc::hide_window(&mut cmd);
     crate::proc::private_env(&mut cmd);
-    let child = tokio::process::Command::from(cmd).kill_on_drop(true).spawn().map_err(|e| Error::external(format!("{name} does not start on this computer: {e}")))?;
+    let child = tokio::process::Command::from(cmd)
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| Error::external(format!("{name} does not start on this computer: {e}")))?;
     let out = tokio::time::timeout(Duration::from_secs(30), child.wait_with_output())
         .await
         .map_err(|_| Error::external(format!("{name} did not answer")))??;
@@ -226,7 +233,8 @@ async fn fetch_build(ctx: &Ctx, task: &TaskCtx) -> Result<Build> {
     let (client_exe, prepare_exe) = (exe("horizon-client"), exe("horizon-prepare"));
     let (client, prepare) = futures_util::try_join!(ask::<ClientApi>(&client_exe), ask::<PrepareApi>(&prepare_exe))?;
     if !client.launch_api.starts_with(API_LINE) || !prepare.launch_api.starts_with(API_LINE) {
-        return Err(Error::unsupported(format!("This Horizon build uses a newer interface ({}) than Pumice knows", client.launch_api)).hint("Update Pumice."));
+        return Err(Error::unsupported(format!("This Horizon build uses a newer interface ({}) than Pumice knows", client.launch_api))
+            .hint("Update Pumice."));
     }
     let names = |v: Vec<ApiOption>| v.into_iter().map(|o| o.name).collect();
     Ok(Build {
@@ -359,7 +367,8 @@ fn owner(a: &LaunchAccount) -> Result<()> {
     if a.user_type == "msa" {
         return Ok(());
     }
-    Err(Error::auth("Horizon can only be used with a Microsoft account that owns Minecraft: Java Edition").hint("Sign in with Microsoft and choose that account."))
+    Err(Error::auth("Horizon can only be used with a Microsoft account that owns Minecraft: Java Edition")
+        .hint("Sign in with Microsoft and choose that account."))
 }
 
 /// Install or update, prepare, and switch to the new build only after both worked.
@@ -525,9 +534,24 @@ fn setup_task(ctx: &Ctx, update: bool) -> TaskInfo {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("horizon.status", Scope::Basic, "Whether Horizon works on this computer, what is installed and what is new.", |ctx, p: HorizonStatusParams| async move { status(&ctx, p.check).await });
-    r.add("horizon.install", Scope::InstancesWrite, "Download Horizon, check its signature and prepare the game files for it.", |ctx, _: NoParams| async move { Ok(setup_task(&ctx, false)) });
-    r.add("horizon.update", Scope::InstancesWrite, "Install the newest Horizon build. The previous one is kept.", |ctx, _: NoParams| async move { Ok(setup_task(&ctx, true)) });
+    r.add(
+        "horizon.status",
+        Scope::Basic,
+        "Whether Horizon works on this computer, what is installed and what is new.",
+        |ctx, p: HorizonStatusParams| async move { status(&ctx, p.check).await },
+    );
+    r.add(
+        "horizon.install",
+        Scope::InstancesWrite,
+        "Download Horizon, check its signature and prepare the game files for it.",
+        |ctx, _: NoParams| async move { Ok(setup_task(&ctx, false)) },
+    );
+    r.add(
+        "horizon.update",
+        Scope::InstancesWrite,
+        "Install the newest Horizon build. The previous one is kept.",
+        |ctx, _: NoParams| async move { Ok(setup_task(&ctx, true)) },
+    );
 }
 
 #[cfg(test)]
@@ -550,19 +574,49 @@ mod tests {
         assert!(checksum(&sums.replace("ab", "ba"), &good, &[&key], "horizon-windows-x64.zip").is_err());
     }
 
+    /// The real build: signature, download, its own description, and the converted game files. Set
+    /// `PUMICE_HOME` to a scratch folder. Skips the account check, so only for owners of the game.
+    #[tokio::test]
+    #[ignore = "downloads several hundred megabytes"]
+    async fn live_download_and_prepare() {
+        assert!(std::env::var_os("PUMICE_HOME").is_some(), "set PUMICE_HOME");
+        let ctx = App::new(pumice_base::paths::Paths::resolve(None)).unwrap();
+        let task = TaskCtx::silent();
+        let b = fetch_build(&ctx, &task).await.unwrap();
+        for name in ["--resources", "--game-dir", "--session-stdin"] {
+            assert!(b.options.iter().any(|o| o == name), "{name} is gone: {b:?}");
+        }
+        prepare(&ctx, &b, &task).await.unwrap();
+        assert!(is_prepared(&ctx, &b).await.unwrap(), "{b:?}");
+        fsx::write_json(&root(&ctx).join("live-build.json"), &b).unwrap();
+    }
+
     #[test]
     fn the_token_goes_to_stdin_and_unknown_options_are_left_out() {
         let d = tempfile::tempdir().unwrap();
         let ctx = pumice_base::App::for_tests(d.path());
         let inst = Instance::new("h".into(), "H".into(), "26.4.1".into(), None);
         let b = Build {
-            id: "x".into(), version: "1".into(), minecraft: "26.4.1".into(), java_major: 25, launch_api: "0.1.1".into(), installed_at: 0,
-            options: ["--resources", "--game-dir", "--width", "--height", "--session-stdin", "--quickPlaySingleplayer"].map(String::from).into(),
+            id: "x".into(),
+            version: "1".into(),
+            minecraft: "26.4.1".into(),
+            java_major: 25,
+            launch_api: "0.1.1".into(),
+            installed_at: 0,
+            options: ["--resources", "--game-dir", "--width", "--height", "--session-stdin", "--quickPlaySingleplayer"]
+                .map(String::from)
+                .into(),
             prepare_options: vec![],
         };
         let mut a = LaunchAccount {
-            id: "1".into(), name: "Alex".into(), uuid: "069a79f4".into(), access_token: "SECRET".into(), user_type: "msa".into(),
-            xuid: "2535".into(), client_id: "c".into(), offline: false,
+            id: "1".into(),
+            name: "Alex".into(),
+            uuid: "069a79f4".into(),
+            access_token: "SECRET".into(),
+            user_type: "msa".into(),
+            xuid: "2535".into(),
+            client_id: "c".into(),
+            offline: false,
         };
         let req = LaunchRequest { instance: "h".into(), target: Some(QuickPlay::World { folder: "W".into() }), ..Default::default() };
         let (args, session) = command(&ctx, &inst, &b, &req, &a);

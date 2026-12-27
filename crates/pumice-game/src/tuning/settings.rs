@@ -94,16 +94,35 @@ pub fn suggest(now: &Options, tier: Tier, released_ms: i64) -> Vec<Suggestion> {
         let title = text!("tuning.game.renderDistance", "Render distance");
         let (max, current) = (by_tier([6.0, 8.0, 12.0, NO_LIMIT]), b.number("renderDistance", 12.0));
         if current > max {
-            let why = text!("tuning.game.renderDistance.less", "Has the largest effect of all settings. {n} chunks suit this computer better.", n = max as u32);
+            let why = text!(
+                "tuning.game.renderDistance.less",
+                "Has the largest effect of all settings. {n} chunks suit this computer better.",
+                n = max as u32
+            );
             b.push("renderDistance", title, max as u32, Gain::Speed, why);
         } else if tier == Tier::High && current < 16.0 {
-            b.push("renderDistance", title, 16, Gain::Quality, text!("tuning.game.renderDistance.more", "This computer can show more of the world. Lower it again if the frame rate drops with your mods."));
+            b.push(
+                "renderDistance",
+                title,
+                16,
+                Gain::Quality,
+                text!(
+                    "tuning.game.renderDistance.more",
+                    "This computer can show more of the world. Lower it again if the frame rate drops with your mods."
+                ),
+            );
         }
     } else if b.knows("viewDistance", "2010-01-01", Some(V1_7)) {
         // Old versions count the other way round: 0 is far, 3 is tiny.
         let min = by_tier([2.0, 1.0, 0.0, 0.0]);
         if b.number("viewDistance", 0.0) < min {
-            b.push("viewDistance", text!("tuning.game.renderDistance", "Render distance"), min as u32, Gain::Speed, text!("tuning.game.viewDistance.less", "Has the largest effect of all settings."));
+            b.push(
+                "viewDistance",
+                text!("tuning.game.renderDistance", "Render distance"),
+                min as u32,
+                Gain::Speed,
+                text!("tuning.game.viewDistance.less", "Has the largest effect of all settings."),
+            );
         }
     }
     let max = by_tier([5.0, 6.0, 8.0, NO_LIMIT]);
@@ -113,7 +132,10 @@ pub fn suggest(now: &Options, tier: Tier, released_ms: i64) -> Vec<Suggestion> {
             text!("tuning.game.simulationDistance", "Simulation distance"),
             max as u32,
             Gain::Speed,
-            text!("tuning.game.simulationDistance.less", "Mobs, crops and redstone far away take processor time. This only matters in your own worlds."),
+            text!(
+                "tuning.game.simulationDistance.less",
+                "Mobs, crops and redstone far away take processor time. This only matters in your own worlds."
+            ),
         );
     }
     if tier <= Tier::Low {
@@ -144,9 +166,19 @@ pub fn suggest(now: &Options, tier: Tier, released_ms: i64) -> Vec<Suggestion> {
         }
         // Not suggested without a file: the way this one is written changed several times.
         if now.get("renderClouds").is_some() {
-            let (on, value) = if tier == Tier::VeryLow { (b.is("renderClouds", &["true", "fast"], true), "false") } else { (b.is("renderClouds", &["true"], true), "fast") };
+            let (on, value) = if tier == Tier::VeryLow {
+                (b.is("renderClouds", &["true", "fast"], true), "false")
+            } else {
+                (b.is("renderClouds", &["true"], true), "fast")
+            };
             if on {
-                b.push("renderClouds", text!("tuning.game.clouds", "Clouds"), value, Gain::Speed, text!("tuning.game.clouds.less", "Flat clouds, or none, are cheaper to draw."));
+                b.push(
+                    "renderClouds",
+                    text!("tuning.game.clouds", "Clouds"),
+                    value,
+                    Gain::Speed,
+                    text!("tuning.game.clouds.less", "Flat clouds, or none, are cheaper to draw."),
+                );
             }
         }
     }
@@ -161,7 +193,13 @@ pub fn suggest(now: &Options, tier: Tier, released_ms: i64) -> Vec<Suggestion> {
     }
     let min = by_tier([2.0, 1.0, 0.0, 0.0]);
     if b.knows("particles", V1_3, None) && b.number("particles", 0.0) < min {
-        b.push("particles", text!("tuning.game.particles", "Particles"), min as u32, Gain::Speed, text!("tuning.game.particles.less", "Prevents drops in fights, rain and farms."));
+        b.push(
+            "particles",
+            text!("tuning.game.particles", "Particles"),
+            min as u32,
+            Gain::Speed,
+            text!("tuning.game.particles.less", "Prevents drops in fights, rain and farms."),
+        );
     }
     let max = by_tier([0.0, 1.0, 2.0, NO_LIMIT]);
     if b.knows("biomeBlendRadius", V1_13, None) && b.number("biomeBlendRadius", 2.0) > max {
@@ -185,7 +223,13 @@ pub fn suggest(now: &Options, tier: Tier, released_ms: i64) -> Vec<Suggestion> {
     }
     // 1.8 came with this off. It is faster on everything made since 2008.
     if now.get("useVbo").is_some() && b.is("useVbo", &["false"], false) {
-        b.push("useVbo", text!("tuning.game.vbo", "VBOs"), true, Gain::Speed, text!("tuning.game.vbo.on", "Keeps the world in the memory of the graphics card instead of sending it for each frame."));
+        b.push(
+            "useVbo",
+            text!("tuning.game.vbo", "VBOs"),
+            true,
+            Gain::Speed,
+            text!("tuning.game.vbo.on", "Keeps the world in the memory of the graphics card instead of sending it for each frame."),
+        );
     }
     b.out
 }
@@ -245,26 +289,38 @@ pub struct ApplyParams {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("tuning.gameSettings", Scope::InstancesRead, "Suggest changes to the in-game settings that suit this computer. Changes nothing.", |ctx, p: crate::InstanceParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        preview(&ctx, &inst).await
-    });
-    r.add("tuning.applyGameSettings", Scope::InstancesWrite, "Write the chosen in-game settings to options.txt. Every other line stays as it is.", |ctx, p: ApplyParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        for (k, v) in &p.values {
-            options::check(k, v)?;
-        }
-        // The game writes the whole file when it closes, which would undo the change.
-        if launch::is_running(&ctx, &inst.id) {
-            return Err(Error::conflict(format!("{} is running", inst.name)).hint("Close the game first, or change the settings in the game."));
-        }
-        if !p.values.is_empty() {
-            hooks::before_change(&ctx, &inst.id, text!("tuning.reason.applySettings", "Before changing the game settings")).await;
-            let (c, i) = (ctx.clone(), inst.clone());
-            fsx::blocking(move || write(&c, &i, &p.values)).await?;
-        }
-        preview(&ctx, &inst).await
-    });
+    r.add(
+        "tuning.gameSettings",
+        Scope::InstancesRead,
+        "Suggest changes to the in-game settings that suit this computer. Changes nothing.",
+        |ctx, p: crate::InstanceParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            preview(&ctx, &inst).await
+        },
+    );
+    r.add(
+        "tuning.applyGameSettings",
+        Scope::InstancesWrite,
+        "Write the chosen in-game settings to options.txt. Every other line stays as it is.",
+        |ctx, p: ApplyParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            for (k, v) in &p.values {
+                options::check(k, v)?;
+            }
+            // The game writes the whole file when it closes, which would undo the change.
+            if launch::is_running(&ctx, &inst.id) {
+                return Err(
+                    Error::conflict(format!("{} is running", inst.name)).hint("Close the game first, or change the settings in the game.")
+                );
+            }
+            if !p.values.is_empty() {
+                hooks::before_change(&ctx, &inst.id, text!("tuning.reason.applySettings", "Before changing the game settings")).await;
+                let (c, i) = (ctx.clone(), inst.clone());
+                fsx::blocking(move || write(&c, &i, &p.values)).await?;
+            }
+            preview(&ctx, &inst).await
+        },
+    );
 }
 
 #[cfg(test)]
@@ -279,7 +335,9 @@ mod tests {
 
     #[test]
     fn follows_the_computer() {
-        let o = Options::parse("version:5141\ncutoutLeaves:true\nentityDistanceScaling:1.0\nentityShadows:true\nrenderClouds:\"true\"\nrenderDistance:16\nsimulationDistance:12\nparticles:0\nbiomeBlendRadius:2\ngraphicsPreset:\"fancy\"\n");
+        let o = Options::parse(
+            "version:5141\ncutoutLeaves:true\nentityDistanceScaling:1.0\nentityShadows:true\nrenderClouds:\"true\"\nrenderDistance:16\nsimulationDistance:12\nparticles:0\nbiomeBlendRadius:2\ngraphicsPreset:\"fancy\"\n",
+        );
         assert_eq!(suggest(&o, Tier::High, MODERN), []);
         let low = suggest(&o, Tier::Low, MODERN);
         assert_eq!(find(&low, "renderDistance"), Some("8"));

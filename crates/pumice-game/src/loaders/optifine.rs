@@ -27,7 +27,13 @@ pub fn inspect(path: &Path) -> Result<OptiFineJar> {
     let has_patcher = has(&mut zip, "optifine/Patcher.class");
     let has_tweaker = has(&mut zip, "optifine/OptiFineTweaker.class");
     let mut title = None;
-    for class in ["net/optifine/Config.class", "Config.class", "notch/net/optifine/Config.class", "srg/net/optifine/Config.class", "optifine/Installer.class"] {
+    for class in [
+        "net/optifine/Config.class",
+        "Config.class",
+        "notch/net/optifine/Config.class",
+        "srg/net/optifine/Config.class",
+        "optifine/Installer.class",
+    ] {
         if let Some(b) = zipx::read_entry(&mut zip, class)? {
             title = find_title(&b);
             if title.is_some() {

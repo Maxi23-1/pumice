@@ -111,14 +111,8 @@ mod tests {
         );
         check(json!([{"action": "allow", "os": {"name": "windows", "version": "^10\\."}}]), [T, T, T, F, T, F, F, F]);
         check(json!([{"action": "allow", "os": {"arch": "x86"}}]), [F, F, F, T, F, F, F, F]);
-        check(
-            json!([{"action": "allow", "os": {"name": "windows", "versionRange": {"min": "10.0.17134"}}}]),
-            [T, F, T, F, T, F, F, F],
-        );
-        check(
-            json!([{"action": "allow", "os": {"name": "windows", "versionRange": {"max": "10.0.17134"}}}]),
-            [F, T, F, T, F, F, F, F],
-        );
+        check(json!([{"action": "allow", "os": {"name": "windows", "versionRange": {"min": "10.0.17134"}}}]), [T, F, T, F, T, F, F, F]);
+        check(json!([{"action": "allow", "os": {"name": "windows", "versionRange": {"max": "10.0.17134"}}}]), [F, T, F, T, F, F, F, F]);
         // Conditions from the future never match by accident.
         check(json!([{"action": "allow", "os": {"name": "windows", "edition": "pro"}}]), [F; 8]);
         check(json!([{"action": "allow", "moon": "full"}]), [F; 8]);
@@ -136,10 +130,7 @@ mod tests {
         ]))
         .unwrap();
         assert_eq!(select(&args, &p, &no_features), ["--a", "always"]);
-        assert_eq!(
-            select(&args, &p, &|f| f == "has_custom_resolution"),
-            ["--a", "--width", "${resolution_width}", "always"]
-        );
+        assert_eq!(select(&args, &p, &|f| f == "has_custom_resolution"), ["--a", "--width", "${resolution_width}", "always"]);
         assert!(mentions_feature(&args, "is_demo_user"));
         assert!(!mentions_feature(&args, "is_quick_play_realms"));
     }

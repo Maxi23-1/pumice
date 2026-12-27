@@ -21,8 +21,14 @@ pub enum Preset {
 }
 
 pub const ALL: [Preset; 8] = [
-    Preset::Auto, Preset::Balanced, Preset::LowLatency, Preset::Throughput, Preset::LowMemory, Preset::Potato,
-    Preset::VanillaDefault, Preset::Custom,
+    Preset::Auto,
+    Preset::Balanced,
+    Preset::LowLatency,
+    Preset::Throughput,
+    Preset::LowMemory,
+    Preset::Potato,
+    Preset::VanillaDefault,
+    Preset::Custom,
 ];
 
 impl Preset {
@@ -51,10 +57,18 @@ impl Preset {
         match self {
             Preset::Auto => text!("tuning.preset.auto.about", "Chooses for you, from your hardware, the Minecraft version and your mods."),
             Preset::Balanced => text!("tuning.preset.balanced.about", "Short pauses with little extra memory. Good on every computer."),
-            Preset::LowLatency => text!("tuning.preset.lowLatency.about", "Cleans memory while the game keeps running. Pauses disappear, at the price of more memory and some processor time."),
-            Preset::Throughput => text!("tuning.preset.throughput.about", "Spends the least time on memory cleaning overall, but stops the game longer when it does. For generating worlds, not for playing."),
+            Preset::LowLatency => text!(
+                "tuning.preset.lowLatency.about",
+                "Cleans memory while the game keeps running. Pauses disappear, at the price of more memory and some processor time."
+            ),
+            Preset::Throughput => text!(
+                "tuning.preset.throughput.about",
+                "Spends the least time on memory cleaning overall, but stops the game longer when it does. For generating worlds, not for playing."
+            ),
             Preset::LowMemory => text!("tuning.preset.lowMemory.about", "Keeps the game small and returns unused memory to the system."),
-            Preset::Potato => text!("tuning.preset.potato.about", "The smallest setup that still runs, for two processor cores or 4 GB of memory."),
+            Preset::Potato => {
+                text!("tuning.preset.potato.about", "The smallest setup that still runs, for two processor cores or 4 GB of memory.")
+            }
             Preset::VanillaDefault => text!("tuning.preset.vanilla.about", "Exactly what the official launcher passes to this version."),
             Preset::Custom => text!("tuning.preset.custom.about", "Pumice adds nothing except the memory size."),
         }
@@ -134,11 +148,24 @@ fn g1(e: &Env, pause: u32) -> Vec<Flag> {
         gc("-XX:+UseG1GC", text!("tuning.why.g1", "Cleans memory in many small steps instead of stopping the game for one long one.")),
         gc(
             format!("-XX:MaxGCPauseMillis={pause}"),
-            text!("tuning.why.pause", "Asks Java to keep each stop below {ms} ms. Without it, Java aims for 200 ms, which you can see.", ms = pause),
+            text!(
+                "tuning.why.pause",
+                "Asks Java to keep each stop below {ms} ms. Without it, Java aims for 200 ms, which you can see.",
+                ms = pause
+            ),
         ),
         gc("-XX:+UnlockExperimentalVMOptions", text!("tuning.why.unlock", "Java hides the next two options behind this switch.")),
-        gc("-XX:G1NewSizePercent=20", text!("tuning.why.young", "Minecraft creates a lot of short-lived objects. A larger area for new ones means that most disappear before they have to be copied.")),
-        gc("-XX:G1ReservePercent=20", text!("tuning.why.reserve", "Keeps some memory free, so that a sudden load of chunks does not force a full stop.")),
+        gc(
+            "-XX:G1NewSizePercent=20",
+            text!(
+                "tuning.why.young",
+                "Minecraft creates a lot of short-lived objects. A larger area for new ones means that most disappear before they have to be copied."
+            ),
+        ),
+        gc(
+            "-XX:G1ReservePercent=20",
+            text!("tuning.why.reserve", "Keeps some memory free, so that a sudden load of chunks does not force a full stop."),
+        ),
         region(e),
     ];
     v.extend(g1_extras(e));
@@ -163,28 +190,49 @@ fn region(e: &Env) -> Flag {
 fn g1_extras(e: &Env) -> Vec<Flag> {
     let mut v = vec![];
     if e.java < 17 {
-        v.push(gc("-XX:+ParallelRefProcEnabled", text!("tuning.why.refs", "Uses all processor cores for one of the cleaning steps. Java 17 and newer do it on their own.")));
+        v.push(gc(
+            "-XX:+ParallelRefProcEnabled",
+            text!("tuning.why.refs", "Uses all processor cores for one of the cleaning steps. Java 17 and newer do it on their own."),
+        ));
     }
-    v.push(gc("-XX:+ExplicitGCInvokesConcurrent", text!("tuning.why.explicit", "The game asks for a full cleaning when you change worlds. This does it in the background.")));
+    v.push(gc(
+        "-XX:+ExplicitGCInvokesConcurrent",
+        text!("tuning.why.explicit", "The game asks for a full cleaning when you change worlds. This does it in the background."),
+    ));
     v.push(dedup());
     v
 }
 
 fn dedup() -> Flag {
-    gc("-XX:+UseStringDeduplication", text!("tuning.why.dedup", "Names of blocks, items and tags exist thousands of times. Keeps one copy of each."))
+    gc(
+        "-XX:+UseStringDeduplication",
+        text!("tuning.why.dedup", "Names of blocks, items and tags exist thousands of times. Keeps one copy of each."),
+    )
 }
 
 fn zgc(e: &Env) -> Vec<Flag> {
-    let mut v = vec![gc("-XX:+UseZGC", text!("tuning.why.zgc", "Cleans memory while the game runs. Stops last less than a millisecond, whatever the size."))];
+    let mut v = vec![gc(
+        "-XX:+UseZGC",
+        text!("tuning.why.zgc", "Cleans memory while the game runs. Stops last less than a millisecond, whatever the size."),
+    )];
     // The only mode since 24, and already the default in 23.
     if e.java < 23 {
-        v.push(gc("-XX:+ZGenerational", text!("tuning.why.zgen", "Treats new and old objects apart, which Java 21 and 22 only do when asked. Without it, ZGC cannot keep up with Minecraft.")));
+        v.push(gc(
+            "-XX:+ZGenerational",
+            text!(
+                "tuning.why.zgen",
+                "Treats new and old objects apart, which Java 21 and 22 only do when asked. Without it, ZGC cannot keep up with Minecraft."
+            ),
+        ));
     }
     v.push(dedup());
     if e.roomy {
         v.push(Flag {
             arg: "-XX:+AlwaysPreTouch".into(),
-            why: text!("tuning.why.touch", "Takes the start memory from the system at once, so that the game does not have to wait for it later."),
+            why: text!(
+                "tuning.why.touch",
+                "Takes the start memory from the system at once, so that the game does not have to wait for it later."
+            ),
             gc: false,
         });
     }
@@ -192,25 +240,44 @@ fn zgc(e: &Env) -> Vec<Flag> {
 }
 
 fn parallel() -> Vec<Flag> {
-    vec![gc("-XX:+UseParallelGC", text!("tuning.why.parallel", "The collector with the least total work. It stops the game completely while it runs."))]
+    vec![gc(
+        "-XX:+UseParallelGC",
+        text!("tuning.why.parallel", "The collector with the least total work. It stops the game completely while it runs."),
+    )]
 }
 
 fn small_g1(e: &Env) -> Vec<Flag> {
     let mut v = vec![
         gc("-XX:+UseG1GC", text!("tuning.why.g1", "Cleans memory in many small steps instead of stopping the game for one long one.")),
-        gc("-XX:MaxGCPauseMillis=50", text!("tuning.why.pause", "Asks Java to keep each stop below {ms} ms. Without it, Java aims for 200 ms, which you can see.", ms = 50)),
+        gc(
+            "-XX:MaxGCPauseMillis=50",
+            text!(
+                "tuning.why.pause",
+                "Asks Java to keep each stop below {ms} ms. Without it, Java aims for 200 ms, which you can see.",
+                ms = 50
+            ),
+        ),
         region(e),
     ];
     v.extend(shrink());
     if e.java >= 12 {
-        v.push(gc("-XX:G1PeriodicGCInterval=60000", text!("tuning.why.periodic", "Cleans once a minute when the game is quiet, for example in the pause menu, and returns the memory.")));
+        v.push(gc(
+            "-XX:G1PeriodicGCInterval=60000",
+            text!(
+                "tuning.why.periodic",
+                "Cleans once a minute when the game is quiet, for example in the pause menu, and returns the memory."
+            ),
+        ));
     }
     v.extend(g1_extras(e));
     v
 }
 
 fn serial(e: &Env) -> Vec<Flag> {
-    let mut v = vec![gc("-XX:+UseSerialGC", text!("tuning.why.serial", "The simplest collector. It needs no memory and no processor cores of its own."))];
+    let mut v = vec![gc(
+        "-XX:+UseSerialGC",
+        text!("tuning.why.serial", "The simplest collector. It needs no memory and no processor cores of its own."),
+    )];
     v.extend(shrink());
     // Serial learned it in Java 18. Before that it only prints a warning.
     if e.java >= 18 {
@@ -227,17 +294,30 @@ fn shrink() -> [Flag; 2] {
 /// The defaults of Mojang's launcher before version files brought their own (26.1).
 fn classic() -> Vec<Flag> {
     let why = || text!("tuning.why.mojang", "Set by Mojang's launcher.");
-    ["-XX:+UnlockExperimentalVMOptions", "-XX:+UseG1GC", "-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20", "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=32M"]
-        .into_iter()
-        .map(|a| gc(a, why()))
-        .collect()
+    [
+        "-XX:+UnlockExperimentalVMOptions",
+        "-XX:+UseG1GC",
+        "-XX:G1NewSizePercent=20",
+        "-XX:G1ReservePercent=20",
+        "-XX:MaxGCPauseMillis=50",
+        "-XX:G1HeapRegionSize=32M",
+    ]
+    .into_iter()
+    .map(|a| gc(a, why()))
+    .collect()
 }
 
 /// Name of the collector that a list of options selects.
 pub fn collector(args: &[String]) -> Option<&'static str> {
     const NAMES: [(&str, &str); 8] = [
-        ("UseG1GC", "G1"), ("UseZGC", "ZGC"), ("UseSerialGC", "Serial"), ("UseParallelGC", "Parallel"), ("UseParallelOldGC", "Parallel"),
-        ("UseShenandoahGC", "Shenandoah"), ("UseConcMarkSweepGC", "CMS"), ("UseEpsilonGC", "Epsilon"),
+        ("UseG1GC", "G1"),
+        ("UseZGC", "ZGC"),
+        ("UseSerialGC", "Serial"),
+        ("UseParallelGC", "Parallel"),
+        ("UseParallelOldGC", "Parallel"),
+        ("UseShenandoahGC", "Shenandoah"),
+        ("UseConcMarkSweepGC", "CMS"),
+        ("UseEpsilonGC", "Epsilon"),
     ];
     args.iter().rev().find_map(|a| {
         let name = a.strip_prefix("-XX:+")?;

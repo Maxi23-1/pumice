@@ -115,7 +115,12 @@ mod tests {
         for _ in 0..2 {
             assert_eq!(a.serve(&ctx, "/game-texture/block/stone.png").await.unwrap().bytes, b"new");
         }
-        for bad in ["/game-texture/entity/creeper.png", "/game-texture/block/stone.json", "/game-texture/gui/%2e%2e/entity/creeper.png", "/game-texture/../x.png"] {
+        for bad in [
+            "/game-texture/entity/creeper.png",
+            "/game-texture/block/stone.json",
+            "/game-texture/gui/%2e%2e/entity/creeper.png",
+            "/game-texture/../x.png",
+        ] {
             assert!(a.serve(&ctx, bad).await.is_err(), "{bad}");
         }
         assert_eq!(a.serve(&ctx, "/game-texture/item/none.png").await.unwrap_err().code, ErrorCode::NotFound);

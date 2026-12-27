@@ -147,7 +147,9 @@ async fn start(ctx: &Ctx, inst: &Arc<Instance>, req: &LaunchRequest, account: Op
 
     let wrapper = crate::proc::split_words(&pick(&inst.overrides.wrapper, &settings.game.wrapper));
     let (first, line) = match wrapper.split_first() {
-        Some((w, rest)) => (PathBuf::from(w), rest.iter().cloned().chain([program.to_string_lossy().into_owned()]).chain(line).collect::<Vec<_>>()),
+        Some((w, rest)) => {
+            (PathBuf::from(w), rest.iter().cloned().chain([program.to_string_lossy().into_owned()]).chain(line).collect::<Vec<_>>())
+        }
         None => (program, line),
     };
     for note in std::mem::take(&mut command.notes) {
@@ -175,7 +177,13 @@ async fn start(ctx: &Ctx, inst: &Arc<Instance>, req: &LaunchRequest, account: Op
     if let Some(cp) = class_path_variable {
         cmd.env("CLASSPATH", cp);
     }
-    let started = run(ctx, s, cmd, Extra { input: None, priority, gc_log, post_exit, silent: plan.released_ms < FIRST_SOUND }).await;
+    let started = run(
+        ctx,
+        s,
+        cmd,
+        Extra { input: None, priority, gc_log, post_exit, silent: plan.released_ms < FIRST_SOUND, lwjgl2: plan.uses_lwjgl2() },
+    )
+    .await;
     if started.is_err() {
         let (c, id) = (ctx.clone(), inst.id.clone());
         fsx::blocking(move || profiles::restore(&c, &id)).await?;
@@ -196,11 +204,13 @@ pub(crate) struct Extra {
     pub post_exit: Option<String>,
     /// See `Ready::new`.
     pub silent: bool,
+    /// See `supervise::ask_to_close`.
+    pub lwjgl2: bool,
 }
 
 /// Start a process, register it and follow it.
 pub(crate) async fn run(ctx: &Ctx, s: &Arc<Session>, mut cmd: std::process::Command, x: Extra) -> Result<()> {
-    let Extra { input, priority, gc_log, post_exit, silent } = x;
+    let Extra { input, priority, gc_log, post_exit, silent, lwjgl2 } = x;
     let output = session::folder(ctx).join(format!("{}.out", s.id));
     std::fs::create_dir_all(session::folder(ctx))?;
     // One file for both streams keeps their lines in order.
@@ -245,7 +255,7 @@ pub(crate) async fn run(ctx: &Ctx, s: &Arc<Session>, mut cmd: std::process::Comm
         st.spawned_at = Some(now_ms());
     });
     let game = ProcId::of(pid).unwrap_or(ProcId { pid, started: now_ms() as u64 / 1000 });
-    let record = Record { state, game, launcher: ProcId::this(), output, gc_log, post_exit, silent };
+    let record = Record { state, game, launcher: ProcId::this(), output, gc_log, post_exit, silent, lwjgl2 };
     if let Err(e) = record.save(ctx) {
         // The game runs. It just cannot be found again if the launcher closes.
         tracing::warn!("could not write the session record: {e}");
@@ -285,7 +295,13 @@ async fn ensure_installed(ctx: &Ctx, inst: &Arc<Instance>, s: &Arc<Session>) -> 
 
 /// Java, memory and options. The account arrives at the same time from somewhere else, so this
 /// returns a function that still needs it.
-async fn prepare<'a>(ctx: &'a Ctx, inst: &'a Arc<Instance>, plan: &'a Plan, req: &'a LaunchRequest, s: &'a Session) -> Result<impl FnOnce(&LaunchAccount) -> Prepared + 'a> {
+async fn prepare<'a>(
+    ctx: &'a Ctx,
+    inst: &'a Arc<Instance>,
+    plan: &'a Plan,
+    req: &'a LaunchRequest,
+    s: &'a Session,
+) -> Result<impl FnOnce(&LaunchAccount) -> Prepared + 'a> {
     let runtime = runtime(ctx, inst, plan, s).await?;
     let (c, i, p, rt, target, session) = (ctx.clone(), inst.clone(), plan.clone(), runtime.clone(), req.target.clone(), s.id.clone());
     let dry = req.dry_run;
@@ -297,7 +313,14 @@ async fn prepare<'a>(ctx: &'a Ctx, inst: &'a Arc<Instance>, plan: &'a Plan, req:
             }
         }
         let profile = target.as_ref().and_then(|t| profiles::find(&i, t));
-        let request = tuning::Request { inst: &i, plan: Some(&p), java: rt.major, arch: p.arch, released_ms: p.released_ms, profile: profile.as_ref() };
+        let request = tuning::Request {
+            inst: &i,
+            plan: Some(&p),
+            java: rt.major,
+            arch: p.arch,
+            released_ms: p.released_ms,
+            profile: profile.as_ref(),
+        };
         let mut tuned = tuning::resolve(&c, &request);
         let user = tuning::user_jvm_args(&c, &i);
         if validate::check(&c, &rt, &tuned.args, &user)? == validate::Verdict::PresetRefused {
@@ -315,7 +338,17 @@ async fn prepare<'a>(ctx: &'a Ctx, inst: &'a Arc<Instance>, plan: &'a Plan, req:
 }
 
 #[allow(clippy::too_many_arguments)]
-fn build(ctx: &Ctx, inst: &Instance, plan: &Plan, rt: &JavaRuntime, account: &LaunchAccount, tuning: &[String], recording: &[String], user_jvm: &[String], target: Option<&QuickPlay>) -> GameCommand {
+fn build(
+    ctx: &Ctx,
+    inst: &Instance,
+    plan: &Plan,
+    rt: &JavaRuntime,
+    account: &LaunchAccount,
+    tuning: &[String],
+    recording: &[String],
+    user_jvm: &[String],
+    target: Option<&QuickPlay>,
+) -> GameCommand {
     let g = &ctx.settings.get().game;
     let o = &inst.overrides;
     args::build(&Inputs {
@@ -344,7 +377,8 @@ pub(crate) async fn rehearse(ctx: &Ctx, instance: &str, plan: &Plan) {
         let (Some(rt), _) = java::for_instance(ctx, &inst, plan.need()).await? else { return Ok(()) };
         let (c, p) = (ctx.clone(), plan.clone());
         fsx::blocking(move || {
-            let request = tuning::Request { inst: &inst, plan: Some(&p), java: rt.major, arch: p.arch, released_ms: p.released_ms, profile: None };
+            let request =
+                tuning::Request { inst: &inst, plan: Some(&p), java: rt.major, arch: p.arch, released_ms: p.released_ms, profile: None };
             validate::check(&c, &rt, &tuning::resolve(&c, &request).args, &tuning::user_jvm_args(&c, &inst)).map(|_| ())
         })
         .await
@@ -405,7 +439,9 @@ pub fn is_running(ctx: &Ctx, instance: &str) -> bool {
 /// Another launcher process is running this instance.
 async fn elsewhere(ctx: &Ctx, instance: &str) -> bool {
     let (c, id) = (ctx.clone(), instance.to_string());
-    fsx::blocking(move || Ok(Record::all(&c).iter().any(|r| r.state.instance == id && r.watched_elsewhere() && r.game.alive()))).await.unwrap_or(false)
+    fsx::blocking(move || Ok(Record::all(&c).iter().any(|r| r.state.instance == id && r.watched_elsewhere() && r.game.alive())))
+        .await
+        .unwrap_or(false)
 }
 
 /// Pick up what an earlier launcher left: games that still run, and options that were never put
@@ -462,19 +498,39 @@ fn stop(ctx: &Ctx, session: &str, force: bool) -> Result<()> {
         s.stop.cancel();
         return Ok(());
     }
-    // Started by another launcher on the same data folder.
-    if let Some(r) = Record::all(ctx).into_iter().find(|r| r.state.session == session && r.game.alive()) {
-        supervise::end(r.game);
-        return Ok(());
-    }
-    Err(Error::not_found("This game is not running"))
+    // Started by another launcher on the same data folder. That one notices the end by itself.
+    let r = Record::all(ctx)
+        .into_iter()
+        .find(|r| r.state.session == session && r.game.alive())
+        .ok_or_else(|| Error::not_found("This game is not running"))?;
+    std::thread::Builder::new().name("game-stop".into()).spawn(move || supervise::close(r.game, r.lwjgl2, force))?;
+    Ok(())
+}
+
+/// Stop a game and return when it is gone, so that a command line that ends right after this does not
+/// leave half of the work undone.
+async fn stop_and_wait(ctx: &Ctx, session: &str, force: bool) -> Result<()> {
+    recover(ctx).await;
+    let (c, id) = (ctx.clone(), session.to_string());
+    fsx::blocking(move || stop(&c, &id, force)).await?;
+    let limit = supervise::PATIENCE + std::time::Duration::from_secs(12);
+    let gone = tokio::time::timeout(limit, async {
+        while running(ctx).await?.iter().any(|g| g.session == session) {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        Ok(())
+    });
+    gone.await.unwrap_or_else(|_| Err(Error::external("The game does not close").hint("End it in the task manager of your system.")))
 }
 
 pub async fn running(ctx: &Ctx) -> Result<Vec<GameState>> {
     recover(ctx).await;
     let mut all: Vec<GameState> = ctx.ext::<Sessions>().active().iter().map(|s| s.state()).collect();
     let c = ctx.clone();
-    let others = fsx::blocking(move || Ok(Record::all(&c).into_iter().filter(|r| r.watched_elsewhere() && r.game.alive()).map(|r| r.state).collect::<Vec<_>>())).await?;
+    let others = fsx::blocking(move || {
+        Ok(Record::all(&c).into_iter().filter(|r| r.watched_elsewhere() && r.game.alive()).map(|r| r.state).collect::<Vec<_>>())
+    })
+    .await?;
     all.extend(others.into_iter().filter(|o| !ctx.ext::<Sessions>().get(&o.session).is_some_and(|s| s.active())));
     all.sort_by_key(|s| s.started_at);
     Ok(all)
@@ -504,7 +560,9 @@ fn describe(ctx: &Ctx, inst: &Instance, p: Prepared, account: &LaunchAccount) ->
 /// The command of an installed instance, with placeholders instead of an account.
 async fn command_line(ctx: &Ctx, instance: &str, target: Option<QuickPlay>) -> Result<CommandLine> {
     let inst = java_instance(ctx, instance)?;
-    let plan = install::load_plan(ctx, &inst.id).await?.ok_or_else(|| Error::conflict("The instance is not installed yet").hint("Install it first."))?;
+    let plan = install::load_plan(ctx, &inst.id)
+        .await?
+        .ok_or_else(|| Error::conflict("The instance is not installed yet").hint("Install it first."))?;
     let req = LaunchRequest { instance: inst.id.clone(), target, dry_run: true, ..Default::default() };
     // Nobody's session: this text is made to be shared.
     let nobody = LaunchAccount {
@@ -576,21 +634,46 @@ pub struct CommandParams {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("game.launch", Scope::GameLaunch, "Start an instance, optionally into a world or a server. Installs it first when needed.", |ctx, p: LaunchRequest| async move {
-        launch(&ctx, p).await
-    });
-    r.add("game.kill", Scope::GameLaunch, "Close a running game. It gets some seconds to save before it is ended by force.", |ctx, p: KillParams| async move {
-        fsx::blocking(move || stop(&ctx, &p.session, p.force).map(|_| Ok_::Yes)).await
-    });
-    r.add("game.running", Scope::GameLogs, "List running games, also those started by an earlier launcher.", |ctx, _: NoParams| async move { running(&ctx).await });
-    r.add("game.log", Scope::GameLogs, "Recent output of a game, from memory. Ask again with `next` to get only new lines.", |ctx, p: LogParams| async move {
-        let s = ctx.ext::<Sessions>().get(&p.session).ok_or_else(|| Error::not_found("The output of this run is no longer in memory").hint("The full log is in the logs folder of the instance."))?;
-        Ok::<LogPage, Error>(s.log(p.after.unwrap_or(0)))
-    });
-    r.add("game.command", Scope::InstancesRead, "The command that starts an instance, without session data, for reading and bug reports.", |ctx, p: CommandParams| async move {
-        command_line(&ctx, &p.instance, p.target).await
-    });
-    r.add("game.launchCommand", Scope::GameLaunch, "Prepare a launch completely, account included, and return the command without session data instead of starting it.", |ctx, p: LaunchRequest| async move {
-        preview(&ctx, p).await
-    });
+    r.add(
+        "game.launch",
+        Scope::GameLaunch,
+        "Start an instance, optionally into a world or a server. Installs it first when needed.",
+        |ctx, p: LaunchRequest| async move { launch(&ctx, p).await },
+    );
+    r.add(
+        "game.kill",
+        Scope::GameLaunch,
+        "Close a running game. It gets some seconds to save before it is ended by force.",
+        |ctx, p: KillParams| async move { stop_and_wait(&ctx, &p.session, p.force).await.map(|()| Ok_::Yes) },
+    );
+    r.add(
+        "game.running",
+        Scope::GameLogs,
+        "List running games, also those started by an earlier launcher.",
+        |ctx, _: NoParams| async move { running(&ctx).await },
+    );
+    r.add(
+        "game.log",
+        Scope::GameLogs,
+        "Recent output of a game, from memory. Ask again with `next` to get only new lines.",
+        |ctx, p: LogParams| async move {
+            let s = ctx.ext::<Sessions>().get(&p.session).ok_or_else(|| {
+                Error::not_found("The output of this run is no longer in memory")
+                    .hint("The full log is in the logs folder of the instance.")
+            })?;
+            Ok::<LogPage, Error>(s.log(p.after.unwrap_or(0)))
+        },
+    );
+    r.add(
+        "game.command",
+        Scope::InstancesRead,
+        "The command that starts an instance, without session data, for reading and bug reports.",
+        |ctx, p: CommandParams| async move { command_line(&ctx, &p.instance, p.target).await },
+    );
+    r.add(
+        "game.launchCommand",
+        Scope::GameLaunch,
+        "Prepare a launch completely, account included, and return the command without session data instead of starting it.",
+        |ctx, p: LaunchRequest| async move { preview(&ctx, p).await },
+    );
 }

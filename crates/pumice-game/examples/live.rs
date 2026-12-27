@@ -4,9 +4,17 @@
 //! PUMICE_HOME=C:/pumice-live/home cargo run -p pumice-game --example live -- launch 26.4.1 fabric
 //! ```
 //!
-//! Commands: `install <version> [loader[:version]]`, `launch <version> [loader[:version]] [seconds]`,
-//! `java [major]`, `call <method> <json>`. `LIVE_STAY` is the number of seconds a game stays open after
-//! its menu was detected. Uses its own data folder and an offline account.
+//! Commands:
+//!
+//! - `install <version> [loader[:version]]`
+//! - `launch <version> [loader[:version]] [seconds]`: also waits for the menu and closes the game.
+//!   `LIVE_STAY` is the number of seconds it stays open after the menu was detected.
+//! - `detach <version> [loader[:version]]`: starts the game and leaves it alone.
+//! - `server <version> [loader[:version]]`: installs a server and starts it up to the EULA.
+//! - `java [major]`
+//! - `call <method> <json>`
+//!
+//! Uses its own data folder and an offline account.
 
 use pumice_accounts::LaunchAccount;
 use pumice_base::events::{Event, GamePhase};
@@ -54,6 +62,13 @@ async fn main() -> std::result::Result<(), Any> {
                 say(&serde_json::to_string_pretty(&v)?);
             }
         }
+        // Leaves the game behind, to see whether the next launcher process finds it.
+        Some("detach") => {
+            let inst = instance(&ctx, arg(1).ok_or("version?")?, arg(2)).await?;
+            install(&ctx, &inst).await?;
+            let state = launch::launch_as(&ctx, launch::LaunchRequest { instance: inst, ..Default::default() }, Some(account())).await?;
+            say(&format!("pid {:?} session {}", state.pid, state.session));
+        }
         Some(cmd @ ("install" | "launch")) => {
             let inst = instance(&ctx, arg(1).ok_or("version?")?, arg(2).filter(|a| a.parse::<u64>().is_err())).await?;
             install(&ctx, &inst).await?;
@@ -62,7 +77,8 @@ async fn main() -> std::result::Result<(), Any> {
                 play(&ctx, &inst, secs).await?;
             }
         }
-        _ => return Err("install, launch, java or call".into()),
+        Some("server") => server(&ctx, arg(1).ok_or("version?")?, arg(2)).await?,
+        _ => return Err("install, launch, server, java or call".into()),
     }
     Ok(())
 }
@@ -73,14 +89,7 @@ fn say(s: &str) {
 
 async fn instance(ctx: &Ctx, version: &str, loader: Option<&str>) -> std::result::Result<String, Any> {
     let mc = meta::manifest(ctx).await?.resolve(version)?.id.clone();
-    let loader = match loader {
-        Some(l) => {
-            let (kind, v) = l.split_once(':').unwrap_or((l, ""));
-            let kind = LoaderKind::parse(kind).ok_or("unknown loader")?;
-            Some(Loader { kind, version: loaders::resolve(ctx, kind, &mc, v).await? })
-        }
-        None => None,
-    };
+    let loader = pick(ctx, &mc, loader).await?;
     let id = fsx::slug(&format!("{}-{mc}", loader.as_ref().map_or("vanilla", |l| l.kind.as_str())));
     if ctx.instances.get(&id).is_err() {
         let mut i = Instance::new(id.clone(), id.clone(), mc, loader);
@@ -90,6 +99,42 @@ async fn instance(ctx: &Ctx, version: &str, loader: Option<&str>) -> std::result
         ctx.instances.create(i)?;
     }
     Ok(id)
+}
+
+async fn pick(ctx: &Ctx, mc: &str, loader: Option<&str>) -> std::result::Result<Option<Loader>, Any> {
+    let Some(l) = loader else { return Ok(None) };
+    let (kind, v) = l.split_once(':').unwrap_or((l, ""));
+    let kind = LoaderKind::parse(kind).ok_or("unknown loader")?;
+    Ok(Some(Loader { kind, version: loaders::resolve(ctx, kind, mc, v).await? }))
+}
+
+/// Install a server and start it. The EULA is for the user to accept, so it stops at that point, which
+/// is late enough to show that all of its files work together.
+async fn server(ctx: &Ctx, version: &str, loader: Option<&str>) -> std::result::Result<(), Any> {
+    let mc = meta::manifest(ctx).await?.resolve(version)?.id.clone();
+    let loader = pick(ctx, &mc, loader).await?;
+    let name = format!("{}-{mc}", loader.as_ref().map_or("vanilla", |l| l.kind.as_str()));
+    let dir = ctx.paths.root().join("servers").join(&name);
+    let t = Instant::now();
+    let args = pumice_game::install::install_server(ctx, &dir, &mc, loader.as_ref(), &TaskCtx::silent()).await?;
+    say(&format!("server {name} installed in {:.1} s: java {}", t.elapsed().as_secs_f64(), args.join(" ")));
+    let rt = java::ensure(ctx, meta::required_java(ctx, &mc).await?, &TaskCtx::silent()).await?;
+    let t = Instant::now();
+    let mut cmd = tokio::process::Command::new(&rt.path);
+    cmd.args(["-Xms256m", "-Xmx1024m"]).args(&args).current_dir(&dir).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    let out = tokio::time::timeout(Duration::from_secs(90), cmd.output()).await.map_err(|_| "the server did not stop at the EULA")??;
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    let reached = text.lines().find(|l| l.to_ascii_lowercase().contains("agree to the eula"));
+    say(&format!(
+        "server {name} ended with {:?} after {:.1} s: {}",
+        out.status.code(),
+        t.elapsed().as_secs_f64(),
+        reached.unwrap_or("NO EULA LINE")
+    ));
+    if reached.is_none() {
+        say(&text.lines().rev().take(15).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"));
+    }
+    Ok(())
 }
 
 async fn install(ctx: &Ctx, id: &str) -> std::result::Result<(), Any> {
@@ -116,15 +161,8 @@ async fn install(ctx: &Ctx, id: &str) -> std::result::Result<(), Any> {
     Ok(())
 }
 
-async fn play(ctx: &Ctx, id: &str, secs: u64) -> std::result::Result<(), Any> {
-    let mut sys = sysinfo::System::new()?;
-    sys.refresh_memory();
-    let free = sys.available_memory() >> 20;
-    if free < 2500 {
-        say(&format!("SKIPPED {id}: only {free} MB of memory are free"));
-        return Ok(());
-    }
-    let account = LaunchAccount {
+fn account() -> LaunchAccount {
+    LaunchAccount {
         id: "test".into(),
         name: "PumiceTest".into(),
         uuid: "7d5b4a3e-0000-3000-8000-0000000000aa".into(),
@@ -133,11 +171,21 @@ async fn play(ctx: &Ctx, id: &str, secs: u64) -> std::result::Result<(), Any> {
         xuid: String::new(),
         client_id: String::new(),
         offline: true,
-    };
+    }
+}
+
+async fn play(ctx: &Ctx, id: &str, secs: u64) -> std::result::Result<(), Any> {
+    let mut sys = sysinfo::System::new()?;
+    sys.refresh_memory();
+    let free = sys.available_memory() >> 20;
+    if free < 2500 {
+        say(&format!("SKIPPED {id}: only {free} MB of memory are free"));
+        return Ok(());
+    }
     let mut events = ctx.events.subscribe();
     let t = Instant::now();
     let req = launch::LaunchRequest { instance: id.into(), ..Default::default() };
-    let state = launch::launch_as(ctx, req, Some(account)).await?;
+    let state = launch::launch_as(ctx, req, Some(account())).await?;
     let overhead = t.elapsed();
     say(&format!("overhead {:.1} ms, pid {:?}, session {}", overhead.as_secs_f64() * 1000.0, state.pid, state.session));
 
@@ -186,6 +234,13 @@ async fn play(ctx: &Ctx, id: &str, secs: u64) -> std::result::Result<(), Any> {
             Err(e) => say(&format!("events: {e}")),
         }
     };
-    say(&format!("{:?} code {:?} killed {} crash {:?} peak {peak} MB heap {heap} MB, log {}", end.phase, end.exit_code, end.killed, end.crash_report, log.display()));
+    say(&format!(
+        "{:?} code {:?} killed {} crash {:?} peak {peak} MB heap {heap} MB, log {}",
+        end.phase,
+        end.exit_code,
+        end.killed,
+        end.crash_report,
+        log.display()
+    ));
     Ok(())
 }

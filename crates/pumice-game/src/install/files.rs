@@ -10,7 +10,8 @@ use std::io::Read;
 
 impl LibFile {
     pub fn download(&self, libraries: &Path) -> Result<Download> {
-        let mut d = Download::new(&self.url, fsx::safe_join(libraries, &self.path)?).size(self.size).hash(self.sha1.clone().map(Hash::Sha1));
+        let mut d =
+            Download::new(&self.url, fsx::safe_join(libraries, &self.path)?).size(self.size).hash(self.sha1.clone().map(Hash::Sha1));
         // Mojang's server keeps most of what old loader repositories lost.
         if !self.url.starts_with("https://libraries.minecraft.net/") && self.sha1.is_some() {
             d = d.mirror(format!("https://libraries.minecraft.net/{}", self.path));
@@ -28,7 +29,11 @@ pub fn extract_natives(natives: &[NativeFile], libraries: &Path, dest: &Path, re
         for i in 0..zip.len() {
             let mut e = zip.by_index(i)?;
             let name = e.name()?.replace('\\', "/");
-            if name.ends_with('/') || e.is_symlink() || n.exclude.iter().any(|x| name.starts_with(x.as_str())) || name.starts_with("META-INF/") {
+            if name.ends_with('/')
+                || e.is_symlink()
+                || n.exclude.iter().any(|x| name.starts_with(x.as_str()))
+                || name.starts_with("META-INF/")
+            {
                 continue;
             }
             let out = fsx::safe_join(dest, &name)?;
@@ -57,7 +62,11 @@ pub fn asset_downloads(index: &AssetIndex, objects: &Path) -> Result<Vec<Downloa
         // Several names can share one object.
         if seen.insert(o.hash.as_str()) {
             let rel = format!("{}/{}", &o.hash[..2], o.hash);
-            out.push(Download::new(format!("https://resources.download.minecraft.net/{rel}"), objects.join(&o.hash[..2]).join(&o.hash)).size(o.size).sha1(&o.hash));
+            out.push(
+                Download::new(format!("https://resources.download.minecraft.net/{rel}"), objects.join(&o.hash[..2]).join(&o.hash))
+                    .size(o.size)
+                    .sha1(&o.hash),
+            );
         }
     }
     Ok(out)

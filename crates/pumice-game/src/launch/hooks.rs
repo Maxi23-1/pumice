@@ -14,7 +14,10 @@ pub async fn run(line: &str, cwd: &Path, env: &[(String, String)], limit: Durati
     crate::proc::private_env(&mut cmd);
     crate::proc::own_group(&mut cmd);
     cmd.current_dir(cwd).envs(env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let child = tokio::process::Command::from(cmd).kill_on_drop(true).spawn().map_err(|e| Error::external(format!("The command could not be started: {e}")))?;
+    let child = tokio::process::Command::from(cmd)
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| Error::external(format!("The command could not be started: {e}")))?;
     let pid = child.id();
     // Kept past the time limit: once the shell is gone, nothing leads to the programs it started.
     let mut end = std::pin::pin!(child.wait_with_output());
@@ -24,7 +27,8 @@ pub async fn run(line: &str, cwd: &Path, env: &[(String, String)], limit: Durati
             if let Some(pid) = pid {
                 let _ = tokio::task::spawn_blocking(move || crate::proc::end_tree(pid)).await;
             }
-            return Err(Error::external(format!("The command \"{line}\" did not finish within {} seconds", limit.as_secs())).hint("Commands that keep running have to be started in the background."));
+            return Err(Error::external(format!("The command \"{line}\" did not finish within {} seconds", limit.as_secs()))
+                .hint("Commands that keep running have to be started in the background."));
         }
     };
     if out.status.success() {

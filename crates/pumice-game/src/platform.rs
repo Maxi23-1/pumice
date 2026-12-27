@@ -65,8 +65,7 @@ impl Platform {
             if std::env::var("PROCESSOR_ARCHITEW6432").is_ok_and(|v| v.eq_ignore_ascii_case("amd64")) {
                 arch = Arch::X64;
             }
-            let musl = os == Os::Linux
-                && ["/lib/ld-musl-x86_64.so.1", "/lib/ld-musl-aarch64.so.1"].iter().any(|p| Path::new(p).exists());
+            let musl = os == Os::Linux && ["/lib/ld-musl-x86_64.so.1", "/lib/ld-musl-aarch64.so.1"].iter().any(|p| Path::new(p).exists());
             Platform { os, arch, version: os_version(), musl }
         })
     }
@@ -142,8 +141,7 @@ impl Platform {
 
     /// Generational ZGC needs memory APIs that came with Windows 10 1803.
     pub fn supports_zgc(&self) -> bool {
-        self.arch != Arch::X86
-            && (self.os != Os::Windows || compare_dotted(&self.version, "10.0.17134") != std::cmp::Ordering::Less)
+        self.arch != Arch::X86 && (self.os != Os::Windows || compare_dotted(&self.version, "10.0.17134") != std::cmp::Ordering::Less)
     }
 }
 

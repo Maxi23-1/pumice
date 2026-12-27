@@ -14,9 +14,8 @@ pub fn major_of(version: &str) -> Option<u32> {
 }
 
 pub fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
-    let nums = |s: &str| -> Vec<u32> {
-        s.split(|c: char| !c.is_ascii_digit()).filter(|p| !p.is_empty()).filter_map(|p| p.parse().ok()).collect()
-    };
+    let nums =
+        |s: &str| -> Vec<u32> { s.split(|c: char| !c.is_ascii_digit()).filter(|p| !p.is_empty()).filter_map(|p| p.parse().ok()).collect() };
     nums(a).cmp(&nums(b))
 }
 
@@ -33,6 +32,8 @@ pub fn executable(path: &Path) -> Option<PathBuf> {
         .iter()
         .map(|d| path.join(d).join(name))
         .find(|p| p.is_file())
+        // One spelling for each file, whatever separators the parts came with.
+        .map(|p| p.components().collect())
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -88,10 +89,10 @@ fn from_release_file(exe: &Path) -> Option<JavaRuntime> {
     };
     let version = get("JAVA_VERSION")?;
     let arch = Arch::parse(&get("OS_ARCH")?)?;
-    let mut vendor = get("IMPLEMENTOR").unwrap_or_else(|| {
-        if home.to_string_lossy().contains("java-runtime") { "Mojang".into() } else { "Unknown".into() }
-    });
-    if get("JVM_VARIANT").is_some_and(|v| v.eq_ignore_ascii_case("openj9")) || get("SEMANTIC_VERSION").is_some() && text.contains("openj9") {
+    let mut vendor = get("IMPLEMENTOR")
+        .unwrap_or_else(|| if home.to_string_lossy().contains("java-runtime") { "Mojang".into() } else { "Unknown".into() });
+    if get("JVM_VARIANT").is_some_and(|v| v.eq_ignore_ascii_case("openj9")) || get("SEMANTIC_VERSION").is_some() && text.contains("openj9")
+    {
         vendor = format!("{vendor} OpenJ9");
     }
     Some(JavaRuntime { path: exe.to_path_buf(), major: major_of(&version)?, version, arch: arch.as_str().into(), vendor, managed: false })
@@ -131,9 +132,8 @@ fn run_probe(exe: &Path) -> Result<JavaRuntime> {
 }
 
 fn parse_properties(exe: &Path, out: &str) -> Option<JavaRuntime> {
-    let get = |key: &str| {
-        out.lines().find_map(|l| l.trim().strip_prefix(key)?.trim_start().strip_prefix('=')).map(|v| v.trim().to_string())
-    };
+    let get =
+        |key: &str| out.lines().find_map(|l| l.trim().strip_prefix(key)?.trim_start().strip_prefix('=')).map(|v| v.trim().to_string());
     let version = get("java.version")?;
     let mut vendor = get("java.vendor").unwrap_or_else(|| "Unknown".into());
     if get("java.vm.name").is_some_and(|n| n.contains("OpenJ9")) {
@@ -179,7 +179,8 @@ mod tests {
         let rt = probe(&executable(dir.path()).unwrap()).unwrap();
         assert_eq!((rt.major, rt.arch.as_str(), rt.vendor.as_str()), (21, "x64", "Eclipse Adoptium"));
 
-        std::fs::write(dir.path().join("release"), "IMPLEMENTOR=\"IBM\"\nJAVA_VERSION=\"21\"\nOS_ARCH=\"amd64\"\nJVM_VARIANT=\"Openj9\"\n").unwrap();
+        std::fs::write(dir.path().join("release"), "IMPLEMENTOR=\"IBM\"\nJAVA_VERSION=\"21\"\nOS_ARCH=\"amd64\"\nJVM_VARIANT=\"Openj9\"\n")
+            .unwrap();
         assert!(!probe(&exe).unwrap().is_hotspot());
     }
 

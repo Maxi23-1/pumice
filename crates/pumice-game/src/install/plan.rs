@@ -92,6 +92,11 @@ impl Plan {
             .or_else(|| self.logging.as_ref().filter(|(_, f)| !meta.join(f).is_file()).map(|(_, f)| f.clone()))
     }
 
+    /// The window library of everything before 1.13.
+    pub fn uses_lwjgl2(&self) -> bool {
+        self.classpath.iter().any(|f| f.path.contains("org/lwjgl/lwjgl/lwjgl/2."))
+    }
+
     pub fn client_jar(&self) -> Option<&PlanFile> {
         self.classpath.last()
     }

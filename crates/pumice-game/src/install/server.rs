@@ -103,7 +103,11 @@ fn forge_args(dir: &Path) -> Result<Vec<String>> {
     let mut jars: Vec<(i64, String)> = std::fs::read_dir(dir)?
         .flatten()
         .filter_map(|e| Some((fsx::mtime_ms(&e.path())?, e.file_name().into_string().ok()?)))
-        .filter(|(_, n)| n.ends_with(".jar") && (n.starts_with("forge-") || n.starts_with("minecraftforge-") || n.starts_with("neoforge-")) && !n.contains("installer"))
+        .filter(|(_, n)| {
+            n.ends_with(".jar")
+                && (n.starts_with("forge-") || n.starts_with("minecraftforge-") || n.starts_with("neoforge-"))
+                && !n.contains("installer")
+        })
         .collect();
     jars.sort();
     let (_, jar) = jars.pop().ok_or_else(|| Error::external("The installer finished, but left no server to start"))?;

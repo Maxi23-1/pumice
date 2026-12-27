@@ -5,6 +5,7 @@ use crate::meta::maven::Coord;
 use crate::meta::model::VersionJson;
 use pumice_base::instance::LoaderKind;
 use pumice_base::prelude::*;
+use std::io::Write;
 use std::time::Duration;
 
 #[derive(Deserialize)]
@@ -72,7 +73,8 @@ pub async fn profile(ctx: &Ctx, kind: LoaderKind, mc: &str, version: &str, serve
                         body: Some(text!(
                             "loader.fallback.body",
                             "Version {wanted} is listed, but its files for Minecraft {mc} are missing on the server.",
-                            wanted = version, mc = mc
+                            wanted = version,
+                            mc = mc
                         )),
                         action: None,
                     });
@@ -115,12 +117,20 @@ pub fn write_server_jar(dir: &Path, kind: LoaderKind, profile: &VersionJson) -> 
     );
     let file = dir.join(jar);
     let tmp = dir.join(format!("{jar}.tmp"));
-    let mut z = pumice_base::zipx::Writer::create(&tmp)?;
-    z.add_bytes("META-INF/MANIFEST.MF", manifest.as_bytes())?;
+    // Not `zipx::Writer`: it reserves room for sizes above 4 GB, and `java -jar` crashes on that.
+    let mut z = zip::ZipWriter::new(std::fs::File::create(&tmp)?);
+    let mut add = |name: &str, text: &str| -> Result<()> {
+        z.start_file(name, zip::write::SimpleFileOptions::default()).ctx("Writing the server launcher")?;
+        Ok(z.write_all(text.as_bytes())?)
+    };
+    add("META-INF/MANIFEST.MF", &manifest)?;
     if let Some(main) = &profile.main_class {
-        z.add_bytes(if kind == LoaderKind::Quilt { "quilt-server-launch.properties" } else { "fabric-server-launch.properties" }, format!("launch.mainClass={main}\n").as_bytes())?;
+        add(
+            if kind == LoaderKind::Quilt { "quilt-server-launch.properties" } else { "fabric-server-launch.properties" },
+            &format!("launch.mainClass={main}\n"),
+        )?;
     }
-    z.finish()?;
+    z.finish().ctx("Writing the server launcher")?;
     fsx::rename_retry(&tmp, &file)?;
     fsx::write_atomic(&dir.join(properties), b"serverJar=server.jar\n")?;
     Ok(jar.into())
@@ -162,7 +172,9 @@ mod tests {
         }))
         .unwrap();
         let jar = write_server_jar(d.path(), LoaderKind::Fabric, &p).unwrap();
-        let mut z = pumice_base::zipx::open(&d.path().join(jar)).unwrap();
+        let file = d.path().join(jar);
+        assert!(!std::fs::read(&file).unwrap().windows(4).any(|w| w == [1, 0, 16, 0]), "java -jar crashes on a ZIP64 field");
+        let mut z = pumice_base::zipx::open(&file).unwrap();
         let m = String::from_utf8(pumice_base::zipx::read_entry(&mut z, "META-INF/MANIFEST.MF").unwrap().unwrap()).unwrap();
         assert!(m.lines().all(|l| l.len() <= 72));
         let all = super::super::processors::manifest_attribute(&m, "Class-Path").unwrap();

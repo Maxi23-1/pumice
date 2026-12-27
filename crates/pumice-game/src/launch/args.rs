@@ -206,14 +206,27 @@ pub fn build(i: &Inputs) -> GameCommand {
                 let (host, port) = split_address(address);
                 game.extend(["--server".into(), host, "--port".into(), port.to_string()]);
             } else {
-                notes.push(text!("game.note.noDirectServer", "Minecraft {version} cannot join a server on its own. Use the multiplayer menu.", version = p.mc_version));
+                notes.push(text!(
+                    "game.note.noDirectServer",
+                    "Minecraft {version} cannot join a server on its own. Use the multiplayer menu.",
+                    version = p.mc_version
+                ));
             }
         }
         Some(QuickPlay::World { folder }) if !mentions_feature(&p.args.game, "is_quick_play_singleplayer") => {
-            notes.push(text!("game.note.noDirectWorld", "Minecraft {version} cannot open a world on its own. Choose \"{world}\" in the menu.", version = p.mc_version, world = folder));
+            notes.push(text!(
+                "game.note.noDirectWorld",
+                "Minecraft {version} cannot open a world on its own. Choose \"{world}\" in the menu.",
+                version = p.mc_version,
+                world = folder
+            ));
         }
         Some(QuickPlay::Realm { .. }) if !mentions_feature(&p.args.game, "is_quick_play_realms") => {
-            notes.push(text!("game.note.noDirectRealm", "Minecraft {version} cannot open a realm on its own. Use the Realms menu.", version = p.mc_version));
+            notes.push(text!(
+                "game.note.noDirectRealm",
+                "Minecraft {version} cannot open a realm on its own. Use the Realms menu.",
+                version = p.mc_version
+            ));
         }
         _ => {}
     }
@@ -383,6 +396,7 @@ mod tests {
         let old = plan("1.12.2", None, &win, AssetMode::Objects);
         golden("1.12.2-server", &command(&old, &win, Some(server.clone()), false));
         let beta = plan("b1.7.3", None, &win, AssetMode::Resources);
+        assert!(beta.uses_lwjgl2() && old.uses_lwjgl2() && !forge.uses_lwjgl2() && !modern.uses_lwjgl2());
         let c = command(&beta, &win, Some(server), false);
         golden("b1.7.3", &c);
         assert_eq!(c.notes.len(), 1, "says that it cannot join on its own");

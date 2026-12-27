@@ -80,7 +80,13 @@ pub fn heap(f: &Facts) -> Advice {
         let extra = (f.mods * 4 + f.mods_mb * 6).min(8192);
         if extra >= 128 {
             want += extra;
-            reasons.push(text!("tuning.reason.mods", "{count} mods with {size} MB of files need about {mb} MB more.", count = f.mods, size = f.mods_mb, mb = extra));
+            reasons.push(text!(
+                "tuning.reason.mods",
+                "{count} mods with {size} MB of files need about {mb} MB more.",
+                count = f.mods,
+                size = f.mods_mb,
+                mb = extra
+            ));
         }
     }
     if f.packs_mb >= 64 {
@@ -93,7 +99,13 @@ pub fn heap(f: &Facts) -> Advice {
         // needs more of it.
         let factor = if f.concurrent { 220 } else { 180 };
         let learned = (live * factor / 100 + 256).max(smallest);
-        reasons = vec![text!("tuning.reason.sessions", "In your last {count} sessions the game kept up to {live} MB in use, so {mb} MB are enough.", count = f.sessions, live = live, mb = round(learned))];
+        reasons = vec![text!(
+            "tuning.reason.sessions",
+            "In your last {count} sessions the game kept up to {live} MB in use, so {mb} MB are enough.",
+            count = f.sessions,
+            live = live,
+            mb = round(learned)
+        )];
         want = learned;
     }
 
@@ -102,7 +114,12 @@ pub fn heap(f: &Facts) -> Advice {
         if f.is_32bit {
             warnings.push(text!("tuning.warn.32bit", "32-bit Java can only use about 1 GB. Large mod packs need 64-bit Java."));
         } else {
-            warnings.push(text!("tuning.warn.small", "This game would like {want} MB, but this computer has {total} MB in total. More memory would help, or fewer mods.", want = round(want), total = f.total_mb));
+            warnings.push(text!(
+                "tuning.warn.small",
+                "This game would like {want} MB, but this computer has {total} MB in total. More memory would help, or fewer mods.",
+                want = round(want),
+                total = f.total_mb
+            ));
         }
         want = cap;
         reasons.push(text!("tuning.reason.cap", "Limited to {mb} MB so that the system keeps enough memory.", mb = round(cap)));
@@ -113,7 +130,11 @@ pub fn heap(f: &Facts) -> Advice {
     if want > free && f.available_mb > 0 {
         let less = free.max(smallest.min(cap));
         if less < want {
-            reasons.push(text!("tuning.reason.busy", "Only {free} MB are free right now. Close other programs to give the game more.", free = f.available_mb));
+            reasons.push(text!(
+                "tuning.reason.busy",
+                "Only {free} MB are free right now. Close other programs to give the game more.",
+                free = f.available_mb
+            ));
             want = less;
         }
     }
@@ -132,12 +153,21 @@ pub fn check_fixed(f: &Facts, max_mb: u32) -> Vec<Text> {
     let mut w = vec![];
     let cap = safe_max(f.total_mb, f.is_32bit);
     if max_mb > cap {
-        w.push(text!("tuning.warn.tooMuch", "{mb} MB is more than this computer can spare. It has {total} MB in total, and the system needs its part.", mb = max_mb, total = f.total_mb));
+        w.push(text!(
+            "tuning.warn.tooMuch",
+            "{mb} MB is more than this computer can spare. It has {total} MB in total, and the system needs its part.",
+            mb = max_mb,
+            total = f.total_mb
+        ));
     }
     let (comfortable, smallest) = base(f.released_ms);
     let useful = comfortable + (f.mods * 4 + f.mods_mb * 6).min(8192);
     if max_mb > 12 * 1024 && useful < 8 * 1024 {
-        w.push(text!("tuning.warn.waste", "More than 12 GB does not make this game faster. It makes each memory cleaning longer. About {mb} MB is right for it.", mb = round(useful)));
+        w.push(text!(
+            "tuning.warn.waste",
+            "More than 12 GB does not make this game faster. It makes each memory cleaning longer. About {mb} MB is right for it.",
+            mb = round(useful)
+        ));
     }
     if max_mb < smallest {
         w.push(text!("tuning.warn.tooLittle", "This Minecraft version needs {mb} MB or more.", mb = smallest));
@@ -148,16 +178,46 @@ pub fn check_fixed(f: &Facts, max_mb: u32) -> Vec<Text> {
 /// Resolve `auto`.
 pub fn choose(e: &Env, total_mb: u32) -> (Preset, Text) {
     if e.threads <= 2 || total_mb < 4500 {
-        return (Preset::Potato, text!("tuning.choice.potato", "This computer has {threads} processor threads and {total} MB of memory, so everything else has to stay small.", threads = e.threads, total = total_mb));
+        return (
+            Preset::Potato,
+            text!(
+                "tuning.choice.potato",
+                "This computer has {threads} processor threads and {total} MB of memory, so everything else has to stay small.",
+                threads = e.threads,
+                total = total_mb
+            ),
+        );
     }
     if total_mb < 7000 || e.heap_mb < 1536 && e.is_32bit {
-        return (Preset::LowMemory, text!("tuning.choice.lowMemory", "With {total} MB of memory, returning what the game does not need matters most.", total = total_mb));
+        return (
+            Preset::LowMemory,
+            text!(
+                "tuning.choice.lowMemory",
+                "With {total} MB of memory, returning what the game does not need matters most.",
+                total = total_mb
+            ),
+        );
     }
     // ZGC pays for the missing pauses with spare memory and helper threads.
     if e.good_zgc() && e.threads >= 6 && e.heap_mb >= 2560 && total_mb >= 11_000 {
-        return (Preset::LowLatency, text!("tuning.choice.lowLatency", "Java {java} with {threads} processor threads can clean memory without stopping the game.", java = e.java, threads = e.threads));
+        return (
+            Preset::LowLatency,
+            text!(
+                "tuning.choice.lowLatency",
+                "Java {java} with {threads} processor threads can clean memory without stopping the game.",
+                java = e.java,
+                threads = e.threads
+            ),
+        );
     }
-    (Preset::Balanced, text!("tuning.choice.balanced", "Short pauses with little extra memory are the best fit for this computer and Java {java}.", java = e.java))
+    (
+        Preset::Balanced,
+        text!(
+            "tuning.choice.balanced",
+            "Short pauses with little extra memory are the best fit for this computer and Java {java}.",
+            java = e.java
+        ),
+    )
 }
 
 #[cfg(test)]
@@ -177,8 +237,16 @@ mod tests {
                             for is_32bit in [false, true] {
                                 for concurrent in [false, true] {
                                     let f = Facts {
-                                        total_mb: total, available_mb: total * avail_pct / 100, is_32bit, released_ms: released,
-                                        mods, mods_mb, live_mb: live, sessions: live.map_or(0, |_| 3), concurrent, ..Default::default()
+                                        total_mb: total,
+                                        available_mb: total * avail_pct / 100,
+                                        is_32bit,
+                                        released_ms: released,
+                                        mods,
+                                        mods_mb,
+                                        live_mb: live,
+                                        sessions: live.map_or(0, |_| 3),
+                                        concurrent,
+                                        ..Default::default()
                                     };
                                     let a = heap(&f);
                                     let ctx = format!("{f:?} -> {:?}", a.heap);

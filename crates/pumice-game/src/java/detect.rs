@@ -94,14 +94,29 @@ impl Places {
             p.parents.extend([h.join(".jdks"), h.join(".sdkman/candidates/java"), h.join(".gradle/jdks")]);
             p.runtimes.push(h.join("curseforge/minecraft/Install/runtime"));
         }
-        if cfg!(windows) { p.windows(&dir) } else if cfg!(target_os = "macos") { p.macos(home) } else { p.linux(home) }
+        if cfg!(windows) {
+            p.windows(&dir)
+        } else if cfg!(target_os = "macos") {
+            p.macos(home)
+        } else {
+            p.linux(home)
+        }
         p
     }
 
     fn windows(&mut self, dir: &dyn Fn(&str) -> Option<PathBuf>) {
         const VENDORS: [&str; 11] = [
-            "Java", "Eclipse Adoptium", "Eclipse Foundation", "AdoptOpenJDK", "Microsoft", "Zulu", "BellSoft",
-            "Amazon Corretto", "RedHat", "SapMachine", "GraalVM",
+            "Java",
+            "Eclipse Adoptium",
+            "Eclipse Foundation",
+            "AdoptOpenJDK",
+            "Microsoft",
+            "Zulu",
+            "BellSoft",
+            "Amazon Corretto",
+            "RedHat",
+            "SapMachine",
+            "GraalVM",
         ];
         for root in ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"].iter().filter_map(|k| dir(k)) {
             self.parents.extend(VENDORS.iter().map(|v| root.join(v)));
@@ -139,13 +154,19 @@ impl Places {
         }
         if let Some(h) = home {
             let support = h.join("Library/Application Support");
-            self.parents.extend([h.join("Library/Java/JavaVirtualMachines"), support.join("PrismLauncher/java"), support.join("ModrinthApp/meta/java_versions")]);
+            self.parents.extend([
+                h.join("Library/Java/JavaVirtualMachines"),
+                support.join("PrismLauncher/java"),
+                support.join("ModrinthApp/meta/java_versions"),
+            ]);
             self.runtimes.push(support.join("minecraft/runtime"));
         }
     }
 
     fn linux(&mut self, home: Option<PathBuf>) {
-        for d in ["/usr/lib/jvm", "/usr/lib64/jvm", "/usr/lib32/jvm", "/usr/java", "/opt/java", "/opt/jdks", "/opt/jvm", "/app/jdk", "/app/jre"] {
+        for d in
+            ["/usr/lib/jvm", "/usr/lib64/jvm", "/usr/lib32/jvm", "/usr/java", "/opt/java", "/opt/jdks", "/opt/jvm", "/app/jdk", "/app/jre"]
+        {
             self.parents.push(d.into());
         }
         self.homes.extend(["/opt/java", "/opt/jdk", "/run/current-system/sw/lib/openjdk", "/snap/openjdk/current/jdk"].map(PathBuf::from));

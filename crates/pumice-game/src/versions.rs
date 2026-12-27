@@ -48,32 +48,43 @@ pub fn installed(ctx: &Ctx) -> HashSet<String> {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("versions.list", Scope::Basic, "List every Minecraft version, newest first. Works offline with the last known list.", |ctx, p: VersionListParams| async move {
-        let m = meta::manifest(&ctx).await?;
-        fsx::blocking(move || {
-            let have = installed(&ctx);
-            Ok(m.versions
-                .iter()
-                .map(|v| GameVersion {
-                    id: v.id.clone(),
-                    kind: v.version_kind(),
-                    released_at: v.released_ms(),
-                    java: v.java_major(),
-                    installed: have.contains(&v.id),
-                })
-                .filter(|v| p.kinds.is_empty() || p.kinds.contains(&v.kind))
-                .collect::<Vec<_>>())
-        })
-        .await
-    });
+    r.add(
+        "versions.list",
+        Scope::Basic,
+        "List every Minecraft version, newest first. Works offline with the last known list.",
+        |ctx, p: VersionListParams| async move {
+            let m = meta::manifest(&ctx).await?;
+            fsx::blocking(move || {
+                let have = installed(&ctx);
+                Ok(m.versions
+                    .iter()
+                    .map(|v| GameVersion {
+                        id: v.id.clone(),
+                        kind: v.version_kind(),
+                        released_at: v.released_ms(),
+                        java: v.java_major(),
+                        installed: have.contains(&v.id),
+                    })
+                    .filter(|v| p.kinds.is_empty() || p.kinds.contains(&v.kind))
+                    .collect::<Vec<_>>())
+            })
+            .await
+        },
+    );
     r.add("versions.latest", Scope::Basic, "The newest release and the newest snapshot.", |ctx, _: NoParams| async move {
         let m = meta::manifest(&ctx).await?;
         Ok(LatestVersions { release: m.latest.release.clone(), snapshot: m.latest.snapshot.clone() })
     });
-    r.add("versions.loaders", Scope::Basic, "List the mod loaders for a Minecraft version, with their versions and the recommended one.", |ctx, p: LoadersParams| async move {
-        let mc = meta::manifest(&ctx).await.ok().and_then(|m| m.resolve(&p.mc_version).ok().map(|v| v.id.clone())).unwrap_or(p.mc_version);
-        Ok::<Vec<LoaderList>, Error>(loaders::list_all(&ctx, &mc).await)
-    });
+    r.add(
+        "versions.loaders",
+        Scope::Basic,
+        "List the mod loaders for a Minecraft version, with their versions and the recommended one.",
+        |ctx, p: LoadersParams| async move {
+            let mc =
+                meta::manifest(&ctx).await.ok().and_then(|m| m.resolve(&p.mc_version).ok().map(|v| v.id.clone())).unwrap_or(p.mc_version);
+            Ok::<Vec<LoaderList>, Error>(loaders::list_all(&ctx, &mc).await)
+        },
+    );
 }
 
 #[cfg(test)]

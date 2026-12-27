@@ -1,6 +1,6 @@
 //! Download a Java runtime: Mojang's own builds first, then Adoptium, then Azul.
 
-use super::{MANAGED_FILE, JavaRuntime, Managed, Need, probe};
+use super::{JavaRuntime, MANAGED_FILE, Managed, Need, probe};
 use crate::platform::Platform;
 use pumice_base::net::{Download, Hash};
 use pumice_base::prelude::*;
@@ -9,8 +9,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 /// The number in this address never changes, whatever the content.
-const MOJANG_ALL: &str =
-    "https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json";
+const MOJANG_ALL: &str = "https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json";
 const TTL: Duration = Duration::from_secs(6 * 3600);
 
 /// A download that is ready to start. Run `downloads`, then `finish`.
@@ -26,7 +25,9 @@ pub struct Plan {
 
 enum Kind {
     /// Mojang: one download per file.
-    Files { links: Vec<(String, String)> },
+    Files {
+        links: Vec<(String, String)>,
+    },
     Archive(PathBuf),
 }
 
@@ -250,7 +251,10 @@ impl Plan {
             if rt.major != self.need.major || rt.arch() != Some(self.need.arch) {
                 return Err(Error::corrupt(format!(
                     "The Java download is version {} ({}) instead of {} ({})",
-                    rt.version, rt.arch, self.need.major, self.need.arch.as_str()
+                    rt.version,
+                    rt.arch,
+                    self.need.major,
+                    self.need.arch.as_str()
                 )));
             }
             let java = fsx::rel_str(&self.staging, &exe).ctx("Finding java")?;

@@ -121,7 +121,9 @@ pub async fn resolve(ctx: &Ctx, kind: LoaderKind, mc: &str, version: &str) -> Re
         });
     }
     if versions.is_empty() {
-        return Err(Error::unsupported(format!("{name} is not available for Minecraft {mc}")).hint("Pick another loader or another version."));
+        return Err(
+            Error::unsupported(format!("{name} is not available for Minecraft {mc}")).hint("Pick another loader or another version.")
+        );
     }
     if !versions.iter().any(|v| v.version == version) {
         return Err(Error::not_found(format!("{name} {version} does not exist for Minecraft {mc}")));

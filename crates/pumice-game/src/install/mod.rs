@@ -52,7 +52,8 @@ pub async fn install(ctx: &Ctx, instance: &str, repair: bool, task: &TaskCtx) ->
     if inst.game == GameKind::Horizon {
         return crate::horizon::install_instance(ctx, &inst, task).await;
     }
-    if !repair && inst.state == InstallState::Ready
+    if !repair
+        && inst.state == InstallState::Ready
         && let Some(p) = load_plan(ctx, &inst.id).await?
     {
         let meta = ctx.paths.meta();
@@ -267,7 +268,15 @@ fn client_download(ctx: &Ctx, v: &VersionJson) -> Result<Download> {
     Ok(Download::new(&c.url, dest).size(c.size).hash(c.sha1.clone().map(Hash::Sha1)))
 }
 
-async fn loader_part(ctx: &Ctx, instance: &str, l: &Loader, mc: &str, need: java::Need, client: &Download, task: &TaskCtx) -> Result<LoaderPart> {
+async fn loader_part(
+    ctx: &Ctx,
+    instance: &str,
+    l: &Loader,
+    mc: &str,
+    need: java::Need,
+    client: &Download,
+    task: &TaskCtx,
+) -> Result<LoaderPart> {
     let version = loaders::resolve(ctx, l.kind, mc, &l.version).await?;
     let loader = |version| Loader { kind: l.kind, version };
     Ok(match l.kind {
@@ -303,7 +312,10 @@ fn optifine_file(ctx: &Ctx, instance: &str) -> Result<PathBuf> {
     std::fs::read_dir(&dir)
         .ok()
         .and_then(|d| d.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar"))))
-        .ok_or_else(|| Error::not_found("The OptiFine file of this instance is missing").hint("Download it again from optifine.net and add it to the instance."))
+        .ok_or_else(|| {
+            Error::not_found("The OptiFine file of this instance is missing")
+                .hint("Download it again from optifine.net and add it to the instance.")
+        })
 }
 
 /// Loader files often come without checksums. Their Maven publishes one next to each file.
@@ -363,7 +375,16 @@ struct Processed {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn run_installer(ctx: &Ctx, f: &forge::Prepared, id: &str, mc: &str, client: &Path, java: &Path, repair: bool, task: &TaskCtx) -> Result<Vec<PlanFile>> {
+async fn run_installer(
+    ctx: &Ctx,
+    f: &forge::Prepared,
+    id: &str,
+    mc: &str,
+    client: &Path,
+    java: &Path,
+    repair: bool,
+    task: &TaskCtx,
+) -> Result<Vec<PlanFile>> {
     let Some(profile) = &f.profile else { return Ok(vec![]) };
     let marker = meta::version_dir(ctx, id)?.join("processed.json");
     let meta_dir = ctx.paths.meta();
@@ -489,9 +510,12 @@ pub async fn create_record(ctx: &Ctx, p: &CreateParams) -> Result<Arc<Instance>>
         let mc = meta::manifest(ctx).await?.resolve(&p.mc_version)?.id.clone();
         let loader = match &p.loader {
             Some(l) if l.kind == LoaderKind::Optifine => {
-                return Err(Error::invalid("OptiFine is added after the instance exists").hint("Create the instance, then add the OptiFine file to it."));
+                return Err(Error::invalid("OptiFine is added after the instance exists")
+                    .hint("Create the instance, then add the OptiFine file to it."));
             }
-            Some(l) => Some(Loader { kind: l.kind, version: loaders::resolve(ctx, l.kind, &mc, l.version.as_deref().unwrap_or("")).await? }),
+            Some(l) => {
+                Some(Loader { kind: l.kind, version: loaders::resolve(ctx, l.kind, &mc, l.version.as_deref().unwrap_or("")).await? })
+            }
             None => None,
         };
         (mc, loader)
@@ -585,36 +609,52 @@ async fn add_optifine(ctx: &Ctx, p: OptifineParams) -> Result<TaskInfo> {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("game.create", Scope::InstancesWrite, "Create an instance and install the game. The task result is the instance.", |ctx, p: CreateParams| async move {
-        let inst = create_record(&ctx, &p).await?;
-        let title = text!("task.game.create", "Install {name}", name = inst.name);
-        let spec = TaskSpec::new("instance.install", title).subject(&inst.id);
-        Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
-            if p.install {
-                install(&ctx, &inst.id, false, &t).await?;
-            }
-            ctx.instances.get(&inst.id)
-        }))
-    });
-    r.add("game.install", Scope::InstancesWrite, "Download what an instance is missing, or check and repair every file.", |ctx, p: InstallParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        let title = if p.repair {
-            text!("task.game.repair", "Repair {name}", name = inst.name)
-        } else {
-            text!("task.game.create", "Install {name}", name = inst.name)
-        };
-        let spec = TaskSpec::new("instance.install", title).subject(&inst.id);
-        Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
-            install(&ctx, &inst.id, p.repair, &t).await?;
-            ctx.instances.get(&inst.id)
-        }))
-    });
-    r.add("game.changeVersion", Scope::InstancesWrite, "Change the Minecraft version or the mod loader of an instance.", |ctx, p: ChangeVersionParams| async move {
-        change_version(&ctx, p).await
-    });
-    r.add("game.optifine", Scope::InstancesWrite, "Add OptiFine to an instance from a file downloaded by the user.", |ctx, p: OptifineParams| async move {
-        add_optifine(&ctx, p).await
-    });
+    r.add(
+        "game.create",
+        Scope::InstancesWrite,
+        "Create an instance and install the game. The task result is the instance.",
+        |ctx, p: CreateParams| async move {
+            let inst = create_record(&ctx, &p).await?;
+            let title = text!("task.game.create", "Install {name}", name = inst.name);
+            let spec = TaskSpec::new("instance.install", title).subject(&inst.id);
+            Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
+                if p.install {
+                    install(&ctx, &inst.id, false, &t).await?;
+                }
+                ctx.instances.get(&inst.id)
+            }))
+        },
+    );
+    r.add(
+        "game.install",
+        Scope::InstancesWrite,
+        "Download what an instance is missing, or check and repair every file.",
+        |ctx, p: InstallParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            let title = if p.repair {
+                text!("task.game.repair", "Repair {name}", name = inst.name)
+            } else {
+                text!("task.game.create", "Install {name}", name = inst.name)
+            };
+            let spec = TaskSpec::new("instance.install", title).subject(&inst.id);
+            Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
+                install(&ctx, &inst.id, p.repair, &t).await?;
+                ctx.instances.get(&inst.id)
+            }))
+        },
+    );
+    r.add(
+        "game.changeVersion",
+        Scope::InstancesWrite,
+        "Change the Minecraft version or the mod loader of an instance.",
+        |ctx, p: ChangeVersionParams| async move { change_version(&ctx, p).await },
+    );
+    r.add(
+        "game.optifine",
+        Scope::InstancesWrite,
+        "Add OptiFine to an instance from a file downloaded by the user.",
+        |ctx, p: OptifineParams| async move { add_optifine(&ctx, p).await },
+    );
 }
 
 #[cfg(test)]

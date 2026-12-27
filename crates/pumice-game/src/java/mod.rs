@@ -268,18 +268,16 @@ pub async fn requirement(ctx: &Ctx, inst: &Instance) -> Result<JavaRequirement> 
     let (runtime, custom_rejected) = for_instance(ctx, inst, need).await?;
     let version = &inst.mc_version;
     let reason = if need.major == 8 {
-        text!("java.reason.exact", "Minecraft {version} was written for Java {major} and does not start on newer ones.", version = version, major = need.major)
+        text!(
+            "java.reason.exact",
+            "Minecraft {version} was written for Java {major} and does not start on newer ones.",
+            version = version,
+            major = need.major
+        )
     } else {
         text!("java.reason.minimum", "Minecraft {version} needs Java {major}.", version = version, major = need.major)
     };
-    Ok(JavaRequirement {
-        major: need.major,
-        arch: need.arch.as_str().into(),
-        exact: need.major == 8,
-        runtime,
-        custom_rejected,
-        reason,
-    })
+    Ok(JavaRequirement { major: need.major, arch: need.arch.as_str().into(), exact: need.major == 8, runtime, custom_rejected, reason })
 }
 
 pub async fn list(ctx: &Ctx, refresh: bool) -> Result<Vec<JavaRuntime>> {
@@ -300,45 +298,73 @@ pub async fn list(ctx: &Ctx, refresh: bool) -> Result<Vec<JavaRuntime>> {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("java.list", Scope::Basic, "List Java runtimes: the ones Pumice downloaded and the ones found on this computer.", |ctx, p: JavaListParams| async move {
-        list(&ctx, p.refresh).await
-    });
-    r.add("java.install", Scope::System, "Download a Java runtime. The task result is the runtime.", |ctx, p: JavaMajorParams| async move {
-        let spec = TaskSpec::new("java.install", text!("task.java.install", "Install Java {major}", major = p.major));
-        Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
-            let need = Need::new(p.major);
-            let c = ctx.clone();
-            if let Some(rt) = fsx::blocking(move || Ok(pick(&managed(&c), need))).await? {
-                return Ok(rt);
-            }
-            let lock = ctx.ext::<JavaLock>().0.clone();
-            let _guard = lock.lock().await;
-            t.stage(text!("game.stage.java", "Downloading Java {major}", major = p.major));
-            let plan = download::plan(&ctx, need).await?;
-            ctx.net.fetch_all(plan.downloads.clone(), &t.phase(0.0, 0.9)).await?;
-            plan.finish(&ctx).await
-        }))
-    });
-    r.add("java.remove", Scope::System, "Delete a Java runtime that Pumice downloaded. It comes back when a game needs it.", |ctx, p: JavaPathParams| async move {
-        fsx::blocking(move || {
-            let root = ctx.paths.java();
-            let rt = managed(&ctx).into_iter().find(|r| r.path == p.path || p.path.starts_with(&root) && r.path.starts_with(&p.path));
-            let rt = rt.ok_or_else(|| {
-                Error::denied("Pumice only removes runtimes that it downloaded").hint("Uninstall this one with the tool that installed it.")
-            })?;
-            let dir = rt.path.strip_prefix(&root).ok().and_then(|r| r.components().next()).map(|c| root.join(c)).ctx("Finding the runtime")?;
-            fsx::remove_all(&dir).map_err(|e| e.context("Removing Java").hint("Close the game that is using it and try again."))?;
-            Ok(Ok_::Yes)
-        })
-        .await
-    });
-    r.add("java.probe", Scope::System, "Read the version and architecture of a Java executable or folder.", |ctx, p: JavaPathParams| async move {
-        fsx::blocking(move || probe::probe_cached(&ctx, &p.path)).await
-    });
-    r.add("java.requirement", Scope::InstancesRead, "Which Java an instance needs, and which one it would use now.", |ctx, p: crate::InstanceParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        requirement(&ctx, &inst).await
-    });
+    r.add(
+        "java.list",
+        Scope::Basic,
+        "List Java runtimes: the ones Pumice downloaded and the ones found on this computer.",
+        |ctx, p: JavaListParams| async move { list(&ctx, p.refresh).await },
+    );
+    r.add(
+        "java.install",
+        Scope::System,
+        "Download a Java runtime. The task result is the runtime.",
+        |ctx, p: JavaMajorParams| async move {
+            let spec = TaskSpec::new("java.install", text!("task.java.install", "Install Java {major}", major = p.major));
+            Ok(ctx.tasks.spawn(&ctx, spec, move |ctx, t| async move {
+                let need = Need::new(p.major);
+                let c = ctx.clone();
+                if let Some(rt) = fsx::blocking(move || Ok(pick(&managed(&c), need))).await? {
+                    return Ok(rt);
+                }
+                let lock = ctx.ext::<JavaLock>().0.clone();
+                let _guard = lock.lock().await;
+                t.stage(text!("game.stage.java", "Downloading Java {major}", major = p.major));
+                let plan = download::plan(&ctx, need).await?;
+                ctx.net.fetch_all(plan.downloads.clone(), &t.phase(0.0, 0.9)).await?;
+                plan.finish(&ctx).await
+            }))
+        },
+    );
+    r.add(
+        "java.remove",
+        Scope::System,
+        "Delete a Java runtime that Pumice downloaded. It comes back when a game needs it.",
+        |ctx, p: JavaPathParams| async move {
+            fsx::blocking(move || {
+                let root = ctx.paths.java();
+                let rt = managed(&ctx).into_iter().find(|r| r.path == p.path || p.path.starts_with(&root) && r.path.starts_with(&p.path));
+                let rt = rt.ok_or_else(|| {
+                    Error::denied("Pumice only removes runtimes that it downloaded")
+                        .hint("Uninstall this one with the tool that installed it.")
+                })?;
+                let dir = rt
+                    .path
+                    .strip_prefix(&root)
+                    .ok()
+                    .and_then(|r| r.components().next())
+                    .map(|c| root.join(c))
+                    .ctx("Finding the runtime")?;
+                fsx::remove_all(&dir).map_err(|e| e.context("Removing Java").hint("Close the game that is using it and try again."))?;
+                Ok(Ok_::Yes)
+            })
+            .await
+        },
+    );
+    r.add(
+        "java.probe",
+        Scope::System,
+        "Read the version and architecture of a Java executable or folder.",
+        |ctx, p: JavaPathParams| async move { fsx::blocking(move || probe::probe_cached(&ctx, &p.path)).await },
+    );
+    r.add(
+        "java.requirement",
+        Scope::InstancesRead,
+        "Which Java an instance needs, and which one it would use now.",
+        |ctx, p: crate::InstanceParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            requirement(&ctx, &inst).await
+        },
+    );
 }
 
 #[cfg(test)]

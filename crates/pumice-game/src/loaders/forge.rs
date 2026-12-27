@@ -290,9 +290,16 @@ mod tests {
     fn neoforge_names() {
         let game = |v| neo_game(v).map(|(g, _)| g);
         for (v, mc) in [
-            ("20.2.93", "1.20.2"), ("21.1.269", "1.21.1"), ("21.11.48", "1.21.11"), ("21.0.167", "1.21"),
-            ("26.4.1.7-beta", "26.4.1"), ("26.4.0.34-beta", "26.4"), ("26.1.0.0-alpha.13+snapshot-10", "26.1-snapshot-10"),
-            ("26.1.0.0-alpha.15+pre-3", "26.1-pre-3"), ("0.25w14craftmine.5-beta", "25w14craftmine"), ("1.20.1-47.1.106", "1.20.1"),
+            ("20.2.93", "1.20.2"),
+            ("21.1.269", "1.21.1"),
+            ("21.11.48", "1.21.11"),
+            ("21.0.167", "1.21"),
+            ("26.4.1.7-beta", "26.4.1"),
+            ("26.4.0.34-beta", "26.4"),
+            ("26.1.0.0-alpha.13+snapshot-10", "26.1-snapshot-10"),
+            ("26.1.0.0-alpha.15+pre-3", "26.1-pre-3"),
+            ("0.25w14craftmine.5-beta", "25w14craftmine"),
+            ("1.20.1-47.1.106", "1.20.1"),
         ] {
             assert_eq!(game(v).as_deref(), Some(mc), "{v}");
         }
@@ -313,7 +320,8 @@ mod tests {
         }))
         .unwrap();
         let promos: BTreeMap<String, String> =
-            serde_json::from_value(json!({"1.20.1-recommended": "47.4.10", "1.20.1-latest": "47.4.32", "26.4.1-latest": "68.0.2"})).unwrap();
+            serde_json::from_value(json!({"1.20.1-recommended": "47.4.10", "1.20.1-latest": "47.4.32", "26.4.1-latest": "68.0.2"}))
+                .unwrap();
         let (v, pick) = forge_for(&index, &promos, "1.20.1");
         assert_eq!((v[0].version.as_str(), v[0].stable, pick.as_deref()), ("47.4.32", false, Some("47.4.10")));
         assert_eq!(forge_for(&index, &promos, "26.4.1").1.as_deref(), Some("68.0.2"));

@@ -20,7 +20,7 @@ const SLOW: Duration = Duration::from_millis(100);
 /// Log events are sent at most this often.
 const BATCH: Duration = Duration::from_millis(100);
 /// How long the game may take to save after it was asked to close.
-const PATIENCE: Duration = Duration::from_secs(8);
+pub const PATIENCE: Duration = Duration::from_secs(8);
 
 /// The process, started by us or found running.
 pub enum Game {
@@ -63,7 +63,7 @@ pub async fn follow(ctx: Ctx, s: Arc<Session>, mut game: Game, record: Record) {
         tracing::error!("the game's output cannot be read: {e}");
     }
 
-    let code = until_the_end(&s, &mut game, record.game).await;
+    let code = until_the_end(&s, &mut game, record.game, record.lwjgl2).await;
     over.store(true, Ordering::Release);
     // The last lines are often the ones that explain a crash.
     let _ = tokio::time::timeout(Duration::from_secs(10), rx).await;
@@ -71,12 +71,12 @@ pub async fn follow(ctx: Ctx, s: Arc<Session>, mut game: Game, record: Record) {
 }
 
 /// Wait for the end. When the user wants it now, ask first, so the world is saved, then insist.
-async fn until_the_end(s: &Session, game: &mut Game, target: ProcId) -> Option<i32> {
+async fn until_the_end(s: &Session, game: &mut Game, target: ProcId, lwjgl2: bool) -> Option<i32> {
     tokio::select! {
         code = game.wait() => return code,
         _ = s.stop.cancelled() => {}
     }
-    if !s.force.is_cancelled() && tokio::task::spawn_blocking(move || ask_to_close(target)).await.unwrap_or(false) {
+    if !s.force.is_cancelled() && tokio::task::spawn_blocking(move || ask_to_close(target, lwjgl2)).await.unwrap_or(false) {
         tokio::select! {
             code = game.wait() => return code,
             _ = s.force.cancelled() => {}
@@ -147,18 +147,46 @@ fn crash_file(dir: &Path, since: i64, pid: u32) -> Option<String> {
 }
 
 /// Ask nicely, the way a click on the close button does, so that worlds get saved.
-fn ask_to_close(game: ProcId) -> bool {
+fn ask_to_close(game: ProcId, lwjgl2: bool) -> bool {
     if !game.alive() {
         return false;
     }
     if cfg!(windows) {
-        // Without `/F` it sends a close message to the windows of the process.
-        let mut c = std::process::Command::new("taskkill");
-        c.args(["/PID", &game.pid.to_string()]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+        let mut c;
+        if lwjgl2 {
+            // LWJGL 2 does not know the message of `taskkill`: its window goes away and the game stays,
+            // without saving. It only listens to `WM_SYSCOMMAND` with `SC_CLOSE`.
+            c = std::process::Command::new("powershell.exe");
+            c.args(["-NoProfile", "-NonInteractive", "-Command", &format!(
+                "$h = (Get-Process -Id {}).MainWindowHandle; if (-not $h -or $h -eq 0) {{ exit 1 }}; \
+                 Add-Type -Namespace Pumice -Name Window -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'; \
+                 if ([Pumice.Window]::PostMessage($h, 0x112, [IntPtr]0xF060, [IntPtr]0)) {{ exit 0 }}; exit 1",
+                game.pid
+            )]);
+        } else {
+            // Without `/F` it sends a close message to the windows of the process.
+            c = std::process::Command::new("taskkill");
+            c.args(["/PID", &game.pid.to_string()]);
+        }
+        c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
         crate::proc::hide_window(&mut c);
         return c.status().is_ok_and(|s| s.success());
     }
     with_process(game, |p| p.kill_with(Signal::Term)).flatten().unwrap_or(false)
+}
+
+/// Close a game that another launcher process watches. Blocks until it is over.
+pub fn close(game: ProcId, lwjgl2: bool, force: bool) {
+    if !force && ask_to_close(game, lwjgl2) {
+        let until = Instant::now() + PATIENCE;
+        while Instant::now() < until {
+            if !game.alive() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+    end(game);
 }
 
 /// End the process and whatever it started, such as the Java behind a wrapper.
@@ -374,7 +402,9 @@ impl Heap {
                 continue;
             }
             // Lines about one generation or about metadata have the same shape.
-            if ["regions", "Metaspace", "Class", "Eden", "Survivor", "Old", "Humongous", "Young Gen"].iter().any(|w| line.contains(w)) && !line.contains("Pause") {
+            if ["regions", "Metaspace", "Class", "Eden", "Survivor", "Old", "Humongous", "Young Gen"].iter().any(|w| line.contains(w))
+                && !line.contains("Pause")
+            {
                 continue;
             }
             let Some((_, after)) = line.rsplit_once("->") else { continue };
@@ -414,8 +444,18 @@ mod tests {
             h.feed(s.as_bytes());
             (h.used, h.max)
         };
-        assert_eq!(read("[2.3s][info][gc] GC(3) Pause Young (Normal) (G1 Evacuation Pause) 256M->40M(1024M) 5.1ms\n[2.3s][info][gc,metaspace] GC(3) Metaspace: 20M(21M)->20M(21M)\n"), (mb(40), mb(1024)));
-        assert_eq!(read("[0.0s][info][gc,init] Max Capacity: 2048M\n[0.0s][info][gc,init] Soft Max Capacity: 1024M\n[5.0s][info][gc] GC(5) Major Collection (Proactive) 512M(25%)->230M(11%) 0.101s\n"), (mb(230), mb(2048)));
+        assert_eq!(
+            read(
+                "[2.3s][info][gc] GC(3) Pause Young (Normal) (G1 Evacuation Pause) 256M->40M(1024M) 5.1ms\n[2.3s][info][gc,metaspace] GC(3) Metaspace: 20M(21M)->20M(21M)\n"
+            ),
+            (mb(40), mb(1024))
+        );
+        assert_eq!(
+            read(
+                "[0.0s][info][gc,init] Max Capacity: 2048M\n[0.0s][info][gc,init] Soft Max Capacity: 1024M\n[5.0s][info][gc] GC(5) Major Collection (Proactive) 512M(25%)->230M(11%) 0.101s\n"
+            ),
+            (mb(230), mb(2048))
+        );
         assert_eq!(read("0.345: [GC pause (G1 Evacuation Pause) (young) 65536K->10240K(262144K), 0.0100000 secs]\n"), (mb(10), mb(256)));
         assert_eq!(read("[1s][info][gc,heap] GC(1) Eden regions: 10->0(12)\nnonsense -> x\n"), (None, None));
     }

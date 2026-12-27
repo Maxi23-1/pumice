@@ -115,10 +115,17 @@ impl Parser {
                 out.push(LogLine { t: now, level, src, msg: clip(msg) });
             }
             None => {
-                let continues = line.starts_with([' ', '\t']) || line.starts_with("Caused by: ") || line.starts_with("java.") && line.contains("Exception");
+                let continues = line.starts_with([' ', '\t'])
+                    || line.starts_with("Caused by: ")
+                    || line.starts_with("java.") && line.contains("Exception");
                 let level = match &self.last {
                     Some((l, _)) if continues => *l,
-                    _ if line.starts_with("Error: ") || line.starts_with("Error occurred during") || line.starts_with("Exception in thread") => LogLevel::Error,
+                    _ if line.starts_with("Error: ")
+                        || line.starts_with("Error occurred during")
+                        || line.starts_with("Exception in thread") =>
+                    {
+                        LogLevel::Error
+                    }
                     _ => LogLevel::Info,
                 };
                 if line.starts_with("Exception in thread") {
@@ -171,7 +178,10 @@ fn header(line: &str) -> Option<(LogLevel, Option<String>, &str)> {
             return None;
         }
         r.trim_start()
-    } else if line.as_bytes().first().is_some_and(u8::is_ascii_digit) && line.as_bytes().get(4) == Some(&b'-') && line.as_bytes().get(13) == Some(&b':') {
+    } else if line.as_bytes().first().is_some_and(u8::is_ascii_digit)
+        && line.as_bytes().get(4) == Some(&b'-')
+        && line.as_bytes().get(13) == Some(&b':')
+    {
         line.get(19..)?.trim_start()
     } else {
         return None;
@@ -277,13 +287,19 @@ mod tests {
             let l = parse(&[s.as_bytes()]).remove(0);
             (l.level, l.src, l.msg)
         };
-        assert_eq!(one("[12:34:56] [Render thread/INFO]: Sound engine started"), (LogLevel::Info, Some("Render thread".into()), "Sound engine started".into()));
+        assert_eq!(
+            one("[12:34:56] [Render thread/INFO]: Sound engine started"),
+            (LogLevel::Info, Some("Render thread".into()), "Sound engine started".into())
+        );
         assert_eq!(one("[12:34:56] [main/WARN]: (sodium) hi"), (LogLevel::Warn, Some("main".into()), "(sodium) hi".into()));
         assert_eq!(
             one("[27dic.2026 05:20:31.123] [main/ERROR] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running"),
             (LogLevel::Error, Some("main".into()), "ModLauncher running".into())
         );
-        assert_eq!(one("2013-07-01 12:34:56 [INFO] [Minecraft-Client] Hello"), (LogLevel::Info, Some("Minecraft-Client".into()), "Hello".into()));
+        assert_eq!(
+            one("2013-07-01 12:34:56 [INFO] [Minecraft-Client] Hello"),
+            (LogLevel::Info, Some("Minecraft-Client".into()), "Hello".into())
+        );
         assert_eq!(one("[LWJGL] something").2, "[LWJGL] something");
         assert_eq!(one("Error: Could not find or load main class X").0, LogLevel::Error);
         assert_eq!(one("[1:2] no level here").2, "[1:2] no level here");

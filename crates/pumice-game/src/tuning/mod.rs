@@ -64,7 +64,8 @@ pub fn resolve(ctx: &Ctx, r: &Request) -> Tuned {
     let platform = Platform::current().with_arch(r.arch);
     let hw = Hardware::read(false);
     let memory = r.profile.and_then(|p| p.memory.clone()).or(r.inst.overrides.memory.clone()).unwrap_or(settings.game.memory.clone());
-    let preset = r.profile.and_then(|p| p.jvm_preset.as_deref()).or(r.inst.overrides.jvm_preset.as_deref()).unwrap_or(&settings.game.jvm_preset);
+    let preset =
+        r.profile.and_then(|p| p.jvm_preset.as_deref()).or(r.inst.overrides.jvm_preset.as_deref()).unwrap_or(&settings.game.jvm_preset);
     let mut preset = Preset::parse(preset);
     let user = user_jvm_args(ctx, r.inst);
 
@@ -133,7 +134,11 @@ pub fn resolve(ctx: &Ctx, r: &Request) -> Tuned {
     }
     let flags = presets::without_conflicts(flags, &user);
     if let Some(own) = presets::collector(&user) {
-        reasons.push(text!("tuning.reason.ownCollector", "Your own options choose the {name} collector, so the preset leaves that part to you.", name = own));
+        reasons.push(text!(
+            "tuning.reason.ownCollector",
+            "Your own options choose the {name} collector, so the preset leaves that part to you.",
+            name = own
+        ));
     }
     if presets::sets_heap(&user) {
         heap = None;
@@ -192,7 +197,8 @@ fn past_sessions(ctx: &Ctx, instance: &str) -> Option<(u32, u32)> {
     }
     ctx.db
         .with(|c| {
-            let known: i64 = c.query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'insight_sessions'", [], |r| r.get(0))?;
+            let known: i64 =
+                c.query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'insight_sessions'", [], |r| r.get(0))?;
             if known == 0 {
                 return Ok(None);
             }
@@ -266,33 +272,46 @@ pub struct SetProfileParams {
 }
 
 pub fn register(r: &mut Registry) {
-    r.add("tuning.presets", Scope::Basic, "List the JVM presets, with every option they use and the reason for it.", |ctx, p: PresetsParams| async move {
-        let (java, heap_mb) = match &p.instance {
-            Some(i) => {
-                let rec = recommendation(&ctx, ctx.instances.find(i)?, None).await?;
-                (rec.java, rec.heap.map_or(2048, |h| h.max_mb))
-            }
-            None => (25, 4096),
-        };
-        let hw = Hardware::read(false);
-        let env = Env::new(Platform::current(), java, heap_mb, hw.threads, hw.available_mb);
-        Ok(presets::ALL
-            .into_iter()
-            .map(|id| PresetInfo {
-                id,
-                title: id.title(),
-                description: id.description(),
-                flags: if id == Preset::Auto { vec![] } else { presets::flags(id, &env) },
-            })
-            .collect::<Vec<_>>())
-    });
-    r.add("tuning.recommend", Scope::InstancesRead, "Memory, collector and JVM options a launch would use now, with the reasons.", |ctx, p: RecommendParams| async move {
-        let inst = ctx.instances.find(&p.instance)?;
-        recommendation(&ctx, inst, p.target).await
-    });
-    r.add("tuning.profiles", Scope::InstancesRead, "List the settings that only apply in certain worlds or servers.", |ctx, p: crate::InstanceParams| async move {
-        Ok::<Vec<TargetProfile>, Error>(profiles::list(&*ctx.instances.find(&p.instance)?))
-    });
+    r.add(
+        "tuning.presets",
+        Scope::Basic,
+        "List the JVM presets, with every option they use and the reason for it.",
+        |ctx, p: PresetsParams| async move {
+            let (java, heap_mb) = match &p.instance {
+                Some(i) => {
+                    let rec = recommendation(&ctx, ctx.instances.find(i)?, None).await?;
+                    (rec.java, rec.heap.map_or(2048, |h| h.max_mb))
+                }
+                None => (25, 4096),
+            };
+            let hw = Hardware::read(false);
+            let env = Env::new(Platform::current(), java, heap_mb, hw.threads, hw.available_mb);
+            Ok(presets::ALL
+                .into_iter()
+                .map(|id| PresetInfo {
+                    id,
+                    title: id.title(),
+                    description: id.description(),
+                    flags: if id == Preset::Auto { vec![] } else { presets::flags(id, &env) },
+                })
+                .collect::<Vec<_>>())
+        },
+    );
+    r.add(
+        "tuning.recommend",
+        Scope::InstancesRead,
+        "Memory, collector and JVM options a launch would use now, with the reasons.",
+        |ctx, p: RecommendParams| async move {
+            let inst = ctx.instances.find(&p.instance)?;
+            recommendation(&ctx, inst, p.target).await
+        },
+    );
+    r.add(
+        "tuning.profiles",
+        Scope::InstancesRead,
+        "List the settings that only apply in certain worlds or servers.",
+        |ctx, p: crate::InstanceParams| async move { Ok::<Vec<TargetProfile>, Error>(profiles::list(&*ctx.instances.find(&p.instance)?)) },
+    );
     r.add("tuning.setProfile", Scope::InstancesWrite, "Set or remove the settings for one world or server. They apply when it is opened from Pumice, and are undone after the game closes.", |ctx, p: SetProfileParams| async move {
         let inst = ctx.instances.find(&p.instance)?;
         fsx::blocking(move || Ok(profiles::list(&*profiles::set(&ctx, &inst.id, &p.target, p.profile)?))).await
@@ -324,7 +343,11 @@ mod tests {
         assert_eq!(t.args[..2], ["-Xms1024m", "-Xmx2048m"]);
         assert_eq!(t.info.collector, "G1");
 
-        let p = Profile { memory: Some(MemoryChoice::Fixed { min_mb: 512, max_mb: 4096 }), jvm_preset: Some("throughput".into()), ..Default::default() };
+        let p = Profile {
+            memory: Some(MemoryChoice::Fixed { min_mb: 512, max_mb: 4096 }),
+            jvm_preset: Some("throughput".into()),
+            ..Default::default()
+        };
         let t = run(&inst, Some(&p));
         assert!(t.args.contains(&"-Xmx4096m".to_string()));
         assert_eq!(t.info.collector, "Parallel");

@@ -138,9 +138,8 @@ pub fn target_arch(libs: &[Library], p: &Platform) -> Arch {
     if p.arch != Arch::Arm64 || p.os == Os::Linux {
         return p.arch;
     }
-    let native_arm = libs.iter().any(|l| {
-        l.name.starts_with("org.lwjgl:") && l.name.ends_with("arm64") && allowed(&l.rules, p, &no_features)
-    });
+    let native_arm =
+        libs.iter().any(|l| l.name.starts_with("org.lwjgl:") && l.name.ends_with("arm64") && allowed(&l.rules, p, &no_features));
     if native_arm { Arch::Arm64 } else { Arch::X64 }
 }
 

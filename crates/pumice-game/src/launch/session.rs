@@ -164,7 +164,9 @@ impl Sessions {
 }
 
 pub fn running_error() -> Error {
-    Error::conflict("This instance is already running").key("error.game.running").hint("Close the game first, or start a second copy on purpose.")
+    Error::conflict("This instance is already running")
+        .key("error.game.running")
+        .hint("Close the game first, or start a second copy on purpose.")
 }
 
 pub fn new_state(instance: &str, target: Option<QuickPlay>, account: Option<String>) -> GameState {
@@ -225,6 +227,8 @@ pub struct Record {
     pub post_exit: Option<String>,
     #[serde(default)]
     pub silent: bool,
+    #[serde(default)]
+    pub lwjgl2: bool,
 }
 
 pub fn folder(ctx: &App) -> PathBuf {
@@ -292,18 +296,26 @@ mod tests {
         let ctx = App::for_tests(d.path());
         let line = |msg: &str| LogLine { t: 0, level: LogLevel::Info, src: None, msg: msg.into() };
         let printed = "(Session ID is token:opaque-secret:069a79f444e94726a5befca90e38aaf5)";
-        let mut lines = [line(printed), line("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"), line("xuid=2535400000000000"), line("Setting user: Alex")];
+        let mut lines = [
+            line(printed),
+            line("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"),
+            line("xuid=2535400000000000"),
+            line("Setting user: Alex"),
+        ];
         let known = Session::new(new_state("a", None, None));
-        known.set_account(&ctx, &LaunchAccount {
-            id: "1".into(),
-            name: "Alex".into(),
-            uuid: "069a79f444e94726a5befca90e38aaf5".into(),
-            access_token: "opaque-secret".into(),
-            user_type: "msa".into(),
-            xuid: "2535400000000000".into(),
-            client_id: String::new(),
-            offline: false,
-        });
+        known.set_account(
+            &ctx,
+            &LaunchAccount {
+                id: "1".into(),
+                name: "Alex".into(),
+                uuid: "069a79f444e94726a5befca90e38aaf5".into(),
+                access_token: "opaque-secret".into(),
+                user_type: "msa".into(),
+                xuid: "2535400000000000".into(),
+                client_id: String::new(),
+                offline: false,
+            },
+        );
         known.hide_secrets(&mut lines);
         let all = lines.iter().map(|l| l.msg.as_str()).collect::<Vec<_>>().join("\n");
         assert!(!all.contains("opaque") && !all.contains("eyJ") && !all.contains("2535400000000000"), "{all}");

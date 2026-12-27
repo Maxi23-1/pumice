@@ -49,7 +49,8 @@ pub fn check(ctx: &Ctx, java: &JavaRuntime, preset: &[String], user: &[String]) 
     if !user.is_empty()
         && let Some(why) = attempt(java, &user.iter().collect::<Vec<_>>())
     {
-        return Err(Error::invalid(format!("Java {} does not accept your JVM options: {why}", java.major)).hint("Correct them in the Java settings of the instance."));
+        return Err(Error::invalid(format!("Java {} does not accept your JVM options: {why}", java.major))
+            .hint("Correct them in the Java settings of the instance."));
     }
     tracing::warn!(java = %java.path.display(), "this Java refuses the options of the preset, starting without them");
     Ok(Verdict::PresetRefused)
@@ -77,7 +78,11 @@ fn attempt(java: &JavaRuntime, args: &[&String]) -> Option<String> {
     let text = [out.stderr, out.stdout].iter().map(|b| String::from_utf8_lossy(b).into_owned()).collect::<String>();
     let line = text
         .lines()
-        .find(|l| ["Unrecognized", "Invalid", "Conflicting", "Multiple garbage", "Error opening", "too small", "exceeds", "must be"].iter().any(|w| l.contains(w)))
+        .find(|l| {
+            ["Unrecognized", "Invalid", "Conflicting", "Multiple garbage", "Error opening", "too small", "exceeds", "must be"]
+                .iter()
+                .any(|w| l.contains(w))
+        })
         .or_else(|| text.lines().find(|l| !l.trim().is_empty() && !l.contains("Could not create")))
         .unwrap_or("it did not start");
     Some(line.trim().trim_start_matches("Error: ").to_string())
@@ -115,12 +120,19 @@ mod tests {
             let mut seen = BTreeSet::new();
             for preset in ALL {
                 for (heap, threads, free) in [(512, 2, 1000), (1024, 4, 1000), (2048, 8, 9000), (4096, 16, 4000), (8192, 16, 60000)] {
-                    let env = Env::new(&Platform::current().with_arch(rt.arch().unwrap_or(Platform::current().arch)), rt.major, heap, threads, free);
+                    let env = Env::new(
+                        &Platform::current().with_arch(rt.arch().unwrap_or(Platform::current().arch)),
+                        rt.major,
+                        heap,
+                        threads,
+                        free,
+                    );
                     if env.is_32bit && heap > 1024 {
                         continue;
                     }
                     // Reserving memory for real says nothing about the option.
-                    let mut args: Vec<String> = flags(preset, &env).into_iter().map(|f| f.arg).filter(|a| a != "-XX:+AlwaysPreTouch").collect();
+                    let mut args: Vec<String> =
+                        flags(preset, &env).into_iter().map(|f| f.arg).filter(|a| a != "-XX:+AlwaysPreTouch").collect();
                     args.push(format!("-Xmx{heap}m"));
                     if seen.insert(args.clone()) {
                         jobs.push((rt.clone(), args));
@@ -134,7 +146,11 @@ mod tests {
                 .chunks(jobs.len().div_ceil(4))
                 .map(|part| {
                     s.spawn(move || {
-                        part.iter().filter_map(|(rt, a)| attempt(rt, &a.iter().collect::<Vec<_>>()).map(|e| format!("Java {}: {e} ({a:?})", rt.version))).collect::<Vec<_>>()
+                        part.iter()
+                            .filter_map(|(rt, a)| {
+                                attempt(rt, &a.iter().collect::<Vec<_>>()).map(|e| format!("Java {}: {e} ({a:?})", rt.version))
+                            })
+                            .collect::<Vec<_>>()
                     })
                 })
                 .collect();

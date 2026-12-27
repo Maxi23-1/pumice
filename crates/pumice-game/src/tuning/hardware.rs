@@ -85,7 +85,11 @@ impl Hardware {
 
 fn is_integrated(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
-    (n.contains("intel") && !n.contains("arc")) || n.contains("radeon(tm) graphics") || n.contains("vega") && n.contains("graphics") || n.contains("basic display") || n.contains("microsoft")
+    (n.contains("intel") && !n.contains("arc"))
+        || n.contains("radeon(tm) graphics")
+        || n.contains("vega") && n.contains("graphics")
+        || n.contains("basic display")
+        || n.contains("microsoft")
 }
 
 #[cfg(windows)]
@@ -98,6 +102,10 @@ fn gpus() -> Vec<Gpu> {
         let Ok(d) = k.open(&sub) else { continue };
         let Ok(name) = d.get_string("DriverDesc") else { continue };
         let vram = d.get_u64("HardwareInformation.qwMemorySize").ok().map(|b| (b >> 20) as u32).filter(|m| *m > 0);
+        // Remote desktops and VR programs install displays that are no hardware.
+        if name.to_ascii_lowercase().contains("virtual") {
+            continue;
+        }
         // Drivers leave entries behind when they are updated.
         if !out.iter().any(|g| g.name == name) {
             out.push(Gpu { name, vram_mb: vram });
@@ -110,7 +118,9 @@ fn gpus() -> Vec<Gpu> {
 fn gpus() -> Vec<Gpu> {
     let Ok(rd) = std::fs::read_dir("/sys/class/drm") else { return vec![] };
     let mut out = vec![];
-    for e in rd.flatten().filter(|e| e.file_name().to_string_lossy().strip_prefix("card").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))) {
+    for e in
+        rd.flatten().filter(|e| e.file_name().to_string_lossy().strip_prefix("card").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())))
+    {
         let dev = e.path().join("device");
         let read = |f: &str| std::fs::read_to_string(dev.join(f)).map(|s| s.trim().to_string()).ok();
         let Some(vendor) = read("vendor") else { continue };
@@ -138,7 +148,12 @@ mod tests {
 
     #[test]
     fn tiers() {
-        let hw = |total_mb, threads, name: &str, vram_mb| Hardware { total_mb, available_mb: total_mb / 2, threads, gpus: vec![Gpu { name: name.into(), vram_mb }] };
+        let hw = |total_mb, threads, name: &str, vram_mb| Hardware {
+            total_mb,
+            available_mb: total_mb / 2,
+            threads,
+            gpus: vec![Gpu { name: name.into(), vram_mb }],
+        };
         if cfg!(not(target_os = "macos")) {
             assert_eq!(hw(16000, 16, "NVIDIA GeForce RTX 3070", Some(8192)).tier(), Tier::High);
             assert_eq!(hw(16000, 16, "Intel(R) UHD Graphics 630", Some(1024)).tier(), Tier::Low);

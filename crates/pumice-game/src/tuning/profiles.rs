@@ -172,7 +172,10 @@ mod tests {
     fn restores_after_a_crash_of_the_launcher() {
         let (d, ctx, file, t) = setup();
         let before = std::fs::read_to_string(&file).unwrap();
-        let p = Profile { options: [("renderDistance".into(), "6".into()), ("simulationDistance".into(), "5".into())].into(), ..Default::default() };
+        let p = Profile {
+            options: [("renderDistance".into(), "6".into()), ("simulationDistance".into(), "5".into())].into(),
+            ..Default::default()
+        };
         set(&ctx, "a", &t, Some(p.clone())).unwrap();
         apply(&ctx, "a", "s1", &t, &p.options).unwrap();
         assert!(std::fs::read_to_string(&file).unwrap().contains("renderDistance:6"));
@@ -218,7 +221,8 @@ mod tests {
         let (_d, ctx, _, t) = setup();
         let w = QuickPlay::World { folder: "My World: 2".into() };
         set(&ctx, "a", &w, Some(Profile { jvm_preset: Some("balanced".into()), ..Default::default() })).unwrap();
-        set(&ctx, "a", &t, Some(Profile { memory: Some(MemoryChoice::Fixed { min_mb: 512, max_mb: 2048 }), ..Default::default() })).unwrap();
+        set(&ctx, "a", &t, Some(Profile { memory: Some(MemoryChoice::Fixed { min_mb: 512, max_mb: 2048 }), ..Default::default() }))
+            .unwrap();
         let l = list(&ctx.instances.get("a").unwrap());
         assert_eq!(l.len(), 2);
         assert!(l.iter().any(|p| p.target == w));
