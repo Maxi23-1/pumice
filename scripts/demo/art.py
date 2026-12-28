@@ -112,6 +112,16 @@ def game_jar(path):
         for n, im in items().items():
             put(f"item/{n}", im)
 
+        # Shapes too, or the pictures come from the next game on this computer, which is a real one.
+        def model(name, **m):
+            z.writestr(f"assets/minecraft/models/{name}.json", json.dumps(m))
+        for n in items():
+            model(f"item/{n}", parent="builtin/generated", textures={"layer0": f"minecraft:item/{n}"})
+        faces = {side: {"texture": "#all"} for side in ("down", "up", "north", "south", "west", "east")}
+        for n in BLOCKS:
+            model(f"item/{n}", textures={"all": f"minecraft:block/{n}"}, elements=[{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}],
+                  display={"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}})
+
 
 def resource_pack(path, title, style, tint, names, item_names=()):
     """A pack that changes `names`. Packs with the same texture names conflict."""

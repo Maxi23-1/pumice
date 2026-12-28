@@ -27,7 +27,7 @@ const SHOTS = [
   { name: "home-blocks", path: "/", theme: "blocks" },
   { name: "discover", path: "/discover?instance=harvest-valley", wait: 7000 },
   { name: "world", path: WORLD },
-  { name: "player", path: `${WORLD}/players`, steps: [".pl-slot[aria-label^='Diamond Pickaxe']"] },
+  { name: "player", path: `${WORLD}/players`, steps: [".it-slot[aria-label^='Diamond Pickaxe']"] },
   { name: "nbt", path: `${WORLD}/data` },
   { name: "hosting", path: "/servers/hosting/friends-of-the-valley", wait: 4000, hide: true },
   { name: "timeline", path: "/instance/harvest-valley/timeline", mode: "light", steps: ["text=Before the big update"] },

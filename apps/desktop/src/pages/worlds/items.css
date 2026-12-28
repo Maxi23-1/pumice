@@ -30,6 +30,11 @@
   .it-panel > .it-grid {
     flex: 0 1 auto;
   }
+  /* What is worn stands above the bag, and the panel is as wide as the wider of the two. */
+  .it-panel:has(> .it-worn) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
   .it-grid {
     display: grid;
     grid-template-columns: repeat(var(--columns, 9), minmax(0, 42px));

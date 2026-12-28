@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "methods": {
     "accounts.addOffline": {
       "doc": "Add an offline account for single player and offline-mode servers. Needs a verified owner on this installation, or the `ownsGame` confirmation when sign-in is not configured in the build.",

@@ -56,6 +56,12 @@ def open_server():
     return friends
 
 
+def alone(home):
+    """Without the folders of other launchers: Pumice would take item pictures of Mojang from them."""
+    empty = str(home / "nothing")
+    return dict(os.environ, **({"APPDATA": empty} if os.name == "nt" else {"HOME": empty}))
+
+
 def main():
     exe = ".exe" if os.name == "nt" else ""
     p = argparse.ArgumentParser()
@@ -80,7 +86,7 @@ def main():
             started.append(subprocess.Popen([npx, "vite", "--port", a.ui.rsplit(":", 1)[1], "--strictPort"], cwd=ROOT / "apps/desktop"))
             until(lambda: reachable(a.ui), "vite")
         started.append(subprocess.Popen([str(Path(a.exe).resolve()), "--home", str(home), "serve", "--port", str(rpc.PORT), "--token", rpc.TOKEN, "--origin", a.ui],
-                                        stdout=subprocess.DEVNULL))
+                                        stdout=subprocess.DEVNULL, env=alone(home)))
         until(lambda: reachable(f"http://127.0.0.1:{rpc.PORT}/"), "pumice serve")
         if not a.keep:
             seed.seed(home)
