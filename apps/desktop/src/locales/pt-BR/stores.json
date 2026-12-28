@@ -38,5 +38,8 @@
   "ownKeyOn": "Em uso",
   "removeKey": "Remover",
   "keyRemoved": "Chave removida",
-  "lastOne": "Uma fonte precisa ficar ativada"
+  "lastOne": "Uma fonte precisa ficar ativada",
+  "about_horizon": "Mods, shaders e pacotes feitos para o Rust Edition.",
+  "about_github": "Mapas que os autores publicam com uma licença aberta.",
+  "about_hielkemaps": "Mapas de parkour, da página do autor."
 }

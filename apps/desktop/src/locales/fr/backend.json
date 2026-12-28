@@ -1161,5 +1161,8 @@
   "respack.reason.studio": "Avant d'ajouter le pack de textures {name}",
   "task.studio.export": "Enregistrer {name}",
   "task.studio.install": "Mettre {name} dans {instance}",
-  "task.textures.download": "Télécharger les images de Minecraft {version}"
+  "task.textures.download": "Télécharger les images de Minecraft {version}",
+  "shaders.horizon": "Rust Edition charge les packs de shaders tout seul.",
+  "task.content.installWorld": "Ajout de {name} à {instance}",
+  "task.content.unpack": "Décompression"
 }

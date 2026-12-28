@@ -1213,5 +1213,19 @@
   "This texture does not move": "此纹理不会动",
   "This texture pack is not there any more": "该资源包已不存在",
   "Use a PNG, JPG or WebP file. ({e})": "请使用 PNG、JPG 或 WebP 文件。（{e}）",
-  "{path} is not a file of a resource pack": "{path} 不是资源包中的文件"
+  "{path} is not a file of a resource pack": "{path} 不是资源包中的文件",
+  "Download it from its page, unpack it with another program and import the folder in Worlds.": "请从其页面下载，用其他程序解压，然后在世界中导入该文件夹。",
+  "Nothing tells which file it is": "没有任何信息能说明这是哪个文件",
+  "Older versions of the game cannot open newer worlds, or break them. Choose an instance with that version.": "较旧的游戏版本无法打开较新的世界，或会损坏它们。请选择使用该版本的实例。",
+  "Rust Edition has its own. Look for them in Discover.": "Rust Edition 有自己的。请在“发现”中查找。",
+  "There is no world inside {name}": "{name} 中没有世界",
+  "Things made for Rust Edition are added with `horizon.add`": "为 Rust Edition 制作的内容通过 `horizon.add` 添加",
+  "{1} has no files": "{1} 中没有文件",
+  "{1} has no map called {id}": "{1} 中没有名为 {id} 的地图",
+  "{1} has no map called {project}": "{1} 中没有名为 {project} 的地图",
+  "{1} is not a map": "{1} 不是地图",
+  "{name} is a world of the Bedrock Edition, which this game cannot open": "{name} 是基岩版的世界，本游戏无法打开",
+  "{name} is damaged and cannot be opened": "{name} 已损坏，无法打开",
+  "{name} is not a .zip file, and only those can be unpacked": "{name} 不是 .zip 文件，只有 .zip 文件可以解压",
+  "{title} was made with Minecraft {needs}, and {1} uses {2}": "{title} 是用 Minecraft {needs} 制作的，而 {1} 使用的是 {2}"
 }

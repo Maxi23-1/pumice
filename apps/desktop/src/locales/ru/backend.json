@@ -1161,5 +1161,8 @@
   "respack.reason.studio": "Перед добавлением набора ресурсов {name}",
   "task.studio.export": "Сохранить {name}",
   "task.studio.install": "Поместить {name} в сборку {instance}",
-  "task.textures.download": "Скачать картинки Minecraft {version}"
+  "task.textures.download": "Скачать картинки Minecraft {version}",
+  "shaders.horizon": "Rust Edition загружает наборы шейдеров сам.",
+  "task.content.installWorld": "Добавляем {name} в {instance}",
+  "task.content.unpack": "Распаковка"
 }

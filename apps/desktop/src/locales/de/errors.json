@@ -1213,5 +1213,19 @@
   "This texture does not move": "Diese Textur bewegt sich nicht",
   "This texture pack is not there any more": "Dieses Texturpaket ist nicht mehr da",
   "Use a PNG, JPG or WebP file. ({e})": "Verwende eine PNG-, JPG- oder WebP-Datei. ({e})",
-  "{path} is not a file of a resource pack": "{path} ist keine Datei eines Ressourcenpakets"
+  "{path} is not a file of a resource pack": "{path} ist keine Datei eines Ressourcenpakets",
+  "Download it from its page, unpack it with another program and import the folder in Worlds.": "Lade es von seiner Seite herunter, entpacke es mit einem anderen Programm und importiere den Ordner in Welten.",
+  "Nothing tells which file it is": "Nichts verrät, welche Datei das ist",
+  "Older versions of the game cannot open newer worlds, or break them. Choose an instance with that version.": "Ältere Spielversionen können neuere Welten nicht öffnen oder machen sie kaputt. Wähle eine Instanz mit dieser Version.",
+  "Rust Edition has its own. Look for them in Discover.": "Rust Edition hat eigene. Such sie in Entdecken.",
+  "There is no world inside {name}": "In {name} gibt es keine Welt",
+  "Things made for Rust Edition are added with `horizon.add`": "Was für Rust Edition gemacht ist, wird mit `horizon.add` hinzugefügt",
+  "{1} has no files": "{1} hat keine Dateien",
+  "{1} has no map called {id}": "{1} hat keine Karte namens {id}",
+  "{1} has no map called {project}": "{1} hat keine Karte namens {project}",
+  "{1} is not a map": "{1} ist keine Karte",
+  "{name} is a world of the Bedrock Edition, which this game cannot open": "{name} ist eine Welt der Bedrock Edition, die dieses Spiel nicht öffnen kann",
+  "{name} is damaged and cannot be opened": "{name} ist beschädigt und lässt sich nicht öffnen",
+  "{name} is not a .zip file, and only those can be unpacked": "{name} ist keine .zip-Datei, und nur solche lassen sich entpacken",
+  "{title} was made with Minecraft {needs}, and {1} uses {2}": "{title} wurde mit Minecraft {needs} gemacht, und {1} nutzt {2}"
 }

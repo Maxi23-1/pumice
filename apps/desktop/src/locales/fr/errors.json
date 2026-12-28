@@ -1213,5 +1213,19 @@
   "This texture does not move": "Cette texture ne bouge pas",
   "This texture pack is not there any more": "Ce pack de textures n'est plus là",
   "Use a PNG, JPG or WebP file. ({e})": "Utilise un fichier PNG, JPG ou WebP. ({e})",
-  "{path} is not a file of a resource pack": "{path} n'est pas un fichier d'un pack de ressources"
+  "{path} is not a file of a resource pack": "{path} n'est pas un fichier d'un pack de ressources",
+  "Download it from its page, unpack it with another program and import the folder in Worlds.": "Télécharge-le depuis sa page, décompresse-le avec un autre programme et importe le dossier dans Mondes.",
+  "Nothing tells which file it is": "Rien n'indique quel fichier c'est",
+  "Older versions of the game cannot open newer worlds, or break them. Choose an instance with that version.": "Les anciennes versions du jeu ne peuvent pas ouvrir les mondes plus récents, ou les cassent. Choisis une instance avec cette version.",
+  "Rust Edition has its own. Look for them in Discover.": "Rust Edition a les siens. Cherche-les dans Découvrir.",
+  "There is no world inside {name}": "Il n'y a aucun monde dans {name}",
+  "Things made for Rust Edition are added with `horizon.add`": "Ce qui est fait pour Rust Edition s'ajoute avec `horizon.add`",
+  "{1} has no files": "{1} n'a pas de fichiers",
+  "{1} has no map called {id}": "{1} n'a pas de carte appelée {id}",
+  "{1} has no map called {project}": "{1} n'a pas de carte appelée {project}",
+  "{1} is not a map": "{1} n'est pas une carte",
+  "{name} is a world of the Bedrock Edition, which this game cannot open": "{name} est un monde de la Bedrock Edition, que ce jeu ne peut pas ouvrir",
+  "{name} is damaged and cannot be opened": "{name} est endommagé et ne peut pas être ouvert",
+  "{name} is not a .zip file, and only those can be unpacked": "{name} n'est pas un fichier .zip, et seuls ceux-là peuvent être décompressés",
+  "{title} was made with Minecraft {needs}, and {1} uses {2}": "{title} a été fait avec Minecraft {needs}, et {1} utilise {2}"
 }

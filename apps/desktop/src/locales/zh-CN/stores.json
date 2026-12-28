@@ -38,5 +38,8 @@
   "ownKeyOn": "使用中",
   "removeKey": "移除",
   "keyRemoved": "密钥已移除",
-  "lastOne": "至少要保留一个来源开启"
+  "lastOne": "至少要保留一个来源开启",
+  "about_horizon": "为 Rust Edition 制作的模组、光影和资源包。",
+  "about_github": "作者以开放许可证发布的地图。",
+  "about_hielkemaps": "跑酷地图，来自作者的页面。"
 }

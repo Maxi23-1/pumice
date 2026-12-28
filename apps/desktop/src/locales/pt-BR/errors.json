@@ -1213,5 +1213,19 @@
   "This texture does not move": "Esta textura não se move",
   "This texture pack is not there any more": "Este pacote de texturas não está mais lá",
   "Use a PNG, JPG or WebP file. ({e})": "Use um arquivo PNG, JPG ou WebP. ({e})",
-  "{path} is not a file of a resource pack": "{path} não é um arquivo de um pacote de recursos"
+  "{path} is not a file of a resource pack": "{path} não é um arquivo de um pacote de recursos",
+  "Download it from its page, unpack it with another program and import the folder in Worlds.": "Baixe pela página dele, descompacte com outro programa e importe a pasta em Mundos.",
+  "Nothing tells which file it is": "Nada indica qual arquivo é",
+  "Older versions of the game cannot open newer worlds, or break them. Choose an instance with that version.": "Versões antigas do jogo não conseguem abrir mundos mais novos, ou os estragam. Escolha uma instância com essa versão.",
+  "Rust Edition has its own. Look for them in Discover.": "O Rust Edition tem os dele. Procure-os em Descobrir.",
+  "There is no world inside {name}": "Não há nenhum mundo dentro de {name}",
+  "Things made for Rust Edition are added with `horizon.add`": "O que é feito para o Rust Edition é adicionado com `horizon.add`",
+  "{1} has no files": "{1} não tem arquivos",
+  "{1} has no map called {id}": "{1} não tem um mapa chamado {id}",
+  "{1} has no map called {project}": "{1} não tem um mapa chamado {project}",
+  "{1} is not a map": "{1} não é um mapa",
+  "{name} is a world of the Bedrock Edition, which this game cannot open": "{name} é um mundo da Bedrock Edition, que este jogo não consegue abrir",
+  "{name} is damaged and cannot be opened": "{name} está danificado e não pode ser aberto",
+  "{name} is not a .zip file, and only those can be unpacked": "{name} não é um arquivo .zip, e só esses podem ser descompactados",
+  "{title} was made with Minecraft {needs}, and {1} uses {2}": "{title} foi feito com o Minecraft {needs}, e {1} usa {2}"
 }

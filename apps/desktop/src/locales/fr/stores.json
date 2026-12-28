@@ -38,5 +38,8 @@
   "ownKeyOn": "Utilisée",
   "removeKey": "Retirer",
   "keyRemoved": "Clé retirée",
-  "lastOne": "Une source doit rester activée"
+  "lastOne": "Une source doit rester activée",
+  "about_horizon": "Mods, shaders et packs faits pour Rust Edition.",
+  "about_github": "Cartes que leurs auteurs publient sous une licence libre.",
+  "about_hielkemaps": "Cartes de parkour, depuis la page de leur auteur."
 }

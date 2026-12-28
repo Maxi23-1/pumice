@@ -1161,5 +1161,8 @@
   "respack.reason.studio": "添加资源包 {name} 之前",
   "task.studio.export": "保存 {name}",
   "task.studio.install": "把 {name} 放入实例 {instance}",
-  "task.textures.download": "下载 Minecraft {version} 的图片"
+  "task.textures.download": "下载 Minecraft {version} 的图片",
+  "shaders.horizon": "Rust Edition 会自己加载光影包。",
+  "task.content.installWorld": "正在将 {name} 添加到 {instance}",
+  "task.content.unpack": "正在解压"
 }

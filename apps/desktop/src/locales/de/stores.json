@@ -38,5 +38,8 @@
   "ownKeyOn": "In Verwendung",
   "removeKey": "Entfernen",
   "keyRemoved": "Schlüssel entfernt",
-  "lastOne": "Mindestens eine Website muss eingeschaltet bleiben"
+  "lastOne": "Mindestens eine Website muss eingeschaltet bleiben",
+  "about_horizon": "Mods, Shader und Pakete, die für Rust Edition gemacht sind.",
+  "about_github": "Karten, die ihre Autoren unter einer offenen Lizenz veröffentlichen.",
+  "about_hielkemaps": "Parkour-Karten, von der Seite ihres Autors."
 }

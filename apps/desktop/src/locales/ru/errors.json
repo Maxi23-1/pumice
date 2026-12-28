@@ -1213,5 +1213,19 @@
   "This texture does not move": "Эта текстура не двигается",
   "This texture pack is not there any more": "Этого набора ресурсов уже нет",
   "Use a PNG, JPG or WebP file. ({e})": "Используй файл PNG, JPG или WebP. ({e})",
-  "{path} is not a file of a resource pack": "{path} не файл набора ресурсов"
+  "{path} is not a file of a resource pack": "{path} не файл набора ресурсов",
+  "Download it from its page, unpack it with another program and import the folder in Worlds.": "Скачай его со страницы, распакуй другой программой и импортируй папку в Миры.",
+  "Nothing tells which file it is": "Ничего не говорит, что это за файл",
+  "Older versions of the game cannot open newer worlds, or break them. Choose an instance with that version.": "Старые версии игры не открывают новые миры или ломают их. Выбери сборку с этой версией.",
+  "Rust Edition has its own. Look for them in Discover.": "У Rust Edition свои есть. Ищи их в Каталоге.",
+  "There is no world inside {name}": "Внутри {name} нет ни одного мира",
+  "Things made for Rust Edition are added with `horizon.add`": "Всё, сделанное для Rust Edition, добавляется через `horizon.add`",
+  "{1} has no files": "В {1} нет файлов",
+  "{1} has no map called {id}": "В {1} нет карты с именем {id}",
+  "{1} has no map called {project}": "В {1} нет карты с именем {project}",
+  "{1} is not a map": "{1} — не карта",
+  "{name} is a world of the Bedrock Edition, which this game cannot open": "{name} — мир Bedrock Edition, который эта игра не может открыть",
+  "{name} is damaged and cannot be opened": "{name} повреждён и не открывается",
+  "{name} is not a .zip file, and only those can be unpacked": "{name} — не .zip-файл, а распаковать можно только их",
+  "{title} was made with Minecraft {needs}, and {1} uses {2}": "{title} сделан в Minecraft {needs}, а в {1} версия {2}"
 }
