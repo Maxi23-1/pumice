@@ -12,8 +12,8 @@ import { LoaderIcon } from "../../ui/loader-icon";
 import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, type IconName, MenuButton, Select, Skeleton, Spinner, Tabs, toast, tooltip, VirtualList } from "../../ui/kit";
 import { away, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { isFavorite, loadFavorites, toggleFavorite } from "./favorites";
-import { about, add, BasketBar, createFromPack, InstallHost, InstancePick, type Lookup, progressOf, removeFrom, useInstalled, Working } from "./install";
-import { categoryName, compareVersions, goesInside, loaderNames, modLoaders, rowHeight, shaderWeight, tagsOf, versionRange } from "./model";
+import { about, add, BasketBar, createFromPack, InstallHost, InstancePick, type Lookup, progressOf, removeFrom, toggleIn, useInstalled, Working } from "./install";
+import { categoryName, compareVersions, goesInside, loaderNames, modLoaders, rowHeight, RUST, shaderWeight, tagsOf, versionRange } from "./model";
 import { Notes } from "./Notes";
 import { Rich } from "./Rich";
 import { search } from "./search";
@@ -61,6 +61,9 @@ function ProjectPage(props: { provider: string; id: string }) {
             <>
               <Hero project={p()} actions={<Actions hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />} />
               <Misfit hit={p().hit} instance={inst()} versions={versions} installed={installed.find} />
+              <Show when={provider === RUST}>
+                <RustNotes id={p().hit.projectId} instance={inst()?.id} />
+              </Show>
               <StoreSwitch hit={p().hit} instance={inst()?.id} onPick={(to) => navigate(projectPath(to, inst()?.id))} />
               <Show when={p().hit.kind === "shaderpack" || p().hit.kind === "mod"}>
                 <Notes kind={p().hit.kind} instance={inst()?.id} />
@@ -73,7 +76,7 @@ function ProjectPage(props: { provider: string; id: string }) {
                   { value: "about", label: t("discover.tab_about"), icon: "book-open" },
                   { value: "versions", label: t("discover.tab_versions"), icon: "layers", badge: <Show when={versions()}>{(v) => <Badge>{v().versions.length}</Badge>}</Show> },
                   ...(p().gallery.length ? [{ value: "gallery" as const, label: t("discover.tab_gallery"), icon: "images" as const, badge: <Badge>{p().gallery.length}</Badge> }] : []),
-                  ...(p().hit.kind !== "world" ? [{ value: "deps" as const, label: t(p().hit.kind === "modpack" ? "discover.tab_depsPack" : "discover.tab_deps"), icon: "network" as const }] : []),
+                  ...(p().hit.kind !== "world" && provider !== RUST ? [{ value: "deps" as const, label: t(p().hit.kind === "modpack" ? "discover.tab_depsPack" : "discover.tab_deps"), icon: "network" as const }] : []),
                 ]}
               />
               <div class="proj">
@@ -137,14 +140,18 @@ function Hero(props: { project: ProjectData; actions: JSX.Element }) {
             <Icon name="user" size={15} />
             {h().author}
           </span>
-          <span ref={(el) => tooltip(el, () => t("discover.downloads", { count: h().downloads }))}>
-            <Icon name="download" size={15} />
-            {compact(h().downloads)}
-          </span>
-          <span ref={(el) => tooltip(el, () => t("discover.follows", { count: h().follows }))}>
-            <Icon name="heart" size={15} />
-            {compact(h().follows)}
-          </span>
+          <Show when={h().downloads}>
+            <span ref={(el) => tooltip(el, () => t("discover.downloads", { count: h().downloads }))}>
+              <Icon name="download" size={15} />
+              {compact(h().downloads)}
+            </span>
+          </Show>
+          <Show when={h().follows}>
+            <span ref={(el) => tooltip(el, () => t("discover.follows", { count: h().follows }))}>
+              <Icon name="heart" size={15} />
+              {compact(h().follows)}
+            </span>
+          </Show>
           <span ref={(el) => tooltip(el, () => t("discover.publishedAt", { when: date(h().createdAt) }))}>
             <Icon name="clock" size={15} />
             {t("discover.updatedAt", { when: ago(h().updatedAt) })}
@@ -169,8 +176,8 @@ interface Target {
   versions: Query<VersionList>;
   installed: Lookup;
 }
-/** A mod for another version crashes the game; a texture or a shader usually works. */
-const isMisfit = (p: Target) => p.hit.kind === "mod" && !!p.instance && !p.installed(p.hit) && !p.versions.loading() && !!p.versions() && !byId(p.versions(), p.versions()?.recommended);
+/** A mod for another version crashes the game and a newer world does not open; a texture or a shader usually works. */
+const isMisfit = (p: Target) => (p.hit.kind === "mod" || p.hit.kind === "world") && !!p.instance && !p.installed(p.hit) && !p.versions.loading() && !!p.versions() && !byId(p.versions(), p.versions()?.recommended);
 
 /** One button and one line that always answer "what happens if I press this?". */
 function Actions(props: Target) {
@@ -178,8 +185,12 @@ function Actions(props: Target) {
   const i = () => props.instance;
   const have = () => (i() ? props.installed(h()) : undefined);
   const best = () => byId(props.versions(), props.versions()?.recommended);
-  const mine = () => byId(props.versions(), props.versions()?.installed);
-  const newer = () => (have() && best() && mine() && best()!.id !== mine()!.id && best()!.publishedAt > mine()!.publishedAt ? best() : undefined);
+  const mine = () => {
+    const it = have();
+    return byId(props.versions(), it?.versionId ?? props.versions()?.installed) ?? (h().provider === RUST ? props.versions()?.versions.find((v) => v.number === it?.entry.version) : undefined);
+  };
+  // A new version of a map would be another world, next to the one that was played.
+  const newer = () => (h().kind !== "world" && have() && best() && mine() && best()!.id !== mine()!.id && best()!.publishedAt > mine()!.publishedAt ? best() : undefined);
   const progress = () => progressOf(h().kind === "modpack" ? "" : i()?.id, h());
   const misfit = () => isMisfit(props);
   const swap = (id: string | undefined) => setQuery({ instance: id ?? null, world: null });
@@ -190,7 +201,7 @@ function Actions(props: Target) {
             <Button size="l" tone="primary" iconEnd="external-link" onClick={() => h().url && openExternal(h().url!)}>
               {t("discover.getOn", { site: sourceName(h().provider) })}
             </Button>
-            <span class="why">{t(h().kind === "plugin" ? "discover.pluginNote" : "discover.linkOnlyShort")}</span>
+            <span class="why">{t(h().kind === "plugin" ? "discover.pluginNote" : "discover.opensBrowser")}</span>
           </Match>
           <Match when={h().kind === "modpack"}>
             <Button size="l" tone="primary" icon="plus" busy={progress() !== undefined} onClick={() => void createFromPack(h())}>
@@ -246,7 +257,9 @@ function Actions(props: Target) {
                       tip={t("common.more")}
                       align="start"
                       items={() => [
-                        { label: t(file().entry.enabled ? "discover.turnOff" : "discover.turnOn"), icon: "power", onSelect: () => call("content.toggle", { instance: inst().id, paths: [file().entry.path], enabled: !file().entry.enabled }) },
+                        file().worlds
+                          ? { label: t("discover.mapSee"), icon: "globe", onSelect: () => navigate(`/instance/${encodeURIComponent(inst().id)}/worlds`) }
+                          : { label: t(file().entry.enabled ? "discover.turnOff" : "discover.turnOn"), icon: "power", onSelect: () => toggleIn(inst().id, file()) },
                         { label: t("common.remove"), icon: "trash-2", tone: "danger", onSelect: () => removeFrom(inst().id, file()) },
                       ]}
                     />
@@ -254,7 +267,7 @@ function Actions(props: Target) {
                 </Show>
                 <span class="why">
                   <Show when={have()} fallback={<Show when={best()}>{(v) => `${v().number} · ${bytes(v().files.find((f) => f.primary)?.size ?? v().files[0]?.size ?? 0)}`}</Show>}>
-                    {(file) => t("discover.haveVersion", { version: mine()?.number || file().entry.version || "?" })}
+                    {(file) => file().worlds?.join(", ") ?? t("discover.haveVersion", { version: mine()?.number || file().entry.version || "?" })}
                   </Show>
                 </span>
               </>
@@ -267,7 +280,7 @@ function Actions(props: Target) {
 
 function Misfit(props: Target) {
   return (
-      <Show when={isMisfit(props) && modLoaders(props.instance!).length}>
+      <Show when={isMisfit(props) && (props.hit.kind === "world" || modLoaders(props.instance!).length)}>
         <div class="disc-note">
           <Callout
             tone="warn"
@@ -280,10 +293,31 @@ function Misfit(props: Target) {
               </Show>
             }
           >
-            {t("discover.notForHint")}
+            {t(props.hit.kind === "world" ? "discover.notForWorld" : "discover.notForHint")}
           </Callout>
         </div>
       </Show>
+  );
+}
+
+/** What to know before adding something of Rust Edition. */
+function RustNotes(props: { id: string; instance: string | undefined }) {
+  const p = useQuery("horizon.project", () => ({ id: props.id, instance: props.instance ?? null }));
+  return (
+    <Show when={p()?.fullAccess || (props.instance && p()?.fit === "checked")}>
+      <div class="disc-note col">
+        <Show when={props.instance && p()!.fit === "checked"}>
+          <Callout tone="info" title={t("rust.maybe")}>
+            {t("rust.maybeHint")}
+          </Callout>
+        </Show>
+        <Show when={p()!.fullAccess}>
+          <Callout tone="warn" icon="shield-alert" title={t("rust.accessTitle")}>
+            {t("rust.accessBody")}
+          </Callout>
+        </Show>
+      </div>
+    </Show>
   );
 }
 
@@ -304,7 +338,7 @@ function About(props: { project: ProjectData }) {
         <div>
           <h3>{t("discover.worksWith")}</h3>
           <p>
-            <b>{t("discover.minecraft", { versions: versionRange(h().gameVersions) })}</b>
+            <b>{t(h().kind === "world" ? "discover.minecraftFrom" : "discover.minecraft", { versions: versionRange(h().gameVersions) })}</b>
           </p>
           <div class="row wrap gap-s" style={{ "margin-top": "9px" }}>
             <For each={loaderNames(h().loaders)}>{(l) => <Badge>{l}</Badge>}</For>
@@ -369,13 +403,15 @@ function About(props: { project: ProjectData }) {
             <div class="proj-links">
               <For each={props.project.team.slice(0, 8)}>
                 {(m) => (
-                  <button type="button" onClick={() => m.url && openExternal(m.url)}>
+                  <button type="button" disabled={!m.url} onClick={() => m.url && openExternal(m.url)}>
                     <Show when={remoteImage(m.avatarUrl, 64)} fallback={<span class="proj-face" />}>
                       {(src) => <img class="proj-face" src={src()} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
                     </Show>
                     <span class="truncate">
                       {m.name}
-                      <span class="muted"> · {m.role}</span>
+                      <Show when={m.role}>
+                        <span class="muted"> · {m.role}</span>
+                      </Show>
                     </span>
                   </button>
                 )}
@@ -428,7 +464,7 @@ function Versions(props: { hit: SearchHit; instance: Instance | undefined; list:
     if (props.hit.kind === "modpack") void createFromPack(item);
     else void add(props.instance?.id, [item]);
   };
-  const usable = () => props.hit.downloadable && (goesInside(props.hit.kind) || props.hit.kind === "modpack");
+  const usable = () => props.hit.kind === "world" || (props.hit.downloadable && props.hit.provider !== RUST && props.hit.kind !== "plugin");
 
   return (
     <Show when={!props.list.error()} fallback={<div class="proj-best"><ErrorNote error={props.list.error()} retry={props.list.refetch} /></div>}>

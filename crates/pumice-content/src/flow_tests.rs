@@ -121,11 +121,11 @@ impl Source for Fake {
             website: String::new(),
             status: SourceStatus::Ready,
             kinds: vec![ContentKind::Datapack],
-            search_url: String::new(),
             reason: None,
             enabled: true,
             own_key: None,
             plugin: true,
+            game: None,
         }
     }
     fn download_hosts(&self) -> Vec<String> {
@@ -487,7 +487,7 @@ fn registers_and_exports() {
     crate::register(&mut r);
     crate::register_assets(&mut Default::default());
     let doc = r.export();
-    assert_eq!(doc["methods"].as_object().unwrap().len(), 33);
+    assert_eq!(doc["methods"].as_object().unwrap().len(), 35);
 }
 
 #[tokio::test]

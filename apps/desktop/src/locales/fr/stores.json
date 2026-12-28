@@ -31,8 +31,6 @@
   "ask": "Me demander",
   "servers": "Listes de serveurs",
   "serversHint": "D'où viennent les serveurs publics que tu peux trouver.",
-  "links": "Autres sites",
-  "linksHint": "Ils n'autorisent pas les téléchargements depuis un launcher, ils s'ouvrent donc dans ton navigateur.",
   "advanced": "Avancé",
   "ownKey": "Ta propre clé CurseForge",
   "ownKeyHint": "Pas nécessaire. Avec une clé, Pumice interroge directement CurseForge au lieu d'un miroir de la communauté.",

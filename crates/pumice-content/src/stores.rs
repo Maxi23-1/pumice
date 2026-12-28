@@ -97,9 +97,9 @@ pub async fn twins(ctx: &Ctx, of: &SearchHit, except: &[String]) -> Vec<SearchHi
         }
     };
     let q = SearchQuery { text: name(&of.title), kind: of.kind, limit: 10, ..Default::default() };
-    let stores = source::active(ctx)
-        .into_iter()
-        .filter(|s| s.id() != of.provider && !except.iter().any(|e| e == s.id()) && s.info(ctx).kinds.contains(&of.kind));
+    let has = |i: source::SourceInfo| i.kinds.contains(&of.kind) && i.game.is_none();
+    let stores =
+        source::active(ctx).into_iter().filter(|s| s.id() != of.provider && !except.iter().any(|e| e == s.id()) && has(s.info(ctx)));
     let q = &q;
     let ask = |s: Arc<dyn Source>| async move {
         let hits = s.search(ctx, q).await.map(|p| p.hits).unwrap_or_default();

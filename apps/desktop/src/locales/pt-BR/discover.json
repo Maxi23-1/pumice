@@ -114,8 +114,6 @@
   "foundAbout": "até {count, one: # resultado, other: # resultados}, alguns filtros são verificados aqui",
   "notConnected": "{name} não está conectado.",
   "connect": "Conectar",
-  "lookOn": "Procurar em {name}",
-  "linkOnlyShort": "(abre o navegador)",
   "cannotFilter": "{site} não informa isto, então não foi filtrado por: {what}.",
   "siteFailed": "{site} não respondeu",
   "filter_gameVersions": "versão",
@@ -148,7 +146,6 @@
   "addNames": "Adicionar {names}",
   "includeNames": "Adicionar {names} também",
   "included": "Incluído",
-  "packNote": "Um modpack vira uma nova instância. Suas outras instâncias ficam como estão.",
   "datapackNote": "Pacotes de dados pertencem a um mundo. Depois de adicionar um aqui, ative-o para um mundo na página Mundos.",
   "pluginNote": "Plugins são para servidores como o Paper. No seu próprio jogo eles não fazem nada.",
   "ideas": "Algumas ideias",
@@ -415,7 +412,5 @@
   "versionsFrom": "{count, one: # versão, other: # versões}",
   "everyVersion": "Qualquer versão",
   "noSourceHint": "O Pumice não tem uma loja para isto. Você pode procurar no navegador e trazer o arquivo para o Pumice.",
-  "fit_rust": "Tem os próprios mods",
-  "rustMods": "{name} usa os mods da Rust Edition",
-  "rustModsHint": "Os mods do Modrinth e do CurseForge são feitos para a Java Edition e não funcionam nela. A Rust Edition tem a própria lista."
+  "fit_rust": "Tem os próprios mods"
 }

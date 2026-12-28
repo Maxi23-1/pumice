@@ -78,11 +78,11 @@ impl Source for Fake {
             website: String::new(),
             status: SourceStatus::Ready,
             kinds: vec![],
-            search_url: String::new(),
             reason: None,
             enabled: true,
             own_key: None,
             plugin: false,
+            game: None,
         }
     }
     fn download_hosts(&self) -> Vec<String> {

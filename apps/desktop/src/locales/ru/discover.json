@@ -114,8 +114,6 @@
   "foundAbout": "до {count, one: # результата, few: # результатов, many: # результатов, other: # результата}, часть фильтров проверяется здесь",
   "notConnected": "{name} не подключён.",
   "connect": "Подключить",
-  "lookOn": "Искать на {name}",
-  "linkOnlyShort": "(откроется в браузере)",
   "cannotFilter": "{site} не сообщает этого, поэтому фильтр не сработал: {what}.",
   "siteFailed": "{site} не отвечает",
   "filter_gameVersions": "версия",
@@ -148,7 +146,6 @@
   "addNames": "Добавить {names}",
   "includeNames": "Добавить и {names}",
   "included": "Добавим",
-  "packNote": "Модпак станет новой сборкой. Остальные сборки не изменятся.",
   "datapackNote": "Наборы данных относятся к миру. Добавь набор здесь, а затем включи его для мира на странице «Миры».",
   "pluginNote": "Плагины нужны серверам, например Paper. В твоей собственной игре они ничего не делают.",
   "ideas": "Несколько идей",
@@ -415,7 +412,5 @@
   "versionsFrom": "{count, one: # версия, few: # версии, many: # версий, other: # версии}",
   "everyVersion": "Любая версия",
   "noSourceHint": "У Pumice нет сайта, где это можно скачать. Поищи в браузере и перенеси файл в Pumice.",
-  "fit_rust": "Там свои моды",
-  "rustMods": "{name} использует моды Rust Edition",
-  "rustModsHint": "Моды с Modrinth и CurseForge сделаны для Java Edition и здесь не работают. У Rust Edition есть свой список."
+  "fit_rust": "Там свои моды"
 }

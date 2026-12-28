@@ -6,7 +6,7 @@ import { navigate } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { Button, Callout } from "../../ui/kit";
 import { add, packWorld } from "./install";
-import { type Kind, modLoaders, ownMods } from "./model";
+import { type Kind, modLoaders } from "./model";
 
 /** Things worth knowing before choosing: a missing mod loader, a missing shader mod. */
 export function Notes(props: { kind: Kind; instance: string | undefined }) {
@@ -16,22 +16,6 @@ export function Notes(props: { kind: Kind; instance: string | undefined }) {
   });
   return (
     <Switch>
-      <Match when={ownMods(i(), props.kind)}>
-        <div class="disc-note">
-          <Callout
-            tone="accent"
-            icon="blocks"
-            title={t("discover.rustMods", { name: i()!.name })}
-            actions={
-              <Button size="s" tone="primary" icon="compass" onClick={() => navigate(`/instance/${encodeURIComponent(i()!.id)}/mods/browse`)}>
-                {t("rust.browse")}
-              </Button>
-            }
-          >
-            {t("discover.rustModsHint")}
-          </Callout>
-        </div>
-      </Match>
       <Match when={props.kind === "mod" && i() && !modLoaders(i()!).length}>
         <div class="disc-note">
           <Callout
@@ -75,8 +59,8 @@ export function Notes(props: { kind: Kind; instance: string | undefined }) {
           );
         }}
       </Match>
-      <Match when={props.kind === "modpack" && i()}>
-        <p class="disc-note muted">{t("discover.packNote")}</p>
+      <Match when={props.kind === "shaderpack" && i()?.game === "horizon"}>
+        <p class="disc-note muted">{t("discover.rustShaders")}</p>
       </Match>
       <Match when={props.kind === "datapack" && i() && !packWorld(i()!.id)}>
         <p class="disc-note muted">{t("discover.datapackNote")}</p>

@@ -1,12 +1,11 @@
 // What the pages of a Rust Edition instance can do, in one place.
-import { createSignal } from "solid-js";
 import { ApiError, call } from "../../../api/client";
-import type { HorizonContent, HorizonHit, HorizonKind, HorizonMod } from "../../../api/types";
+import type { HorizonContent, HorizonKind, HorizonMod } from "../../../api/types";
 import { openExternal } from "../../../lib/files";
 import { t } from "../../../lib/i18n";
 import { navigate } from "../../../lib/router";
 import { runTask, waitTask } from "../../../lib/state";
-import { confirm, type IconName, toast, toastError } from "../../../ui/kit";
+import { confirm, type IconName, toast } from "../../../ui/kit";
 import type { InstData } from "../data";
 import { reportUrl } from "./report";
 
@@ -27,38 +26,26 @@ export const dayOf = (day: string) => {
   return new Date(y!, m! - 1, d, 12).getTime();
 };
 
+/** An instance, and what is known about its mods where that is at hand. */
+export interface Where {
+  id: string;
+  rust?: InstData["rust"];
+}
+
 /** Said once, before the first mod that can do anything a program can. */
-async function trust(d: InstData): Promise<boolean> {
-  const now = d.rust() ?? (await call("horizon.mods", { instance: d.id }));
+async function trust(d: Where): Promise<boolean> {
+  const now = d.rust?.() ?? (await call("horizon.mods", { instance: d.id }));
   if (now.trusted) return true;
   const yes = await confirm({ title: t("rust.trustTitle"), body: t("rust.trustBody"), confirm: t("rust.trustYes"), icon: "shield-alert" });
   if (yes) {
     await call("horizon.trust", { trusted: true });
-    d.rust.set({ ...now, trusted: true });
+    d.rust?.set({ ...now, trusted: true });
   }
   return yes;
 }
 
-const [adding, setAdding] = createSignal<ReadonlySet<string>>(new Set());
-const key = (instance: string, id: string) => `${instance}/${id}`;
-/** Whether something of the catalogue is on its way into an instance. */
-export const isAdding = (instance: string, id: string) => adding().has(key(instance, id));
-
-async function during<T>(instance: string, id: string, work: () => Promise<T>): Promise<T | undefined> {
-  const k = key(instance, id);
-  if (adding().has(k)) return;
-  setAdding((s) => new Set(s).add(k));
-  try {
-    return await work();
-  } catch (e) {
-    if (!(e instanceof ApiError && e.code === "cancelled")) toastError(e);
-  } finally {
-    setAdding((s) => new Set([...s].filter((x) => x !== k)));
-  }
-}
-
 /** Something it needs can have full access although it has not. The core refuses that until it was agreed. */
-async function trusting(d: InstData, work: () => Promise<HorizonContent>): Promise<HorizonContent | undefined> {
+async function trusting(d: Where, work: () => Promise<HorizonContent>): Promise<HorizonContent | undefined> {
   try {
     return await work();
   } catch (e) {
@@ -67,24 +54,30 @@ async function trusting(d: InstData, work: () => Promise<HorizonContent>): Promi
   }
 }
 
-export const add = (d: InstData, h: Pick<HorizonHit, "id" | "name" | "fullAccess">) =>
-  during(d.id, h.id, async () => {
-    if (h.fullAccess && !(await trust(d))) return;
-    const now = await trusting(d, () => runTask("horizon.add", { instance: d.id, ids: [h.id] }));
-    if (!now) return;
-    d.rust.set(now);
-    const bad = now.items.find((m) => m.id === h.id && m.state === "failed");
-    if (bad) toast({ tone: "danger", title: t("rust.addedButFailed", { name: h.name }), action: { label: t("rust.see"), run: () => navigate(d.at("mods")) } });
-    else toast({ tone: "ok", title: t("rust.added", { name: h.name }) });
+/** Put something of the catalogue in an instance, or bring it up to date. False when people changed their mind. */
+export async function add(d: Where, id: string, started: (task: string) => void): Promise<boolean> {
+  const [p, have] = await Promise.all([call("horizon.project", { id, instance: d.id }), call("horizon.mods", { instance: d.id })]);
+  if (p.fullAccess && !(await trust(d))) return false;
+  const old = have.items.some((m) => m.id === id);
+  const now = await trusting(d, async () => {
+    const task = await (old ? call("horizon.updateMods", { instance: d.id, ids: [id] }) : call("horizon.add", { instance: d.id, ids: [id] }));
+    started(task.id);
+    return (await waitTask(task)).result as HorizonContent;
   });
+  if (!now) return false;
+  const mods = `/instance/${encodeURIComponent(d.id)}/mods`;
+  if (now.items.some((m) => m.id === id && m.state === "failed")) toast({ tone: "danger", title: t("rust.addedButFailed", { name: p.name }), action: { label: t("rust.see"), run: () => navigate(mods) } });
+  else toast({ tone: "ok", title: t("rust.added", { name: p.name }), action: { label: t("rust.see"), run: () => navigate(mods) } });
+  return true;
+}
 
-export const createPack = (h: Pick<HorizonHit, "id" | "name">) =>
-  during("", h.id, async () => {
-    const task = await call("horizon.createFromPack", { id: h.id });
-    if (task.subject) navigate(`/instance/${encodeURIComponent(task.subject)}`);
-    await waitTask(task);
-    toast({ tone: "ok", title: t("rust.packReady", { name: h.name }) });
-  });
+export async function createPack(id: string, name: string, started: (task: string) => void) {
+  const task = await call("horizon.createFromPack", { id });
+  started(task.id);
+  if (task.subject) navigate(`/instance/${encodeURIComponent(task.subject)}`);
+  await waitTask(task);
+  toast({ tone: "ok", title: t("rust.packReady", { name }) });
+}
 
 export async function update(d: InstData, ids: string[] = []) {
   const now = await trusting(d, () => runTask("horizon.updateMods", { instance: d.id, ids }));
@@ -96,15 +89,21 @@ export async function rebuild(d: InstData) {
   d.rust.set(await runTask("horizon.rebuild", { instance: d.id }));
 }
 
-export async function toggle(d: InstData, m: HorizonMod, enabled: boolean) {
+export async function toggle(d: Where, m: HorizonMod, enabled: boolean) {
   if (enabled && m.fullAccess && !(await trust(d))) return;
-  d.rust.set(await call("horizon.toggle", { instance: d.id, file: m.file, enabled }));
+  d.rust?.set(await call("horizon.toggle", { instance: d.id, file: m.file, enabled }));
 }
 
-export async function remove(d: InstData, m: HorizonMod) {
+export async function remove(d: Where, m: HorizonMod) {
   const yes = await confirm({ title: t("rust.removeTitle", { name: m.name }), body: t("rust.removeBody"), confirm: t("common.remove"), tone: "danger", icon: "trash-2" });
-  if (yes) d.rust.set(await runTask("horizon.remove", { instance: d.id, file: m.file }));
+  if (!yes) return;
+  const now = await runTask("horizon.remove", { instance: d.id, file: m.file });
+  d.rust?.set(now);
 }
+
+/** Where to look for more: the same place as for every other instance. */
+export const browse = (id: string) => navigate(`/discover?instance=${encodeURIComponent(id)}`);
+export const aboutMod = (instance: string, id: string) => navigate(`/project/horizon/${encodeURIComponent(id)}?instance=${encodeURIComponent(instance)}`);
 
 export const report = (m: HorizonMod, build: string) => {
   const url = reportUrl(m, build);

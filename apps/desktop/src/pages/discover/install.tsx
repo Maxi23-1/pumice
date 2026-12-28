@@ -2,8 +2,8 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
-import { call, callRaw } from "../../api/client";
-import type { ContentEntry, ContentItem, ContentKind, InstallItem, InstallPlan, Instance, OptionalStep, PlanProblem, SearchHit, ShaderSupport, TaskInfo, Version } from "../../api/types";
+import { ApiError, call, callRaw } from "../../api/client";
+import type { ContentEntry, ContentKind, HorizonMod, InstallItem, InstallPlan, Instance, OptionalStep, PlanProblem, SearchHit, ShaderSupport, TaskInfo, Version, WorldInfo } from "../../api/types";
 import { openExternal } from "../../lib/files";
 import { bytes, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
@@ -13,9 +13,10 @@ import { openCreate } from "../../shell/create";
 import { editionName, loaderName } from "../../shell/loaders";
 import { InstanceIcon, RemoteIcon } from "../../ui/art";
 import { PlanNotes, planTells } from "../instance/compat/PlanNotes";
-import { Badge, Button, Callout, Checkbox, Dialog, ErrorNote, Icon, Popover, SearchField, Skeleton, Spinner, toast, toastError } from "../../ui/kit";
+import * as rust from "../instance/rust/model";
+import { Badge, Button, Callout, Checkbox, confirm, Dialog, ErrorNote, Icon, Popover, SearchField, Skeleton, Spinner, toast, toastError } from "../../ui/kit";
 import { ByHandHost, askByHand } from "./ByHand";
-import { type Fit, fits, goesInside, keyOf } from "./model";
+import { type Fit, fits, goesInside, keyOf, RUST } from "./model";
 import { fromStore, preparedPlan, StoreHost } from "./stores";
 import { StoreMark, storeName } from "./store-mark";
 
@@ -39,19 +40,40 @@ export const packWorld = (instance: string | undefined) => (instance && query().
 
 // ---- what is there already -----------------------------------------------------------------
 
-export type Lookup = (h: { provider: string; projectId: string; slug?: string; alsoOn?: { provider: string; projectId: string }[] }) => ContentItem | undefined;
+/** Something that is in an instance: a file, something of Rust Edition, or a map with its worlds. */
+export interface Have {
+  entry: Pick<ContentEntry, "path" | "name" | "version" | "enabled">;
+  versionId?: string;
+  rust?: HorizonMod;
+  worlds?: string[];
+}
+export type Lookup = (h: { provider: string; projectId: string; slug?: string; alsoOn?: { provider: string; projectId: string }[] }) => Have | undefined;
 
-/** The files of an instance, by where they came from. Follows every change. */
+/** What an instance has, by where it came from. Follows every change. */
 export function useInstalled(instance: () => string | undefined): { find: Lookup; loaded: () => boolean } {
   const list = useQuery("content.list", () => (instance() ? { instance: instance()! } : undefined), {
     on: (e) => e.type === "contentChanged" && e.instance === instance(),
   });
+  const own = useQuery("horizon.mods", () => (instanceById(instance())?.game === "horizon" ? { instance: instance()! } : undefined), {
+    on: (e) => e.type === "contentChanged" && e.instance === instance(),
+  });
+  const maps = useQuery("content.maps", () => (instance() ? { instance: instance()! } : undefined), {
+    on: (e) => e.type === "worldsChanged" && e.instance === instance(),
+  });
   const index = createMemo(() => {
-    const map = new Map<string, ContentItem>();
+    const map = new Map<string, Have>();
     if (!instance()) return map;
-    for (const i of list() ?? []) {
-      if (i.entry.origin) map.set(keyOf(i.entry.origin), i);
-      else for (const id of i.entry.modIds ?? []) map.set(`id:${id.toLowerCase().replace(/[^a-z0-9]/g, "")}`, i);
+    const isRust = instanceById(instance())?.game === "horizon";
+    const files = new Map((isRust ? (own()?.items ?? []) : []).map((m) => [m.file, m]));
+    for (const m of files.values()) map.set(`${RUST}:${m.id}`, { entry: { path: m.file, name: m.name, version: m.version, enabled: m.enabled }, rust: m });
+    for (const m of maps() ?? []) map.set(keyOf(m), { entry: { path: m.folders[0]!, name: m.folders.join(", "), version: "", enabled: true }, versionId: m.versionId, worlds: m.folders });
+    for (const file of list() ?? []) {
+      // Whether it is on is written somewhere else in Rust Edition.
+      const m = files.get(file.entry.path);
+      const i = m ? { entry: { ...file.entry, enabled: m.enabled }, rust: m } : file;
+      if (m && !file.entry.origin) continue;
+      if (file.entry.origin) map.set(keyOf(file.entry.origin), i);
+      else for (const id of file.entry.modIds ?? []) map.set(`id:${id.toLowerCase().replace(/[^a-z0-9]/g, "")}`, i);
     }
     return map;
   });
@@ -114,6 +136,9 @@ async function carryOut(instance: string, items: Item[], force: boolean): Promis
     started(task!.id);
     const out = (await waitTask(task as TaskInfo)).result as Outcome;
     const packs = world ? out.installed.filter((e) => e.kind === "datapack") : [];
+    // Its files do nothing in Rust Edition until they are switched on.
+    if (instanceById(instance)?.game === "horizon")
+      for (const e of out.installed) if (e.kind === "shaderpack" || e.kind === "resourcepack") await call("horizon.toggle", { instance, file: e.path, enabled: true });
     for (const e of packs) await call("worlds.addDatapack", { instance, world: world!, source: e.path });
     return packs.length ? { ...out, world, packs: packs.map((e) => `file/${e.path.split("/").at(-1)}`) } : out;
   });
@@ -148,6 +173,8 @@ function announce(instance: string, out: Outcome) {
 export async function add(instance: string | undefined, items: Item[], opts: { review?: boolean; done?: () => void } = {}) {
   if (!instance) return void setAsk({ items, done: opts.done });
   try {
+    if (items.length === 1 && items[0]!.kind === "world") return void ((await addMap(instance, items[0]!)) && opts.done?.());
+    if (items.length === 1 && items[0]!.provider === RUST) return void ((await during(instance, items, (started) => rust.add({ id: instance }, items[0]!.projectId, started))) && opts.done?.());
     if (items.length === 1) {
       const one = await during(instance, items, () => fromStore(items[0]!, instance));
       if (!one) return;
@@ -165,9 +192,67 @@ export async function add(instance: string | undefined, items: Item[], opts: { r
   }
 }
 
-export async function removeFrom(instance: string, item: ContentItem) {
+/** Download a map and unpack it as a world. False when people changed their mind. */
+async function addMap(instance: string, item: Item): Promise<boolean> {
+  const name = instanceById(instance)?.name ?? "";
+  let [force, byHand] = [false, false];
+  for (;;) {
+    try {
+      const worlds = await during(instance, [item], async (started) => {
+        const task = await call("content.installWorld", { instance, provider: item.provider, projectId: item.projectId, versionId: item.versionId ?? null, force, byHand });
+        started(task.id);
+        return (await waitTask(task)).result as WorldInfo[];
+      });
+      toast({
+        tone: "ok",
+        title: t("discover.mapAdded", { name: item.title, instance: name }),
+        body: worlds.length > 1 ? t("discover.mapWorlds", { count: worlds.length }) : undefined,
+        action: { label: t("discover.mapSee"), run: () => navigate(`/instance/${encodeURIComponent(instance)}/worlds`) },
+      });
+      return true;
+    } catch (e) {
+      const { key, details } = e instanceof ApiError ? e : { key: undefined, details: undefined };
+      const said = (details ?? {}) as { minecraft?: string; url?: string };
+      if (key === "error.content.newerWorld" && !force) {
+        const yes = await confirm({
+          title: t("discover.mapNewer", { version: said.minecraft ?? "?" }),
+          body: t("discover.mapNewerHint", { instance: name, version: instanceById(instance)?.mcVersion ?? "" }),
+          confirm: t("discover.addAnyway"),
+          tone: "danger",
+          icon: "triangle-alert",
+        });
+        if (!yes) return false;
+        force = true;
+      } else if (key === "error.content.blocked" && !byHand && said.url) {
+        const yes = await confirm({ title: t("discover.mapByHand", { name: item.title }), body: t("discover.mapByHandHint"), confirm: t("stores.inBrowser"), icon: "external-link" });
+        if (!yes) return false;
+        void openExternal(said.url);
+        byHand = true;
+      } else if (key === undefined && (e as { code?: string }).code === "cancelled") return false;
+      else throw e;
+    }
+  }
+}
+
+export async function toggleIn(instance: string, item: Have) {
+  const enabled = !item.entry.enabled;
+  try {
+    if (item.rust) await rust.toggle({ id: instance }, item.rust, enabled);
+    else await call("content.toggle", { instance, paths: [item.entry.path], enabled });
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+export async function removeFrom(instance: string, item: Have) {
   const { entry } = item;
   try {
+    if (item.rust) return await rust.remove({ id: instance }, item.rust);
+    if (item.worlds) {
+      const yes = await confirm({ title: t("discover.mapRemove", { count: item.worlds.length, name: entry.name }), body: t("discover.mapRemoveHint"), confirm: t("common.remove"), tone: "danger", icon: "trash-2" });
+      if (yes) for (const world of item.worlds) await call("worlds.delete", { instance, world });
+      return;
+    }
     const r = await call("content.remove", { instance, paths: [entry.path] });
     toast({
       tone: "ok",
@@ -188,6 +273,7 @@ const bestPack = (list: Version[]) => list.find((v) => v.channel === "release") 
 
 export async function createFromPack(pack: Item) {
   try {
+    if (pack.provider === RUST) return await during("", [pack], (started) => rust.createPack(pack.projectId, pack.title, started));
     const chosen = await during("", [pack], () => fromStore(pack));
     if (!chosen) return;
     pack = chosen;
@@ -643,7 +729,7 @@ export const inBasket = (h: { provider: string; projectId: string }) => basket()
 export const toggleBasket = (h: Item) => setBasket((l) => (inBasket(h) ? l.filter((b) => keyOf(b) !== keyOf(h)) : [...l, h]));
 export const addToBasket = (items: Item[]) => setBasket((l) => [...l, ...items.filter((h) => !l.some((b) => keyOf(b) === keyOf(h)))]);
 export const clearBasket = () => setBasket([]);
-export const canBasket = (h: Pick<SearchHit, "kind" | "downloadable">) => goesInside(h.kind) && h.downloadable;
+export const canBasket = (h: Pick<SearchHit, "kind" | "downloadable" | "provider">) => goesInside(h.kind) && h.kind !== "world" && h.provider !== RUST && h.downloadable;
 
 /** Floats over the bottom of the page while something is chosen. */
 export function BasketBar(props: { instance: string | undefined }) {

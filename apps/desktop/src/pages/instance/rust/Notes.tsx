@@ -6,7 +6,7 @@ import { navigate } from "../../../lib/router";
 import { gameOf, taskFor } from "../../../lib/state";
 import { Button, Callout, Icon } from "../../../ui/kit";
 import { useInst } from "../data";
-import { failed, updatable, update } from "./model";
+import { browse, failed, updatable, update } from "./model";
 import { buildName } from "./Version";
 
 /** Problems first, then news, then what to try. */
@@ -60,7 +60,7 @@ export function Attention() {
             <b>{t("rust.emptyTitle")}</b>
             <div class="muted">{t("rust.emptyBody")}</div>
           </div>
-          <Button tone="soft" icon="compass" onClick={() => navigate(d.at("mods/browse"))}>
+          <Button tone="soft" icon="compass" onClick={() => browse(d.id)}>
             {t("rust.browse")}
           </Button>
         </div>

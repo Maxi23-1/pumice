@@ -30,7 +30,7 @@ pub async fn start(ctx: &Ctx, inst: &Arc<Instance>, req: &LaunchRequest, account
         Some(a) => a,
         None => pumice_accounts::for_launch(ctx, wanted.as_deref()).await?,
     };
-    let own = owner(&account)?;
+    let own = owner(&account);
     s.set_account(ctx, &account);
     let (choice, record) = ready(ctx, inst, own, s).await?;
     let build = choice.build.clone().ctx("The installation did not finish")?;
@@ -46,8 +46,11 @@ pub async fn start(ctx: &Ctx, inst: &Arc<Instance>, req: &LaunchRequest, account
     let mut cmd = std::process::Command::new(program(ctx, &choice, &build, &game_dir)?);
     cmd.args(args).current_dir(&game_dir);
     tool::quiet(&mut cmd);
+    if session.is_none() {
+        cmd.env("HORIZON_PLAYER_NAME", &account.name);
+    }
     let priority = inst.overrides.high_priority.unwrap_or(ctx.settings.get().game.high_priority);
-    crate::launch::run(ctx, s, cmd, Extra { input: Some(session), priority, rust: true, ..Extra::default() }).await
+    crate::launch::run(ctx, s, cmd, Extra { input: session, priority, rust: true, ..Extra::default() }).await
 }
 
 /// The game with the compiled mods, or the plain one when none of them is switched on.
@@ -180,7 +183,9 @@ async fn protect_worlds(ctx: &Ctx, inst: &Instance, game: &Path) -> Result<()> {
 }
 
 /// Arguments, and the session that goes to standard input. Only options the build knows are passed.
-fn command(ctx: &Ctx, inst: &Instance, id: &str, b: &Record, req: &LaunchRequest, a: &LaunchAccount) -> (Vec<String>, Vec<u8>) {
+/// An offline account has no session: the game then plays under the name it finds in its environment,
+/// with the same id as in the Java Edition, so worlds keep the player.
+fn command(ctx: &Ctx, inst: &Instance, id: &str, b: &Record, req: &LaunchRequest, a: &LaunchAccount) -> (Vec<String>, Option<Vec<u8>>) {
     let show = |p: PathBuf| p.to_string_lossy().into_owned();
     let g = &ctx.settings.get().game;
     let o = &inst.overrides;
@@ -206,12 +211,15 @@ fn command(ctx: &Ctx, inst: &Instance, id: &str, b: &Record, req: &LaunchRequest
         Some(QuickPlay::Server { address }) => add("--quickPlayMultiplayer", Some(address.clone())),
         _ => {}
     }
+    if a.user_type != "msa" {
+        return (out, None);
+    }
     add("--session-stdin", None);
     let mut session = json!({ "name": a.name, "uuid": a.uuid, "access_token": a.access_token, "user_type": "msa" });
     if !a.xuid.is_empty() {
         session["xuid"] = json!(a.xuid);
     }
-    (out, session.to_string().into_bytes())
+    (out, Some(session.to_string().into_bytes()))
 }
 
 #[cfg(test)]
@@ -230,7 +238,7 @@ mod tests {
                 .into(),
             ..Default::default()
         };
-        let a = LaunchAccount {
+        let mut a = LaunchAccount {
             id: "1".into(),
             name: "Alex".into(),
             uuid: "069a79f4".into(),
@@ -245,8 +253,12 @@ mod tests {
         assert!(!args.iter().any(|a| a.contains("SECRET") || a == "--home"));
         assert_eq!(args.last().unwrap(), "--session-stdin");
         assert!(args.windows(2).any(|w| w == ["--quickPlaySingleplayer", "W"]));
-        let v: Value = serde_json::from_slice(&session).unwrap();
+        let v: Value = serde_json::from_slice(&session.unwrap()).unwrap();
         assert_eq!((v["access_token"].as_str(), v["xuid"].as_str()), (Some("SECRET"), Some("2535")));
+
+        a.user_type = "legacy".into();
+        let (args, session) = command(&ctx, &inst, "nightly-2026-12-25-0342a42", &b, &req, &a);
+        assert!(session.is_none() && !args.iter().any(|a| a == "--session-stdin"), "an offline account has nothing to hand over");
     }
 
     #[test]

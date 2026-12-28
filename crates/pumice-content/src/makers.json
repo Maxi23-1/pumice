@@ -1,0 +1,174 @@
+{
+  "github": [
+    {
+      "id": "fetchr",
+      "title": "Fetchr (Minecraft Bingo)",
+      "author": "NeunEinser",
+      "summary": "A bingo of 25 items to collect in a survival world, alone or in teams. Every card is another race.",
+      "categories": ["game-map", "survival"],
+      "created": "2020-06-02",
+      "license": "MIT",
+      "repo": "NeunEinser/bingo",
+      "readme": "develop/README.md",
+      "files": [
+        { "start": "Fetchr-", "end": "-26.x.zip", "minecraft": "26.1" },
+        { "start": "Fetchr-", "end": ".zip", "minecraft": "1.21", "not": ["datapack", "resourcepack", "26.x"] }
+      ],
+      "pictures": ["images/lobby_card.png", "images/bingo_card_multiplayer.png", "images/hud.png"]
+    },
+    {
+      "id": "the-sky-blessing",
+      "title": "TheSkyBlessing",
+      "author": "ProjectTSB",
+      "summary": "A big action adventure on islands in the sky, with its own weapons, magic and bosses. The texts are in Japanese.",
+      "categories": ["adventure"],
+      "created": "2020-08-16",
+      "license": "CC0-1.0",
+      "repo": "ProjectTSB/TheSkyBlessing",
+      "files": [{ "start": "TheSkyBlessing", "end": ".zip", "minecraft": "1.20.4" }],
+      "skip": ["afd"]
+    },
+    {
+      "id": "floating-away",
+      "title": "Floating Away",
+      "author": "SimonDMC",
+      "summary": "Puzzles and a story with voices about a company that makes things float. About an hour, for one to four players.",
+      "categories": ["puzzle", "adventure"],
+      "created": "2024-02-03",
+      "license": "MIT",
+      "repo": "SimonDMC/Floating-Away",
+      "readme": "main/README.md",
+      "files": [{ "start": "Floating-Away", "end": ".zip", "minecraft": "1.20.4" }]
+    },
+    {
+      "id": "placeholder",
+      "title": "Placeholder",
+      "author": "SimonDMC",
+      "summary": "A puzzle map in a building site that is not finished, where the mistakes are the way out. Two hours, for one to four players.",
+      "categories": ["puzzle"],
+      "created": "2022-04-20",
+      "license": "MIT",
+      "repo": "SimonDMC/Placeholder",
+      "readme": "main/README.md",
+      "files": [{ "start": "Placeholder", "end": ".zip", "minecraft": "1.20.1" }],
+      "pictures": ["https://simondmc.com/media/imgs/logos/placeholder.webp"]
+    },
+    {
+      "id": "shulker-rush",
+      "title": "Shulker Rush II",
+      "author": "MineMakers",
+      "summary": "Teams buy tools and weapons with the souls of their enemies, and try to kill the shulker of the others.",
+      "categories": ["game-map"],
+      "created": "2022-02-12",
+      "license": "GPL-3.0",
+      "repo": "minemakers/shulker-rush",
+      "readme": "master/README.md",
+      "files": [{ "start": "shulker-rush", "end": ".zip", "minecraft": "26.4", "not": ["realms"] }]
+    },
+    {
+      "id": "makers-wars",
+      "title": "Makers Wars II",
+      "author": "MineMakers",
+      "summary": "Sky wars with kits, teams and a wilder mode where strange things happen to everybody.",
+      "categories": ["game-map"],
+      "created": "2022-09-02",
+      "license": "GPL-3.0",
+      "repo": "minemakers/makers-wars",
+      "readme": "master/README.md",
+      "files": [{ "start": "makers-wars", "end": ".zip", "minecraft": "26.4", "not": ["realms"] }]
+    },
+    {
+      "id": "jumpr",
+      "title": "Jumpr",
+      "author": "LluísJM",
+      "summary": "Race to the finish, then build obstacles so that only you can reach it. For a group of friends.",
+      "categories": ["game-map", "parkour"],
+      "created": "2026-04-28",
+      "license": "MIT",
+      "repo": "LluisJM/jumpr",
+      "readme": "main/README.md",
+      "files": [{ "start": "jumpr-world", "end": ".zip", "minecraft": "26.2" }]
+    },
+    {
+      "id": "waterdrop-trainer",
+      "title": "Waterdrop Trainer",
+      "author": "Vovan-VE",
+      "summary": "Learn to save yourself from any fall with a bucket of water, level by level or at random.",
+      "categories": ["parkour", "game-map"],
+      "created": "2020-10-02",
+      "license": "MIT",
+      "repo": "Vovan-VE/mcmap-waterdrop-trainer",
+      "readme": "master/README.md",
+      "files": [{ "start": "Waterdrop", "end": ".zip", "minecraft": "1.16.1" }],
+      "pictures": ["_images/poster.png", "_images/screens/00.spawn.png", "_images/screens/10.controls.png", "_images/screens/20.pit.png"]
+    }
+  ],
+  "hielkemaps": [
+    {
+      "id": "parkour-spiral",
+      "title": "Parkour Spiral",
+      "summary": "A massive spiral tower to climb from the bottom to the top, with a new theme on every level.",
+      "created": "2020-03-17"
+    },
+    {
+      "id": "parkour-spiral-2",
+      "title": "Parkour Spiral 2",
+      "summary": "Start in the Nether and climb the spiral to the top. There are many shortcuts to find.",
+      "created": "2020-11-24"
+    },
+    {
+      "id": "parkour-spiral-3",
+      "title": "Parkour Spiral 3",
+      "summary": "More than twice the size of the first spiral, with snake parkour and 10 Easter eggs.",
+      "created": "2022-01-03"
+    },
+    {
+      "id": "parkour-volcano",
+      "title": "Parkour Volcano",
+      "summary": "Get out of an active volcano while the lava rises below you, with ziplines and fires to outrun.",
+      "created": "2024-04-20"
+    },
+    {
+      "id": "parkour-pyramid",
+      "title": "Parkour Pyramid",
+      "summary": "One giant pyramid with 100 levels, each with its own theme.",
+      "created": "2020-08-25"
+    },
+    {
+      "id": "parkour-town",
+      "title": "Parkour Town",
+      "summary": "A town with thousands of ways to the top. Find coins, buy powers and look for the fastest one.",
+      "created": "2022-12-21"
+    },
+    {
+      "id": "dimension-parkour",
+      "title": "Dimension Parkour",
+      "summary": "An easy parkour through the three dimensions, with the Ender Dragon at the end.",
+      "created": "2020-01-29"
+    },
+    {
+      "id": "parkour-egg",
+      "title": "Parkour Egg",
+      "summary": "Climb a colourful egg to the top and find the 10 Easter eggs hidden in it.",
+      "created": "2023-04-18"
+    },
+    {
+      "id": "parkour-paradise",
+      "title": "Parkour Paradise",
+      "summary": "100 small levels, easy at first and harder with every room.",
+      "created": "2020-02-10"
+    },
+    {
+      "id": "parkour-paradise-2",
+      "title": "Parkour Paradise 2",
+      "summary": "100 new levels in bigger rooms than those of the first one.",
+      "created": "2020-06-02"
+    },
+    {
+      "id": "parkour-paradise-3",
+      "title": "Parkour Paradise 3",
+      "summary": "100 levels with rising lava, snakes and the biggest rooms of the series.",
+      "created": "2021-07-27"
+    }
+  ]
+}

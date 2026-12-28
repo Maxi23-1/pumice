@@ -15,8 +15,7 @@ const CONSOLE = "https://console.curseforge.com/";
 export function SourcesGroup() {
   const list = useQuery("sources.list", () => ({}), { on: ["settingsChanged"] });
   const servers = useQuery("serverlist.sources", () => ({}), { on: ["settingsChanged"] });
-  const stores = () => (list() ?? []).filter((s) => s.status !== "linkOut");
-  const links = () => (list() ?? []).filter((s) => s.status === "linkOut");
+  const stores = () => list() ?? [];
   const on = () => stores().filter((s) => s.enabled);
   const curseforge = () => list()?.find((s) => s.id === "curseforge");
   const [open, setOpen] = createSignal(false);
@@ -52,7 +51,7 @@ export function SourcesGroup() {
           )}
         </For>
         <Setting title={t("stores.prefer")} hint={t("stores.preferHint")}>
-          <Select value={contentSettings().store} label={t("stores.prefer")} onChange={(v) => void setContentSettings({ store: v })} options={[{ value: "", label: t("stores.ask") }, ...on().map((s) => ({ value: s.id, label: s.name }))]} />
+          <Select value={contentSettings().store} label={t("stores.prefer")} onChange={(v) => void setContentSettings({ store: v })} options={[{ value: "", label: t("stores.ask") }, ...on().filter((s) => !s.game).map((s) => ({ value: s.id, label: s.name }))]} />
         </Setting>
       </Group>
       <Group title={t("stores.servers")} hint={t("stores.serversHint")}>
@@ -71,19 +70,6 @@ export function SourcesGroup() {
           )}
         </For>
       </Group>
-      <Show when={links().length}>
-        <Group title={t("stores.links")} hint={t("stores.linksHint")} bare>
-          <div class="row wrap gap-s">
-            <For each={links()}>
-              {(s) => (
-                <Button size="s" iconEnd="external-link" onClick={() => openExternal(s.website)}>
-                  {s.name}
-                </Button>
-              )}
-            </For>
-          </div>
-        </Group>
-      </Show>
       <Show when={curseforge()}>
         {(s) => (
           <section class="set-group">

@@ -31,8 +31,6 @@
   "ask": "每次询问我",
   "servers": "服务器列表",
   "serversHint": "你能找到的公开服务器的来源。",
-  "links": "其他网站",
-  "linksHint": "它们不允许从启动器下载，因此会在浏览器中打开。",
   "advanced": "高级",
   "ownKey": "你自己的 CurseForge 密钥",
   "ownKeyHint": "非必需。有了密钥后，Pumice 会直接向 CurseForge 请求，而不是通过社区镜像。",

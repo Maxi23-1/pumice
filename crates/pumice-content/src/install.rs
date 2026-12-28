@@ -412,17 +412,16 @@ fn kind_for(meta: &ModFile, item: Option<&Item>, loader: Option<&str>) -> Conten
 
 /// Rust Edition ignores Java mods without a word, so nobody may add one and wonder.
 pub(crate) fn runs_here(inst: &Instance, kind: ContentKind, name: &str) -> Result<()> {
-    if inst.game != GameKind::Horizon || !matches!(kind, ContentKind::Mod | ContentKind::Plugin | ContentKind::Shaderpack) {
+    let native = [".hmod", ".hshader"].iter().any(|x| name.to_ascii_lowercase().ends_with(x));
+    if inst.game != GameKind::Horizon || !native && !matches!(kind, ContentKind::Mod | ContentKind::Plugin) {
         return Ok(());
     }
-    let e = if name.to_ascii_lowercase().ends_with(".hmod") {
+    let e = if native {
         Error::unsupported("Mods for Rust Edition come from its own catalogue, which checks them")
-    } else if kind == ContentKind::Shaderpack {
-        Error::unsupported(format!("{name} is a shader for the Java Edition and does not run in Rust Edition"))
     } else {
         Error::unsupported(format!("{name} is a Java mod, and those do not run in Rust Edition"))
     };
-    Err(e.hint("Rust Edition has its own. Look in the Mods tab of the instance."))
+    Err(e.hint("Rust Edition has its own. Look for them in Discover."))
 }
 
 fn wrong_door(kind: ContentKind, name: &str) -> Error {

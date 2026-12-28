@@ -16,7 +16,7 @@ const DROP = new Set("script style template noscript object embed applet form in
 const MAX_NODES = 12000;
 
 /** Sites whose pictures the core agrees to fetch: see `image_hosts` of each source. */
-const PICTURES = /^https:\/\/(cdn(-raw)?\.modrinth\.com|(media|mediafilez|edge|mediafiles)\.forgecdn\.net|hangarcdn\.papermc\.io|hangar\.papermc\.io|avatars\d?\.githubusercontent\.com)\//i;
+const PICTURES = /^https:\/\/(cdn(-raw)?\.modrinth\.com|(media|mediafilez|edge|mediafiles)\.forgecdn\.net|hangarcdn\.papermc\.io|hangar\.papermc\.io|(avatars\d?|raw)\.githubusercontent\.com|hielkemaps\.com|horizon-rust\.github\.io)\//i;
 /** Little status labels. They are drawings the core refuses on purpose, and they say nothing useful here. */
 const BADGE = /(shields\.io|badgen\.net|badge|\.svg(\?|$))/i;
 

@@ -1,5 +1,5 @@
 // What Discover searches for, and how that lives in the address of the page.
-import type { ContentKind, Instance, SearchHit, SearchParams } from "../../api/types";
+import type { ContentKind, Instance, SearchHit, SearchParams, SourceInfo } from "../../api/types";
 import { hasKey, t } from "../../lib/i18n";
 import { setUi, ui, type UiSettings } from "../../lib/state";
 import type { IconName } from "../../ui/kit";
@@ -16,8 +16,8 @@ export const KIND_ICON: Record<Kind, IconName> = {
   world: "globe",
 };
 export const asKind = (v: string | null | undefined): Kind => (KINDS.includes(v as Kind) ? (v as Kind) : "mod");
-/** Kinds that go inside an instance. A modpack becomes one, a world is downloaded by hand. */
-export const goesInside = (k: ContentKind) => k !== "modpack" && k !== "world" && k !== "plugin";
+/** Kinds that go inside an instance. A modpack becomes one, a plugin runs on a server. */
+export const goesInside = (k: ContentKind) => k !== "modpack" && k !== "plugin";
 /** Kinds people choose with their eyes. */
 export const isVisual = (k: ContentKind) => k === "shaderpack" || k === "resourcepack" || k === "modpack" || k === "world";
 
@@ -176,7 +176,7 @@ export function categoryName(id: string, fallback?: string): string {
 const LOADER_NAMES: Record<string, string> = {
   fabric: "Fabric", neoforge: "NeoForge", forge: "Forge", quilt: "Quilt", iris: "Iris", optifine: "OptiFine", canvas: "Canvas", paper: "Paper", spigot: "Spigot",
   bukkit: "Bukkit", purpur: "Purpur", folia: "Folia", velocity: "Velocity", bungeecord: "BungeeCord", waterfall: "Waterfall", sponge: "Sponge", liteloader: "LiteLoader",
-  modloader: "ModLoader", rift: "Rift", "legacy-fabric": "Legacy Fabric", babric: "Babric", ornithe: "Ornithe", geyser: "Geyser",
+  modloader: "ModLoader", rift: "Rift", "legacy-fabric": "Legacy Fabric", babric: "Babric", ornithe: "Ornithe", geyser: "Geyser", horizon: "Rust Edition",
 };
 /** Tags that every project of a kind carries and that tell nobody anything. */
 const PLAIN = new Set(["minecraft", "datapack", "mrpack"]);
@@ -202,6 +202,7 @@ export function versionRange(list: string[], short = 2): string {
 // ---- does it fit ---------------------------------------------------------------------------
 
 export function modLoaders(i: Instance): string[] {
+  if (i.game === "horizon") return [RUST];
   const k = i.loader?.kind;
   if (!k || k === "optifine") return [];
   if (k === "quilt") return ["quilt", "fabric"];
@@ -209,12 +210,24 @@ export function modLoaders(i: Instance): string[] {
   if (k === "neoforge" && i.mcVersion === "1.20.1") return ["neoforge", "forge"];
   return [k];
 }
-/** Rust Edition has mods of its own; those for Java do nothing in it. */
-export const ownMods = (i: Pick<Instance, "game"> | undefined, kind: Kind) => i?.game === "horizon" && (kind === "mod" || kind === "plugin" || kind === "shaderpack");
+/** The source of the things made for Rust Edition, and the word for them among the loaders. */
+export const RUST = "horizon";
 
-export type Fit = "yes" | "rust" | "loader" | "noLoader" | "version";
+/** Whether a source has things of a kind for an instance. The core searches by the same rule. */
+export function serves(s: Pick<SourceInfo, "kinds" | "game">, kind: Kind, i: Pick<Instance, "game"> | undefined): boolean {
+  if (!s.kinds.includes(kind)) return false;
+  if (kind === "modpack") return true;
+  const game = i?.game ?? "java";
+  return s.game ? s.game === game : game === "java" || (kind !== "mod" && kind !== "plugin");
+}
+
+export type Fit = "yes" | "rust" | "rustOnly" | "loader" | "noLoader" | "version";
 export function fits(h: Pick<SearchHit, "kind" | "gameVersions" | "loaders">, i: Instance): Fit {
-  if (ownMods(i, h.kind)) return "rust";
+  const rust = i.game === "horizon";
+  if (h.loaders.includes(RUST)) return rust ? "yes" : "rustOnly";
+  if (rust && (h.kind === "mod" || h.kind === "plugin")) return "rust";
+  // A world opens in its own version and in newer ones.
+  if (h.kind === "world") return !h.gameVersions.length || h.gameVersions.some((v) => compareVersions(v, i.mcVersion) <= 0) ? "yes" : "version";
   if (h.kind === "mod") {
     const have = modLoaders(i);
     if (!have.length) return "noLoader";

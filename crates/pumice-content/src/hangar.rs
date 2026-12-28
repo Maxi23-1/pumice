@@ -277,11 +277,11 @@ impl Source for Hangar {
             website: "https://hangar.papermc.io".into(),
             status: SourceStatus::Ready,
             kinds: vec![ContentKind::Plugin],
-            search_url: "https://hangar.papermc.io/?query={query}".into(),
             reason: None,
             enabled: true,
             own_key: None,
             plugin: false,
+            game: None,
         }
     }
 

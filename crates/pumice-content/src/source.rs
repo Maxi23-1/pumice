@@ -1,10 +1,11 @@
 //! What a catalogue has to offer, and the list of the ones we know.
 
 use crate::model::*;
-use crate::{curseforge, hangar, modrinth, spigot};
+use crate::{curseforge, hangar, makers, modrinth, spigot};
 use futures_util::future::BoxFuture;
 use parking_lot::RwLock;
 use pumice_base::content::ContentKind;
+use pumice_base::instance::GameKind;
 use pumice_base::net::{Download, Hash};
 use pumice_base::prelude::*;
 use std::collections::HashMap;
@@ -75,6 +76,11 @@ pub struct SearchQuery {
     pub depends_on: Option<String>,
     pub no_dependencies: bool,
     pub language: Option<String>,
+    /// Release of the game that has to be able to open what is found. For worlds, which open in newer
+    /// versions than their own but not in older ones.
+    pub opens_in: Option<String>,
+    /// Instance that has to be able to run what is found. For sources that look at more than its version.
+    pub instance: Option<String>,
     pub offset: u32,
     pub limit: u32,
 }
@@ -103,6 +109,8 @@ impl Default for SearchQuery {
             depends_on: None,
             no_dependencies: false,
             language: None,
+            opens_in: None,
+            instance: None,
             offset: 0,
             limit: 20,
         }
@@ -113,7 +121,7 @@ impl SearchQuery {
     /// The criteria this search uses.
     pub fn active(&self) -> Vec<Filter> {
         [
-            (Filter::GameVersions, !self.game_versions.is_empty()),
+            (Filter::GameVersions, !self.game_versions.is_empty() || self.opens_in.is_some()),
             (Filter::Loaders, !self.loaders.is_empty()),
             (Filter::Categories, !self.categories.is_empty()),
             (Filter::ExcludeCategories, !self.exclude_categories.is_empty()),
@@ -199,8 +207,6 @@ pub enum SourceStatus {
     Ready,
     /// Works after the user adds an API key.
     NeedsKey,
-    /// Can only be opened in the browser.
-    LinkOut,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -211,9 +217,7 @@ pub struct SourceInfo {
     pub website: String,
     pub status: SourceStatus,
     pub kinds: Vec<ContentKind>,
-    /// Address of a search on the website, with `{query}` where the text goes.
-    pub search_url: String,
-    /// Why it needs a key or cannot be integrated.
+    /// Why it needs a key.
     pub reason: Option<Text>,
     /// False when the user switched it off: it is then left out unless it is asked for by name.
     #[serde(default = "yes")]
@@ -223,6 +227,23 @@ pub struct SourceInfo {
     pub own_key: Option<bool>,
     /// Added by a launcher plugin.
     pub plugin: bool,
+    /// What goes inside an instance is only for instances of this game. Null when any can use it.
+    #[serde(default)]
+    pub game: Option<GameKind>,
+}
+
+impl SourceInfo {
+    /// Whether it has things of a kind for an instance of a game. A modpack brings its own instance, and
+    /// the mods of a source that names no game are written in Java.
+    pub fn serves(&self, kind: ContentKind, game: GameKind) -> bool {
+        let fits = match (kind, self.game) {
+            (ContentKind::Modpack, _) => true,
+            (_, Some(g)) => g == game,
+            (ContentKind::Mod | ContentKind::Plugin, None) => game == GameKind::Java,
+            _ => true,
+        };
+        fits && self.kinds.contains(&kind)
+    }
 }
 
 fn yes() -> bool {
@@ -367,6 +388,8 @@ impl Default for Sources {
                 Arc::new(curseforge::CurseForge),
                 Arc::new(hangar::Hangar),
                 Arc::new(spigot::Spigot),
+                Arc::new(makers::GITHUB),
+                Arc::new(makers::HIELKE),
             ]),
         }
     }
@@ -396,11 +419,10 @@ pub fn active(ctx: &Ctx) -> Vec<Arc<dyn Source>> {
     all(ctx).into_iter().filter(|s| !off.iter().any(|o| o == s.id()) && s.info(ctx).status == SourceStatus::Ready).collect()
 }
 
-/// Every source with its state, link-outs last.
+/// Every source with its state.
 pub fn list(ctx: &Ctx) -> Vec<SourceInfo> {
     let off = settings(ctx).disabled_sources;
-    let known = all(ctx).into_iter().map(|s| s.info(ctx)).map(|i| SourceInfo { enabled: !off.contains(&i.id), ..i });
-    known.chain(link_outs()).collect()
+    all(ctx).into_iter().map(|s| s.info(ctx)).map(|i| SourceInfo { enabled: !off.contains(&i.id), ..i }).collect()
 }
 
 pub fn get(ctx: &App, id: &str) -> Result<Arc<dyn Source>> {
@@ -441,49 +463,6 @@ impl SecretStore {
             None => Err(Error::unsupported("Keys cannot be stored safely here").hint("Set the key in the desktop app.")),
         }
     }
-}
-
-/// Sites that are only linked to, with the reason. See docs/research/content-sources.md.
-pub fn link_outs() -> Vec<SourceInfo> {
-    use ContentKind::*;
-    let site = |id: &str, name: &str, website: &str, search: &str, kinds: &[ContentKind], reason: Text| SourceInfo {
-        id: id.into(),
-        name: name.into(),
-        website: website.into(),
-        status: SourceStatus::LinkOut,
-        kinds: kinds.to_vec(),
-        search_url: search.into(),
-        reason: Some(reason),
-        enabled: true,
-        own_key: None,
-        plugin: false,
-    };
-    vec![
-        site(
-            "planetminecraft",
-            "Planet Minecraft",
-            "https://www.planetminecraft.com",
-            "https://www.planetminecraft.com/projects/?keywords={query}",
-            &[World, Resourcepack, Datapack, Mod],
-            text!("source.planetminecraft.reason", "It has no public API and blocks automated access."),
-        ),
-        site(
-            "shaderlabs",
-            "shaderLABS",
-            "https://shaderlabs.org/wiki/Main_Page",
-            "https://shaderlabs.org/wiki/Main_Page",
-            &[Shaderpack],
-            text!("source.shaderlabs.reason", "It is a wiki about shaders, not a place to download them."),
-        ),
-        site(
-            "findmcserver",
-            "Find Minecraft Servers",
-            "https://findmcserver.com",
-            "https://findmcserver.com/servers?searchTerm={query}",
-            &[],
-            text!("source.findmcserver.reason", "Its terms do not allow other apps to read its list."),
-        ),
-    ]
 }
 
 #[cfg(test)]

@@ -9,7 +9,7 @@ import { RemoteIcon } from "../../ui/art";
 import { Button, Checkbox, Icon, type MenuEntry, openMenu, tooltip } from "../../ui/kit";
 import { isFavorite, toggleFavorite } from "./favorites";
 import { add, canBasket, createFromPack, inBasket, type Lookup, progressOf, removeFrom, toggleBasket, Working, packWorld } from "./install";
-import { categoryName, goesInside, loaderNames, shaderWeight, tagsOf } from "./model";
+import { categoryName, goesInside, loaderNames, RUST, shaderWeight, tagsOf } from "./model";
 import { StoreMark, storeName } from "./store-mark";
 import { ahead } from "./stores";
 
@@ -30,7 +30,7 @@ export const projectPath = (h: { provider: string; projectId: string }, instance
 };
 
 /** Only its own website can give it. For the rest, what a store does not hand out goes through the browser. */
-export const away = (h: Pick<SearchHit, "kind" | "downloadable">) => h.kind === "world" || h.kind === "plugin" || (h.kind === "modpack" && !h.downloadable);
+export const away = (h: Pick<SearchHit, "kind" | "downloadable">) => h.kind === "plugin" || (h.kind === "modpack" && !h.downloadable);
 
 export function act(h: SearchHit, ctx: CardContext) {
   if (away(h)) return h.url ? openExternal(h.url) : undefined;
@@ -41,7 +41,9 @@ export function cardMenu(h: SearchHit, ctx: CardContext): MenuEntry[] {
   const have = ctx.installed(h);
   return [
     { label: t("common.open"), icon: "arrow-right", onSelect: () => navigate(projectPath(h, ctx.instance)) },
-    !have && goesInside(h.kind) && { label: t("discover.reviewAdd"), icon: "plus", onSelect: () => add(ctx.instance, [h], { review: true }) },
+    !have && goesInside(h.kind) && (h.kind === "world" || h.provider === RUST)
+      ? { label: t("common.add"), icon: "plus", onSelect: () => add(ctx.instance, [h]) }
+      : !have && goesInside(h.kind) && { label: t("discover.reviewAdd"), icon: "plus", onSelect: () => add(ctx.instance, [h], { review: true }) },
     canBasket(h) && !have && { label: inBasket(h) ? t("discover.unpick") : t("discover.pick"), icon: inBasket(h) ? "square" : "square-check", onSelect: () => toggleBasket(h) },
     { label: isFavorite(h) ? t("discover.unsave") : t("discover.saveLater"), icon: "bookmark", onSelect: () => toggleFavorite(h) },
     { separator: true },
@@ -80,7 +82,7 @@ export function MainAction(props: { hit: SearchHit; ctx: CardContext; tight?: bo
       </Match>
       <Match when={have()}>
         {(i) => (
-          <span class="disc-state" data-tone="ok" ref={(el) => tooltip(el, () => t("discover.haveVersion", { version: i().entry.version || "?" }))}>
+          <span class="disc-state" data-tone="ok" ref={(el) => tooltip(el, () => i().worlds?.join(", ") ?? t("discover.haveVersion", { version: i().entry.version || "?" }))}>
             <Icon name="check" size={16} />
             <Show when={!props.tight}>{i().entry.enabled ? t("discover.have") : t("discover.haveOff")}</Show>
           </span>
@@ -130,10 +132,12 @@ export function Card(props: { hit: SearchHit; ctx: CardContext; view: "list" | "
   const picture = () => (props.pictures ? remoteImage(h().bannerUrl, 480) : undefined);
   const stats = () => (
     <>
-      <span ref={(el) => tooltip(el, () => t("discover.downloads", { count: h().downloads }))}>
-        <Icon name="download" size={14} />
-        <span class="num">{compact(h().downloads)}</span>
-      </span>
+      <Show when={h().downloads}>
+        <span ref={(el) => tooltip(el, () => t("discover.downloads", { count: h().downloads }))}>
+          <Icon name="download" size={14} />
+          <span class="num">{compact(h().downloads)}</span>
+        </span>
+      </Show>
       <span ref={(el) => tooltip(el, () => t("discover.updatedAt", { when: ago(h().updatedAt) }))}>
         <Icon name="clock" size={14} />
         <span class="truncate">{ago(h().updatedAt)}</span>

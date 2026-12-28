@@ -37,15 +37,16 @@ Pumice talks to these services only when you use the feature that needs them. Th
 | Hangar, PaperMC, Purpur, Leaf, Pufferfish, DivineMC, Leaves, Canvas, Sponge, Arclight, MohistMC | Server software and plugins | Public interfaces of each project; downloaded on your click, never bundled |
 | Fabric, Quilt, Forge, NeoForge | Mod loaders | Forge asks launchers not to hide its site: please consider [supporting it](https://files.minecraftforge.net) |
 | Eclipse Adoptium, Azul | Java builds | |
-| Horizon (dl.playhorizon.dev, GitHub) | Rust Edition: the game, its mods and the tool that builds them | An unofficial project, LGPL-3.0. Only for accounts that own Minecraft: Java Edition, as the project asks. Its signal that somebody is playing is switched off |
+| Horizon (dl.playhorizon.dev, GitHub) | Rust Edition: the game, its mods and the tool that builds them | An unofficial project, LGPL-3.0. Only its official, signed releases are used. The project asks launchers to let in only people who own Minecraft: Java Edition. Offline accounts follow the same rule as for the Java Edition: they need an account that owns the game to have been added here once. The game then plays without a session, a mode of its own. Its signal that somebody is playing is switched off |
 | e4mc, bore.pub | Relays that let friends reach your server or world | Only after you agree. Free services of open-source projects. They carry the traffic and see the addresses of the players |
 | playit.gg | Optional tunnel with an address that stays | Never bundled: their program comes from their own release after your click, you sign in to your own account, and [their terms](https://playit.gg/terms) apply |
 
 Descriptions of mods can contain pictures from other sites. Pumice fetches them itself, without cookies or a referrer, and
 never from addresses of your own network. There is no telemetry: Pumice sends nothing about you to anybody.
 
-Planet Minecraft, ShaderLabs, Aternos and several server lists do not allow automated access, or did not at the time
-of the review. Pumice links to them and does nothing else.
+Planet Minecraft, minecraftmaps.com, Aternos and several server lists do not allow automated access, or did not at the
+time of the review. Pumice does not read them. Maps come from CurseForge, from the page of Hielke and from the releases
+of their makers on GitHub.
 
 ## Licence
 

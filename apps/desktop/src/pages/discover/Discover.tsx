@@ -1,19 +1,20 @@
 import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, untrack } from "solid-js";
-import type { SearchHit } from "../../api/types";
-import { copyText, openExternal } from "../../lib/files";
+import type { SearchHit, SourceInfo } from "../../api/types";
+import { copyText } from "../../lib/files";
 import { sayError, t, tx } from "../../lib/i18n";
 import { useQuery } from "../../lib/query";
 import { location_, navigate, query, setQuery } from "../../lib/router";
 import { instanceById } from "../../lib/state";
 import { useCommands } from "../../shell/CommandPalette";
 import { editionName } from "../../shell/loaders";
-import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, MenuButton, SearchField, Segmented, Select, Skeleton, Tabs, toast, useWidth, VirtualList } from "../../ui/kit";
+import { Badge, Button, Callout, Dialog, Empty, ErrorNote, Icon, MenuButton, SearchField, Segmented, Select, Skeleton, toast, useWidth, VirtualList } from "../../ui/kit";
 import { act, Card, type CardContext, projectPath, sourceName } from "./cards";
 import { exportText, favorites, favoritesError, importText, loadFavorites } from "./favorites";
 import { ActiveFilters, change, FilterPanel, panelOpen, setPanelOpen } from "./Filters";
-import { Front, hasFront, topFilters, topOf } from "./Front";
+import { Front, topFilters, topOf } from "./Front";
 import { BasketBar, InstallHost, InstancePick, packWorld, useInstalled } from "./install";
-import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, ownMods, readFilters, rowHeight, setView, SORTS, toParams, viewOf } from "./model";
+import { KindTabs } from "./KindTabs";
+import { asKind, countFilters, goesInside, isVisual, type Kind, KIND_ICON, KINDS, readFilters, rowHeight, serves, setView, SORTS, toParams, viewOf } from "./model";
 import { Notes } from "./Notes";
 import { type Report, search, type Session } from "./search";
 import "./discover.css";
@@ -23,8 +24,10 @@ import "./discover.css";
 const places = new Map<string, number>();
 
 export default function Discover() {
-  const kind = createMemo<Kind>(() => asKind(query().get("kind")));
   const inst = createMemo(() => instanceById(query().get("instance")));
+  const asked = createMemo<Kind>(() => asKind(query().get("kind")));
+  // A modpack makes an instance and a plugin goes to a server: neither can be put into the chosen one.
+  const kind = createMemo<Kind>(() => (inst() && !goesInside(asked()) ? "mod" : asked()));
   const match = () => !query().has("any");
   const saved = () => query().has("saved");
   const text = createMemo(() => (query().get("q") ?? "").trim());
@@ -32,10 +35,10 @@ export default function Discover() {
   const active = createMemo(() => countFilters(filters()));
   // Plugins run on servers, so that tab is only there for people who made one here.
   const hosted = useQuery("hosting.list", undefined, { on: ["hostingChanged"] });
-  const kinds = () => KINDS.filter((k) => k !== "plugin" || kind() === "plugin" || (!inst() && !!hosted()?.length));
+  const kinds = createMemo(() => KINDS.filter((k) => goesInside(k) || (!inst() && (k === "modpack" || kind() === "plugin" || !!hosted()?.length))), undefined, { equals: (a, b) => a.join() === b.join() });
 
   const sources = useQuery("sources.list", () => ({}), { on: ["settingsChanged"] });
-  const usable = createMemo(() => (sources() ?? []).filter((s) => s.kinds.includes(kind())));
+  const usable = createMemo(() => (sources() ?? []).filter((s) => serves(s, kind(), inst())));
   const ready = createMemo(() => usable().filter((s) => s.status === "ready" && s.enabled !== false).map((s) => s.id));
   const providers = createMemo(() => ready().filter((p) => !filters().providers.length || filters().providers.includes(p)), undefined, { equals: (a, b) => a.join() === b.join() });
   const categories = useQuery("content.categories", () => (ready().length ? { kind: kind() } : undefined));
@@ -53,12 +56,12 @@ export default function Discover() {
     },
   };
 
-  const front = () => !text() && !active() && filters().sort === "relevance" && hasFront(kind());
+  const front = () => !text() && !active() && filters().sort === "relevance";
   const top = createMemo(() => topOf(query().get("top")));
   const session = createMemo<Session | undefined>(() => {
     if (saved() || !sources() || !providers().length) return undefined;
     // Before anybody searches there is a list too, as long as people care to scroll.
-    const params = toParams(kind(), front() ? "" : text(), front() ? topFilters(top()) : filters(), inst(), match());
+    const params = toParams(kind(), front() ? "" : text(), front() ? topFilters(top(), kind(), inst()) : filters(), inst(), match());
     return untrack(() => search(params, providers()));
   });
   // The last results stay until the next ones are here.
@@ -160,7 +163,7 @@ export default function Discover() {
           </Show>
         </h1>
         <Show when={!saved()}>
-          <InstancePick large value={inst()?.id} any={t("discover.anyVersion")} onChange={(id) => setQuery({ instance: id ?? null, world: null, any: null, v: null, l: null })} />
+          <InstancePick large value={inst()?.id} any={t("discover.anyVersion")} onChange={(id) => setQuery({ instance: id ?? null, world: null, any: null, v: null, l: null, p: null, ...(id && !goesInside(asked()) ? { kind: null, c: null, x: null, top: null } : {}) })} />
           <Show when={kind() === "datapack" && packWorld(inst()?.id)}>
             {(world) => (
               <button type="button" class="chip" aria-pressed title={t("discover.intoWorldHint")} onClick={() => setQuery({ world: null })}>
@@ -170,7 +173,7 @@ export default function Discover() {
               </button>
             )}
           </Show>
-          <Show when={!ownMods(inst(), kind()) && inst()}>
+          <Show when={inst()}>
             {(i) => (
               <button
                 type="button"
@@ -194,14 +197,8 @@ export default function Discover() {
       </header>
 
       <Show when={!saved()} fallback={<Saved ctx={{ ...ctx, instance: inst()?.id }} />}>
-        <Tabs
-          label={t("discover.kinds")}
-          value={kind()}
-          onChange={(k) => setQuery({ kind: k === "mod" ? null : k, c: null, x: null, l: null, sl: null, env: null, needs: null, p: null, top: null })}
-          tabs={kinds().map((k) => ({ value: k, label: t(`discover.kind_${k}`), icon: KIND_ICON[k] }))}
-        />
+        <KindTabs kinds={kinds()} value={kind()} onChange={(k) => setQuery({ kind: k === "mod" ? null : k, c: null, x: null, l: null, sl: null, env: null, needs: null, p: null, top: null })} />
 
-        <Show when={!ownMods(inst(), kind())}>
         <div class="disc-bar">
           <SearchField
             // The browser draws a second clear button in fields of type "search".
@@ -240,13 +237,10 @@ export default function Discover() {
           <FilterPanel kind={kind()} filters={filters()} instance={inst()} match={match()} categories={categories} providers={ready()} />
         </Show>
         <ActiveFilters kind={kind()} filters={filters()} categories={categories()} />
-        </Show>
 
         <div ref={measure} id="disc-results" class="disc-results">
           <Notes kind={kind()} instance={inst()?.id} />
           <Switch>
-            {/* The note above leads to where its mods are. */}
-            <Match when={ownMods(inst(), kind())}>{null}</Match>
             <Match when={sources.error()}>
               <ErrorNote error={sources.error()} retry={sources.refetch} />
             </Match>
@@ -257,7 +251,7 @@ export default function Discover() {
               <Empty icon={KIND_ICON[kind()]} title={t("discover.noSource", { kind: t(`discover.kind_${kind()}`).toLowerCase() })}>
                 {t("discover.noSourceHint")}
               </Empty>
-              <Looked reports={[]} usable={usable()} text={text()} retry={() => {}} />
+              <Looked reports={[]} usable={usable()} retry={() => {}} />
             </Match>
             <Match when={shown()}>
               {(s) => (
@@ -265,7 +259,7 @@ export default function Discover() {
                   <Show when={front()}>
                     <Front kind={kind()} instance={goesInside(kind()) ? inst() : undefined} match={match()} providers={providers()} ctx={ctx} top={top()} width={width()} />
                   </Show>
-                  <Looked reports={session()!.reports().filter((r) => !front() || r.error)} usable={usable()} text={text()} retry={() => session()!.retry()} />
+                  <Looked reports={session()!.reports().filter((r) => !front() || r.error)} usable={usable()} retry={() => session()!.retry()} />
                   <div data-stale={stale() ? "" : undefined} class="disc-hits">
                     <Show
                       when={hits().length}
@@ -387,12 +381,9 @@ function End(props: { session: Session }) {
   );
 }
 
-type Source = { id: string; name: string; status: string; searchUrl: string; reason?: { key: string; en: string } | null };
-
-/** Which sites were asked, what each one said, and where else to look. */
-function Looked(props: { reports: Report[]; usable: Source[]; text: string; retry: () => void }) {
+/** Which sites were asked, and what each one said. */
+function Looked(props: { reports: Report[]; usable: SourceInfo[]; retry: () => void }) {
   const needKey = () => props.usable.filter((s) => s.status === "needsKey");
-  const links = () => props.usable.filter((s) => s.status === "linkOut");
   const failed = () => props.reports.filter((r) => r.error);
   const blind = () => props.reports.filter((r) => r.ignored?.length);
   return (
@@ -406,22 +397,11 @@ function Looked(props: { reports: Report[]; usable: Source[]; text: string; retr
       </For>
       <For each={needKey()}>
         {(s) => (
-          <span title={tx(s.reason as never)}>
+          <span title={tx(s.reason)}>
             {t("discover.notConnected", { name: s.name })}{" "}
             <button type="button" class="disc-link" onClick={() => navigate("/settings/network")}>
               {t("discover.connect")}
             </button>
-          </span>
-        )}
-      </For>
-      <For each={links()}>
-        {(s) => (
-          <span title={tx(s.reason as never)}>
-            <button type="button" class="disc-link" onClick={() => openExternal(s.searchUrl.replace("{query}", encodeURIComponent(props.text)))}>
-              {t("discover.lookOn", { name: s.name })}
-              <Icon name="external-link" size={13} />
-            </button>{" "}
-            {t("discover.linkOnlyShort")}
           </span>
         )}
       </For>

@@ -13,8 +13,7 @@
   .rust .ins-section {
     margin-top: 10px;
   }
-  .rust-top,
-  .rust-head {
+  .rust-top {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -90,162 +89,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* ---- catalogue ---- */
-  .rust-cats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  .rust-all {
-    align-self: flex-start;
-    color: var(--p-ink-2);
-  }
-  .rust-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
-    gap: 13px;
-  }
-  .rust-tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 0 14px 14px;
-    border-radius: var(--p-radius-l);
-    background: var(--p-card);
-    box-shadow: var(--p-elev-1);
-    overflow: hidden;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 270px;
-    transition: background-color var(--p-fast);
-  }
-  .rust-tile:hover {
-    background: var(--p-raise);
-  }
-  .rust-open {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-  .rust-open:focus-visible {
-    outline-offset: -2px;
-  }
-  .rust-tile > :not(.rust-open) {
-    position: relative;
-    pointer-events: none;
-  }
-  .rust-tile-foot > :not(.grow) {
-    pointer-events: auto;
-  }
-  .rust-shot {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 124px;
-    margin: 0 -14px;
-    background: var(--p-raise);
-    overflow: hidden;
-  }
-  .rust-shot > img:not(.tile-icon) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .rust-tile-name {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .rust-tile-name .truncate {
-    display: block;
-  }
-  .rust-tile-about {
-    flex: 1;
-    min-height: 2.8em;
-  }
-  .rust-tile-foot {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: var(--p-control-s);
-  }
-  .rust-tile-foot > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-  }
-  .rust-tile-foot > .rust-date {
-    display: block;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .rust-maybe {
-    position: absolute;
-    top: 5px;
-    inset-inline-start: 10px;
-    padding: 2px 9px;
-    border-radius: 99px;
-    font-size: var(--p-text-xs);
-    font-weight: 560;
-    color: var(--p-ink-2);
-    background: var(--p-card);
-    pointer-events: auto;
-  }
-  .rust-have {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: var(--p-control-s);
-    font-size: var(--p-text-s);
-    font-weight: var(--p-weight-strong);
-    color: var(--p-ink-2);
-  }
-  .rust-have[data-tone="ok"] {
-    color: var(--p-ok);
-  }
-  .rust-have[data-tone="danger"] {
-    color: var(--p-danger);
-  }
-
-  /* ---- one of them ---- */
-  .rust-about {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  .rust-about h2 {
-    font-size: var(--p-text-xl);
-    font-weight: var(--p-weight-strong);
-  }
-  .rust-about p {
-    margin-top: 6px;
-  }
-  .rust-shots {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 12px;
-  }
-  .rust-shots button {
-    aspect-ratio: 16 / 9;
-    border-radius: var(--p-radius-m);
-    background: var(--p-raise);
-    overflow: hidden;
-  }
-  .rust-shots img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .rust-big {
-    display: block;
-    width: 100%;
-    max-height: 74vh;
-    object-fit: contain;
-  }
   .rust-more summary,
   .rust-problem summary {
     cursor: pointer;
@@ -265,11 +108,6 @@
   .rust-more h3 {
     margin: 18px 0 4px;
   }
-  .rust-change {
-    padding: 10px 0;
-    border-top: 1px solid var(--p-line);
-  }
-
   /* ---- settings and notes ---- */
   .rust-presets {
     display: grid;

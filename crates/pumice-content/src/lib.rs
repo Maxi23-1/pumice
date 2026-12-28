@@ -1,9 +1,11 @@
-//! Content sources (Modrinth, CurseForge, Hangar, SpigotMC), local files, dependencies, updates and mod analysis.
+//! Content sources (Modrinth, CurseForge, Hangar, SpigotMC, maps of their makers), local files, dependencies, updates and mod analysis.
 //!
-//! * [`source`] is the interface of a catalogue; [`modrinth`], [`curseforge`], [`hangar`] and [`spigot`] implement it.
+//! * [`source`] is the interface of a catalogue; [`modrinth`], [`curseforge`], [`hangar`], [`spigot`] and [`makers`]
+//!   implement it.
 //! * [`twins`] tells when two of them have the same project, [`stores`] compares what they offer.
 //! * [`modfile`] reads what a file says about itself, [`scan`] keeps `content.json` true.
 //! * [`resolve`] plans an install, [`install`] carries it out, [`manage`] changes what is there.
+//! * [`maps`] unpacks a map as a world of an instance.
 //! * [`graph`] and [`mixins`] explain why a set of mods does not work together, and [`compat`] looks for
 //!   the reasons nobody wrote down, in the code of the mods.
 
@@ -18,7 +20,9 @@ pub mod hangar;
 pub mod icons;
 pub mod install;
 pub mod lenient;
+pub mod makers;
 pub mod manage;
+pub mod maps;
 pub mod mixins;
 pub mod model;
 pub mod modfile;
@@ -55,7 +59,7 @@ pub fn register(r: &mut Registry) {
     r.add(
         "sources.list",
         ContentRead,
-        "Catalogues of content, with what each one needs or why it is only linked.",
+        "Catalogues of content, with what each one needs.",
         |c, _: NoParams| async move { Ok(source::list(&c)) },
     );
     r.add(
@@ -107,6 +111,13 @@ pub fn register(r: &mut Registry) {
         resolve::install(&c, p).await
     })
     .yields::<resolve::InstallOutcome>();
+    r.add("content.installWorld", ContentWrite, "Download a map and unpack it as a world of an instance.", |c, p| async move {
+        maps::install(&c, p).await
+    })
+    .yields::<Vec<pumice_worlds::worlds::level::WorldInfo>>();
+    r.add("content.maps", ContentRead, "Maps from a catalogue whose worlds are in an instance.", |c, p: maps::MapsParams| async move {
+        fsx::blocking(move || maps::list(&c, &p.instance)).await
+    });
     r.add("content.installFiles", System, "Add files from this computer; the kind is detected from the content.", |c, p| async move {
         install::install_files(&c, p)
     })

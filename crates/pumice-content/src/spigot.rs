@@ -478,11 +478,11 @@ impl Source for Spigot {
             website: format!("{SITE}/resources/"),
             status: SourceStatus::Ready,
             kinds: vec![ContentKind::Plugin],
-            search_url: "https://www.google.com/search?q=site%3Aspigotmc.org%2Fresources+{query}".into(),
             reason: None,
             enabled: true,
             own_key: None,
             plugin: false,
+            game: None,
         }
     }
 

@@ -114,8 +114,6 @@
   "foundAbout": "最多 {count} 个结果，部分筛选在本地进行",
   "notConnected": "{name} 未连接。",
   "connect": "连接",
-  "lookOn": "在 {name} 上查找",
-  "linkOnlyShort": "（会打开浏览器）",
   "cannotFilter": "{site} 没有提供这项信息，所以没有按它筛选：{what}。",
   "siteFailed": "{site} 没有响应",
   "filter_gameVersions": "版本",
@@ -148,7 +146,6 @@
   "addNames": "添加 {names}",
   "includeNames": "同时添加 {names}",
   "included": "已包含",
-  "packNote": "整合包会成为一个新实例。你的其他实例保持不变。",
   "datapackNote": "数据包属于某个世界。在这里添加后，请到“世界”页面为世界开启它。",
   "pluginNote": "插件用于 Paper 这类服务器，在你自己的游戏里没有作用。",
   "ideas": "一些灵感",
@@ -415,7 +412,5 @@
   "versionsFrom": "{count} 个版本",
   "everyVersion": "任意版本",
   "noSourceHint": "Pumice 没有这些内容的商店。你可以在浏览器中查找，然后把文件拖到 Pumice 中。",
-  "fit_rust": "自带模组",
-  "rustMods": "{name} 使用 Rust Edition 的模组",
-  "rustModsHint": "Modrinth 和 CurseForge 上的模组是为 Java Edition 制作的，在这里不起作用。Rust Edition 有自己的模组列表。"
+  "fit_rust": "自带模组"
 }

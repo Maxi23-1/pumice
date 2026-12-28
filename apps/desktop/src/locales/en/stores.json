@@ -31,8 +31,6 @@
   "ask": "Ask me",
   "servers": "Server lists",
   "serversHint": "Where the public servers you can find come from.",
-  "links": "Other sites",
-  "linksHint": "They do not allow downloads from a launcher, so they open in your browser.",
   "advanced": "Advanced",
   "ownKey": "Your own CurseForge key",
   "ownKeyHint": "Not needed. With one, Pumice asks CurseForge directly instead of a community mirror.",
@@ -40,5 +38,8 @@
   "ownKeyOn": "In use",
   "removeKey": "Remove",
   "keyRemoved": "Key removed",
-  "lastOne": "One source has to stay on"
+  "lastOne": "One source has to stay on",
+  "about_horizon": "Mods, shaders and packs made for Rust Edition.",
+  "about_github": "Maps that their authors publish with an open licence.",
+  "about_hielkemaps": "Parkour maps, from the page of their author."
 }
